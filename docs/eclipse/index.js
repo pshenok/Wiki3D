@@ -145,8 +145,9 @@ export function create(){
   sunSurface(sun);moonSurface(moon)
   const pieces=planet(earth)
   const inner=shadow(umbra,true),outer=shadow(penumbra,false)
+  const rate=.43,interval=tau/(8*rate)
   function update(t=0,id=''){
-    const angle=.12*sin(.43*t),s=sin(angle),c=cos(angle)
+    const angle=.12*sin(rate*t),s=sin(angle),c=cos(angle)
     for(const o of [moon,umbra,penumbra]){
       o.position.set(sunX+distance*c,distance*s,0)
       o.rotation.z=angle
@@ -178,5 +179,5 @@ export function create(){
     return {center:[0,0,0],span:12.64/min(2.5,max(1,aspect)),yaw:-.36,pitch:.22}
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval}
 }

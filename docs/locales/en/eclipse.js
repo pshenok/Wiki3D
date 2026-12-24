@@ -21,7 +21,7 @@ export const articles={
   earth:{
     name:'Earth',
     subtitle:'The path of totality',
-    body:'Watch the dark spot move across the daylight side of Earth. Inside that spot, the Moon covers the Sun’s entire bright disk. The track of the spot over the surface is the path of totality.\n\nObservers just outside this track can see a partial eclipse. The spot is greatly enlarged here, and its repeated sweep illustrates the motion of the shadow. The geography and timing do not predict a particular eclipse.',
+    body:'Use Step to follow the dark spot across the daylight side of Earth. How many steps does it take to travel from one end of its track to the other? Inside that spot, the Moon covers the Sun’s entire bright disk. The track of the spot over the surface is the path of totality.\n\nObservers just outside this track can see a partial eclipse. The spot is greatly enlarged here, and its repeated sweep illustrates the motion of the shadow. The geography and timing do not predict a particular eclipse.',
     ...geometry,
     related:['umbra','penumbra']
   },

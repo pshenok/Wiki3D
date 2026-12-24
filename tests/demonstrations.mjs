@@ -72,7 +72,7 @@ function near(value,expected,label,tolerance=1e-6){
 console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary search OK')
 
 {
-  const {targets:{sun,moon,umbra,penumbra}}=eclipse()
+  const {update,interval,targets:{sun,moon,earth,umbra,penumbra}}=eclipse()
   const distance=moon.position.distanceTo(sun.position)
   const sunRadius=sun.children[0].geometry.parameters.radius
   const moonRadius=moon.children[0].geometry.parameters.radius
@@ -89,5 +89,28 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
     const [x,y]=shadow.userData.anchor
     near(Math.abs(y),intercept+slope*x,'Shadow label on cone')
   }
+  // Track the dark patch on the sunward face, including the return sweep.
+  const {position,color}=earth.children[0].geometry.attributes
+  const heights=[]
+  for(let i=0;i<=8;i++){
+    update(i*interval,'earth')
+    let y=0,count=0
+    for(let j=0;j<position.count;j++){
+      if(position.getX(j)<-1&&color.getX(j)<.01){
+        y+=position.getY(j)
+        count++
+      }
+    }
+    assert.ok(count>0,'Umbra reaches Earth')
+    heights.push(y/count)
+  }
+  near(heights[0],0,'Central shadow')
+  near(heights[4],0,'Return through center')
+  near(heights[8],0,'Complete sweep')
+  for(const i of [1,2,3]){
+    assert.ok(heights[i]>0)
+    near(heights[i],-heights[i+4],'Opposite shadow positions')
+  }
+  assert.ok(heights[2]>heights[1]&&heights[2]>heights[3])
 }
-console.log('Solar eclipse shadow tangents OK')
+console.log('Solar eclipse shadow tangents and stepped sweep OK')
