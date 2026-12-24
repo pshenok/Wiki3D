@@ -148,7 +148,13 @@ function quiz(r,i){
   const body=openDialog(t.question,'<section class="journeyPanel"><h3>'+q.ask+'</h3>'+
     q.choices.map(choice=>'<button class="choice"><span></span>'+choice+'</button>').join('')+
     '<div id="feedback" role="status"></div><div class="checkNav"><button id="review">'+t.contents+'</button><a href="'+listLink+'">'+t.all+'</a></div></section>')
-  body.querySelector('#review').onclick=()=>itinerary(r,i)
+  body.querySelector('#review').onclick=()=>{
+    itinerary(r,i)
+    // The dialog stays open, but the review button has been removed.
+    const current=body.querySelector('.routeStop[aria-current]')
+    current.focus({preventScroll:true})
+    current.scrollIntoView({block:'center'})
+  }
   const choices=[...body.querySelectorAll('.choice')]
   choices.forEach((button,n)=>button.onclick=()=>{
     const yes=n===q.correct
