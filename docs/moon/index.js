@@ -161,5 +161,5 @@ export function create(){
     return {center:[.24,0,0],span:9.52/min(1.25,max(1,aspect)),yaw:.14,pitch:.87}
   }
   update()
-  return {root,targets,update,view,interval,status,statusArticle:'phases'}
+  return {root,targets,update,view,interval,status,statusArticle:'phases',keepTimeOnReset:true}
 }

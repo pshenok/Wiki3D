@@ -104,6 +104,10 @@ export async function mount({$,openPart,icon,setPressed}){
     if(world.status&&current.phases){
       const txt=current.phases[world.status(time)]
       const label=focus&&focus===world.statusArticle?$('#article .latin'):$('#status')
+      if(world.statusArticle){
+        const live=playing?'off':'polite'
+        if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
+      }
       if(label.textContent!==txt)label.textContent=txt
     }
     if(playing&&!dialog.open&&!hovering){
@@ -345,7 +349,11 @@ export async function mount({$,openPart,icon,setPressed}){
     labels.hidden=!show
     request()
   }
-  $('#reset').onclick=()=>{cam=initial();time=0;buttons()}
+  $('#reset').onclick=()=>{
+    cam=initial()
+    if(!world.keepTimeOnReset)time=0
+    buttons()
+  }
   function keyboard(e){
     if(e.key==='0')$('#reset').click()
     if(e.key==='Escape'&&playing)$('#spin').click()
