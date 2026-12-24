@@ -319,7 +319,7 @@ export function matches(raw,scope='',kind=''){
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
-export function searchDialog(type='search',visit){
+export function searchDialog(type='search',visit,initialQuery=''){
   const local=type==='section',related=type==='related'
   const pop=$('#dialog')
   const heading=local?currentName():related?text.nextTopic:ui.search
@@ -339,6 +339,7 @@ export function searchDialog(type='search',visit){
     (related?'':'<div id="searchStatus" role="status" aria-atomic="true"></div>')+
     '<div id="results"></div>'
   const input=$('#query'), list=$('#results'), status=$('#searchStatus')
+  if(input)input.value=initialQuery
   let pos=-1,filter='',loadMore,resultCount=0
   // Arrow keys keep focus in the input. Include the subject to distinguish identical titles.
   function announce(){
@@ -347,7 +348,8 @@ export function searchDialog(type='search',visit){
     const message=row
       ? [row.querySelector('b').textContent,row.querySelector('small').textContent,
          (pos+1)+' '+ui.journeys.of+' '+resultCount].join(', ')
-      : resultCount?text.matches+' '+resultCount:text.noResult
+      : resultCount?text.matches+' '+resultCount
+      : local?text.noLocalResult+'. '+text.searchAllHint:text.noResult
     if(status.textContent!==message)status.textContent=message
   }
   function refresh(){
@@ -373,7 +375,12 @@ export function searchDialog(type='search',visit){
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
     }
-    list.innerHTML=items.slice(0,show).map(renderRow).join('')||'<div class="empty"><h3>'+text.noResult+'</h3><p>'+(local?ui.search:text.hint)+'</p></div>'
+    list.innerHTML=items.slice(0,show).map(renderRow).join('')
+    if(!items.length){
+      const action=local?'<button class="primary">'+icon('Search')+text.search+'</button>':'<p>'+text.hint+'</p>'
+      list.innerHTML='<div class="empty"><h3>'+(local?text.noLocalResult:text.noResult)+'</h3>'+action+'</div>'
+      if(local)list.querySelector('button').onclick=()=>searchDialog('search',visit,q)
+    }
     if(items.length>show){
       const moreButton=document.createElement('button')
       moreButton.className='moreMatches'
@@ -414,7 +421,7 @@ export function searchDialog(type='search',visit){
     else pop.close()
   }
   refresh()
-  pop.showModal()
+  if(!pop.open)pop.showModal()
   if(!input)return
   input.focus()
   $('#clearSearch').onclick=()=>{input.value='';refresh();input.focus()}
@@ -422,9 +429,13 @@ export function searchDialog(type='search',visit){
   input.onkeydown=e=>{
     if(e.isComposing||!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
     e.preventDefault()
+    if(e.key==='Enter'&&e.repeat)return
     const rows=list.getElementsByClassName('result')
     if(e.key==='ArrowDown'&&pos===rows.length-1)loadMore?.()
-    if(!rows.length)return
+    if(!rows.length){
+      if(local&&e.key==='Enter')list.querySelector('.empty button').click()
+      return
+    }
     if(e.key==='Enter'){rows[Math.max(0,pos)].click();return}
     pos=Math.max(0,Math.min(rows.length-1,pos+(e.key==='ArrowDown'?1:-1)))
     list.querySelector('.chosen')?.classList.remove('chosen')
