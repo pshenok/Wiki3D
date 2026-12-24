@@ -318,3 +318,9 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
   .wideTitle{display:none}
   #random,#sort{width:31px}
 }
+
+#undoSave{display:flex;flex:none;align-items:center;gap:8px;padding:8px var(--pad) calc(8px + env(safe-area-inset-bottom));background:#122234;border-top:1px solid #a4c6ff22}
+#undoSave span{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere}
+#undoSave button{min-width:44px;min-height:44px;border-radius:12px}
+#undoSave .undo{background:#143b46;color:var(--cyan);padding:0 16px;font-weight:650}
+#undoSave button:hover{background:#205060}

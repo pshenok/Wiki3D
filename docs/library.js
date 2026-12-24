@@ -52,6 +52,35 @@ export function syncSaves(){
 function pin(path,css=''){
   return '<button data-save="'+path+'" class="pin '+css+'">'+icon('Bookmark')+'</button>'
 }
+function offerUndo(path,index){
+  $('#undoSave')?.remove()
+  const bar=document.createElement('div')
+  bar.id='undoSave'
+  const title=database[path]?.name||sections[path].title
+  bar.innerHTML='<span></span><button class="undo"></button><button class="dismiss">'+icon('X')+'</button>'
+  const undo=bar.querySelector('.undo'),dismiss=bar.querySelector('.dismiss')
+  bar.querySelector('span').textContent=text.removed+' · '+title
+  undo.textContent=text.undo
+  undo.setAttribute('aria-label',text.undo+' · '+title)
+  dismiss.setAttribute('aria-label',ui.close)
+  function finish(restore){
+    bar.remove()
+    if(restore&&!isSaved(path)){
+      const saved=shelf.saved.slice()
+      saved.splice(index,0,path)
+      change('saved',saved)
+      paint()
+    }
+    const pins=document.querySelectorAll('#tiles .pin')
+    const next=pins[Math.min(index,pins.length-1)]||$('#nothing a')
+    next.focus({preventScroll:true})
+    next.scrollIntoView({block:'nearest'})
+  }
+  undo.onclick=()=>finish(true)
+  dismiss.onclick=()=>finish(false)
+  $('#library').after(bar)
+  undo.focus({preventScroll:true})
+}
 function setup(){
   const returnUrl=read('wiki3d-from',null,'sessionStorage')
   const browseLink=section&&returnUrl&&/^\?(?:category|view|sort|limit|feature|lang)=/.test(returnUrl)?'?'+new URLSearchParams(returnUrl):'./'
@@ -75,12 +104,17 @@ function setup(){
     const b=event.target.closest('[data-save]')
     if(!b)return
     const path=b.dataset.save
-    change('saved',isSaved(path)?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
-    if(mode==='saved')paint()
-    syncSaves()
+    const index=shelf.saved.indexOf(path)
+    change('saved',index>=0?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
+    if(mode==='saved'){
+      paint()
+      if(index>=0)offerUndo(path,index)
+    }else syncSaves()
   })
   const sync=()=>{
-    shelf.saved=readList('saved')
+    const saved=readList('saved')
+    if(saved.length!==shelf.saved.length||saved.some((path,i)=>path!==shelf.saved[i]))$('#undoSave')?.remove()
+    shelf.saved=saved
     shelf.recent=readList('recent')
     if(mode==='saved'||mode==='recent')paint()
     if(mode==='journeys')renderJourneys()
