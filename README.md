@@ -2,9 +2,13 @@
 
 **An open 3D encyclopedia you can explore by touch.**
 
-[**Open Wiki3D**](https://pshenok.github.io/Wiki3D/) · [Watch a canal lock lift a boat](https://pshenok.github.io/Wiki3D/?section=lockchamber#water) · [Follow water from root to leaf](https://pshenok.github.io/Wiki3D/?section=roottip&journey=leafwater#hairs)
+[**Open Wiki3D**](https://pshenok.github.io/Wiki3D/) · [Follow sound from a record to your ear](https://pshenok.github.io/Wiki3D/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://pshenok.github.io/Wiki3D/?section=roottip&journey=leafwater#hairs)
 
-Start at a loudspeaker. Watch the cone move, follow the wave to an eardrum and look inside the cochlea. Each step opens a model you can turn, a short article and a reference.
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](demo.gif)](https://pshenok.github.io/Wiki3D/?section=lockchamber#water)
+
+**When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://pshenok.github.io/Wiki3D/?section=lockchamber#water) to pause the cycle and rotate the lock.
+
+## Explore the collection
 
 <p>
   <img src="docs/covers/ear.webp" width="29%" alt="Ear cutaway">
@@ -12,8 +16,6 @@ Start at a loudspeaker. Watch the cone move, follow the wave to an eardrum and l
   <img src="docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
   <img src="docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
 </p>
-
-## Explore the collection
 
 <!-- catalog:start -->
 Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way connections and 68 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
