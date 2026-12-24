@@ -287,6 +287,14 @@ function searchTerm(raw){
   const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^what (?:is|are) (.+)$/)
   return question?question[1].replace(/^(?:a|an|the) /,''):phrase
 }
+// Try regular English plurals only against model names and IDs. Keep the
+// original query for exact matches, article text and formulas.
+function singularTopic(query){
+  if(ui.lang!=='en'||!/[a-z]{3}s$/.test(query)||/(ss|us|is)$/.test(query))return ''
+  if(/[^aeiou]ies$/.test(query))return query.slice(0,-3)+'y'
+  if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
+  return query.slice(0,-1)
+}
 let index
 function getIndex(){
   if(index)return index
@@ -302,6 +310,7 @@ function getIndex(){
 // so search only needs to sort a handful of relevance levels per keystroke.
 export function matches(raw,scope='',kind=''){
   const query=searchTerm(raw)
+  const singular=singularTopic(query)
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -312,7 +321,9 @@ export function matches(raw,scope='',kind=''){
     if(query){
       if(name===query)rank=100
       else if(!a&&k===query)rank=95
+      else if(!a&&singular&&(name===singular||k===singular))rank=92
       else if(name.startsWith(query))rank=85
+      else if(!a&&singular&&name.endsWith(' '+singular))rank=80
       else if(name.includes(query))rank=70
       // A short article label such as CO₂ precedes incidental keyword matches.
       else if(row.lead===query)rank=68

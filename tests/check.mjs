@@ -31,6 +31,14 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+for(const [term,target] of [
+  ['How do airplanes work?', 'airplane'],['What are solar eclipses?', 'eclipse'],
+  ['volcanoes','volcano'],['galaxies','galaxy'],['black holes','blackhole'],
+  ['How do pulleys work?', 'pulley'],['canal locks','lockchamber'],
+  ['How do gears work?', 'gears'],['How do lungs work?', 'human/lungs']
+]){
+  assert.equal(matches(term)[0]?.path,target,term)
+}
 for(const [query,term] of [
   ['How does a canal lock work?', 'canal lock'],['What is a solar eclipse?', 'solar eclipse'],
   ['How do gears work?', 'gears'],['What are moon phases?', 'moon phases'],
