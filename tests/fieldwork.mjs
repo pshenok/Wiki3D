@@ -49,6 +49,26 @@ for(let i=0;i<=240;i++){
   close(marker.z,0)
   assert.ok(Math.abs(marker.x)<=.203)
 }
+// A pointer tracks compression, while the gold row oscillates in place.
+const pointers=wave.targets.air.children.filter(o=>o.name==='compression')
+const rows=wave.targets.air.children.filter(o=>o.isGroup)
+rows.splice(14,0,wave.targets.marker.children[0])
+assert.equal(rows.length,29)
+for(let step=0;step<=64;step++){
+  const t=step*wave.interval/8
+  wave.update(t)
+  close(rows[14].position.x,-.203*Math.sin(2*Math.PI*step/64))
+  const visible=pointers.filter(p=>p.visible)
+  assert.ok(visible.length>=2)
+  for(const [i,p] of visible.entries()){
+    close(Math.cos(2.08*p.position.x-2.5*t),-1)
+    if(i)close(p.position.x-visible[i-1].position.x,2*Math.PI/2.08)
+  }
+  for(let i=1;i<rows.length;i++){
+    const radius=row=>row.children[0].geometry.parameters.radius
+    assert.ok(rows[i].position.x-rows[i-1].position.x>radius(rows[i])+radius(rows[i-1]))
+  }
+}
 const stoma=pore()
 function gap(t){
   stoma.update(t)

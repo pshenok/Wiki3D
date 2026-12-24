@@ -13,7 +13,7 @@ export const articles = {
   "air": {
     "name": "Compressions and rarefactions",
     "subtitle": "Reading the gaps",
-    "body": "View the rows from above. Where neighboring rows are closest, the local density and pressure are higher. The wider gaps mark regions of lower density called rarefactions.\n\nTrack one crowded band as it travels. The distance from that band to the next crowded band is one wavelength, measured at a single instant.",
+    "body": "The coral pointers mark the centers of crowded bands. Look at the gaps between nearby rows of dots. Where the gaps are smallest, the air is densest and the pressure is highest. The wider gaps mark regions of lower density called rarefactions.\n\nPress Step to follow a pointer to the right. The distance between two neighboring pointers at the same instant is one wavelength.",
     "source": "OpenStax · University Physics I, 17.1",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "marker": {
     "name": "Marked air parcel",
     "subtitle": "Where the material goes",
-    "body": "Follow the gold column relative to the gold tick beneath it. The markers oscillate left and right around the same mean position while the crowded regions travel across the whole display.\n\nMotion parallel to the direction of propagation makes this a longitudinal wave. The parcels transfer energy to their neighbors without needing to travel all the way from source to listener.",
+    "body": "Press Step once and note where the gold column sits relative to the gold tick. Eight more steps bring it back to the same spot while a compression moves one wavelength. The markers oscillate left and right around the same mean position while the crowded regions travel across the whole display.\n\nMotion parallel to the direction of propagation makes this a longitudinal wave. The parcels transfer energy to their neighbors without needing to travel all the way from source to listener.",
     "source": "OpenStax · University Physics I, 17.1",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves",
     "related": [

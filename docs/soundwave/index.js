@@ -1,27 +1,39 @@
 import {exhibit} from '../lib/exhibit.js'
-import {bead,cyl,brass,dark,teal,light,steel,group,box} from '../gears/parts.js'
-const {sin}=Math
+import {bead,cyl,brass,dark,teal,light,steel,group,box,paint} from '../gears/parts.js'
+const {sin,PI}=Math
+const coral=paint(0xff654a,.12)
 export function create(){
   const w=exhibit([0,0,0,10.71,4.96,0.32,0.54])
   const piston=w.detail('piston',[-4.21,0,0.34],[-4.21,0,0.34,4.62,4.62,0.33,0.32])
-  const air=w.detail('air',[1.96,0.37,1.24],[1.96,0.37,1.24,6.84,4.43,0.14,0.54])
-  const marker=w.detail('marker',[0,0,0.97],[0,0,0.97,4.3,4.3,0.36,0.416])
+  const air=w.detail('air',[1.96,0.37,1.24],[0,0,0,9.05,4.55,0,0.28])
+  const marker=w.detail('marker',[0,0,0.97],[0,0,0,4.6,4.2,0,0.22])
   const wall=group(piston)
   box(wall,steel,.22,2.1,2.46,0,0,0)
   box(wall,brass,.124,1.931,2.242,.127,0,0)
   cyl(wall,steel,.316,.58,-.31,0,0,24,'x')
-  const amplitude=.203
-  const displacement=(x,t)=>amplitude*sin(2.08*x-2.5*t)
+  const amplitude=.203,k=2.08,omega=2.5,spacing=.271
+  const period=2*PI/omega,wavelength=2*PI/k
+  w.interval=period/8
+  const displacement=(x,t)=>amplitude*sin(k*x-omega*t)
+  // Compression peaks where the spatial derivative of displacement is most negative.
+  for(let n=-2;n<=0;n++){
+    const pointer=cyl(air,coral,0,.35,0,1.37,0,18,'y',.16)
+    pointer.name='compression'
+    w.motion.push(t=>{
+      pointer.position.x=(n+.5+t%period/period)*wavelength
+      pointer.visible=Math.abs(pointer.position.x)<=14*spacing
+    })
+  }
   for(let j=-14;j<=14;j++){
     const row=group(j===0?marker:air)
-    const x=.271*j
-    for(let k=0;k<4;k++)for(let i=0;i<4;i++){
-      bead(row,j===0?brass:teal,j===0?.104:.082,0,.492*(k-1.5),.557*(i-1.5),10)
+    const x=spacing*j
+    for(let layer=0;layer<4;layer++)for(let i=0;i<4;i++){
+      bead(row,j===0?brass:teal,j===0?.085:.069,0,.492*(layer-1.5),.557*(i-1.5),10)
     }
     w.motion.push(t=>row.position.x=x+displacement(x,t))
   }
   box(air,dark,8.91,.126,2.59,.14,-1.18,0)
-  for(let j=-14;j<=14;j++)box(air,j===0?brass:light,.047,.081,j===0?.34:.149,j*.271,-1.091,1.184)
+  for(let j=-14;j<=14;j++)box(air,j===0?brass:light,.047,.081,j===0?.34:.149,j*spacing,-1.091,1.184)
   w.motion.push(t=>{
     wall.position.x=-4.3+displacement(-4.3,t)
     marker.userData.anchor=[displacement(0,t),0,.835]
