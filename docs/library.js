@@ -52,10 +52,18 @@ export function syncSaves(){
 function pin(path,css=''){
   return '<button data-save="'+path+'" class="pin '+css+'">'+icon('Bookmark')+'</button>'
 }
+function focusSaved(index,selector='.pin'){
+  const tiles=$('#tiles').children
+  const tile=tiles[Math.min(index,tiles.length-1)]
+  const next=tile?tile.querySelector(selector):$('#nothing a')
+  next.focus({preventScroll:true})
+  next.scrollIntoView({block:'nearest'})
+}
 function offerUndo(path,index){
   $('#undoSave')?.remove()
   const bar=document.createElement('div')
   bar.id='undoSave'
+  bar.dataset.index=index
   const title=database[path]?.name||sections[path].title
   bar.innerHTML='<span></span><button class="undo"></button><button class="dismiss">'+icon('X')+'</button>'
   const undo=bar.querySelector('.undo'),dismiss=bar.querySelector('.dismiss')
@@ -71,10 +79,7 @@ function offerUndo(path,index){
       change('saved',saved)
       paint()
     }
-    const pins=document.querySelectorAll('#tiles .pin')
-    const next=pins[Math.min(index,pins.length-1)]||$('#nothing a')
-    next.focus({preventScroll:true})
-    next.scrollIntoView({block:'nearest'})
+    focusSaved(index)
   }
   undo.onclick=()=>finish(true)
   dismiss.onclick=()=>finish(false)
@@ -113,10 +118,29 @@ function setup(){
   })
   const sync=()=>{
     const saved=readList('saved')
-    if(saved.length!==shelf.saved.length||saved.some((path,i)=>path!==shelf.saved[i]))$('#undoSave')?.remove()
+    const previous=shelf.saved
     shelf.saved=saved
     shelf.recent=readList('recent')
-    if(mode==='saved'||mode==='recent')paint()
+    if(mode==='saved'){
+      // Opening a model in another tab updates Recent, not the saved cards.
+      if(saved.length===previous.length&&saved.every((path,i)=>path===previous[i]))return
+      const active=document.activeElement
+      const tile=active.closest('#tiles .tile')
+      const path=tile?.querySelector('.pin').dataset.save
+      const newIndex=saved.indexOf(path)
+      if(newIndex>=limit)limit=Math.ceil((newIndex+1)/batch)*batch
+      const undo=active.closest('#undoSave')
+      const empty=active.matches('#nothing a')
+      $('#undoSave')?.remove()
+      paint()
+      if(tile){
+        const index=newIndex>=0?newIndex:previous.indexOf(path)
+        focusSaved(index,active.matches('.itemLink')?'.itemLink':'.pin')
+      }else if(undo)focusSaved(Number(undo.dataset.index))
+      else if(empty)focusSaved(0,'.itemLink')
+      return
+    }
+    if(mode==='recent')paint()
     if(mode==='journeys')renderJourneys()
     if(mode==='explore'){if(slide===0)feature(0);paint()}
     syncSaves()
