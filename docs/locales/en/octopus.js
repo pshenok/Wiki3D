@@ -1,0 +1,57 @@
+export const articles = {
+  "mantle": {
+    "name": "Mantle",
+    "subtitle": "The muscular body wall",
+    "body": "Watch the spotted sac above the eyes grow narrower and wider. The mantle encloses the internal organs and surrounds a chamber that fills with water.\n\nWhen the mantle contracts, water can leave through the siphon. Follow the small blue dots next to the eyes to find the outlet.",
+    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
+    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "related": [
+      "siphon",
+      "suckers"
+    ]
+  },
+  "siphon": {
+    "name": "Siphon",
+    "subtitle": "A movable funnel",
+    "body": "Look for the short tube with a dark opening beside the head. The blue points stand for water leaving the mantle cavity.\n\nSending a jet of water in one direction pushes the animal in the opposite direction. An octopus can aim its funnel to steer.",
+    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
+    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "related": [
+      "eyes",
+      "mantle"
+    ]
+  },
+  "eyes": {
+    "name": "Eyes",
+    "subtitle": "A pupil on each side",
+    "body": "Turn the head to bring one amber eye into profile. The horizontal dark slit in the middle is the pupil, the opening that admits light.\n\nThe two eyes sit between the mantle and the crown of arms. The shape of the pupil varies among cephalopods.",
+    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
+    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "related": [
+      "arms",
+      "siphon"
+    ]
+  },
+  "arms": {
+    "name": "Eight arms",
+    "subtitle": "A ring of flexible limbs",
+    "body": "Look down on the model and count the eight arms radiating from the head. Each arm bends along its length and curls at the tip.\n\nThe arms can reach out to explore the surroundings or pull prey toward the mouth at their center. The pale cups on their inner surfaces help secure a grip.",
+    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
+    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "related": [
+      "suckers",
+      "eyes"
+    ]
+  },
+  "suckers": {
+    "name": "Suckers",
+    "subtitle": "Gripping a surface",
+    "body": "Turn the model over to see two rows of pale discs on each arm. The largest lie toward the base. The discs become smaller near the tip.\n\nAn octopus can seal the rim of a sucker against a surface and reduce the pressure inside. The difference in pressure helps hold the arm in place.",
+    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
+    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "related": [
+      "mantle",
+      "arms"
+    ]
+  }
+}

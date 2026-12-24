@@ -1,0 +1,151 @@
+import * as T from '../lib/three.module.min.js'
+
+// Anatomical cutaway. The visual axis follows +X, with the front of the
+// eye on the left. The exposed meridian is a plane through z = 0.
+const {PI,sin,cos}=Math
+const pt=p=>new T.Vector3(...p)
+const series=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
+function add(g,geo,color,opt={}){
+  const paint=new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.38,...opt})
+  const obj=new T.Mesh(geo,paint)
+  g.add(obj)
+  return obj
+}
+function ellipsoid(g,c,r,color,opt){
+  const o=add(g,new T.SphereGeometry(1,32,22),color,opt)
+  o.position.set(...c)
+  o.scale.set(...r)
+  return o
+}
+function tube(g,c,r,color,n=28,opt){
+  const path=new T.CatmullRomCurve3(c.map(pt))
+  return add(g,new T.TubeGeometry(path,n,r,7),color,opt)
+}
+function surface(g,nu,nv,at,color,opt){
+  const p=[],index=[]
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+    p.push(...at(i/nu,j/nv))
+    const a=i*(nv+1)+j,b=a+nv+1
+    if(i<nu&&j<nv)index.push(a,a+1,b,a+1,b+1,b)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return add(g,geo,color,opt)
+}
+
+export function create(){
+  const root=new T.Group(),targets={}
+  function part(name,anchor){
+    const g=targets[name]=new T.Group()
+    g.name=name
+    g.userData.anchor=anchor
+    root.add(g)
+    return g
+  }
+  const cornea=part('cornea',[-2.64,.80,.44])
+  const iris=part('iris',[-2.07,-.83,.24])
+  const lens=part('lens',[-1.17,.26,.25])
+  const sclera=part('sclera',[.24,2.40,0])
+  const retina=part('retina',[1.46,1.37,-.85])
+  const nerve=part('nerve',[3.16,-.77,-.08])
+
+  // Back hemisphere with concentric cut edges.
+  const phi=2.515
+  const polar=(r,u,a)=>[r*cos(u), r*sin(u)*cos(a),-r*sin(u)*sin(a)]
+  for(const [g,r,inner,c,edge] of [
+    [sclera,2.5,2.36,0xe3efff,0xf4fbff],
+    [retina,2.355,2.26,0x672a42,0x932e44],
+    [retina,2.255,2.16,0xe97047,0xffc08c]
+  ]){
+    surface(g,41,40,(u,v)=>polar(r,phi*u,PI*v),c)
+    surface(g,41,40,(u,v)=>polar(inner,phi*u,PI*v),c)
+    for(const a of [0,PI])surface(g,56,1,(u,v)=>polar(inner+(r-inner)*v,phi*u,a),edge)
+    surface(g,42,1,(u,v)=>polar(r+(inner-r)*v,phi,PI*u),edge)
+  }
+  // The disc is offset from the optical axis. Retinal vessels run out
+  // across the inner face and branch toward the edge of the cutaway.
+  const site=(a,b,r=2.125)=>[r*cos(a)*cos(b),r*sin(a),-r*cos(a)*sin(b)]
+  for(const sign of [-1,1])for(const j of [0,1]){
+    const path=(u,div=0)=>site(-.22+sign*(u*1.39-.51*u*u+j*.085*u+div),.19+1.97*u+j*.08+.073*sin(11*u))
+    const hue=j?0xae263b:0x962550
+    tube(retina,series(34,u=>path(u)),.026,hue)
+    for(let i=1;i<5;i++){
+      const split=i*.183
+      tube(retina,series(13,u=>path(split+.24*u,sign*(j?.43:-.38)*u)),.012,hue,13)
+    }
+  }
+  ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
+  const cord=t=>[2.08+1.70*t,-.47-.62*t+.106*sin(PI*t),-.39-.21*t]
+  tube(nerve,series(16,cord),.324,0xe39c54,28)
+  for(let j=0;j<13;j++){
+    const a=j*2*PI/13
+    tube(nerve,series(13,t=>{const [x,y,z]=cord(t);return [x,y+.264*cos(a),z+.264*sin(a)]}),.075,j%2?0xffdf87:0xffc965,16)
+  }
+  const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xffeba9)
+  tip.rotation.z=-.48
+
+  // A glassy full cornea in front of a textured iris. The iris aperture
+  // stays fixed so the same three paraxial rays clear it in each frame.
+  const dome=(r,a)=>[-2.86+.84*r*r,1.465*r*cos(a),1.465*r*sin(a)]
+  const glass=surface(cornea,23,72,(u,v)=>dome(u,2*PI*v),0x70ebff,
+    {transparent:true,opacity:.21,depthWrite:false,roughness:.17})
+  tube(cornea,series(70,t=>dome(1,t*2*PI)),.045,0x8fdef0,76)
+  tube(cornea,series(25,t=>dome(.64,t*.83+.48)),.036,0xd8faff)
+  for(const side of [-1,1])tube(cornea,series(28,t=>dome(t,side>0?0:PI)),.028,0x93f4ff)
+  const pupil=(r,a)=>[-2.06+.095*r*r,r*cos(a),r*sin(a)]
+  surface(iris,8,78,(u,v)=>pupil(.438+.98*u,v*2*PI),0x126791)
+  for(let j=0;j<86;j++){
+    const a=j*2*PI/86
+    const r0=.455+.06*(1+sin(51*a))
+    tube(iris,series(7,u=>{
+      const p=pupil(r0+u*(1.28-r0+.085*sin(33*a)),a+.022*sin(u*4))
+      p[0]-=.012
+      return p
+    }),.016,[0x69dfe7,0x214371,0x39b0cf,0x468fc2][j%4],7)
+  }
+  tube(iris,series(64,u=>pupil(.447,2*PI*u)),.047,0x082744,68)
+  tube(iris,series(64,u=>pupil(1.38,2*PI*u)),.081,0x0a354d,70)
+  // Lens, suspensory fibers and a cut ciliary body.
+  const crystal=ellipsoid(lens,[-1.51,0,0],[.46,1.01,1.01],0x8ddff7,
+    {transparent:true,opacity:.74,depthWrite:false,roughness:.17})
+  tube(lens,series(56,t=>[-1.51+.462*cos(t*2*PI),1.01*sin(t*2*PI),0]),.032,0xa9ecff,62)
+  tube(lens,series(44,t=>[-1.65,1.39*cos(t*PI),-1.39*sin(t*PI)]),.184,0xae4141,48)
+  for(let j=0;j<=26;j++){
+    const a=j*PI/26
+    for(const dx of [-.126,.126]){
+      tube(lens,[[-1.62,1.32*cos(a),-1.32*sin(a)],[-1.51+dx,.959*cos(a),-.959*sin(a)]],.013,0xffddbd,2)
+    }
+  }
+  const beams=new T.Group()
+  root.add(beams)
+  const flashes=[]
+  for(const h of [-.57,0,.57]){
+    const path=[[-3.48,h,0],[-2.86+.84*(h/1.465)**2,h,0],[-1.95,.57*h,0],[-1.07,.40*h,0],[2.16,0,0]]
+    const curve=new T.CurvePath()
+    for(let i=1;i<path.length;i++)curve.add(new T.LineCurve3(pt(path[i-1]),pt(path[i])))
+    add(beams,new T.TubeGeometry(curve,48,.013,5),0xffda64,{emissive:0xffad27,emissiveIntensity:.83})
+    const pulse=ellipsoid(beams,path[0],[.06,.034,.034],0xfffaaf,{emissive:0xffdd4b,emissiveIntensity:1.5})
+    flashes.push({pulse,curve})
+  }
+  const frame={
+    lens:[-1.52,0,0,4.16,-.59],cornea:[-2.39,0,0,3.85,-.85],
+    iris:[-1.94,0,0,3.82,-1.09],nerve:[2.96,-.72,-.45,2.96,-.14],
+    retina:[.18,0,-.64,6,-.25],sclera:[.22,0,-.45,6.3,-.32]
+  }
+  function update(t=0,id=''){
+    for(const [key,g] of Object.entries(targets))g.visible=!id||key===id
+    beams.visible=!id
+    for(const {pulse,curve} of flashes)pulse.position.copy(curve.getPoint((.19+t*.42)%1))
+    crystal.material.opacity=id?.87:.74
+    glass.material.opacity=id?.64:.24
+    root.rotation.y=.033*sin(.39*t)
+  }
+  function view(id,aspect=1){
+    const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.285]
+    return {center:pt([x,y,z]).applyEuler(root.rotation).toArray(),span,yaw,pitch:.12}
+  }
+  update()
+  return {root,targets,view,update}
+}

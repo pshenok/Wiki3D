@@ -1,0 +1,168 @@
+import {scene,curve,points,TAU} from '../lib/organics.js'
+const {PI,sin,cos,exp}=Math
+
+// Sound enters on the left. The anterior side of the canal is cut away.
+// The middle and inner ear are enlarged relative to the pinna.
+export function create(){
+  const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const pinna=part('pinna',[-4.81,1.74,.34])
+  const canal=part('canal',[-2.28,-.90,.02])
+  const drum=part('eardrum',[-.58,-.84,.22])
+  const bones=part('ossicles',[.12,.62,.06])
+  const balance=part('balance',[1.78,1.89,-.27])
+  const cochlea=part('cochlea',[2.79,-1.15,.53])
+  const nerve=part('nerve',[4.68,-.22,-.40])
+  // Outer rim, conchal bowl and the two limbs of the antihelix.
+  const skin=0xf79a77,light=0xffb689,fold=0xc25347
+  const outline=[
+    [-3.33,.23,-.06],[-3.07,1.28,-.02],[-3.40,2.09,.09],[-4.27,2.41,.09],
+    [-5.23,2.09,.24],[-5.59,1.36,.27],[-5.44,.32,.12],[-5.09,-.56,.02],
+    [-4.70,-1.37,.01],[-4.42,-2.11,.10],[-3.82,-2.25,.15],[-3.44,-1.89,.12],
+    [-3.49,-1.07,.01],[-3.29,-.85,-.10],[-3.38,-.23,-.08]
+  ]
+  const edge=curve(outline,true)
+  const bowl=(u,v)=>{
+    const q=edge.getPoint(u)
+    const z=-.42+.49*v*v+.12*exp(-((v-.74)**2)*60)
+    return [-3.92+(q.x+3.92)*v,-.30+(q.y+.3)*v,z+q.z*v]
+  }
+  sheet(pinna,92,17,(u,v)=>bowl(u,v*.55),fold,true)
+  sheet(pinna,92,12,(u,v)=>bowl(u,.55+.45*v),skin,true)
+  sheet(pinna,92,9,(u,v)=>{const [x,y,z]=bowl(u,v);return [x,y,z-.13-.31*(1-v)]},skin,true)
+  sheet(pinna,92,1,(u,v)=>{const [x,y,z]=bowl(u,1);return [x,y,z-.13*v]},skin,true)
+  const helix=[[-3.82,.15,.16],[-3.49,.49,.29],[-3.31,1.28,.30],[-3.58,1.97,.29],
+    [-4.36,2.19,.37],[-5.12,1.89,.47],[-5.38,1.22,.49],[-5.22,.35,.36],
+    [-4.90,-.49,.23],[-4.51,-1.27,.23],[-4.28,-1.94,.23]]
+  tube(pinna,helix,u=>.024+.184*sin(PI*u)**.54,light,83,14)
+  tube(pinna,[[-4.24,-1.30,.22],[-4.58,-.66,.24],[-4.71,.12,.28],[-4.52,.64,.29],[-4.54,1.32,.22],[-4.37,1.84,.16]],u=>.03+.137*sin(PI*u)**.53,skin,44,11)
+  tube(pinna,[[-4.56,.45,.27],[-4.07,.73,.13],[-3.58,.81,.14]],u=>.14*(1-u)+.02,skin)
+  oval(pinna,[-4.01,-1.79,.06],[.535,.53,.33],skin,22)
+  oval(pinna,[-3.80,-.29,-.12],[.57,.65,.29],0x933934,19)
+  oval(pinna,[-4.24,-.87,.21],[.26,.29,.20],light)
+  oval(pinna,[-3.45,.20,.13],[.22,.35,.21],light)
+  batch(pinna)
+
+  // A pressure wave is represented by moving cross sections of air.
+  const y=t=>-.32-.12*sin(TAU*t)-.06*t
+  const radius=t=>.49+.067*cos(t*TAU)+.047*sin(t*PI)
+  const along=(t,a,pad=0)=>{
+    const r=radius(t)+pad
+    return [-3.86+3.29*t+t**4*.21*cos(a),y(t)+r*cos(a),.13-.13*t-r*sin(a)]
+  }
+  sheet(canal,49,20,(t,v)=>along(t,PI*v),0xa74739)
+  sheet(canal,49,20,(t,v)=>along(t,PI*v,.224),skin)
+  for(const a of [0,PI]){
+    sheet(canal,48,2,(t,v)=>along(t,a,.224*v),light)
+    tube(canal,points(36,t=>along(t,a)),.035,0xffd3ab,44)
+    tube(canal,points(36,t=>along(t,a,.218)),.036,0xffa481,44)
+  }
+  for(const t of [0,1])sheet(canal,22,1,(u,v)=>along(t,PI*u,.224*v),skin)
+  batch(canal)
+  const air=paint(0xa9fbff,{emissive:0x35e6fc,emissiveIntensity:.66})
+  const waves=Array.from({length:4},()=>rim(canal,a=>[0,cos(a),sin(a)],.067,air,26,5))
+  // Dome with a fixed rim. The middle moves farther than the edges.
+  const tympanum=group(drum,[-.57,-.38,0])
+  tympanum.rotation.z=-.36
+  const disc=group(tympanum)
+  const radial=(a,r=1)=>[.155*(1-r*r),.594*r*cos(a),.568*r*sin(a)]
+  sheet(disc,48,12,(u,v)=>radial(u*TAU,v),paint(0x97cdd9,{roughness:.24}),true)
+  rim(tympanum,a=>radial(a),.055,0xdbe4dd)
+  for(let j=0;j<18;j++)tube(disc,points(9,v=>radial(TAU*j/18,.157+.79*v)),.009,0xd1e8e2,9,5)
+
+  // Hammer, anvil, stirrup, joined near the top of the middle ear.
+  const ivory=0xffe4ad
+  const chain=group(bones,[0,.49,0])
+  const oss=group(chain,[0,-.49,0])
+  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory)
+  oval(oss,[-.42,-.42,.04],.083,ivory)
+  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory)
+  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6)
+  const bone=0xffc571
+  oval(oss,[.078,.53,.022],[.224,.249,.192],bone)
+  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone)
+  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone)
+  oval(oss,[.64,-.13,.105],.094,ivory)
+  for(const sign of [-1,1]){
+    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,ivory,14)
+  }
+  oval(oss,[1.096,-.13,.1],[.059,.245,.113],ivory)
+  batch(oss)
+
+  // Loops rising from the vestibule extend in three spatial planes.
+  const aqua=0x57d7d0
+  oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22)
+  const loops=[
+    [[1.37,.41,.07],[1.12,.98,-.08],[1.25,1.68,-.20],[1.88,1.98,-.26],[2.38,1.46,-.32],[2.18,.69,-.43],[1.72,.31,-.40]],
+    [[1.83,.52,-.33],[2.32,1.14,-.61],[2.68,1.34,-1.18],[2.76,.935,-1.57],[2.47,.27,-1.25],[1.87,.12,-.41]],
+    [[1.43,.46,.14],[1.789,.75,.74],[2.58,.83,.99],[2.948,.61,.38],[2.64,.44,-.41],[2.08,.34,-.47],[1.80,.28,-.27]]
+  ]
+  for(const [i,path] of loops.entries()){
+    tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),[aqua,0x1aa8b9,0x91eee1][i],36,11)
+  }
+  batch(balance)
+  // A tapering spiral toward the apex. The spotlight is illustrative.
+  const spiral=t=>{
+    const a=PI*1.032+t*TAU*2.46
+    const r=1.18*(1-t)**1.18+.023
+    return [2.62+r*cos(a),-.97+.98*r*sin(a),-.13+.95*t]
+  }
+  const thick=t=>.277-.171*t
+  const duct=curve([[1.18,-.13,.09],[1.31,-.40,.08],[1.38,-.78,-.04],...points(99,spiral)])
+  tube(cochlea,duct,thick,0x378bd4,194,15)
+  tube(cochlea,points(99,t=>{
+    const [x,y,z]=spiral(t)
+    return [x,y,z+.93*thick(t)]
+  }),t=>.021-.011*t,0x90e2fb,145,5)
+  oval(cochlea,[2.62,-.97,-.211],[.969,.938,.474],0x206a9a,30)
+  oval(cochlea,[1.18,-.16,.09],[.262,.23,.270],0x367abe,22)
+  oval(cochlea,spiral(1),.114,0x77bddd)
+  oval(cochlea,[1.186,-.13,.095],[.10,.286,.24],0x91cbed)
+  batch(cochlea)
+  const cable=t=>[2.62+2.84*t,-.95+.66*t-.083*sin(t*TAU),-.94+.55*t]
+  for(let i=0;i<12;i++){
+    const a=TAU*i/12
+    tube(nerve,points(22,t=>{
+      const [x,y,z]=cable(t),r=.227+.35*(1-t)**4
+      return [x,y+r*cos(a+.37*t),z+r*sin(a+.37*t)]
+    }),t=>.076+.021*(1-t)**4,i%2?0xffd353:0xf39e21,28,7)
+  }
+  tube(nerve,points(18,cable),.217,0xffc34a)
+  oval(nerve,cable(1),[.054,.27,.268],0xffdc67)
+  batch(nerve)
+
+  const glow=paint(0xffffbf,{emissive:0xffc649,emissiveIntensity:1.49})
+  const pulse=oval(cochlea,[0,0,0],.091,glow)
+  const impulse=oval(nerve,[0,0,0],[.09,.302,.302],glow)
+  const frames={
+    pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.9,-.17,.29],
+    eardrum:[-.54,-.37,0,1.73,-.96,.23],ossicles:[.31,.19,.05,2.36,-.14,.18],
+    balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
+    nerve:[4.01,-.57,-.50,3.98,.21,.12]
+  }
+  function update(t=0,id='',aspect=1){
+    show(id)
+    const phase=t*.56
+    const motion=cos(TAU*phase)
+    disc.scale.x=1+.42*motion
+    chain.rotation.z=.071*motion
+    waves.forEach((o,i)=>{
+      const u=(phase+i)%4/4
+      o.position.set(-3.86+3.29*u,y(u),.13-.13*u)
+      o.scale.setScalar(.33*sin(PI*u)**.37+.040)
+    })
+    const q=(.24+t*.286)%1.68
+    pulse.visible=q<=1
+    pulse.position.set(...spiral(Math.min(1,q)))
+    pulse.position.z+=thick(Math.min(q,1))
+    impulse.visible=id==='nerve'||q>1
+    impulse.position.set(...cable(id==='nerve'?(t*.71+.57)%1:Math.max(0,(q-1)/.68)))
+    root.rotation.y=.072*sin(t*.41)
+    root.rotation.z=!id&&aspect<.83?-1.19:0
+  }
+  function view(id,aspect=1){
+    const span=13.21/Math.min(1.69,Math.max(1,aspect))
+    return camera(frames[id]||[-.05,.06,.06,aspect<.83?10.86:span,-.17,.15])
+  }
+  update()
+  return {root,targets,update,view}
+}

@@ -1,0 +1,39 @@
+const hearing={source:'NIH · How Do We Hear?',url:'https://www.nidcd.nih.gov/health/how-do-we-hear'}
+const anatomy={source:'Cleveland Clinic · Ear',url:'https://my.clevelandclinic.org/health/body/24048-ear'}
+export const articles={
+  pinna:{
+    name:'Outer ear',subtitle:'Collecting sound',
+    body:'Trace the curved rim down toward the earlobe. The visible part of the outer ear is called the pinna or auricle. Skin covers its ridges of cartilage.\n\nThe folds surround a hollow that leads to the ear canal. Sound entering that passage is still a vibration in air.',
+    ...anatomy,related:['canal','eardrum']
+  },
+  canal:{
+    name:'Ear canal',subtitle:'Sound traveling through air',
+    body:'One side of this curved passage has been removed to show the route from the outer ear to the eardrum. The moving rings represent a sound wave in the air.\n\nEach ring marks a passing change in pressure. The animation slows the wave so you can follow it toward the membrane at the far end.',
+    ...hearing,related:['pinna','eardrum']
+  },
+  eardrum:{
+    name:'Eardrum',subtitle:'The tympanic membrane',
+    body:'Turn the model until the pale blue membrane is nearly edge-on. Its center moves back and forth while its rim stays in place. The motion is greatly exaggerated.\n\nSound waves make this membrane vibrate. A tiny bone attached to it picks up that movement and passes it along a chain in the middle ear.',
+    ...hearing,related:['ossicles','canal']
+  },
+  ossicles:{
+    name:'Middle ear bones',subtitle:'Malleus, incus and stapes',
+    body:'Begin at the long handle that touches the eardrum. It belongs to the malleus, or hammer. The next bone, the incus, links the hammer to the stirrup-shaped stapes.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
+    source:'Cleveland Clinic · Ossicles',url:'https://my.clevelandclinic.org/health/body/ossicles',related:['cochlea','eardrum']
+  },
+  cochlea:{
+    name:'Cochlea',subtitle:'From vibration to a nerve signal',
+    body:'The blue spiral is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.\n\nDifferent regions respond best to different pitches. High pitches peak near the base and low pitches farther into the spiral. The light traces the coil, with no single pitch selected.',
+    ...hearing,related:['nerve','ossicles','balance']
+  },
+  nerve:{
+    name:'Auditory nerve',subtitle:'Messages for the brain',
+    body:'The yellow bundle leaves the inner ear. The moving glow represents electrical activity in nerve fibers.\n\nSound first entered the ear as a pressure wave in air. By this stage the auditory nerve carries electrical signals toward the brain, which interprets them as sounds.',
+    ...hearing,related:['cochlea','balance']
+  },
+  balance:{
+    name:'Semicircular canals',subtitle:'Sensing head movement',
+    body:'Rotate the three turquoise loops. Each one lies in a different plane. They belong to the balance system of the inner ear.\n\nWhen your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. The nearby blue spiral serves hearing.',
+    ...anatomy,related:['cochlea','nerve']
+  }
+}

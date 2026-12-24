@@ -1,0 +1,206 @@
+import { meshes, vertex, fragment } from './model.js'
+import { MeshoptDecoder } from './lib/meshopt.js'
+import { human as articles } from './locale.js'
+const data = Object.entries(meshes).map(([name,obj])=>({...obj,name}))
+const colors = {}
+function rgb(hex) {
+  return colors[hex] ||= [0,2,4].map(i=>parseInt(hex.substring(i,i+2),16)/255)
+}
+function webgl(canvas, gl) {
+  const program=gl.createProgram()
+  for(const [type, code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+code)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  const u={}
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','hover'])u[name]=gl.getUniformLocation(program,name)
+  function upload(d) {
+    d.vao = gl.createVertexArray()
+    gl.bindVertexArray(d.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
+    for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
+      const loc=gl.getAttribLocation(program,key)
+      gl.enableVertexAttribArray(loc)
+      gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
+  }
+  for(const d of data)upload(d)
+  gl.enable(gl.DEPTH_TEST)
+  gl.enable(gl.CULL_FACE)
+  gl.enable(gl.BLEND)
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+  gl.clearColor(0,0,0,0)
+  return {draw(items,v) {
+    gl.viewport(0,0,canvas.width,canvas.height)
+    gl.depthMask(true)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    const r=v.rot
+    gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
+    gl.uniform3fv(u.center,v.center)
+    gl.uniform2fv(u.extent,v.extent)
+    for(const d of items) {
+      const [id,col,alpha,order]=d.style
+      gl.depthMask(!order)
+      gl.uniform1i(u.style,id)
+      gl.uniform1f(u.alpha,alpha)
+      gl.uniform3fv(u.color,rgb(col))
+      gl.uniform1f(u.pulse,d.pulse)
+      gl.uniform1f(u.hover,d.hover)
+      const geo=d.previewGeo||byName.get(d.name)
+      if(!geo.vao)upload(geo)
+      gl.bindVertexArray(geo.vao)
+      gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+    }
+    gl.bindVertexArray(null)
+  }}
+}
+async function load(lite=false) {
+  const [file]=await Promise.all([fetch(lite?'./lite.bin':'./model.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),MeshoptDecoder.ready])
+  for (const d of data) {
+    const [start,vsize,isize,n,m]=lite?d.lite:d.bytes
+    const block=new Uint8Array(12*n), ids=new Uint8Array(2*m)
+    MeshoptDecoder.decodeVertexBuffer(block,n,12,new Uint8Array(file,start,vsize))
+    MeshoptDecoder.decodeIndexBuffer(ids,m,2,new Uint8Array(file,start+vsize,isize))
+    const buf=new DataView(block.buffer)
+    const out=new Float32Array(n*7)
+    for(let k=0, j=0;k<block.length;k+=12,j+=7) {
+      out[j]=buf.getInt16(k,true)/36000
+      out[j+1]=buf.getInt16(k+2,true)/36000+.86
+      out[j+2]=buf.getInt16(k+4,true)/36000
+      out[j+3]=buf.getInt8(k+6)/127
+      out[j+4]=buf.getInt8(k+7)/127
+      out[j+5]=buf.getInt8(k+8)/127
+      out[j+6]=block[k+9]/255
+    }
+    const target=lite?(d.preview={}):d
+    target.vertices=out
+    target.indices=new Uint16Array(ids.buffer)
+  }
+}
+export function transform(yaw,pitch){
+  const a=Math.cos(yaw), b=Math.sin(yaw), c=Math.cos(pitch), d=Math.sin(pitch)
+  return [a,0,b, b*d,c,-a*d, -b*c,d,a*c]
+}
+export function project(p,{rot:r,center:q},s,x,y) {
+  let a=p[0]-q[0],b=p[1]-q[1],c=p[2]-q[2]
+  return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
+}
+export function bounds(key) {
+  const parts=data.filter(d=>d.key===key||key==='heart'&&d.styles.heart)
+  const mid=[],size=[]
+  for(let axis=0;axis<3;axis++) {
+    const lo=Math.min(...parts.map(d=>d.min[axis]))
+    const hi=Math.max(...parts.map(d=>d.max[axis]))
+    mid.push((hi+lo)/2)
+    size.push(hi-lo)
+  }
+  return {mid,size}
+}
+export function articleLayer(key) {
+  const group=data.find(x=>x.key===key).group
+  if(key==='diaphragm')return 'organs'
+  return group
+}
+export function sceneParts(layer,key,inBody=false) {
+  const q=[]
+  for (const d of data) {
+    let style=d.styles[layer]
+    if(key==='heart'&&d.styles.heart&&!inBody){
+      q.push({...d,style:d.styles.heart,hover:0,pulse:0})
+      continue
+    }
+    const active=d.key===key || (key==='heart' && d.name==='coronary_arteries')
+    if(key) {
+      if(active){
+        const [id,col]=d.styles[articleLayer(key)]||[1,d.color]
+        style=[id===7?1:id,col,1,0]
+      }else if(inBody){
+        if(!style && d.group==='skeleton')style=d.styles.all
+        if(!style)continue
+        const [id,col,a,o]=style
+        style=[id,col,a*(d.group==='skin'?.58:id===2?.45:.095),o+1]
+      }else continue
+    }
+    if(style)q.push({...d,style,hover:0,pulse:0})
+  }
+  return q.sort((a,b)=>a.style[3]-b.style[3])
+}
+const byName=new Map(data.map(d=>[d.name,d]))
+export async function renderer(canvas,forceCPU=false) {
+  if(!data[0].vertices)await load()
+  let engine
+  const gl=!forceCPU?canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true}):null
+  const info=gl?.getExtension('WEBGL_debug_renderer_info')
+  const emulated=info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  if(gl&&!emulated){
+    try{engine=webgl(canvas,gl)}catch(err){console.error(err)}
+  }
+  const gpu=!!engine
+  let preview=false
+  if(!gpu){
+    const {software}=await import('./software.js')
+    if(gl){
+      const alt=canvas.cloneNode()
+      canvas.replaceWith(alt)
+      canvas=alt
+    }
+    engine=software(canvas)
+  }
+  if(data.at(-1).preview)preview=true
+  else load(true).then(()=>{preview=true}).catch(()=>{})
+  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
+  canvas.addEventListener('webglcontextrestored',()=>{for(const d of data)if(d.preview)d.preview.vao=null;engine=webgl(canvas,gl);window.dispatchEvent(new Event('resize'))})
+  return {gpu,canvas,draw(items,view,moving){
+    const light=moving&&preview&&items.length>10
+    if(!light)return engine.draw(items,view)
+    engine.draw(items.map(d=>{
+      const geo=byName.get(d.name).preview
+      return gpu?{...d,previewGeo:geo}:{...d,...geo}
+    }),view)
+  }}
+}
+// Orthographic ray test in object space. Only candidate bounds need triangle tests.
+export function pick(items,v,x,y,layer) {
+  const r=v.rot,o=v.center.map((val,k)=>val+x*r[k]+y*r[k+3]),dir=r.slice(6)
+  let best=-Infinity,winner=''
+  outer:for(const part of items) {
+    if(!articles[part.key])continue
+    if(layer==='all'&&part.group==='muscles')continue
+    let start=-2,end=2
+    for(let k=0;k<3;k++){
+      let d=dir[k]||.000001
+      const m=(part.min[k]-o[k])/d, M=(part.max[k]-o[k])/d
+      start=Math.max(start,Math.min(m,M));end=Math.min(end,Math.max(m,M))
+      if(start>end)continue outer
+    }
+    const penalty=layer==='all' ? part.group==='skeleton'?.42:part.group==='vessels'?.16:0 : 0
+    if(end-penalty<best)continue
+    const V=part.vertices,I=part.indices,[dx,dy,dz]=dir
+    for(let j=0;j<I.length;j+=3) {
+      const a=I[j]*7,b=I[j+1]*7,c=I[j+2]*7
+      const ax=V[a],ay=V[a+1],az=V[a+2]
+      const bx=V[b]-ax,by=V[b+1]-ay,bz=V[b+2]-az,cx=V[c]-ax,cy=V[c+1]-ay,cz=V[c+2]-az
+      const px=dy*cz-dz*cy,py=dz*cx-dx*cz,pz=dx*cy-dy*cx
+      const det=bx*px+by*py+bz*pz
+      if(Math.abs(det)<1e-12)continue
+      const tx=o[0]-ax,ty=o[1]-ay,tz=o[2]-az
+      const u=(tx*px+ty*py+tz*pz)/det
+      if(u<0||u>1)continue
+      const qx=ty*bz-tz*by,qy=tz*bx-tx*bz,qz=tx*by-ty*bx
+      const w=(dx*qx+dy*qy+dz*qz)/det
+      if(w<0||w+u>1)continue
+      const t=(cx*qx+cy*qy+cz*qz)/det-penalty
+      if(t>best){best=t;winner=part.key}
+    }
+  }
+  return winner
+}

@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import {triangle} from '../docs/lagrange/index.js'
+import {rate,create as satellites} from '../docs/orbitplanes/index.js'
+import {profile} from '../docs/leewaves/index.js'
+import {level} from '../docs/drawdown/index.js'
+import {offset} from '../docs/rebound/index.js'
+import {boundary} from '../docs/saltwedge/index.js'
+import {create as lock} from '../docs/lockchamber/index.js'
+import {create as sound} from '../docs/soundwave/index.js'
+import {create as pore} from '../docs/stoma/index.js'
+import {Box3} from '../docs/lib/three.module.min.js'
+
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' vs '))
+for(const s of [-1,1]){
+  const [x,y,z]=triangle(s)
+  close(Math.hypot(x,y,z),3)
+  close(Math.hypot(x-3,y,z),3)
+}
+const orbits=satellites(),canal=lock(),wave=sound()
+const [upper,lower,middle]=canal.targets.water.children
+const gates=canal.targets.gates.children.filter(g=>g.isGroup)
+assert.equal(gates.length,4)
+const waterline=b=>b.position.y+b.scale.y/2
+const hull=canal.targets.vessel.children[0]
+for(let i=0;i<=240;i++){
+  const t=i/20,u=i/240
+  orbits.update(t)
+  for(const [k,r] of [['low',1.6],['polar',2.14],['fixed',3.2]]){
+    close(Math.hypot(...orbits.targets[k].userData.anchor),r)
+    close(rate(r)**2*r**3,.38**2*3.2**3)
+  }
+  close(profile(t),profile(t+2*Math.PI/1.95))
+  assert.ok(level(0,u)<=level(1,u)&&level(1,u)<=level(2,u))
+  close(offset(1,t),-offset(-1,t))
+  const x=u*7.44-3.72
+  assert.ok(boundary(x)>=-1.77&&boundary(x)<=.58)
+  canal.update(t)
+  const h=waterline(middle)
+  close(hull.position.y-h,.146)
+  assert.ok(h>=-.721-1e-8&&h<=.763+1e-8)
+  // A moving gate must have equal water levels on its two sides.
+  for(const g of gates){
+    const closed=Math.PI-Math.atan2(1.254,.412)
+    if(Math.abs(g.rotation.y)>closed+1e-7)close(h,waterline(g.position.x<0?upper:lower))
+  }
+  wave.update(t)
+  const marker=wave.targets.marker.children[0].position
+  close(marker.y,0)
+  close(marker.z,0)
+  assert.ok(Math.abs(marker.x)<=.203)
+}
+const stoma=pore()
+function gap(t){
+  stoma.update(t)
+  const [left,right]=stoma.targets.guard.children.map(g=>new Box3().setFromObject(g))
+  return right.min.x-left.max.x
+}
+assert.ok(gap(0)>gap(Math.PI/.91))
+close(gap(0),gap(2*Math.PI/.91))
+console.log('Orbital tracks, earth science diagrams, canal gates, air parcels and stomatal motion OK')

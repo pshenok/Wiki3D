@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import {signal} from '../docs/induction/index.js'
+import {voltage} from '../docs/charging/index.js'
+import {balance} from '../docs/wheatstone/index.js'
+import {rectify} from '../docs/rectifier/index.js'
+import {create as junction} from '../docs/junction/index.js'
+import {create as compound} from '../docs/geartrain/index.js'
+import {create as worm} from '../docs/wormdrive/index.js'
+
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' differs from '+b)
+near(voltage(0),0)
+near(voltage(1),1-1/Math.E)
+near(balance(1),0)
+near(balance(.5),1/6)
+near(balance(2),-1/6)
+const diode=junction()
+diode.update(0)
+const band=diode.targets.depletion.children[0]
+const narrow=band.scale.x
+diode.update(diode.interval)
+assert.ok(band.scale.x>narrow)
+diode.update(2*diode.interval)
+near(band.scale.x,narrow)
+const gear=compound(),drive=worm()
+const delta=1e-5
+for(let i=0;i<=360;i++){
+  const t=i*Math.PI/180
+  const slope=(f,x)=>(f(x+delta)-f(x-delta))/(2*delta)
+  near(signal(t).emf,-slope(x=>signal(x).flux,t))
+  near(slope(voltage,t),1-voltage(t))
+  near(rectify(Math.sin(t)),t<Math.PI?Math.sin(t):0)
+  gear.update(t)
+  const {driver,cluster,driven}=gear.targets
+  const input=driver.rotation.z
+  near(cluster.rotation.z-Math.PI/36,-input/2)
+  near(driven.rotation.z-Math.PI/72,input/4)
+  drive.update(t)
+  near(drive.targets.wheel.rotation.z*28,-drive.targets.worm.rotation.x)
+}
+console.log('Induction, charging, rectification, bridge balance, junction and two gear ratios OK')

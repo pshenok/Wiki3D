@@ -1,0 +1,177 @@
+// Orthographic software fallback for devices where WebGL is unavailable.
+// Project into a reusable buffer, then interpolate premultiplied vertex colours.
+const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
+function step(lo, hi, x) {
+  const t = sat((x-lo)/(hi-lo))
+  return t*t*(3-2*t)
+}
+const pow4 = x => x*x*x*x
+function project(item, view, w, h, dst) {
+  const v = item.vertices, m = view.rot, o = view.center
+  const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
+  const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
+  const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
+  const hover = item.hover || 0, pulse = item.pulse || 0
+  const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306, oz = o[2]+pulse*.03
+  for (let i=0; i<v.length; i+=7) {
+    const px=v[i], py=v[i+1], pz=v[i+2]
+    const x=px*(1+pulse)-ox, y=py*(1+pulse)-oy, z=pz*(1+pulse)-oz
+    const depth=x*m[6]+y*m[7]+z*m[8]
+    dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
+    dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
+    dst[i+2] = depth
+    const u=v[i+3], t=v[i+4], s=v[i+5], ao=v[i+6]
+    const nx=m[0]*u+m[1]*t+m[2]*s, ny=m[3]*u+m[4]*t+m[5]*s, nz=m[6]*u+m[7]*t+m[8]*s
+    const L=-.494*nx+.723*ny+.485*nz, f=1-Math.abs(nz), rim=f*f
+    const side=sat(.882*nx+.195*ny-.427*nz)
+    const spec=pow4(sat(-.436*nx+.515*ny+.737*nz))
+    const glint=pow4(sat(.781*nx+.39*ny+.488*nz))
+    const peak=pow4(spec), gleam=pow4(glint)
+    let a=opacity, r=red, g=green, b=blue
+    if (kind===8) {
+      const face=step(-.02,.055,pz)*(1-step(1.59,1.643,py))
+      const shine=peak+.65*gleam, light=sat(.18+L), shadow=.35+.65*ao
+      r=(.04+.21*light+.20*shine+.27*rim+.32*side)*shadow
+      g=(.17+.46*light+.26*shine+.53*rim+.40*side)*shadow
+      b=(.31+.59*light+.33*shine+.61*rim+.45*side)*shadow
+      a*=.045+rim*.76+.26*shine+face*.64
+    } else if (kind===4) {
+      const face=step(1.46,1.56,py)*(1-step(1.58,1.66,py))*step(-.04,.06,pz)
+      const light=sat(.7*L+.2), edge=rim*f, shadow=.27+.73*ao
+      r=(.048+.18*light+.50*edge+.34*gleam)*shadow+.15*side
+      g=(.28+.42*light+.41*edge+.42*gleam)*shadow+.28*side
+      b=(.57+.46*light+.17*edge+.60*gleam)*shadow+.31*side
+      a*=(1-step(1.48,1.54,py))*sat(.9+1.3*depth)*(.085+.91*rim+.25*peak+.21*gleam*glint+face*(.36+.19*sat(L)))
+    } else if (kind===5) {
+      const light=.48*sat(L)+.43*rim
+      r*=.38+light; g*=.64+light; b*=.88+light
+      a*=(.065+.47*rim+.18*spec*spec*spec)*ao
+    } else if (kind===2) {
+      const face=step(1.48,1.57,py)*(1-step(1.59,1.63,py))
+      const light=.6+.7*sat(L+.3), shine=.30*spec*spec*spec
+      r=r*(.55*light+.28*rim)+shine
+      g=g*(.68*light+.28*rim)+shine
+      b=b*(.87*light+.28*rim)+shine
+      a*=(.075+.33*rim+.13*sat(L)+.11*face)*(.55+.45*ao)
+    } else if (kind===3) {
+      const d=.76+.24*step(-.08,.09,depth)
+      const light=.46+.66*sat(L*.57+.45), shine=.13*spec*spec+.31*peak*peak*peak
+      r=(r*light+shine+.18*rim)*d
+      g=(g*light+.90*shine+.18*rim)*d
+      b=(b*light+.85*shine+.18*rim)*d
+    } else {
+      const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
+      const light=.135+.89*diffuse+.11*lower+.14*rim
+      const shine=.23*peak*spec+.35*pow4(peak)*peak*peak+.11*gleam*glint*glint
+      const shadow=Math.sqrt(ao), edge=side*side, back=sat(-L)
+      r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
+      g=(g*light+.033*diffuse+.025*back+.79*shine+.28*edge+.13*rim)*(.19+.81*shadow)
+      b=(b*light+.014*diffuse+.008*back+.67*shine+.40*edge+.16*rim)*(.25+.75*shadow)
+      if (kind===7) {
+        const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65
+        a*=.2+.8*step(.049,.110,Math.sqrt(dx*dx+dy*dy+dz*dz))
+        r+=.13*f; g+=.01*f
+      }
+      if (kind===1 || kind===7) {
+        r*=.98+.02*r; g*=.82+.18*g; b*=.85+.15*b
+      }
+    }
+    const hi=hover*(1+f), alpha=255*sat(a)
+    dst[i+3]=sat(r+.12*hi)*alpha
+    dst[i+4]=sat(g+.24*hi)*alpha
+    dst[i+5]=sat(b+.29*hi)*alpha
+    dst[i+6]=alpha
+  }
+}
+
+function triangles(idx,v,writeDepth,zbuf,pixels,w,h) {
+  for (let i=0; i<idx.length; i+=3) {
+    const ia=idx[i]*7, ib=idx[i+1]*7, ic=idx[i+2]*7
+    const ax=v[ia], ay=v[ia+1], bx=v[ib], by=v[ib+1], cx=v[ic], cy=v[ic+1]
+    const ux=bx-ax, uy=by-ay, vx=cx-ax, vy=cy-ay
+    const area=uy*vx-ux*vy // Canvas y points down, so front faces wind clockwise.
+    if (area<=1e-7) continue
+    const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))), x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)))
+    if (x1<x0) continue
+    const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))), y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)))
+    if (y1<y0) continue
+    const inv=1/area, db=-vy*inv, dc=uy*inv
+    const az=v[ia+2], bz=v[ib+2]-az, cz=v[ic+2]-az
+    for (let y=y0; y<=y1; y++) {
+      let b=((y-ay)*vx-(x0-ax)*vy)*inv, c=((x0-ax)*uy-(y-ay)*ux)*inv
+      for (let k=y*w+x0, end=y*w+x1; k<=end; k++,b+=db,c+=dc) {
+        if (b<0 || c<0 || b+c>1) continue
+        const z=az+b*bz+c*cz
+        if (z<=zbuf[k]) continue
+        if (writeDepth) zbuf[k]=z
+        const a=1-b-c, p=k*4
+        const alpha=a*v[ia+6]+b*v[ib+6]+c*v[ic+6], behind=1-alpha/255
+        pixels[p]  =a*v[ia+3]+b*v[ib+3]+c*v[ic+3]+behind*pixels[p]
+        pixels[p+1]=a*v[ia+4]+b*v[ib+4]+c*v[ic+4]+behind*pixels[p+1]
+        pixels[p+2]=a*v[ia+5]+b*v[ib+5]+c*v[ic+5]+behind*pixels[p+2]
+        pixels[p+3]=alpha+behind*pixels[p+3]
+      }
+    }
+  }
+}
+
+// Reject entire meshes before vertex lighting, e.g. legs in a chest close-up.
+function visible(item,view,cache) {
+  const v=item.vertices
+  let bounds=cache.get(v)
+  if (!bounds) {
+    const lo=(item.min && item.max) ? item.min : [Infinity,Infinity,Infinity]
+    const hi=(item.min && item.max) ? item.max : [-Infinity,-Infinity,-Infinity]
+    if (!item.min || !item.max) {
+      for (let i=0;i<v.length;i+=7) for (let j=0;j<3;j++) {
+        lo[j]=Math.min(lo[j],v[i+j]); hi[j]=Math.max(hi[j],v[i+j])
+      }
+    }
+    bounds=[(lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5,(lo[2]+hi[2])*.5,
+      (hi[0]-lo[0])*.5+.0001,(hi[1]-lo[1])*.5+.0001,(hi[2]-lo[2])*.5+.0001]
+    cache.set(v,bounds)
+  }
+  const p=item.pulse||0, m=view.rot
+  const x=bounds[0]*(1+p)-view.center[0]-.024*p
+  const y=bounds[1]*(1+p)-view.center[1]-1.306*p
+  const z=bounds[2]*(1+p)-view.center[2]-.03*p
+  for (let i=0;i<2;i++) {
+    const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
+    const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
+    if (Math.abs(a*x+b*y+c*z)>1/view.extent[i]+radius) return false
+  }
+  return true
+}
+
+export function software(canvas) {
+  const cache=new WeakMap()
+  const ctx=canvas.getContext('2d',{alpha:true})
+  let image, depth, projected=new Float32Array(0)
+  return {
+    draw(items,view) {
+      const w=canvas.width,h=canvas.height
+      if (!w || !h) return
+      if (!image || image.width!==w || image.height!==h) {
+        image=ctx.createImageData(w,h)
+        depth=new Float32Array(w*h)
+      }
+      const pixels=image.data
+      pixels.fill(0)
+      depth.fill(-Infinity)
+      for (const item of items) {
+        if (!item.style || item.style[2]<=0 || !visible(item,view,cache)) continue
+        if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
+        project(item,view,w,h,projected)
+        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h)
+      }
+      // Canvas ImageData expects straight alpha.
+      for (let i=3;i<pixels.length;i+=4) {
+        const a=pixels[i]
+        if (!a || a===255) continue
+        const q=255/a
+        pixels[i-3]*=q; pixels[i-2]*=q; pixels[i-1]*=q
+      }
+      ctx.putImageData(image,0,0)
+    }
+  }
+}

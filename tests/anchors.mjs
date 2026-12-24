@@ -1,0 +1,30 @@
+import * as T from '../docs/lib/three.module.min.js'
+import {topics} from '../docs/topics.js'
+import assert from 'node:assert/strict'
+// Recreate the initial camera for each aspect ratio. Verify the point of
+// interest stays in the frame in the overview and in the detail views.
+let n=0
+for(const key of Object.keys(topics).filter(k=>k!=='human')){
+ const s=(await import('../docs/'+key+'/index.js')).create(), v=new T.Vector3()
+ const cam=new T.OrthographicCamera(-1,1,1,-1,.01,300),c=new T.Vector3()
+
+ for(const focus of ['',...Object.keys(s.targets)])for(let ratio of [.434,.75,1.2,2.52])for(let t of [0,.5,1.23,3.42,6.195,9.42,13.04]){
+  s.update(t,focus,ratio)
+  s.root.updateMatrixWorld(true)
+  const {center,span,pitch,yaw}=s.view(focus,ratio),k=span/Math.min(ratio,1)*.5
+  c.fromArray(center)
+  cam.left=-ratio*k;cam.right=ratio*k;cam.top=k;cam.bottom=-k
+  cam.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(c)
+  cam.lookAt(c)
+  cam.updateProjectionMatrix()
+  cam.updateMatrixWorld()
+  for(let [part,node] of Object.entries(s.targets)){
+   if(focus&&part!==focus)continue
+   n++
+   v.fromArray(node.userData.anchor||[0,0,0]).applyMatrix4(node.matrixWorld).project(cam)
+   const m=Math.max(Math.abs(v.x),Math.abs(v.y))
+   assert.ok(Number.isFinite(m)&&m<=1, [key,focus||'overview',part,t,ratio,v.x,v.y].join(' '))
+  }
+ }
+}
+console.log(n+' camera and label samples across four aspect ratios OK')

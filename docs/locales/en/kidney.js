@@ -1,0 +1,28 @@
+const anatomy={source:'OpenStax · Anatomy and Physiology 2e, 25.3',url:'https://openstax.org/books/anatomy-and-physiology-2e/pages/25-3-gross-anatomy-of-the-kidney'}
+export const articles={
+  cortex:{
+    name:'Renal cortex',subtitle:'The outer region',
+    body:'The speckled band follows the curved outline of the kidney. It lies just inside a protective capsule. Extensions of the cortex reach between the darker wedges.\n\nThis region contains the renal corpuscles, where blood filtration begins. They are microscopic. The speckles stand in for the grainy appearance of the tissue.',
+    ...anatomy,related:['medulla','vessels']
+  },
+  medulla:{
+    name:'Renal medulla',subtitle:'Pyramids beneath the cortex',
+    body:'The striped wedges are sections through renal pyramids. Each has a broad base near the cortex and a tip pointing toward a small collecting cup.\n\nThe stripes suggest the arrangement of tubules and collecting ducts. Urine flows from the tips of the pyramids into the cups.',
+    ...anatomy,related:['pelvis','cortex']
+  },
+  pelvis:{
+    name:'Renal pelvis',subtitle:'Where the collecting cups meet',
+    body:'Follow one cream-colored branch from a pyramid toward the center of the kidney. The small cups, called calyces, join to form larger branches.\n\nThese branches empty into the renal pelvis. Its funnel shape leads to the ureter, the tube that carries urine away from the kidney.',
+    ...anatomy,related:['ureter','medulla']
+  },
+  ureter:{
+    name:'Ureter',subtitle:'A muscular path to the bladder',
+    body:'The yellow tube extends down from the renal pelvis. Its bright dots illustrate the direction of urine flow. The model shows only the first part of the tube.\n\nWaves of contraction in the muscular wall move urine to the bladder. Typically each kidney has its own ureter.',
+    source:'Cleveland Clinic · Ureters',url:'https://my.clevelandclinic.org/health/body/ureters',related:['pelvis','vessels']
+  },
+  vessels:{
+    name:'Renal vessels',subtitle:'Blood entering and leaving',
+    body:'Trace the red renal artery as it branches into smaller vessels. Blood arriving here reaches microscopic filtering units called nephrons.\n\nThe kidney removes wastes and adjusts how much water stays in the blood. Blood leaves through the renal vein, shown in blue. Urine travels through a separate tube.',
+    source:'NIDDK · Your Kidneys & How They Work',url:'https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work',related:['cortex','ureter']
+  }
+}

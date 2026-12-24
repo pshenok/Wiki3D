@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060d17">
+<meta name="description" content="Explore the natural world, space, science and engineering in a connected 3D encyclopedia.">
+<title>Wiki3D — The open 3D encyclopedia</title>
+<link rel="icon" href="logo.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/manrope-latin-wght-normal.woff2">
+
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="journeys.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#"><img width="38" height="38" src="logo.svg" alt=""><span>Wiki<b>3D</b></span></a>
+  <nav id="topnav"></nav>
+  <button id="search"><i data-i="Search"></i><span></span><kbd>/</kbd></button>
+  <div class="right">
+
+    <button id="help"><i data-i="CircleHelp"></i></button>
+  </div>
+</header>
+<main id="library" hidden></main>
+<main id="stage" hidden>
+  <div id="field" aria-hidden="true"></div>
+  <canvas id="stars" aria-hidden="true" hidden></canvas>
+  <div id="space" role="group">
+    <div id="viewer">
+      <img hidden id="poster" data-src="img/poster.webp" alt="" draggable="false">
+      <canvas id="model" tabindex="0"></canvas>
+    </div>
+    <div id="labels"></div>
+    <div id="hover" hidden></div>
+  </div>
+  <aside id="rail">
+    <div class="heading">
+      <div class="subject"></div>
+      <h1></h1>
+    </div>
+    <div id="info" hidden><div id="status"></div><div id="note"></div><div id="guide"></div></div>
+    <nav id="layers">
+      <h2></h2>
+      <div id="modes"></div>
+    </nav>
+  </aside>
+  <div id="topicActions"><button id="pin"></button><button id="relatedTopics"><i data-i="Layers"></i></button></div>
+  <button id="catalog"><i data-i="BookOpen"></i><span></span></button>
+  <nav class="tools">
+    <div class="glass stack">
+      <button id="zin"><i data-i="Plus"></i></button>
+      <button id="zout"><i data-i="Minus"></i></button>
+      <hr>
+      <button id="fit" aria-pressed="false"><i data-i="PersonStanding"></i></button>
+      <button id="reset"><i data-i="RotateCcw"></i></button>
+    </div>
+    <button id="expand" class="glass"><i data-i="Maximize"></i></button>
+  </nav>
+  <div id="bar" class="glass">
+    <button id="spin" aria-pressed="false"><i data-i="Orbit"></i><span></span></button>
+    <div class="divider"></div>
+    <button id="tags" aria-pressed="true"><i data-i="Tags"></i><span></span><b class="toggle"></b></button>
+    <button id="context" aria-pressed="false" hidden><i data-i="PersonStanding"></i><span></span><b class="toggle"></b></button>
+  </div>
+  <button class="glass" id="home" hidden><i data-i="Layers"></i></button>
+  <article id="article" hidden></article>
+</main>
+<div id="message" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" data-close><i data-i="X"></i></button></div>
+  <div id="modalContent"></div>
+</dialog>
+<noscript>Enable JavaScript to explore this encyclopedia.</noscript>
+</body>
+</html>

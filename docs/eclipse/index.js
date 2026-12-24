@@ -1,0 +1,179 @@
+import * as T from '../lib/three.module.min.js'
+import land from '../solar/land.js'
+
+// Scaled geometry for a central eclipse. All three spheres share the
+// same unit. The shadow boundaries are common tangents to Sun and Moon.
+const {sin,cos,sqrt,hypot,min,max,PI}=Math,tau=2*PI
+const sunX=-4,earthX=4.1,distance=4.9,rs=1.7,rm=.56,re=1.6
+const V=(x,y,z)=>new T.Vector3(x,y,z)
+const flat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1})
+const matte=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.94,vertexColors:true,...extra})
+function mesh(g,geo,m){
+  const o=new T.Mesh(geo,m)
+  g.add(o)
+  return o
+}
+function shades(geo,fn){
+  const a=geo.attributes.position,c=[]
+  for(let i=0;i<a.count;i++){
+    const v=fn(a.getX(i),a.getY(i),a.getZ(i))
+    c.push(v,v,v)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
+}
+function sunSurface(g){
+  const geo=new T.SphereGeometry(rs,108,66)
+  shades(geo,(x,y,z)=>{
+    const t=sin(y*13+cos(z*9)+sin(x*13))+sin(x*22+sin(y*19)+cos(z*13))
+    return .53+.18*t+.12*cos(49*z+sin(x*22))
+  })
+  mesh(g,geo,matte(0xffd845,{emissive:0xff5c03,emissiveIntensity:.86}))
+  for(let j=1;j<=7;j+=2){
+    mesh(g,new T.SphereGeometry(rs+.058*j,46,25),flat(0xff8825,.28*(1-j/8)))
+  }
+  for(let i=0;i<72;i++){
+    const a=i*2.4,h=.07+.12*(.5+.5*cos(17*i)),z=.53*sin(i*571)
+    const pts=[]
+    for(let j=0;j<=12;j++){
+      const t=j/12,phi=a+.19*t,r=sqrt(rs*rs-z*z)+h*sin(t*PI)-.024
+      pts.push(V(r*cos(phi),r*sin(phi),z+.05*sin(t*PI)))
+    }
+    mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.011,5,false),flat(0xffbc41,.65))
+  }
+}
+function moonSurface(g){
+  const geo=new T.SphereGeometry(rm,72,44)
+  const craters=[]
+  for(let i=1;i<=63;i++){
+    const a=i*2.4,y=1-i/32,r=sqrt(1-y*y)
+    craters.push([r*sin(a),y,r*cos(a),.032+.109*(.5+.5*cos(7*i))])
+  }
+  shades(geo,(x,y,z)=>{
+    x/=rm;y/=rm;z/=rm
+    let albedo=.64+.12*sin(x*14+sin(13*z))+.12*sin(5*z+y*7)+.08*cos(62*y+sin(24*x))
+    for(const [u,v,w,r] of craters){
+      const d=(x-u)**2+(y-v)**2+(z-w)**2
+      if(d<r*r*1.6)albedo*=d<r*r?.40:1.42
+    }
+    return albedo*(.061+.94*min(1,max(0,-x*2)))
+  })
+  mesh(g,geo,matte(0xe5dfd5))
+}
+// Rasterize the same public-domain Natural Earth outlines as the globe in
+// the Solar System. Each patch retains a base brightness for the moving shadow.
+function planet(g){
+  const rows=Array.from({length:1024},()=>[])
+  for(const polygon of land)for(let i=2;i<polygon.length;i+=2){
+    const x=polygon[i-2],y=polygon[i-1],u=polygon[i],v=polygon[i+1]
+    for(let j=min(y,v);j<max(y,v);j++){
+      if(rows[j])rows[j].push(x+(j+.5-y)*(u-x)/(v-y))
+    }
+  }
+  const pieces=[]
+  function layer(geo,color){
+    shades(geo,(x,y,z)=>(.06+.94*max(0,min(1,-x*2.7)))*(.92+.07*sin(15*y+sin(23*z)+cos(x*17))))
+    mesh(g,geo,matte(color))
+    pieces.push([geo.attributes.position,geo.attributes.color,geo.attributes.color.array.slice()])
+  }
+  layer(new T.SphereGeometry(re,120,68),0x2386d7)
+  const planes=[0x66b989,0xd1bb77,0xf1fbff].map(color=>({positions:[],normals:[],indices:[],color}))
+  for(let y=0;y<1024;y+=6){
+    const row=rows[y+2]?.sort((a,b)=>a-b)||[]
+    for(let j=0;j+1<row.length;j+=2)for(let x=row[j];x<row[j+1];x+=18){
+      const lat=y*180/1024-90,lon=x*360/2048-180
+      const ice=lat< -61||lat>71||(lat>62&&lon< -21&&lon> -57)
+      const sand=lat>13&&lat<34&&lon> -17&&lon<57||lat< -18&&lat> -33&&lon>110&&lon<149
+      const {positions,normals,indices}=planes[ice?2:sand?1:0],n=positions.length/3
+      for(const u of [x,min(row[j+1],x+18)])for(const v of [y,y+6]){
+        const p=u*tau/2048-PI-1.04,q=v*PI/1024-PI/2
+        const normal=[sin(p)*cos(q),sin(q),cos(p)*cos(q)]
+        normals.push(...normal);positions.push(...normal.map(a=>a*(re+.004)))
+      }
+      indices.push(n,n+2,n+1,n+1,n+2,n+3)
+    }
+  }
+  for(const part of planes){
+    const geo=new T.BufferGeometry()
+    for(const [key,array] of [['normal',part.normals],['position',part.positions]])geo.setAttribute(key,new T.Float32BufferAttribute(array,3))
+    geo.setIndex(part.indices)
+    layer(geo,part.color)
+  }
+  return pieces
+}
+const up=V(0,1,0)
+function stick(group,m,r){
+  const s=mesh(group,new T.CylinderGeometry(r,r,1,8),m)
+  return (a,b)=>{
+    const d=b.clone().sub(a)
+    s.scale.y=d.length()
+    s.position.lerpVectors(a,b,.5)
+    s.quaternion.setFromUnitVectors(up,d.normalize())
+  }
+}
+function shadow(g,inner){
+  const k=(rs+(inner?-rm:rm))/distance
+  const angle=Math.asin(k),m=Math.tan(angle)*(inner?-1:1),intercept=rm/cos(angle)
+  const start=(inner?1:-1)*rm*k,end=earthX-sunX-distance
+  const radius=x=>intercept+x*m
+  const mat=flat(inner?0x694dc3:0x83bfff,inner?.52:.17)
+  const shade=mesh(g,new T.CylinderGeometry(max(0,radius(end)),radius(start),end-start,56,1,true),mat)
+  shade.rotation.z=-PI/2
+  shade.position.x=(start+end)/2
+  shade.raycast=()=>{}
+  const border=flat(inner?0xe3beff:0xaee5ff,.89)
+  const trace=flat(0xffdc82,.53)
+  for(const sign of [-1,1]){
+    const tangent=V(start,sign*radius(start),0)
+    const beam=V(-distance+rs*k,(inner?1:-1)*sign*rs*cos(angle),0)
+    stick(g,trace,.011)(beam,tangent)
+    stick(g,border,.014)(tangent,V(end,sign*max(0,radius(end)),0))
+  }
+  g.userData.anchor=inner?[1.15,-radius(1.15),0]:[1.54,radius(1.54),0]
+  return radius
+}
+export function create(){
+  const root=new T.Group(),targets={}
+  for(const id of ['sun','moon','earth','umbra','penumbra']){
+    const g=targets[id]=new T.Group()
+    root.add(g)
+  }
+  const {sun,moon,earth,umbra,penumbra}=targets
+  sun.position.x=sunX;earth.position.x=earthX
+  sunSurface(sun);moonSurface(moon)
+  const pieces=planet(earth)
+  const inner=shadow(umbra,true),outer=shadow(penumbra,false)
+  function update(t=0,id=''){
+    const angle=.12*sin(.43*t),s=sin(angle),c=cos(angle)
+    for(const o of [moon,umbra,penumbra]){
+      o.position.set(sunX+distance*c,distance*s,0)
+      o.rotation.z=angle
+    }
+    sun.rotation.y=.038*t
+    sun.visible=!id||id==='sun'
+    moon.visible=!id||id==='moon'||id==='umbra'||id==='penumbra'
+    earth.visible=!id||id==='earth'||id==='umbra'||id==='penumbra'
+    penumbra.visible=!id||id==='penumbra'
+    umbra.visible=!id||id==='umbra'||id==='penumbra'
+    if(!earth.visible)return
+    for(const [pos,color,base] of pieces){
+      for(let i=0;i<pos.count;i++){
+        const x=earthX-sunX+pos.getX(i),y=pos.getY(i)
+        const u=c*x+s*y-distance,r=hypot(c*y-s*x,pos.getZ(i))
+        const a=max(0,inner(u)),b=outer(u)
+        const f=min(1,max(0,(r-a)/(b-a)))
+        const v=base[3*i]*(.009+.991*sqrt(f))
+        color.setXYZ(i,v,v,v)
+      }
+      color.needsUpdate=true
+    }
+  }
+  function view(id,aspect=1){
+    if(id==='moon')return {center:moon.position.toArray(),span:1.65,yaw:-.74,pitch:.2}
+    if(id==='earth')return {center:earth.position.toArray(),span:4.1,yaw:-1.34,pitch:.15}
+    if(id==='sun')return {center:sun.position.toArray(),span:4.9,yaw:0,pitch:.1}
+    if(id)return {center:[3,0,0],span:6.22/min(id==='umbra'?1.42:1.09,max(1,aspect)),yaw:-.37,pitch:.15}
+    return {center:[0,0,0],span:12.64/min(2.5,max(1,aspect)),yaw:-.36,pitch:.22}
+  }
+  update()
+  return {root,targets,update,view}
+}

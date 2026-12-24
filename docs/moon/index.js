@@ -1,0 +1,155 @@
+import * as T from '../lib/three.module.min.js'
+import land from '../solar/land.js'
+
+const {PI,sin,cos,max,min,sqrt}=Math,tau=PI*2
+const V=(x,y,z)=>new T.Vector3(x,y,z)
+const lit=(color,intensity=0)=>new T.MeshStandardMaterial({
+  color,roughness:.95,vertexColors:true,emissive:color,emissiveIntensity:intensity
+})
+const plain=(color,opacity=1)=>new T.MeshBasicMaterial({color,opacity,transparent:opacity<1,depthWrite:opacity===1})
+function add(g,geo,m,p){
+  const o=new T.Mesh(geo,m)
+  if(p)o.position.copy(p)
+  g.add(o)
+  return o
+}
+function shade(geo,fn){
+  const p=geo.attributes.position,a=[]
+  for(let i=0;i<p.count;i++){
+    const v=fn(p.getX(i),p.getY(i),p.getZ(i))
+    a.push(v,v,v)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(a,3))
+}
+// Small globe for orbital scenes, drawn from Natural Earth outlines.
+// Splitting ocean, land, ice and desert into patches also works without WebGL.
+export function globe(g,size,light=[1,0,0]){
+  const rows=Array.from({length:1024},()=>[])
+  for(const p of land)for(let i=2;i<p.length;i+=2){
+    const a=p[i-2],b=p[i-1],c=p[i],d=p[i+1]
+    for(let j=min(b,d);j<max(b,d);j++)if(rows[j])rows[j].push(a+(j+.5-b)*(c-a)/(d-b))
+  }
+  const colors=[0x61bd88,0xd7bb74,0xfaffff]
+  const planes=colors.map(color=>({p:[],n:[],idx:[],color}))
+  function surface(geo,color){
+    const [lx,ly,lz]=light
+    shade(geo,(x,y,z)=>{
+      const facing=lx*x+ly*y+lz*z
+      return (.018+.97*min(1,max(0,facing*2.7)))*(.91+.072*sin(17*y+sin(44*x)*1.85+cos(18*z)))
+    })
+    add(g,geo,lit(color))
+  }
+  surface(new T.SphereGeometry(1,112,60),0x2698f1)
+  for(let y=0;y<1024;y+=6){
+    const row=rows[y+2]?.sort((a,b)=>a-b)||[]
+    for(let j=0;j+1<row.length;j+=2)for(let x=row[j];x<row[j+1];x+=18){
+      const lat=y*180/1024-90,lon=x*360/2048-180
+      const ice=lat< -61||lat>71||(lat>62&&lon< -21&&lon> -57)
+      const sand=lat>13&&lat<34&&lon> -17&&lon<57||lat< -18&&lat> -33&&lon>110&&lon<149
+      const {p,n,idx}=planes[ice?2:sand?1:0],k=p.length/3
+      for(const u of [x,min(row[j+1],x+18)])for(const v of [y,y+6]){
+        const a=u*tau/2048-PI-.36,b=v*PI/1024-PI/2
+        const normal=[sin(a)*cos(b),sin(b),cos(a)*cos(b)]
+        p.push(...normal.map(r=>1.005*r));n.push(...normal)
+      }
+      idx.push(k,k+2,k+1,k+1,k+2,k+3)
+    }
+  }
+  for(const {p,n,idx,color} of planes){
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+    geo.setAttribute('normal',new T.Float32BufferAttribute(n,3))
+    geo.setIndex(idx)
+    surface(geo,color)
+  }
+  add(g,new T.SphereGeometry(1.019,60,30),plain(0x81ccff,.085))
+  g.scale.setScalar(size)
+}
+function makeMoon(g){
+  const geo=new T.SphereGeometry(1,100,68)
+  const craters=[]
+  for(let i=1;i<98;i++){
+    const phi=i*2.4,y=1-i/49,r=sqrt(1-y*y)
+    craters.push([r*sin(phi),y,r*cos(phi),.026+.121*(.5+.5*cos(7*i))])
+  }
+  const p=geo.attributes.position,albedo=[]
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    let v=.82+.094*sin(37*y+cos(41*z)+sin(18*x))+.05*sin(73*x+cos(45*y))
+    if(sin(7*x+sin(11*z))+cos(9*y+sin(12*x)*.7)>.97)v*=.46
+    for(const [u,s,w,r] of craters){
+      const d=(x-u)**2+(y-s)**2+(z-w)**2
+      if(d<r*r*1.61)v*=d<r*r?.41:1.27
+    }
+    albedo.push(v)
+  }
+  const col=new T.Float32BufferAttribute(new Float32Array(p.count*3),3)
+  geo.setAttribute('color',col)
+  const moon=add(g,geo,lit(0xf3f0e8))
+  return a=>{
+    moon.rotation.y=a
+    const c=cos(a),s=sin(a)
+    for(let i=0;i<p.count;i++){
+      const incidence=p.getX(i)*c+p.getZ(i)*s
+      const v=albedo[i]*(.016+max(0,min(1,incidence*5.7)))
+      col.setXYZ(i,v,v,v)
+    }
+    col.needsUpdate=true
+  }
+}
+export function create(){
+  const root=new T.Group(),targets={}
+  for(const key of ['sunlight','earth','orbit','phases']){
+    const g=targets[key]=new T.Group()
+    root.add(g)
+  }
+  const {sunlight,earth,orbit,phases}=targets
+  globe(earth,1.25)
+  const radius=3.38
+  const spin=makeMoon(phases)
+  phases.scale.setScalar(.605)
+  add(orbit,new T.TorusGeometry(radius,.023,8,156),plain(0x6ebbcf,.72)).rotation.x=PI/2
+  for(let i=0;i<64;i++){
+    const angle=tau*i/64
+    add(orbit,new T.SphereGeometry(i%8?.026:.059,9,7),plain(i%8?0x96d2e4:0xd3fbff),V(radius*cos(angle),0,-radius*sin(angle)))
+  }
+  orbit.userData.anchor=[-2.39,0,-2.39]
+  const sight=new T.Group()
+  orbit.add(sight)
+  for(let i=0;i<11;i++){
+    const line=add(sight,new T.CylinderGeometry(.012,.012,.083,6),plain(0xf1faff),V(1.322+.131*i,0,0))
+    line.rotation.z=PI/2
+  }
+  const pulses=[]
+  for(let j=-3;j<=3;j++){
+    const z=j*.77,start=4.29,end=1.47
+    for(const [width,alpha] of [[.044,.19],[.014,.85]]){
+      const line=add(sunlight,new T.CylinderGeometry(width,width,start-end,8),plain(0xffc053,alpha),V((start+end)/2,0,z))
+      line.rotation.z=PI/2
+    }
+    pulses.push(add(sunlight,new T.SphereGeometry(.065,12,8),plain(0xffeb99),V(start,0,z)))
+  }
+  sunlight.userData.anchor=[3.86,0,-1.54]
+  let angle
+  function update(t=0,id=''){
+    angle=4.01+t*tau/24
+    sight.rotation.y=angle
+    phases.position.set(radius*cos(angle),0,-radius*sin(angle))
+    spin(angle)
+    for(const pulse of pulses)pulse.position.x=4.29-(t*.59+.21)%1*2.82
+    earth.visible=id!=='phases'
+    orbit.visible=!id||id==='orbit'||id==='sunlight'
+    sunlight.visible=!id||id==='sunlight'
+    phases.visible=id!=='earth'
+  }
+  function view(id,aspect=1){
+    // Keep the observer on the Earth-facing side of a tidally locked Moon.
+    // The default yaw points out from Earth along the dotted sightline.
+    if(id==='phases')return {center:phases.position.toArray(),span:1.75,yaw:angle-PI/2,pitch:0}
+    if(id==='earth')return {center:[0,0,0],span:3.64,yaw:.47,pitch:.29}
+    if(id==='sunlight')return {center:[1,0,0],span:8.46/min(1.19,max(1,aspect)),yaw:0,pitch:1.13}
+    return {center:[.24,0,0],span:9.52/min(1.25,max(1,aspect)),yaw:.14,pitch:.87}
+  }
+  update()
+  return {root,targets,update,view}
+}

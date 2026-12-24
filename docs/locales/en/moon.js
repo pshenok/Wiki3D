@@ -1,0 +1,28 @@
+const source='NASA Science · Moon Phases'
+const url='https://science.nasa.gov/moon/moon-phases/'
+export const articles={
+  sunlight:{
+    name:'Sunlight',
+    subtitle:'The Sun is off to the right',
+    body:'The gold lines show sunlight arriving from far away. Follow one of the bright dots toward Earth. The same light reaches the Moon from almost exactly the same direction.\n\nExcept during a lunar eclipse, sunlight illuminates roughly half the Moon. As the Moon circles Earth, the illuminated hemisphere stays on the side facing the Sun.',
+    source,url,related:['phases','earth']
+  },
+  earth:{
+    name:'Earth',
+    subtitle:'Where you stand matters',
+    body:'Earth is the viewing point for the familiar lunar phases. At new moon the sunlit side of the Moon faces away from us. At full moon most of that same bright hemisphere faces us.\n\nReturn to the overview. The dotted line from Earth points toward the Moon. Select Moon phases to follow that line of sight through a complete cycle.',
+    source,url,related:['phases','orbit']
+  },
+  phases:{
+    name:'Moon phases',
+    subtitle:'A month in 24 seconds',
+    body:'This view follows the Moon from the direction of Earth. Watch a narrow crescent grow through half and gibbous phases to a full disk. The bright area then shrinks as the cycle continues.\n\nThe growing part of the cycle is called waxing, and the shrinking part is waning. The same craters stay in view because the Moon turns once on its axis per orbit. Reset the view after rotating to return to the Earth-facing side.',
+    source,url,related:['orbit','sunlight','earth']
+  },
+  orbit:{
+    name:'Orbit',
+    subtitle:'Two ways to measure a month',
+    body:'One trip around Earth relative to distant stars takes about 27.3 days. But by then Earth has also moved around the Sun. The Moon must travel a little farther to return to the same alignment with the Sun.\n\nThis diagram keeps the sunlight direction fixed. One circuit represents the longer cycle of about 29.5 days from new moon to new moon. The eight large dots mark equal steps around a simplified circular path.',
+    source,url,related:['phases','earth']
+  }
+}

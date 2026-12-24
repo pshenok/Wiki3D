@@ -1,0 +1,10 @@
+{
+  "name": "wiki3d",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/compile.mjs --check && node tests/check.mjs && node tests/demonstrations.mjs && node tests/kinetics.mjs && node tests/exhibits.mjs && node tests/fieldwork.mjs && node tests/algorithms.mjs && node tests/electrical.mjs && node tests/anchors.mjs && node tests/mechanics.mjs && node tests/transmission.mjs && node tools/catalog.mjs --check",
+    "catalog": "node tools/compile.mjs && node tools/catalog.mjs"
+  }
+}

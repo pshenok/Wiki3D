@@ -1,0 +1,71 @@
+// Check visible quantities against the physical and algorithmic relationships
+// described in the articles. These checks use generated scene data directly.
+import assert from 'node:assert/strict'
+import {create as orbit} from '../docs/kepler/index.js'
+import {create as disk} from '../docs/transit/index.js'
+import {create as oscillator} from '../docs/spring/index.js'
+import {create as automaton} from '../docs/rule90/index.js'
+import {create as binary} from '../docs/bisect/index.js'
+
+function near(value,expected,label,tolerance=1e-6){
+  assert.ok(Math.abs(value-expected)<=tolerance,label+' '+value+' vs '+expected)
+}
+{
+  const w=orbit(),sun=w.targets.focus.children[0].position
+  const planet=w.targets.ellipse.children.at(-1)
+  const area=[]
+  let previous
+  for(let i=0;i<=2880;i++){
+    w.update(i/2880*2*Math.PI/.54)
+    const p=planet.position.clone().sub(sun)
+    // Sum of distances to the foci equals the major axis length.
+    near(p.length()+Math.hypot(p.x+2*sun.x,p.z),8,'Ellipse')
+    if(i){
+      const bin=Math.floor((i-1)/320)
+      area[bin]=(area[bin]||0)+previous.cross(p).length()/2
+    }
+    previous=p
+  }
+  for(const wedge of area)near(wedge,Math.PI*16*Math.sqrt(1-.58**2)/9,'Area swept in 1/9 period',.00004)
+}
+{
+  const w=disk(),dot=w.targets.curve.children.at(-1)
+  for(let i=0;i<400;i++){
+    w.update(i/50)
+    const x=w.targets.crossing.children[0].position.x
+    near(dot.position.x,x,'Transit timing')
+    const d=Math.abs(x)
+    if(d>=2.03)near(dot.position.y,-1.44,'Unobscured')
+    else if(d<=1.27)near(dot.position.y,-2.47,'Maximum coverage')
+    else assert.ok(dot.position.y>=-2.47&&dot.position.y<=-1.44)
+  }
+}
+{
+  const w=oscillator(),[gold,blue]=w.targets.energy.children.filter((_,i)=>i%2)
+  for(let i=0;i<360;i++){
+    w.update(i*.025)
+    const x=w.targets.mass.position.x
+    near(gold.scale.x+blue.scale.x,7.31,'Mechanical energy',.00011)
+    near(gold.scale.x,7.31*(x/2.18)**2,'Elastic energy',.00011)
+  }
+}
+{
+  const w=automaton()
+  // Build binomial coefficients independently, then check every tile.
+  let row=[1]
+  for(let i=0;i<16;i++){
+    w.update(w.interval*(i+.1))
+    const cells=Object.values(w.targets).flatMap(g=>g.children).filter(c=>Math.abs(c.position.y-(7.5-i)*.27)<.001)
+    assert.equal(cells.length,2*i+1)
+    cells.forEach((c,j)=>assert.equal(c.scale.z>1,j%2===0&&row[j/2]%2===1))
+    row=[1,...row.slice(1).map((n,j)=>n+row[j]),1]
+  }
+}
+{
+  const w=binary()
+  for(const [i,n] of [5,7,8,9].entries()){
+    w.update((i+.05)*w.interval)
+    near(w.targets.middle.position.x,n-5,'Binary search probe')
+  }
+}
+console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary search OK')
