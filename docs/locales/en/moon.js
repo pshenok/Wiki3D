@@ -16,7 +16,7 @@ export const articles={
   phases:{
     name:'Moon phases',
     subtitle:'A month in 24 seconds',
-    body:'This view follows the Moon from the direction of Earth. Watch a narrow crescent grow through half and gibbous phases to a full disk. The bright area then shrinks as the cycle continues.\n\nThe growing part of the cycle is called waxing, and the shrinking part is waning. The same craters stay in view because the Moon turns once on its axis per orbit. Reset the view after rotating to return to the Earth-facing side.',
+    body:'This view follows the Moon from the direction of Earth. Use Step to visit eight phases in a 24-second cycle. Compare first quarter and last quarter. Both show half a bright disk, but which side is lit in each view?\n\nThe growing part of the cycle is called waxing, and the shrinking part is waning. The same craters stay in view because the Moon turns once on its axis per orbit. Reset the view after rotating to return to the Earth-facing side.',
     source,url,related:['orbit','sunlight','earth']
   },
   orbit:{

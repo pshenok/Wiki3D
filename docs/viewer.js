@@ -103,7 +103,8 @@ export async function mount({$,openPart,icon,setPressed}){
     if(show&&!focus)place()
     if(world.status&&current.phases){
       const txt=current.phases[world.status(time)]
-      if($('#status').textContent!==txt)$('#status').textContent=txt
+      const label=focus&&focus===world.statusArticle?$('#article .latin'):$('#status')
+      if(label.textContent!==txt)label.textContent=txt
     }
     if(playing&&!dialog.open&&!hovering){
       // Keep enough headroom for labels, picking and touch gestures.

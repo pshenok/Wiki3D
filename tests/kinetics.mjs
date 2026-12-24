@@ -51,3 +51,23 @@ near(pulse(0,3)[0],1)
 near(depth(-3),2.25)
 near(depth(4),.2)
 console.log('Kinematics, balance, collisions, angular momentum and waves at 201 instants OK')
+
+import {create as lunarCycle} from '../docs/moon/index.js'
+{
+  const cycle=lunarCycle()
+  const moon=cycle.targets.phases
+  const order=[5,6,7,0,1,2,3,4,5]
+  near(cycle.interval*8,24)
+  for(const [step,phase] of order.entries()){
+    const time=step*cycle.interval
+    cycle.update(time,'phases')
+    assert.equal(cycle.status(time),phase)
+    const {yaw}=cycle.view('phases')
+    const radius=moon.position.length()
+    near(Math.sin(yaw),-moon.position.x/radius)
+    near(Math.cos(yaw),-moon.position.z/radius)
+    near(moon.position.x/radius,Math.cos(phase*Math.PI/4))
+    near(Math.cos(moon.children[0].rotation.y-yaw),0)
+  }
+}
+console.log('Lunar phase order and Earth-facing camera OK')

@@ -130,9 +130,19 @@ export function create(){
     pulses.push(add(sunlight,new T.SphereGeometry(.065,12,8),plain(0xffeb99),V(start,0,z)))
   }
   sunlight.userData.anchor=[3.86,0,-1.54]
+  const interval=3
+  // Keep the initial waning gibbous view aligned with an orbit marker.
+  const phase=t=>(5+t/interval)%8
+  function status(t){
+    const step=phase(t)
+    // New, full and the quarters are brief alignments. Between these
+    // positions use the waxing or waning crescent and gibbous names.
+    const alignment=2*Math.round(step/2)
+    return Math.abs(step-alignment)<.1?alignment%8:2*Math.floor(step/2)+1
+  }
   let angle
   function update(t=0,id=''){
-    angle=4.01+t*tau/24
+    angle=phase(t)*tau/8
     sight.rotation.y=angle
     phases.position.set(radius*cos(angle),0,-radius*sin(angle))
     spin(angle)
@@ -151,5 +161,5 @@ export function create(){
     return {center:[.24,0,0],span:9.52/min(1.25,max(1,aspect)),yaw:.14,pitch:.87}
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval,status,statusArticle:'phases'}
 }
