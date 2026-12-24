@@ -336,9 +336,20 @@ export function searchDialog(type='search',visit){
   $('#modalContent').innerHTML=(related?'':'<label class="inputBox">'+icon('Search')+
     '<input id="query" autocomplete="off" spellcheck="false" aria-label="'+ui.search+'" placeholder="'+(local?ui.search:text.searchHint)+'"><button id="clearSearch" hidden aria-label="'+text.clearSearch+'">'+icon('X')+'</button></label>')+
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
+    (related?'':'<div id="searchStatus" role="status" aria-atomic="true"></div>')+
     '<div id="results"></div>'
-  const input=$('#query'), list=$('#results')
-  let pos=-1,filter='',loadMore
+  const input=$('#query'), list=$('#results'), status=$('#searchStatus')
+  let pos=-1,filter='',loadMore,resultCount=0
+  // Arrow keys keep focus in the input. Include the subject to distinguish identical titles.
+  function announce(){
+    if(!status)return
+    const row=list.querySelector('.chosen')
+    const message=row
+      ? [row.querySelector('b').textContent,row.querySelector('small').textContent,
+         (pos+1)+' '+ui.journeys.of+' '+resultCount].join(', ')
+      : resultCount?text.matches+' '+resultCount:text.noResult
+    if(status.textContent!==message)status.textContent=message
+  }
   function refresh(){
     let show=24
     loadMore=null
@@ -382,6 +393,7 @@ export function searchDialog(type='search',visit){
         const next=loadMore()
         list.querySelector('.chosen')?.classList.remove('chosen')
         pos=-1
+        if(status)status.textContent=''
         next.focus({preventScroll:true})
         next.scrollIntoView({block:'nearest'})
       }
@@ -389,6 +401,8 @@ export function searchDialog(type='search',visit){
       list.append(moreButton)
     }
     list.scrollTop=0
+    resultCount=items.length
+    announce()
   }
   for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;refresh();input.focus()}
   list.onclick=e=>{
@@ -416,5 +430,6 @@ export function searchDialog(type='search',visit){
     list.querySelector('.chosen')?.classList.remove('chosen')
     rows[pos].classList.add('chosen')
     rows[pos].scrollIntoView({block:'nearest'})
+    announce()
   }
 }

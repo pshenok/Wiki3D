@@ -132,7 +132,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .inputBox input::placeholder{color:#9aacbf}
 #results{overflow:auto;padding:0 16px 18px;scrollbar-width:thin;scrollbar-color:#2e4358 transparent}
 .result{width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:10px 14px;gap:15px;border-radius:13px}
-.result:hover,.result.chosen{background:#8ee3f110}
+#searchStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.result:hover{background:#8ee3f110}
+.result.chosen{background:#8ee3f11c;box-shadow:inset 3px 0 var(--cyan)}
 .result img{width:43px;height:45px;object-fit:contain;mask-image:linear-gradient(black 80%,#0001)}
 .result b{font-size:16px;font-weight:590;display:block}.result small{font-size:13px;color:#92a8be;margin-top:4px;display:block}
 .result i,.result .icon{margin-left:auto;color:var(--cyan);width:17px}
