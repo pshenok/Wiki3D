@@ -261,11 +261,11 @@ export async function mount({$,openPart,icon,setPressed}){
     setPressed($('#spin'),playing)
     request()
   }
-  function zoomBy(factor,x=0,y=0){
+  function zoomBy(factor,x=0,y=0,panX=0,panY=0){
     const old=cam.zoom
     cam.zoom=clamp(cam.zoom*factor,.5,6)
-    cam.x=(cam.x-x)*cam.zoom/old+x
-    cam.y=(cam.y-y)*cam.zoom/old+y
+    cam.x=(cam.x-x)*cam.zoom/old+x+panX
+    cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
   }
@@ -301,8 +301,12 @@ export async function mount({$,openPart,icon,setPressed}){
     if(points.size>1){
       const other=[...points.values()].find(p=>p.pointerId!==e.pointerId)
       const dist=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
-      zoomBy(dist(e)/Math.max(4,dist(old)))
-      cam.x+=dx/2;cam.y+=dy/2
+      // Anchor the previous midpoint in viewer coordinates, then follow both fingers.
+      const box=space.getBoundingClientRect()
+      const x=(old.clientX+other.clientX-width)/2-box.left
+      const y=(old.clientY+other.clientY-height)/2-box.top
+      zoomBy(Math.max(4,dist(e))/Math.max(4,dist(old)),x,y,dx/2,dy/2)
+      return
     }else if(e.shiftKey||e.buttons===4){cam.x+=dx;cam.y+=dy}
     else{cam.yaw-=dx*.009;cam.pitch+=dy*.008}
     constrain()
