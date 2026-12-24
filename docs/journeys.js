@@ -128,9 +128,32 @@ function itinerary(r,here=-1){
       '<span>'+image(a.group)+'</span><div><small>'+t.stop+' '+(i+1)+' · '+sections[a.group].title+'</small><b>'+a.name+'</b></div>'+
       (here===i?icon('Focus'):'')+'</a>'
   }).join('')
-  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p><div class="routeStops">'+parts+
+  const copy=ui.discover
+  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p>'+
+    '<div class="routeShare"><button>'+icon('LinkPart')+(here<0?copy.copyJourney:copy.copyStop)+'</button>'+
+    '<span role="status"></span><label class="copyFallback" hidden>'+copy.selectLink+'<input type="text" readonly></label></div>'+
+    '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
+  const share=body.querySelector('.routeShare')
+  const link=body.querySelector(here<0?'.routeStop':'.routeStop[aria-current]').href
+  share.querySelector('button').onclick=async()=>{
+    const feedback=share.querySelector('[role="status"]')
+    const fallback=share.querySelector('label')
+    feedback.textContent=''
+    fallback.hidden=true
+    try{
+      await navigator.clipboard.writeText(link)
+      feedback.textContent=copy.journeyCopied
+    }catch{
+      if(!share.isConnected||!$('#dialog').open)return
+      fallback.hidden=false
+      const input=fallback.querySelector('input')
+      input.value=link
+      input.focus()
+      input.select()
+    }
+  }
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())
 }
 function quiz(r,i){
