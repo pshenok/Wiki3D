@@ -8,7 +8,7 @@ import {boundary} from '../docs/saltwedge/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
-import {Box3} from '../docs/lib/three.module.min.js'
+import {Box3,Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' vs '))
 for(const s of [-1,1]){
@@ -22,6 +22,16 @@ const gates=canal.targets.gates.children.filter(g=>g.isGroup)
 assert.equal(gates.length,4)
 const waterline=b=>b.position.y+b.scale.y/2
 const hull=canal.targets.vessel.children[0]
+// At the lowest water level the near wall must not hide the hull.
+canal.update(0)
+canal.root.updateMatrixWorld(true)
+const beamEdge=new Box3().setFromObject(hull).max.z
+for(const detail of ['vessel','water']){
+  const {yaw,pitch}=canal.view(detail)
+  const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  const ray=new Raycaster(new Vector3(0,waterline(middle),beamEdge),direction)
+  assert.equal(ray.intersectObject(canal.targets.gates).length,0,detail+' view of waterline')
+}
 // Each open pair and both halfway points must be reachable without autoplay.
 for(let step=0;step<=8;step++){
   canal.update(step*canal.interval)

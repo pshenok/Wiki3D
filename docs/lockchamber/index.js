@@ -27,8 +27,8 @@ export function create(){
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
   const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
-  const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.12])
-  const c=w.detail('vessel',[-0.144,0.331,0.16],[-0.144,0.331,0.16,3.84,3.1872,-0.49,0.915])
+  const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.24])
+  const c=w.detail('vessel',[-0.144,0.331,0.16],[-0.144,0.331,0.16,3.84,3.56,-0.24,1.24])
 
   // The positive X direction runs from the upper pool to the lower pool.
   for(const s of [-1,1]){
