@@ -24,6 +24,8 @@ function hull(p,m,length,beam){
 }
 export function create(){
   const w=exhibit([0,0.106,0,10.28,6.63,0.32,1.02])
+  // Eight snapshots per round trip, including both open gates and mid-lift.
+  w.interval=12/8
   const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
   const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.12])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[-0.144,0.331,0.16,3.84,3.1872,-0.49,0.915])

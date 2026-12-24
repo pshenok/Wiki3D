@@ -22,6 +22,17 @@ const gates=canal.targets.gates.children.filter(g=>g.isGroup)
 assert.equal(gates.length,4)
 const waterline=b=>b.position.y+b.scale.y/2
 const hull=canal.targets.vessel.children[0]
+// Each open pair and both halfway points must be reachable without autoplay.
+for(let step=0;step<=8;step++){
+  canal.update(step*canal.interval)
+  const h=waterline(middle)
+  if(step%4===2)close(h,(waterline(upper)+waterline(lower))/2)
+  if(step%4===0)close(h,waterline(step===4?upper:lower))
+  for(const gate of gates){
+    const open=gate.position.x<0?step===4:step%8===0
+    close(Math.abs(gate.rotation.y),open?Math.PI:Math.PI-Math.atan2(1.254,.412))
+  }
+}
 for(let i=0;i<=240;i++){
   const t=i/20,u=i/240
   orbits.update(t)

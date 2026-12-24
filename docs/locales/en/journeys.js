@@ -1674,7 +1674,7 @@ export const journeys={
       'Water enters a lock through separate passages. This example valve shows the idea. Look through the blue opening as the gold plate rises.',
       'Find the blue waterline halfway up the floating block. If you added more water to the tank, would the block sink deeper or rise with the surface?',
       'Compare the cabin roof with the gold posts as the boat rises. Does the water climb up the hull, or stay at the same mark?',
-      'Pause while the boat is rising. Compare the water inside the chamber with the water beyond each pair of gates. Which pair will open next?'
+      'Use Step to raise the boat halfway. Which gates will open next? Step again until the water on both sides of those gates lines up.'
     ],
     quiz:{
       ask:'The boat is going uphill. When can the upper gates swing open?',
