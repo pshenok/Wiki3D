@@ -154,21 +154,27 @@ function quiz(r,i){
     const yes=n===q.correct
     button.classList.add(yes?'rightAnswer':'wrongAnswer')
     button.querySelector('span').innerHTML=icon(yes?'Check':'X')
-    $('#feedback').innerHTML='<strong>'+(yes?t.done:t.retry)+'</strong><p>'+q.hints[n]+'</p>'
-    if(!yes)return
+    const feedback=body.querySelector('#feedback')
+    const nav=body.querySelector('.checkNav')
+    if(yes)nav.before(feedback)
+    else button.after(feedback)
+    feedback.innerHTML='<strong>'+(yes?t.done:t.retry)+'</strong><p>'+q.hints[n]+'</p>'
+    if(!yes){
+      feedback.scrollIntoView({block:'nearest'})
+      return
+    }
     record(r,i,true)
     choices.forEach(b=>b.disabled=true)
     $('#dialogTitle').textContent=r.title
     const next=nextUnfinished(r)
-    const nav=body.querySelector('.checkNav')
     if(next){
       nav.innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" href="'+stepURL(next.route,next.at)+'">'+t.onward+'</a>'
     }else{
-      $('#feedback').insertAdjacentHTML('beforeend','<p><strong>'+t.allDone+'</strong></p>')
+      feedback.insertAdjacentHTML('beforeend','<p><strong>'+t.allDone+'</strong></p>')
       nav.innerHTML='<a class="primary" href="'+listLink+'">'+t.all+'</a>'
     }
-    body.querySelector('.primary').focus({preventScroll:true})
-    $('#feedback').scrollIntoView({block:'nearest'})
+    feedback.scrollIntoView({block:'nearest'})
+    body.querySelector('.primary').focus()
   })
 }
 export function routeSubjects(route){
