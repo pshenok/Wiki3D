@@ -140,6 +140,11 @@ export function create(){
     const alignment=2*Math.round(step/2)
     return Math.abs(step-alignment)<.1?alignment%8:2*Math.floor(step/2)+1
   }
+  // Parallel sunlight arrives from +X. The Moon-to-Earth direction
+  // has X component -cos(angle), giving the projected sunlit fraction.
+  function illuminatedFraction(t){
+    return (1-cos(phase(t)*tau/8))/2
+  }
   let angle
   function update(t=0,id=''){
     angle=phase(t)*tau/8
@@ -161,5 +166,5 @@ export function create(){
     return {center:[.24,0,0],span:9.52/min(1.25,max(1,aspect)),yaw:.14,pitch:.87}
   }
   update()
-  return {root,targets,update,view,interval,status,statusArticle:'phases',keepTimeOnReset:true}
+  return {root,targets,update,view,interval,status,illuminatedFraction,statusArticle:'phases',keepTimeOnReset:true}
 }

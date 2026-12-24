@@ -102,8 +102,12 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const txt=current.phases[world.status(time)]
-      const label=focus&&focus===world.statusArticle?$('#article .latin'):$('#status')
+      const inArticle=focus&&focus===world.statusArticle
+      const label=inArticle?$('#article .latin'):$('#status')
+      let txt=current.phases[world.status(time)]
+      if(inArticle&&!playing&&world.illuminatedFraction){
+        txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
+      }
       if(world.statusArticle){
         const live=playing?'off':'polite'
         if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)

@@ -62,6 +62,8 @@ import {create as lunarCycle} from '../docs/moon/index.js'
     const time=step*cycle.interval
     cycle.update(time,'phases')
     assert.equal(cycle.status(time),phase)
+    assert.equal(Math.round(100*cycle.illuminatedFraction(time)),[0,15,50,85,100,85,50,15][phase])
+    near(cycle.illuminatedFraction(time)+cycle.illuminatedFraction(time+12),1)
     const {yaw}=cycle.view('phases')
     const radius=moon.position.length()
     near(Math.sin(yaw),-moon.position.x/radius)

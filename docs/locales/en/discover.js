@@ -89,6 +89,7 @@ export const discover = {
   "progress": "Progress",
   "noRoutes": "No journeys match both filters.",
   "resetFilters": "Reset filters",
+  "percentLit": "% lit",
   "advance": "Pause and advance one step"
 }
 
