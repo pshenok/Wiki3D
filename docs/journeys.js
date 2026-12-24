@@ -137,6 +137,27 @@ function itinerary(r,here=-1){
     '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
+  if(here<0){
+    const dialog=$('#dialog')
+    const opener=$('[data-toc="'+r.id+'"]')
+    const action=body.querySelector('.checkNav .primary')
+    // Follow progress from another tab without replacing the open dialog.
+    function refreshAction(event){
+      if(event.key!==null&&event.key!==key(r))return
+      const latest=progress(r)
+      action.href=stepURL(r,latest.at)
+      action.textContent=latest.action
+    }
+    window.addEventListener('storage',refreshAction)
+    dialog.addEventListener('close',()=>{
+      window.removeEventListener('storage',refreshAction)
+      if(dialog.open||opener.isConnected)return
+      // The catalog may have been rebuilt or filtered since opening.
+      const button=$('[data-toc="'+r.id+'"]')
+      const target=button||$('#routeStatus')
+      target.focus()
+    },{once:true})
+  }
   const share=body.querySelector('.routeShare')
   const buttons=share.querySelectorAll('button')
   for(const button of buttons)button.onclick=async()=>{
