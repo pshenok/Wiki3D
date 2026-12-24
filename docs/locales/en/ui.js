@@ -25,7 +25,7 @@ export const ui = {
     'Pick an object or label to open its article. Select Overview to return to the model, or Explore to browse all topics. Search works across subjects.',
     'In Human body, move the model up to see the legs or select Full body. Select In body on an article to see where a structure sits.',
   ],
-  keys:'Keyboard', keyboard:'Use the arrow keys to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return.',
+  keys:'Keyboard', keyboard:'Use the arrow keys to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return. With the model focused, press Space to pause or start playback or rotation.',
   about:'About Wiki3D', aboutText:'Wiki3D is a visual encyclopedia. The models are simplified for learning. Anatomy uses selected structures from an adult male reference. The heartbeat is illustrative. Planet sizes, positions and distances are schematic. Engine motion is slowed down. Biological, geological and mechanical models are schematic. Molecular models show bonds and geometry at different display scales.',
   credits:'Materials and licenses',
   creditLines:[

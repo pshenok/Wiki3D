@@ -179,6 +179,10 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.documentElement.classList.contains('immersive'))$('#expand').click()
   else if(e.key==='Escape'&&focus)home()
   else if(e.key==='/'){e.preventDefault();catalog('search')}
+  else if(e.key===' '&&!e.shiftKey&&e.target===$('#model')){
+    e.preventDefault()
+    if(!e.repeat)$('#spin').click()
+  }
   else player?.keyboard(e)
 })
 init()
