@@ -1,6 +1,7 @@
 // Check visible quantities against the physical and algorithmic relationships
 // described in the articles. These checks use generated scene data directly.
 import assert from 'node:assert/strict'
+import {create as eclipse} from '../docs/eclipse/index.js'
 import {create as orbit} from '../docs/kepler/index.js'
 import {create as disk} from '../docs/transit/index.js'
 import {create as oscillator} from '../docs/spring/index.js'
@@ -69,3 +70,24 @@ function near(value,expected,label,tolerance=1e-6){
   }
 }
 console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary search OK')
+
+{
+  const {targets:{sun,moon,umbra,penumbra}}=eclipse()
+  const distance=moon.position.distanceTo(sun.position)
+  const sunRadius=sun.children[0].geometry.parameters.radius
+  const moonRadius=moon.children[0].geometry.parameters.radius
+  for(const shadow of [umbra,penumbra]){
+    // Extend the drawn cone edge back to each sphere. A tangent must pass
+    // exactly one radius from the center, on opposite sides for the penumbra.
+    const cone=shadow.children[0]
+    const {radiusTop,radiusBottom,height}=cone.geometry.parameters
+    const slope=(radiusTop-radiusBottom)/height
+    const intercept=radiusBottom-slope*(cone.position.x-height/2)
+    const normal=Math.hypot(1,slope)
+    near(intercept/normal,moonRadius,'Moon tangency')
+    near((intercept-distance*slope)/normal,shadow===umbra?sunRadius:-sunRadius,'Sun tangency')
+    const [x,y]=shadow.userData.anchor
+    near(Math.abs(y),intercept+slope*x,'Shadow label on cone')
+  }
+}
+console.log('Solar eclipse shadow tangents OK')

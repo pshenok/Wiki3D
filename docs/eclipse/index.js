@@ -113,7 +113,10 @@ function stick(group,m,r){
 function shadow(g,inner){
   const k=(rs+(inner?-rm:rm))/distance
   const angle=Math.asin(k),m=Math.tan(angle)*(inner?-1:1),intercept=rm/cos(angle)
-  const start=(inner?1:-1)*rm*k,end=earthX-sunX-distance
+  const start=(inner?1:-1)*rm*k
+  // Clamping the radius to zero beyond the apex changes the slope of the
+  // entire mesh. Stop at the tangent intersection used by the surface shading.
+  const end=inner?-intercept/m:earthX-sunX-distance
   const radius=x=>intercept+x*m
   const mat=flat(inner?0x694dc3:0x83bfff,inner?.52:.17)
   const shade=mesh(g,new T.CylinderGeometry(max(0,radius(end)),radius(start),end-start,56,1,true),mat)
