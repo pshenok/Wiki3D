@@ -4,7 +4,7 @@ import { A, current, section } from './sections.js'
 import { ui } from './locale.js'
 
 const clamp=T.MathUtils.clamp
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const point=new T.Vector3()
 
 // The scene modules supply geometry, article anchors and framing.
@@ -45,7 +45,7 @@ export async function mount({$,openPart,icon,setPressed}){
     const fallback=section==='solar'?await import('./solar/software.js'):await import('./software-scene.js')
     renderer=fallback.software(model,scene,camera)
   }
-  let width,height,aspect,playing=!quiet,show=true,focus='',time=0,last=0,frame
+  let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
   let wholeModel=false
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom
@@ -359,6 +359,9 @@ export async function mount({$,openPart,icon,setPressed}){
       constrain()
     }
   }
+  reducedMotion.addEventListener('change',event=>{
+    if(event.matches&&playing)$('#spin').click()
+  })
   dialog.addEventListener('close',()=>{last=0;request()})
   document.addEventListener('visibilitychange',()=>{last=0;request()})
   new ResizeObserver(size).observe(space)

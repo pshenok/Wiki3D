@@ -261,7 +261,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .reading .tools{right:49%}
  .article-controls{margin-bottom:0;padding:3px 0}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 .immersive header{display:none}
 #article h2:focus{outline:none}
 #bar{width:max-content}
