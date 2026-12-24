@@ -338,8 +338,10 @@ export function searchDialog(type='search',visit){
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
     '<div id="results"></div>'
   const input=$('#query'), list=$('#results')
-  let pos=-1,filter='',show=24
-  function refresh(more=false){
+  let pos=-1,filter='',loadMore
+  function refresh(){
+    let show=24
+    loadMore=null
     const q=input?.value||''
     const items=related?recommended.map(id=>getIndex().find(i=>i.path===id)):filter==='journeys'?[]:matches(q,local?section:'',filter)
     if(!local&&!related&&(filter==='journeys'||(!filter&&q.trim()))){
@@ -355,22 +357,40 @@ export function searchDialog(type='search',visit){
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    const y=more?list.scrollTop:0
-    list.innerHTML=items.slice(0,show).map(({a,k,path,title,journey},i)=>{
+    function renderRow({a,k,path,title,journey},i){
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
-    }).join('')||'<div class="empty"><h3>'+text.noResult+'</h3><p>'+(local?ui.search:text.hint)+'</p></div>'
+    }
+    list.innerHTML=items.slice(0,show).map(renderRow).join('')||'<div class="empty"><h3>'+text.noResult+'</h3><p>'+(local?ui.search:text.hint)+'</p></div>'
     if(items.length>show){
       const moreButton=document.createElement('button')
       moreButton.className='moreMatches'
-      moreButton.textContent=text.more+' ('+(items.length-show)+')'
-      moreButton.onclick=()=>{show+=24;refresh(true)}
+      function updateCount(){
+        moreButton.textContent=text.more+' ('+(items.length-show)+')'
+      }
+      loadMore=()=>{
+        const start=show
+        show+=24
+        const html=items.slice(start,show).map((item,i)=>renderRow(item,start+i)).join('')
+        moreButton.insertAdjacentHTML('beforebegin',html)
+        if(show>=items.length){moreButton.remove();loadMore=null}
+        else updateCount()
+        return list.children[start]
+      }
+      moreButton.onclick=()=>{
+        const next=loadMore()
+        list.querySelector('.chosen')?.classList.remove('chosen')
+        pos=-1
+        next.focus({preventScroll:true})
+        next.scrollIntoView({block:'nearest'})
+      }
+      updateCount()
       list.append(moreButton)
     }
-    list.scrollTop=y
+    list.scrollTop=0
   }
-  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;show=24;refresh();input.focus()}
+  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;refresh();input.focus()}
   list.onclick=e=>{
     const a=e.target.closest('[data-path]')
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -384,15 +404,17 @@ export function searchDialog(type='search',visit){
   if(!input)return
   input.focus()
   $('#clearSearch').onclick=()=>{input.value='';refresh();input.focus()}
-  input.oninput=()=>{show=24;refresh()}
+  input.oninput=()=>{refresh()}
   input.onkeydown=e=>{
-    if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
+    if(e.isComposing||!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
     e.preventDefault()
-    const rows=[...list.querySelectorAll('.result')]
+    const rows=list.getElementsByClassName('result')
+    if(e.key==='ArrowDown'&&pos===rows.length-1)loadMore?.()
     if(!rows.length)return
     if(e.key==='Enter'){rows[Math.max(0,pos)].click();return}
     pos=Math.max(0,Math.min(rows.length-1,pos+(e.key==='ArrowDown'?1:-1)))
-    rows.forEach((b,i)=>b.classList.toggle('chosen',pos===i))
+    list.querySelector('.chosen')?.classList.remove('chosen')
+    rows[pos].classList.add('chosen')
     rows[pos].scrollIntoView({block:'nearest'})
   }
 }
