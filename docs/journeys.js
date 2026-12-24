@@ -75,7 +75,8 @@ const itineraries={
   orbitmap: ["orbitplanes", "orbitplanes/low", "orbitplanes/polar", "orbitplanes/fixed", "lagrange/line", "webb/shield"],
   cargopath: ["bulker", "containership/stacks", "bulker/cover", "bulker/hold", "hoppercar/slope", "hoppercar/gates", "haultruck/body"],
   islandwater: ["reefs", "barrierisland/beach", "barrierisland/marsh", "reefs/fringe", "reefs/barrier", "reefs/atoll"],
-  reeds: ["bassoon", "saxophone/neck", "bassoon/reed", "bassoon/boot", "flute/head", "flute/pads", "saxophone/keys"]
+  reeds: ["bassoon", "saxophone/neck", "bassoon/reed", "bassoon/boot", "flute/head", "flute/pads", "saxophone/keys"],
+  boatuphill: ["lockchamber", "lockchamber/gates", "gatevalve/passage", "buoyancy/half", "lockchamber/vessel", "lockchamber/water"]
 }
 export const routes=Object.entries(itineraries).map(([id,[cover,...steps]])=>({
   id,cover,steps,...t[id],tint:sections[cover].tint
