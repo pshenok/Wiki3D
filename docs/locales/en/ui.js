@@ -4,6 +4,7 @@ export const ui = {
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom. Space toggles playback or rotation.',
+  playing:'Playing', paused:'Paused', rotating:'Rotating', rotationPaused:'Rotation paused',
   stepKey:'Press the period key to advance one step.',
   layers:'Model layers', articles:'Articles', all:'All articles', zoomIn:'Zoom in', zoomOut:'Zoom out',
   full:'Full body', torso:'Upper body', reset:'Reset view', fullScreen:'Full screen', exit:'Exit full screen',

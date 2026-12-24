@@ -6,7 +6,14 @@ import { A, anatomy, database, section, sections, current, urlFor } from './sect
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const stage=$('#stage'),pop=$('#dialog'),article=$('#article')
-const setPressed=(el,value)=>el.setAttribute('aria-pressed',String(value))
+function setPressed(el,value){
+  el.setAttribute('aria-pressed',String(value))
+  if(el.id==='spin'){
+    const state=$('#playbackState')
+    const text=anatomy?(value?ui.rotating:ui.rotationPaused):(value?ui.playing:ui.paused)
+    if(state.textContent!==text)state.textContent=text
+  }
+}
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
 let player, focus='', toast
 function notice(text){
@@ -174,6 +181,13 @@ $('[data-close]').onclick=()=>pop.close()
 pop.onclick=e=>{const b=pop.getBoundingClientRect();if(e.target===pop&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))pop.close()}
 window.addEventListener('hashchange',route)
 window.addEventListener('pageshow',e=>{if(e.persisted&&pop.open)pop.close()})
+// Describe the current state on focus and announce changes while operating the model.
+$('#space').addEventListener('focusin',e=>{
+  if(e.target.id==='model')$('#playbackState').setAttribute('aria-live','polite')
+})
+$('#space').addEventListener('focusout',e=>{
+  if(e.target.id==='model')$('#playbackState').setAttribute('aria-live','off')
+})
 // Drag handlers prevent the browser's default focus change.
 $('#space').addEventListener('pointerdown',e=>{
   if(e.button===0&&e.isPrimary&&!e.target.closest('#labels'))$('#model').focus({preventScroll:true})

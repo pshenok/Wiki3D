@@ -32,8 +32,9 @@
   <div id="space" role="group">
     <div id="viewer">
       <img hidden id="poster" data-src="img/poster.webp" alt="" draggable="false">
-      <canvas id="model" tabindex="0" aria-keyshortcuts="Space"></canvas>
+      <canvas id="model" tabindex="0" aria-keyshortcuts="Space" aria-describedby="playbackState"></canvas>
     </div>
+    <span id="playbackState" aria-live="off"></span>
     <div id="labels"></div>
     <div id="hover" hidden></div>
   </div>
