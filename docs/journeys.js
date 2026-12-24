@@ -130,21 +130,27 @@ function itinerary(r,here=-1){
   }).join('')
   const copy=ui.discover
   const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p>'+
-    '<div class="routeShare"><button>'+icon('LinkPart')+(here<0?copy.copyJourney:copy.copyStop)+'</button>'+
+    '<div class="routeShare">'+
+    (here>0?'<button data-stop>'+icon('LinkPart')+copy.copyStop+'</button>':'')+
+    '<button>'+icon('LinkPart')+copy.copyJourney+'</button>'+
     '<span role="status"></span><label class="copyFallback" hidden>'+copy.selectLink+'<input type="text" readonly></label></div>'+
     '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
   const share=body.querySelector('.routeShare')
-  const link=body.querySelector(here<0?'.routeStop':'.routeStop[aria-current]').href
-  share.querySelector('button').onclick=async()=>{
+  const buttons=share.querySelectorAll('button')
+  for(const button of buttons)button.onclick=async()=>{
+    if(button.hasAttribute('aria-disabled'))return
+    const current=button.hasAttribute('data-stop')
+    const link=body.querySelector(current?'.routeStop[aria-current]':'.routeStop').href
+    for(const b of buttons)b.setAttribute('aria-disabled','true')
     const feedback=share.querySelector('[role="status"]')
     const fallback=share.querySelector('label')
     feedback.textContent=''
     fallback.hidden=true
     try{
       await navigator.clipboard.writeText(link)
-      feedback.textContent=copy.journeyCopied
+      feedback.textContent=current?copy.stopCopied:copy.journeyCopied
     }catch{
       if(!share.isConnected||!$('#dialog').open)return
       fallback.hidden=false
@@ -152,6 +158,8 @@ function itinerary(r,here=-1){
       input.value=link
       input.focus()
       input.select()
+    }finally{
+      for(const b of buttons)b.removeAttribute('aria-disabled')
     }
   }
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())

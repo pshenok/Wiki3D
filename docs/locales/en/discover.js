@@ -84,6 +84,7 @@ export const discover = {
   "copy": "Copy article link",
   "copyJourney": "Copy journey from start",
   "copyStop": "Copy link to this stop",
+  "stopCopied": "Stop link copied",
   "journeyCopied": "Journey link copied",
   "copied": "Article link copied",
   "selectLink": "Select and copy this link to open the same part.",

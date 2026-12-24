@@ -45,7 +45,7 @@ Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way co
 
 **Journeys** connects individual parts across models. Filter by subject or progress to find a question you would like to explore. Follow the prompts and try a short question at the end. Hints explain each answer. Resume from the last stop on this device, or replay a completed journey.
 
-To share a journey from the beginning, choose **View stops** on its catalog card, then **Copy journey from start**. To share a specific stop, open the journey title beside the navigation buttons and choose **Copy link to this stop**.
+Open **View stops** on a catalog card or select the journey title while reading. Choose **Copy journey from start** to share the first stop. From the second stop onward, **Copy link to this stop** shares your current place instead.
 
 The first edition is in English. We welcome corrections, connections between subjects, translations and new scenes. See [CONTRIBUTING.md](CONTRIBUTING.md) for a first change that takes only a few lines.
 
