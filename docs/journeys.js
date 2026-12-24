@@ -145,9 +145,10 @@ export function nextUnfinished(current){
 }
 function quiz(r,i){
   const q=r.quiz
-  const body=openDialog(t.question,'<section class="journeyPanel"><h3>'+q.ask+'</h3>'+
+  const body=openDialog(t.question,'<section class="journeyPanel"><h3 id="quizQuestion">'+q.ask+'</h3>'+
+    '<div role="group" aria-labelledby="quizQuestion">'+
     q.choices.map(choice=>'<button class="choice"><span></span>'+choice+'</button>').join('')+
-    '<div id="feedback" role="status"></div><div class="checkNav"><button id="review">'+t.contents+'</button><a href="'+listLink+'">'+t.all+'</a></div></section>')
+    '</div><div id="feedback" role="status"></div><div class="checkNav"><button id="review">'+t.contents+'</button><a href="'+listLink+'">'+t.all+'</a></div></section>')
   body.querySelector('#review').onclick=()=>{
     itinerary(r,i)
     // The dialog stays open, but the review button has been removed.
@@ -162,8 +163,12 @@ function quiz(r,i){
     button.querySelector('span').innerHTML=icon(yes?'Check':'X')
     const feedback=body.querySelector('#feedback')
     const nav=body.querySelector('.checkNav')
-    if(yes)nav.before(feedback)
-    else button.after(feedback)
+    // Keep each attempted answer's explanation available when revisiting it.
+    button.setAttribute('aria-description',(yes?t.done:t.retry)+'. '+q.hints[n])
+    if(yes){
+      feedback.removeAttribute('role')
+      nav.before(feedback)
+    }else button.after(feedback)
     feedback.innerHTML='<strong>'+(yes?t.done:t.retry)+'</strong><p>'+q.hints[n]+'</p>'
     if(!yes){
       feedback.scrollIntoView({block:'nearest'})
@@ -180,7 +185,10 @@ function quiz(r,i){
       nav.innerHTML='<a class="primary" href="'+listLink+'">'+t.all+'</a>'
     }
     feedback.scrollIntoView({block:'nearest'})
-    body.querySelector('.primary').focus()
+    const onward=nav.querySelector('.primary')
+    if(next)onward.setAttribute('aria-label',[t.onward,next.route.title,status(next.at,next.route)].join(' · '))
+    onward.setAttribute('aria-describedby','feedback')
+    onward.focus()
   })
 }
 export function routeSubjects(route){
