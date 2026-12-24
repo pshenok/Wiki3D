@@ -128,7 +128,10 @@ function setup(){
       const tile=active.closest('#tiles .tile')
       const path=tile?.querySelector('.pin').dataset.save
       const newIndex=saved.indexOf(path)
-      if(newIndex>=limit)limit=Math.ceil((newIndex+1)/batch)*batch
+      if(newIndex>=limit){
+        limit=Math.ceil((newIndex+1)/batch)*batch
+        updateURL()
+      }
       const undo=active.closest('#undoSave')
       const empty=active.matches('#nothing a')
       $('#undoSave')?.remove()
@@ -138,6 +141,7 @@ function setup(){
         focusSaved(index,active.matches('.itemLink')?'.itemLink':'.pin')
       }else if(undo)focusSaved(Number(undo.dataset.index))
       else if(empty)focusSaved(0,'.itemLink')
+      else if(active===$('#loadMore')&&active.hidden)focusSaved(saved.length-1,'.itemLink')
       return
     }
     if(mode==='recent')paint()
