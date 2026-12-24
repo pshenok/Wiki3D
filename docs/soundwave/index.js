@@ -24,8 +24,9 @@ export function create(){
       pointer.visible=Math.abs(pointer.position.x)<=14*spacing
     })
   }
+  const markedRow=group(marker)
   for(let j=-14;j<=14;j++){
-    const row=group(j===0?marker:air)
+    const row=j===0?markedRow:group(air)
     const x=spacing*j
     for(let layer=0;layer<4;layer++)for(let i=0;i<4;i++){
       bead(row,j===0?brass:teal,j===0?.085:.069,0,.492*(layer-1.5),.557*(i-1.5),10)
@@ -34,7 +35,15 @@ export function create(){
   }
   box(air,dark,8.91,.126,2.59,.14,-1.18,0)
   for(let j=-14;j<=14;j++)box(air,j===0?brass:light,.047,.081,j===0?.34:.149,j*spacing,-1.091,1.184)
-  w.motion.push(t=>{
+  // A moving diamond and a fixed center line distinguish the marked row
+  // from its rest position even when the dot colors are hard to see.
+  const diamond=box(markedRow,brass,.15,.15,.06,0,-1.46,1.31)
+  diamond.rotation.z=PI/4
+  diamond.name='displacement'
+  const center=box(air,light,.06,.25,.05,0,-1.17,1.39)
+  center.name='rest'
+  w.motion.push((t,id)=>{
+    diamond.visible=center.visible=id==='marker'
     wall.position.x=-4.3+displacement(-4.3,t)
     marker.userData.anchor=[displacement(0,t),0,.835]
   })

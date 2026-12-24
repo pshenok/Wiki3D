@@ -54,9 +54,17 @@ const pointers=wave.targets.air.children.filter(o=>o.name==='compression')
 const rows=wave.targets.air.children.filter(o=>o.isGroup)
 rows.splice(14,0,wave.targets.marker.children[0])
 assert.equal(rows.length,29)
+const diamond=wave.targets.marker.getObjectByName('displacement')
+const rest=wave.targets.air.getObjectByName('rest')
+assert.equal(diamond.parent,rows[14])
+assert.ok(!diamond.visible&&!rest.visible)
+
 for(let step=0;step<=64;step++){
   const t=step*wave.interval/8
-  wave.update(t)
+  wave.update(t,'marker')
+  assert.ok(diamond.visible&&rest.visible)
+  close(diamond.position.x,0)
+  close(rest.position.x,0)
   close(rows[14].position.x,-.203*Math.sin(2*Math.PI*step/64))
   const visible=pointers.filter(p=>p.visible)
   assert.ok(visible.length>=2)

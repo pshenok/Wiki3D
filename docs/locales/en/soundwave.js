@@ -24,7 +24,7 @@ export const articles = {
   "marker": {
     "name": "Marked air parcel",
     "subtitle": "Where the material goes",
-    "body": "Press Step once and note where the gold column sits relative to the gold tick. Eight more steps bring it back to the same spot while a compression moves one wavelength. The markers oscillate left and right around the same mean position while the crowded regions travel across the whole display.\n\nMotion parallel to the direction of propagation makes this a longitudinal wave. The parcels transfer energy to their neighbors without needing to travel all the way from source to listener.",
+    "body": "The diamond below the scale follows the gold column. The white line marks its resting place. Press Step once. Which side of the line is the diamond on? Eight more steps bring it back to that spot while a compression travels one wavelength. The markers oscillate left and right around the same mean position while the crowded regions travel across the whole display.\n\nMotion parallel to the direction of propagation makes this a longitudinal wave. The parcels transfer energy to their neighbors without needing to travel all the way from source to listener.",
     "source": "OpenStax · University Physics I, 17.1",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves",
     "related": [
