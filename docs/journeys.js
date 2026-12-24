@@ -133,6 +133,16 @@ function itinerary(r,here=-1){
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())
 }
+// Continue in catalog order, wrapping once without restarting a completed route.
+export function nextUnfinished(current){
+  const start=routes.indexOf(current)
+  for(let offset=1;offset<routes.length;offset++){
+    const route=routes[(start+offset)%routes.length]
+    const state=progress(route)
+    if(!state.done)return {route,at:state.at}
+  }
+  return null
+}
 function quiz(r,i){
   const q=r.quiz
   const body=openDialog(t.question,'<section class="journeyPanel"><h3>'+q.ask+'</h3>'+
@@ -149,8 +159,14 @@ function quiz(r,i){
     record(r,i,true)
     choices.forEach(b=>b.disabled=true)
     $('#dialogTitle').textContent=r.title
-    const next=routes[(routes.indexOf(r)+1)%routes.length]
-    body.querySelector('.checkNav').innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" href="'+stepURL(next,progress(next).at)+'">'+t.onward+'</a>'
+    const next=nextUnfinished(r)
+    const nav=body.querySelector('.checkNav')
+    if(next){
+      nav.innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" href="'+stepURL(next.route,next.at)+'">'+t.onward+'</a>'
+    }else{
+      $('#feedback').insertAdjacentHTML('beforeend','<p><strong>'+t.allDone+'</strong></p>')
+      nav.innerHTML='<a class="primary" href="'+listLink+'">'+t.all+'</a>'
+    }
     body.querySelector('.primary').focus({preventScroll:true})
     $('#feedback').scrollIntoView({block:'nearest'})
   })

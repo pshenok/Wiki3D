@@ -153,12 +153,17 @@ for(const route of routes){
 console.log(routes.length+' journeys, prompts, deep links and quizzes OK')
 
 
-import {filterJourneys,routeSubjects} from '../docs/journeys.js'
+import {filterJourneys,routeSubjects,nextUnfinished} from '../docs/journeys.js'
 const start = new Map()
 const oldStore=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>start.get(k)??null}, configurable:true})
 try {
   assert.deepEqual(filterJourneys('', 'new'), routes)
+  assert.deepEqual(nextUnfinished(routes.at(-1)),{route:routes[0],at:0})
+  start.set('wiki3d-route-'+routes[1].id, JSON.stringify({path:routes[1].steps[0],done:true}))
+  start.set('wiki3d-route-'+routes[2].id, JSON.stringify({path:routes[2].steps[1]}))
+  assert.deepEqual(nextUnfinished(routes[0]),{route:routes[2],at:1})
+  start.clear()
   for(const r of routes){
     for(const subject of routeSubjects(r))assert.ok(filterJourneys(subject).includes(r))
     start.set('wiki3d-route-'+r.id, JSON.stringify({path:r.steps[1]}))
@@ -168,6 +173,10 @@ try {
   }
   assert.equal(filterJourneys('','new').length,0)
   assert.deepEqual(filterJourneys('','done'),routes)
+  assert.equal(nextUnfinished(routes[0]),null)
+  start.delete('wiki3d-route-'+routes[0].id)
+  assert.equal(nextUnfinished(routes[0]),null)
+  assert.deepEqual(nextUnfinished(routes[1]),{route:routes[0],at:0})
 } finally {
   if(oldStore)Object.defineProperty(globalThis,'localStorage',oldStore)
   else delete globalThis.localStorage
