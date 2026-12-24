@@ -41,7 +41,7 @@ Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way co
 | Transport | 35 | 114 | Hot-air balloon, Airship, Container ship |
 <!-- catalog:end -->
 
-**Explore** opens a searchable grid or list. Choose a subject or type a name, a formula or a part. For example, search for **nucleus** to compare an animal cell, a comet and a plant cell. Use the subject menu at the end of the filter row to see the whole collection. **Surprise me** stays in the selected subject and favors models outside your recent history.
+**Explore** opens a searchable grid or list. Choose a subject or type a name, a formula or a part. For example, search for **nucleus** to compare an animal cell, a comet and a plant cell. You can also ask **How does a canal lock work?** or **What is a solar eclipse?** to find the matching model. Use the subject menu at the end of the filter row to see the whole collection. **Surprise me** stays in the selected subject and favors models outside your recent history.
 
 **Journeys** connects individual parts across models. Filter by subject or progress to find a question you would like to explore. Follow the prompts and try a short question at the end. Hints explain each answer. Resume from the last stop on this device, or replay a completed journey.
 

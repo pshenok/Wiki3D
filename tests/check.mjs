@@ -31,6 +31,13 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+for(const [query,term] of [
+  ['How does a canal lock work?', 'canal lock'],['What is a solar eclipse?', 'solar eclipse'],
+  ['How do gears work?', 'gears'],['What are moon phases?', 'moon phases'],
+  ['“Moon   phases”', 'moon phases'],['T. rex', 't rex'],['CO₂?', 'CO2'],['p‑n junction', 'p-n junction']
+]){
+  assert.deepEqual(matches(query).map(r=>r.path),matches(term).map(r=>r.path),query)
+}
 assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')

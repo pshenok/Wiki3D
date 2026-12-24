@@ -277,7 +277,16 @@ export function startLibrary(notice){
 
 // Match labels and formulas first. Also let readers find the object by the words
 // in its article, without making the user scroll past the entire article index.
-export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-–]/g,' ').trim()
+export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-‐–—\s]+/g,' ').trim()
+
+// Keep decimal points and formula symbols while accepting pasted titles and questions.
+function searchTerm(raw){
+  const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
+  if(!phrase)return raw.trim()
+  if(ui.lang!=='en')return phrase
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^what (?:is|are) (.+)$/)
+  return question?question[1].replace(/^(?:a|an|the) /,''):phrase
+}
 let index
 function getIndex(){
   if(index)return index
@@ -292,7 +301,7 @@ function getIndex(){
 // Alphabetize the text index once. Keep equal-score results in that order
 // so search only needs to sort a handful of relevance levels per keystroke.
 export function matches(raw,scope='',kind=''){
-  const query=fold(raw)
+  const query=searchTerm(raw)
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -343,12 +352,13 @@ export function searchDialog(type='search',visit){
     const q=input?.value||''
     const items=related?recommended.map(id=>getIndex().find(i=>i.path===id)):filter==='journeys'?[]:matches(q,local?section:'',filter)
     if(!local&&!related&&(filter==='journeys'||(!filter&&q.trim()))){
-      const words=fold(q).split(/\s+/)
+      const term=searchTerm(q)
+      const words=term.split(/\s+/)
       const extras=routes.filter(r=>{
         const fields=fold(r.title+' '+r.description+' '+r.steps.map(path=>database[path].name).join(' '))
         return words.every(w=>fields.includes(w))
       }).map(r=>({journey:r,k:r.cover,title:r.title}))
-      const first=extras.filter(({title})=>fold(title).startsWith(fold(q)))
+      const first=extras.filter(({title})=>fold(title).startsWith(term))
       items.unshift(...first)
       items.push(...extras.filter(row=>!first.includes(row)))
     }
