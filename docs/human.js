@@ -260,6 +260,8 @@ function hoverAt(pt){
 space.addEventListener('pointerdown',e=>{
  if(e.target.closest('.call')||e.button===2)return
  e.preventDefault()
+ // Keep the original pinch pair if another finger touches the screen.
+ if(points.size>=2)return
  cancelAnimationFrame(moveRAF)
  space.setPointerCapture(e.pointerId)
  points.set(e.pointerId,local(e))

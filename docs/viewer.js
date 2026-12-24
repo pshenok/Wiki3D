@@ -281,6 +281,8 @@ export async function mount({$,openPart,icon,setPressed}){
   space.addEventListener('pointerdown',e=>{
     if(e.button===2||e.target.closest('.marker'))return
     e.preventDefault()
+    // Keep the original pinch pair if another finger touches the screen.
+    if(points.size>=2)return
     space.setPointerCapture(e.pointerId)
     points.set(e.pointerId,e)
     start=e;drag=points.size>1;space.classList.add('drag')
