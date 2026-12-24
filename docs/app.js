@@ -15,7 +15,7 @@ function setPressed(el,value){
   }
 }
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
-let player, focus='', toast
+let player, focus='', toast, returnLabel
 function notice(text){
   const m=$('#message')
   m.textContent=text
@@ -84,6 +84,8 @@ function linkGroup(title,items,cross=false){
 function openPart(key,push=true){
   if(!Object.hasOwn(A,key))return
   if(pop.open)pop.close()
+  // Anatomy rebuilds its labels on return. Keep the original part ID.
+  if(!focus)returnLabel=document.activeElement.closest('#labels button')?.dataset.key
   focus=key
   const a=A[key]
   if(push&&location.hash!=='#'+key)history.pushState({key},'',urlFor(section,key))
@@ -127,6 +129,8 @@ function openPart(key,push=true){
 }
 function home(push=true){
   if(pop.open)pop.close()
+  const active=document.activeElement
+  const restore=focus&&(article.contains(active)||active===$('#home')||active===document.body)
   focus=''
   remember(section)
   $('#home').hidden=article.hidden=true
@@ -135,6 +139,12 @@ function home(push=true){
   document.title=current?.title?current.title+' — Wiki3D':ui.site
   if(push&&location.hash)history.pushState(null,'',urlFor(section))
   player?.select('')
+  if(restore){
+    const label=returnLabel&&$$('#labels button').find(el=>el.dataset.key===returnLabel)
+    const target=label&&label.getClientRects().length?label:$('#model')
+    target.focus({preventScroll:true})
+  }
+  returnLabel=undefined
 }
 function route(){
   if(!section)return

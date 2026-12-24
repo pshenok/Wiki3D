@@ -55,6 +55,7 @@ export async function mount({$,openPart,icon,setPressed}){
   const tags=Object.entries(world.targets).map(([id,target])=>{
     const el=document.createElement('button')
     el.className='marker'
+    el.dataset.key=id
     el.innerHTML='<span>'+A[id].name+'</span><svg width="1" height="1" aria-hidden="true"><line/><circle r="3"/></svg>'
     el.onclick=()=>{hovering=false;openPart(id)}
     el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovering=true})
