@@ -174,6 +174,10 @@ $('[data-close]').onclick=()=>pop.close()
 pop.onclick=e=>{const b=pop.getBoundingClientRect();if(e.target===pop&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))pop.close()}
 window.addEventListener('hashchange',route)
 window.addEventListener('pageshow',e=>{if(e.persisted&&pop.open)pop.close()})
+// Drag handlers prevent the browser's default focus change.
+$('#space').addEventListener('pointerdown',e=>{
+  if(e.button===0&&e.isPrimary&&!e.target.closest('#labels'))$('#model').focus({preventScroll:true})
+})
 window.addEventListener('keydown',e=>{
   if(pop.open||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.key==='Escape'&&document.documentElement.classList.contains('immersive'))$('#expand').click()
