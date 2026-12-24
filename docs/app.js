@@ -179,14 +179,18 @@ $('#space').addEventListener('pointerdown',e=>{
   if(e.button===0&&e.isPrimary&&!e.target.closest('#labels'))$('#model').focus({preventScroll:true})
 })
 window.addEventListener('keydown',e=>{
-  if(pop.open||e.metaKey||e.ctrlKey||e.altKey)return
+  if(pop.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+  if(!e.shiftKey&&e.target===$('#model')){
+    const control=e.key===' '?$('#spin'):e.key==='.'?$('#step'):null
+    if(control){
+      e.preventDefault()
+      if(!e.repeat)control.click()
+      return
+    }
+  }
   if(e.key==='Escape'&&document.documentElement.classList.contains('immersive'))$('#expand').click()
   else if(e.key==='Escape'&&focus)home()
   else if(e.key==='/'){e.preventDefault();catalog('search')}
-  else if(e.key===' '&&!e.shiftKey&&e.target===$('#model')){
-    e.preventDefault()
-    if(!e.repeat)$('#spin').click()
-  }
   else player?.keyboard(e)
 })
 init()
@@ -194,6 +198,10 @@ route()
 if(section)try{
   const api=anatomy?await import('./human.js'):await import('./viewer.js')
   player=await api.mount({$, $$, openPart, icon, notice, setPressed})
+  if($('#step')){
+    $('#model').setAttribute('aria-keyshortcuts','Space .')
+    $('#model').setAttribute('aria-label',ui.canvas+' '+ui.stepKey)
+  }
   player.select(focus)
 }catch(error){
   console.error(error)

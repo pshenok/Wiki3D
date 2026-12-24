@@ -3,7 +3,8 @@ export const ui = {
   lang:'en', language:'Language', site:'Wiki3D — The open 3D encyclopedia',
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
-  controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
+  controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom. Space toggles playback or rotation.',
+  stepKey:'Press the period key to advance one step.',
   layers:'Model layers', articles:'Articles', all:'All articles', zoomIn:'Zoom in', zoomOut:'Zoom out',
   full:'Full body', torso:'Upper body', reset:'Reset view', fullScreen:'Full screen', exit:'Exit full screen',
   rotate:'Rotate', play:'Play', pause:'Pause', labels:'Labels', context:'In body', home:'Overview',
@@ -25,7 +26,7 @@ export const ui = {
     'Pick an object or label to open its article. Select Overview to return to the model, or Explore to browse all topics. Search works across subjects.',
     'In Human body, move the model up to see the legs or select Full body. Select In body on an article to see where a structure sits.',
   ],
-  keys:'Keyboard', keyboard:'Use the arrow keys to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return. With the model focused, press Space to pause or start playback or rotation.',
+  keys:'Keyboard', keyboard:'Use the arrow keys to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return. With the model focused, press Space to toggle playback or rotation. On models with a Step button, press the period key (.) to advance one step.',
   about:'About Wiki3D', aboutText:'Wiki3D is a visual encyclopedia. The models are simplified for learning. Anatomy uses selected structures from an adult male reference. The heartbeat is illustrative. Planet sizes, positions and distances are schematic. Engine motion is slowed down. Biological, geological and mechanical models are schematic. Molecular models show bonds and geometry at different display scales.',
   credits:'Materials and licenses',
   creditLines:[
