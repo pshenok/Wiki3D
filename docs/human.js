@@ -6,7 +6,8 @@ const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#articl
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
@@ -103,15 +104,24 @@ async function adaptRenderer(){
     model=alt;engine=fallback;size()
   }catch{pendingCPU=false}
 }
+// Rotation can move a focused label off screen. Resume after leaving the labels.
+labels.addEventListener('focusout',()=>{previous=0;request()})
 function draw(t){
  raf=null
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
- if(autoplay&&engine?.gpu&&!document.hidden&&gap>275){
+ const rotating=autoplay&&!pop.open&&!document.hidden&&!labels.contains(document.activeElement)
+ if(rotating&&engine?.gpu&&gap>275){
    if(++slowFrames>=2)adaptRenderer()
  }else slowFrames=0
  previous=t
- if(autoplay)cam.yaw+=dt*.00042
+ if(rotating)cam.yaw+=dt*.00042
+ renderFrame(t,rotating)
+ if(rotating)request()
+}
+// Render according to actual motion. The rotation button can remain
+// pressed while a keyboard user examines a label or opens a dialog.
+function renderFrame(t,autoplay){
  camera()
  if(engine){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
@@ -126,13 +136,14 @@ function draw(t){
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
    $('#poster').hidden=true
+   // A pulsing frame cannot stand in for a still frame after motion stops.
+   if(beat)lastDraw=''
    clearTimeout(beatTimer)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
  $('#zout').disabled=cam.zoom<=.501
- if(autoplay&&!document.hidden)request()
 }
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
@@ -325,6 +336,12 @@ function select(key){
  }
  spin(false);highlight('');sync()
 }
+function pan(dx,dy){
+ spin(false)
+ cam.dx+=dx
+ cam.dy+=dy
+ limit()
+}
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
@@ -338,7 +355,12 @@ function keyboard(e){
    limit();request()
  }
 }
-pop.onclose=()=>{if(focus==='heart')request()}
+reducedMotion.addEventListener('change',event=>{
+ quiet=event.matches
+ if(quiet)spin(false)
+ else if(focus==='heart')request()
+})
+pop.onclose=()=>{previous=0;if(autoplay||focus==='heart')request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
@@ -346,5 +368,5 @@ $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, size}
+return {select, keyboard, pan, size}
 }
