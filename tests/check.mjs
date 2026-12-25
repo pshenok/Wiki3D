@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
-import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
+import {bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -80,6 +80,18 @@ for(const group of found)for(const [a,b] of bridges){
 assert.deepEqual([...found].sort(),Object.keys(sections).sort(),'Every section needs a link to another section')
 assert.deepEqual(mergeLocale({a:{b:1,c:2}},{a:{b:5}}),{a:{b:5,c:2}})
 console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic links, locale fallback OK')
+
+// The center between shoulder blades belongs to neither of them.
+// A nearby background structure must not capture the article locator.
+{
+  const part=(key,x)=>({key,vertices:new Float32Array([x,1,0,0,1,0,1,x,2,0,0,1,0,1])})
+  const parts=[part('scapula',-.1),part('spine',0),part('scapula',.1)]
+  for(const side of [-1,1]){
+    const point=surfacePoint(parts,'scapula',[side*.01,1.9,0])
+    assert.deepEqual(point,new Float32Array([side*.1,2,0]))
+  }
+  assert.equal(surfacePoint([{key:'scapula'}],'scapula'),undefined)
+}
 
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
