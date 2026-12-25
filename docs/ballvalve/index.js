@@ -1,5 +1,6 @@
 import {exhibit} from '../lib/exhibit.js'
 import {paint,group,mesh,box,cyl,annulus,circle,steel,light,dark,charcoal,teal,brass,copper} from '../gears/parts.js'
+import {scene} from '../lib/organics.js'
 import {T} from '../lib/forms.js'
 const {cos,sqrt,PI}=Math
 
@@ -10,10 +11,14 @@ export function flange(parent,x,r,mat){
   // Only the steel liner forms the bore. Overlapping inner faces flicker.
   annulus(side,mat,r+.093,r+.39,.205)
   annulus(side,steel,r,r+.093,.32)
+  // Batch only the indexed fasteners. Keep the extruded rings separate.
+  const bolts=group(side)
+  bolts.name='bolts'
   circle(8,r+.238,(a,b)=>{
-    cyl(side,steel,.081,.298,a,b,0,6)
-    cyl(side,charcoal,.035,.309,a,b,0,6)
+    cyl(bolts,steel,.081,.298,a,b,0,6)
+    cyl(bolts,charcoal,.035,.309,a,b,0,6)
   },PI/8)
+  scene().batch(bolts)
   return side
 }
 export function create(){

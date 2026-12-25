@@ -85,6 +85,16 @@ for(const s of [-1,1]){
     return new Raycaster(origin,eye.clone().negate()).intersectObject(w.root).length>0
   }
   const near=w.root.getObjectByName('nearPipe')
+  // Each bolt still has a steel head and a dark center after batching.
+  const bolts=near.getObjectByName('bolts')
+  assert.equal(bolts.children.length,2)
+  w.root.updateMatrixWorld(true)
+  for(let i=0;i<8;i++){
+    const a=(2*i+1)*Math.PI/8
+    const origin=bolts.localToWorld(new Vector3(1.027*Math.cos(a)+.01,1.027*Math.sin(a),1))
+    const ray=new Raycaster(origin,new Vector3(-1,0,0))
+    assert.equal(new Set(ray.intersectObject(bolts).map(hit=>hit.object.material)).size,2)
+  }
   const rim=w.root.getObjectByName('rim')
   const gate=w.root.getObjectByName('plate')
   const scale=w.root.getObjectByName('turnScale')
