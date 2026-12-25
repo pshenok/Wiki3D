@@ -56,6 +56,21 @@ import {create as lunarCycle} from '../docs/moon/index.js'
 {
   const cycle=lunarCycle()
   const moon=cycle.targets.phases
+  // Keep the entire disk inside the Sunlight view as it crosses each edge.
+  for(const aspect of [.6,1,1.18,1.9,2.5]){
+    const {center,span,pitch,yaw}=cycle.view('sunlight',aspect)
+    const halfWidth=span*Math.max(1,aspect)/2
+    const halfHeight=span*Math.max(1,1/aspect)/2
+    for(let i=0;i<64;i++){
+      cycle.update(i*cycle.interval/8,'sunlight')
+      const x=moon.position.x-center[0],z=moon.position.z-center[2]
+      const horizontal=x*Math.cos(yaw)-z*Math.sin(yaw)
+      const vertical=-center[1]*Math.cos(pitch)-Math.sin(pitch)*(x*Math.sin(yaw)+z*Math.cos(yaw))
+      assert.ok(Math.abs(horizontal)+moon.scale.x<halfWidth,'Moon fits horizontally at '+aspect)
+      assert.ok(vertical+moon.scale.y<.62*halfHeight,'Moon clears the top controls at '+aspect)
+      assert.ok(moon.scale.y-vertical<.8*halfHeight,'Moon clears playback at '+aspect)
+    }
+  }
   const order=[5,6,7,0,1,2,3,4,5]
   near(cycle.interval*8,24)
   for(const [step,phase] of order.entries()){

@@ -162,7 +162,8 @@ export function create(){
     // The default yaw points out from Earth along the dotted sightline.
     if(id==='phases')return {center:phases.position.toArray(),span:1.75,yaw:angle-PI/2,pitch:0}
     if(id==='earth')return {center:[0,0,0],span:3.64,yaw:.47,pitch:.29}
-    if(id==='sunlight')return {center:[1,0,0],span:8.46/min(1.19,max(1,aspect)),yaw:0,pitch:1.13}
+    // Leave space above the orbit for Whole model on short screens.
+    if(id==='sunlight')return {center:[.18,.56,0],span:9.6/min(1.1,max(1,aspect)),yaw:0,pitch:.8}
     return {center:[.24,0,0],span:9.52/min(1.25,max(1,aspect)),yaw:.14,pitch:.87}
   }
   update()
