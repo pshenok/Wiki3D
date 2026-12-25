@@ -238,3 +238,45 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     near(violin.root.rotation.z,0)
   }
 }
+
+// With equal tension and linear density the shorter harp string completes
+// two cycles while the longer one completes one.
+{
+  const {create}=await import('../docs/harp/index.js')
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  const harp=create(),{body,strings,frame}=harp.targets
+  const traces=strings.getObjectsByProperty('name','trace')
+  const spans=strings.getObjectsByProperty('name','vibration')
+  assert.equal(traces.length,2)
+  assert.equal(spans.length,2)
+  near(spans[0].geometry.parameters.height,2*spans[1].geometry.parameters.height)
+  const rail=body.getObjectByName('rail')
+  for(let step=0;step<=8;step++){
+    harp.update(step*harp.interval,'strings')
+    harp.root.updateMatrixWorld(true)
+    for(const [i,trace] of traces.entries()){
+      assert.ok(trace.visible)
+      const phase=Math.sin(Math.PI*step*(i+1)/4)
+      near(trace.getObjectByName('midpoint').position.x,.54*phase)
+      const strand=spans[i],p=strand.geometry.attributes.position
+      const bottom=p.count-7
+      near(p.getX(0),p.getX(bottom))
+      near(p.getX(bottom/2)-p.getX(0),.046*phase)
+      const end=rail.worldToLocal(strand.localToWorld(new Vector3(p.getX(bottom),p.getY(bottom),0)))
+      near(end.x,-rail.geometry.parameters.width/2)
+      assert.ok(Math.abs(end.y)<rail.geometry.parameters.height/2)
+    }
+  }
+  harp.update(0,'body')
+  assert.ok(!frame.visible&&!strings.visible)
+  harp.root.updateMatrixWorld(true)
+  const back=body.getObjectByName('back')
+  for(let i=0;i<5;i++){
+    const origin=back.localToWorld(new Vector3(1,-1.65+i*.899,0))
+    const ray=new Raycaster(origin,new Vector3(-1,0,0).transformDirection(back.matrixWorld))
+    assert.equal(ray.intersectObject(back).length,0)
+    assert.ok(ray.intersectObject(body.getObjectByName('soundboard')).length)
+  }
+  harp.update()
+  assert.ok(frame.visible&&strings.visible&&traces.every(t=>!t.visible))
+}
