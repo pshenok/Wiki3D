@@ -247,3 +247,36 @@ await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
     assert.equal(directions.visible, false)
   }
 }
+
+// The advancing pools sit against the screw, with horizontal free surfaces.
+{
+  const { create } = await import('../docs/screwpump/index.js')
+  const screw = create()
+  const pockets = screw.targets.pockets.getObjectsByProperty('name', 'waterPocket')
+  const pointer = screw.root.getObjectByName('pointer')
+  const pitch = 6.76 / 4.5
+  const v = new Vector3()
+  const start = pointer.position.x
+  for (let step = 0; step <= 128; step++) {
+    screw.update(step * screw.interval / 8, 'pockets')
+    screw.root.updateMatrixWorld(true)
+    const travel = ((step / 8 + 1) % 16 - 1) / 4
+    assert.ok(Math.abs(pointer.position.x - start - travel * pitch) < tolerance)
+    assert.ok(pockets[0].parent.visible)
+    for (const pocket of pockets) {
+      if (!pocket.parent.visible) continue
+      const points = pocket.geometry.attributes.position
+      const height = v.fromBufferAttribute(points, 0).applyMatrix4(pocket.matrixWorld).y
+      for (let i = 0; i < points.count; i++) {
+        v.fromBufferAttribute(points, i)
+        assert.ok(Math.abs(v.x + pocket.parent.position.x) <= 3.38 + tolerance)
+        assert.ok(Math.hypot(v.y, v.z) <= 1.023)
+        const y = v.applyMatrix4(pocket.matrixWorld).y
+        assert.ok(y <= height + 1e-6)
+        if (i % 6 === 0 || i % 6 >= 3) assert.ok(Math.abs(y - height) < 1e-6)
+      }
+    }
+  }
+  screw.update(0, 'flight')
+  assert.equal(pointer.parent.visible, false)
+}
