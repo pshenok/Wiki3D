@@ -175,14 +175,13 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
-  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
-  canvas.addEventListener('webglcontextrestored',()=>{
+  function restore(){
     surfaces.clear()
     for(const d of data)if(d.preview)d.preview.vao=null
     engine=webgl(canvas,gl)
-    window.dispatchEvent(new Event('resize'))
-  })
-  return {gpu,canvas,draw(items,view,moving){
+  }
+  return {gpu,canvas,restore,draw(items,view,moving){
+    if(gpu&&gl.isContextLost())return
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
