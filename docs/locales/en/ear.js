@@ -33,7 +33,7 @@ export const articles={
   },
   balance:{
     name:'Semicircular canals',subtitle:'Sensing head movement',
-    body:'Rotate the three turquoise loops. Each one lies in a different plane. They belong to the balance system of the inner ear.\n\nWhen your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. The nearby blue spiral serves hearing.',
+    body:'Find the three openings. Trace each colored loop back to the round chamber. Now rotate the model until one loop looks like a line. Can you still see through the other two?\n\nEach canal curves in a different plane. Together they help you sense turns in different directions. When your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. Switch to the full ear to find the blue spiral nearby. It serves hearing.',
     ...anatomy,related:['cochlea','nerve']
   }
 }

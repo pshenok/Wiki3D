@@ -96,17 +96,21 @@ export function create(){
   batch(oss)
 
   // Loops rising from the vestibule extend in three spatial planes.
-  const aqua=0x57d7d0
   oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22)
   const loops=[
     [[1.37,.41,.07],[1.12,.98,-.08],[1.25,1.68,-.20],[1.88,1.98,-.26],[2.38,1.46,-.32],[2.18,.69,-.43],[1.72,.31,-.40]],
     [[1.83,.52,-.33],[2.32,1.14,-.61],[2.68,1.34,-1.18],[2.76,.935,-1.57],[2.47,.27,-1.25],[1.87,.12,-.41]],
     [[1.43,.46,.14],[1.789,.75,.74],[2.58,.83,.99],[2.948,.61,.38],[2.64,.44,-.41],[2.08,.34,-.47],[1.80,.28,-.27]]
   ]
-  for(const [i,path] of loops.entries()){
-    tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),[aqua,0x1aa8b9,0x91eee1][i],36,11)
-  }
-  batch(balance)
+  // Keep a single color family in the overview. In the close-up each
+  // canal gets its own color so the paths stay distinct when rotated.
+  const canals=loops.map((path,i)=>{
+    const normal=paint([0x57d7d0,0x1aa8b9,0x91eee1][i])
+    const detail=paint([0x57d7d0,0xffa036,0x9884ee][i])
+    const loop=tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),normal,36,11)
+    loop.name='canalLoop'
+    return {loop,normal,detail}
+  })
   // A tapering spiral toward the apex. The spotlight is illustrative.
   const spiral=t=>{
     const a=PI*1.032+t*TAU*2.46
@@ -155,11 +159,13 @@ export function create(){
   const frames={
     pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.45,-.38,.24],
     eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
-    balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
+    balance:[2.11,1.02,-.44,3.09,1.07,.91],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
     nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
   const frequency=.56
   function update(t=0,id='',aspect=1){
+    const comparing=id==='balance'
+    for(const {loop,normal,detail} of canals)loop.material=comparing?detail:normal
     const passage=id==='canal'
     const middle=id==='eardrum'||id==='ossicles'
     const signal=id==='nerve'
@@ -196,7 +202,7 @@ export function create(){
     const radius=bundleRadius(u)+.15
     impulse.scale.set(1,radius,radius)
     // Hold the camera still to compare the membrane and signal across steps.
-    root.rotation.y=middle||signal||tracing||passage?0:.072*sin(t*.41)
+    root.rotation.y=middle||signal||tracing||passage||comparing?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){

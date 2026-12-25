@@ -172,6 +172,24 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
 {
   const {create}=await import('../docs/ear/index.js')
   const ear=create()
+  // A canal viewed edge-on loses almost all its projected area.
+  const loops=ear.targets.balance.getObjectsByProperty('name','canalLoop')
+  assert.equal(loops.length,3)
+  const colors=()=>loops.map(loop=>loop.material.color.getHex())
+  const overview=colors()
+  ear.update(0,'balance')
+  const {yaw,pitch}=ear.view('balance')
+  const eye=ear.root.position.clone().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  assert.equal(new Set(colors()).size,3)
+  for(const loop of loops){
+    const path=loop.geometry.parameters.path.getPoints(36)
+    const area=path.reduce((sum,p,i)=>sum+p.clone().cross(path[(i+1)%path.length]).dot(eye),0)/2
+    assert.ok(Math.abs(area)>.5)
+  }
+  ear.update(8*ear.interval,'balance')
+  close(ear.root.rotation.y,0)
+  ear.update(0,'')
+  assert.deepEqual(colors(),overview)
   const membrane=ear.root.getObjectByName('membrane')
   const bones=ear.root.getObjectByName('boneChain')
   const surface=membrane.children[0].geometry.attributes.position
