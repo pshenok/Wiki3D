@@ -146,3 +146,194 @@ await check('bicycle', ({ chainring, sprocket, chain, cranks, pedals }, close, d
   }
   return turn
 })
+
+await check('waterwheel', ({ buckets, axle }, close, delta) => {
+  const rotor = buckets.getObjectByName('rotor')
+  const turn = delta('rim', rotor.rotation.z)
+  close(delta('shaft', axle.rotation.z), turn, 'shaft turns with rim')
+  const cells = rotor.getObjectsByProperty('name', 'bucketWater')
+  assert.equal(cells.length, 20)
+  let full = 0, partial = 0
+  for (const cell of cells) {
+    const { x } = cell.getWorldPosition(new Vector3())
+    assert.equal(cell.visible, cell.scale.x > 0)
+    if (x < 0) close(cell.scale.x, 0, 'empty on the rising side')
+    if (cell.scale.x === 1) full++
+    else if (cell.visible) partial++
+  }
+  assert.ok(full >= 5 && partial >= 2)
+  return turn
+})
+
+{
+  const { create } = await import('../docs/waterwheel/index.js')
+  const wheel = create()
+  const rim = wheel.root.getObjectByName('frontRim')
+  const tracker = wheel.root.getObjectByName('trackedBucket')
+  const water = tracker.parent.getObjectByName('bucketWater')
+  const position = new Vector3()
+  for (let step = 0; step <= 8; step++) {
+    wheel.update(step * wheel.interval, 'buckets')
+    tracker.getWorldPosition(position)
+    const angle = step * Math.PI / 4
+    assert.ok(Math.abs(position.x - 1.937 * Math.sin(angle)) < tolerance)
+    assert.ok(Math.abs(position.y - 1.937 * Math.cos(angle)) < tolerance)
+    if (step === 1 || step === 2) assert.equal(water.scale.x, 1)
+    if (step === 3) assert.ok(water.scale.x > 0 && water.scale.x < 1)
+    if (step >= 4) assert.equal(water.visible, false)
+  }
+  wheel.update(8 * wheel.interval, 'axle')
+  assert.ok(Math.abs(wheel.targets.axle.rotation.z + 2 * Math.PI) < tolerance)
+  for (const id of ['buckets', 'axle', 'buckets', 'flume', '']) {
+    wheel.update(1.5, id)
+    assert.equal(rim.visible, id !== 'buckets')
+    assert.equal(tracker.visible, id === 'buckets')
+  }
+}
+
+await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
+  const runner = spoons.getObjectByName('runner')
+  const drive = shaft.getObjectByName('drive')
+  const turn = delta('runner', runner.rotation.z)
+  close(delta('drive', drive.rotation.z), turn, 'shaft follows runner')
+  const stream = jet.getObjectByName('jet')
+  close(stream.position.x - stream.scale.y / 2, -2.315, 'fixed nozzle')
+  const hit = new Vector3(stream.position.x + stream.scale.y / 2, stream.position.y, 0)
+  assert.ok(runner.getObjectsByProperty('name', 'splitter').some(child => {
+    const local = child.worldToLocal(hit.clone())
+    return Math.abs(local.x) < tolerance && Math.abs(local.y) <= child.geometry.parameters.height / 2
+  }), 'jet ends on a splitter')
+  return turn
+})
+
+{
+  const { create } = await import('../docs/pelton/index.js')
+  const wheel = create()
+  const detail = wheel.root.getObjectByName('splitFlow')
+  const streams = detail.getObjectsByProperty('name', 'returnFlow')
+  assert.equal(streams.length, 2)
+  const ends = streams.map(flow => flow.geometry.parameters.path.getPoint(1))
+  assert.ok(ends[0].z * ends[1].z < 0 && ends.every(point => point.x < -1))
+  for (const id of ['spoons', 'shaft', 'spoons', 'jet', '']) {
+    wheel.update(wheel.interval, id)
+    assert.equal(detail.visible, id === 'spoons')
+    assert.equal(wheel.root.getObjectByName('runner').visible, !detail.visible)
+  }
+}
+
+// One step advances the marked board by one paddle spacing.
+{
+  const { create } = await import('../docs/sternwheel/index.js')
+  const boat = create()
+  const wheel = boat.root.getObjectByName('wheel')
+  const blade = wheel.getObjectByName('markedPaddle')
+  const water = boat.root.getObjectByName('water')
+  const surface = water.position.y + water.geometry.parameters.height / 2
+  const directions = boat.root.getObjectByName('directions')
+  const start = new Vector3()
+  const point = new Vector3()
+  for (let step = 0; step <= 12; step++) {
+    boat.update(step * boat.interval, 'paddles')
+    assert.ok(directions.visible)
+    blade.getWorldPosition(point)
+    if (!step) start.copy(point)
+    assert.equal(point.y < surface, step < 2 || step > 10)
+    if (step === 1) assert.ok(point.x < start.x, 'submerged paddle moves aft')
+    if (step === 11) assert.ok(point.x > start.x, 'paddle enters ahead of axle')
+  }
+  assert.ok(point.distanceTo(start) < tolerance)
+  for (const id of ['decks', 'pilot', '']) {
+    boat.update(0, id)
+    assert.equal(directions.visible, false)
+  }
+}
+
+// The advancing pools sit against the screw, with horizontal free surfaces.
+{
+  const { create } = await import('../docs/screwpump/index.js')
+  const screw = create()
+  const pockets = screw.targets.pockets.getObjectsByProperty('name', 'waterPocket')
+  const pointer = screw.root.getObjectByName('pointer')
+  const pitch = 6.76 / 4.5
+  const v = new Vector3()
+  const start = pointer.position.x
+  for (let step = 0; step <= 128; step++) {
+    screw.update(step * screw.interval / 8, 'pockets')
+    screw.root.updateMatrixWorld(true)
+    const travel = ((step / 8 + 1) % 16 - 1) / 4
+    assert.ok(Math.abs(pointer.position.x - start - travel * pitch) < tolerance)
+    assert.ok(pockets[0].parent.visible)
+    for (const pocket of pockets) {
+      if (!pocket.parent.visible) continue
+      const points = pocket.geometry.attributes.position
+      const height = v.fromBufferAttribute(points, 0).applyMatrix4(pocket.matrixWorld).y
+      for (let i = 0; i < points.count; i++) {
+        v.fromBufferAttribute(points, i)
+        assert.ok(Math.abs(v.x + pocket.parent.position.x) <= 3.38 + tolerance)
+        assert.ok(Math.hypot(v.y, v.z) <= 1.023)
+        const y = v.applyMatrix4(pocket.matrixWorld).y
+        assert.ok(y <= height + 1e-6)
+        if (i % 6 === 0 || i % 6 >= 3) assert.ok(Math.abs(y - height) < 1e-6)
+      }
+    }
+  }
+  screw.update(0, 'flight')
+  assert.equal(pointer.parent.visible, false)
+}
+
+// The expanding chamber admits water. The shrinking chamber discharges it.
+{
+  const { create } = await import('../docs/pump/index.js')
+  const pump = create()
+  const { piston, inlet, outlet } = pump.targets
+  const liquid = pump.root.getObjectByName('chamber')
+  const direction = piston.getObjectByName('direction')
+  const seat = .127 / 2 + Math.sqrt(.261 ** 2 - .174 ** 2)
+  for (let i = 0; i <= 128; i++) {
+    const t = i * pump.interval / 32
+    pump.update(t - .001)
+    const before = liquid.scale.x
+    pump.update(t + .001)
+    const change = liquid.scale.x - before
+    pump.update(t)
+    assert.ok(Math.abs(liquid.position.x - liquid.scale.x / 2 - piston.position.x - .2765) < tolerance)
+    assert.ok(Math.abs(liquid.position.x + liquid.scale.x / 2 - 2.324) < tolerance)
+    const intake = change > tolerance
+    const discharge = change < -tolerance
+    assert.equal(direction.visible, intake || discharge)
+    if (direction.visible) assert.equal(direction.rotation.z > 0, intake)
+    for (const [valve, open] of [[inlet, intake], [outlet, discharge]]) {
+      const ball = valve.getObjectByName('ball')
+      assert.equal(valve.getObjectByName('flow').visible, open)
+      assert.ok(open ? ball.position.y > seat : Math.abs(ball.position.y - seat) < tolerance)
+    }
+  }
+}
+
+// Each tracer travels with a tooth gap along the casing, away from the mesh.
+{
+  const { create } = await import('../docs/gearpump/index.js')
+  const pump = create()
+  const { wheels, pockets } = pump.targets
+  const upper = wheels.getObjectByName('upper')
+  const lower = wheels.getObjectByName('lower')
+  const pitch = Math.PI / 8
+  for (let i = 0; i <= 128; i++) {
+    pump.update(i * pump.interval / 8, 'pockets')
+    assert.ok(Math.abs(upper.rotation.z + i * pitch / 8) < tolerance)
+    assert.ok(Math.abs(upper.rotation.z + lower.rotation.z - pitch / 2) < tolerance)
+    for (const gear of [upper, lower]) {
+      const marker = pockets.getObjectByName(gear.name + 'Path')
+      const { x, y } = marker.position
+      assert.ok(y * gear.position.y > 0)
+      if (Math.abs(x) < .97) {
+        const dy = y - gear.position.y
+        assert.ok(Math.abs(Math.hypot(x, dy) - 1.06) < tolerance)
+        const angle = Math.atan2(dy, x) - gear.rotation.z
+        assert.ok(Math.abs(Math.cos(16 * angle) + 1) < tolerance)
+      }
+      if (i === 0) assert.ok(x < -1)
+      if (i === 64) assert.ok(x > 1)
+    }
+  }
+}
