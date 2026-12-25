@@ -70,22 +70,38 @@ function sunSurface(g){
   }
 }
 function moonSurface(g){
-  const geo=new T.SphereGeometry(rm,72,44)
-  const craters=[]
-  for(let i=1;i<=63;i++){
-    const a=i*2.4,y=1-i/32,r=sqrt(1-y*y)
-    craters.push([r*sin(a),y,r*cos(a),.032+.109*(.5+.5*cos(7*i))])
-  }
-  shades(geo,(x,y,z)=>{
-    x/=rm;y/=rm;z/=rm
-    let albedo=.64+.12*sin(x*14+sin(13*z))+.12*sin(5*z+y*7)+.08*cos(62*y+sin(24*x))
-    for(const [u,v,w,r] of craters){
-      const d=(x-u)**2+(y-v)**2+(z-w)**2
-      if(d<r*r*1.6)albedo*=d<r*r?.40:1.42
+  // The Moon rotates with the shadow axis, so sunlight always comes
+  // from local -X. Keep the classroom lights off the unlit hemisphere.
+  const material=new T.MeshBasicMaterial({color:0xeee8de,vertexColors:true})
+  material.userData.literalRGB=true
+  function surface(detail){
+    const geo=new T.SphereGeometry(rm,detail?224:72,detail?112:44)
+    const craters=[]
+    if(detail)for(let i=1;i<=83;i++){
+      const a=i*2.4+.17*sin(13*i),y=1-i/42,r=sqrt(1-y*y)
+      craters.push([r*sin(a),y,r*cos(a),.047+.092*(.5+.5*cos(7*i))**2])
     }
-    return albedo*(.061+.94*min(1,max(0,-x*2)))
-  })
-  mesh(g,geo,matte(0xe5dfd5))
+    shades(geo,(x,y,z)=>{
+      x/=rm;y/=rm;z/=rm
+      const plains=sin(9*x+sin(8*z))+sin(7*z+y*6)+.5*cos(18*y+sin(14*x))
+      const grain=sin(79*z+13*sin(27*y))+cos(61*x+5*cos(41*z))
+      let albedo=.7+.105*plains+(detail?.033*grain:0),light=max(0,-x)
+      for(const [u,v,w,r] of craters){
+        const d=((x-u)**2+(y-v)**2+(z-w)**2)/(r*r)
+        if(d>=1.6)continue
+        // Shade a shallow bowl and its rim without deforming the silhouette
+        // used for the eclipse tangents. These are illustrative markings.
+        const bowl=max(0,1-d),rim=max(0,1-Math.abs(d-1)/.6)
+        albedo*=1-.12*bowl+.19*rim
+        light*=1+min(1.8,1/(light+.16))*(x-u)/r*(.62*bowl-.16*rim)
+      }
+      return .014+.006*albedo+.98*albedo*sqrt(light)
+    })
+    return geo
+  }
+  const overview=surface(false),globe=mesh(g,overview,material)
+  let closeup
+  return detail=>{globe.geometry=detail?(closeup??=surface(true)):overview}
 }
 // Rasterize the same public-domain Natural Earth outlines as the globe in
 // the Solar System. Each patch retains a base brightness for the moving shadow.
@@ -214,7 +230,8 @@ export function create(){
   }
   const {sun,moon,earth,umbra,penumbra}=targets
   sun.position.x=sunX;earth.position.x=earthX
-  sunSurface(sun);moonSurface(moon)
+  sunSurface(sun)
+  const showMoon=moonSurface(moon)
   const pieces=planet(earth)
   const inner=shadow(umbra,true),outer=shadow(penumbra,false)
   const outline=footprint(earth,inner)
@@ -236,6 +253,7 @@ export function create(){
       o.position.set(sunX+distance*c,distance*s,0)
       o.rotation.z=angle
     }
+    showMoon(id==='moon')
     sun.rotation.y=.038*t
     sun.visible=!id||id==='sun'
     moon.visible=!id||id==='moon'||id==='umbra'||id==='penumbra'
@@ -262,7 +280,7 @@ export function create(){
     }
   }
   function view(id,aspect=1){
-    if(id==='moon')return {center:moon.position.toArray(),span:1.65,yaw:-.74,pitch:.2}
+    if(id==='moon')return {center:moon.position.toArray(),span:1.65,yaw:.62,pitch:.2}
     if(id==='earth')return {center:earth.position.toArray(),span:4.1,yaw:-1.34,pitch:.15}
     if(id==='sun')return {center:sun.position.toArray(),span:4.9,yaw:0,pitch:.1}
     if(id)return {center:[3,0,0],span:6.22/min(id==='umbra'?1.42:1.09,max(1,aspect)),yaw:-.37,pitch:.15}

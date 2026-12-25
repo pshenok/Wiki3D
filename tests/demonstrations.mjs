@@ -77,6 +77,29 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   const distance=moon.position.distanceTo(sun.position)
   const sunRadius=sun.children[0].geometry.parameters.radius
   const moonRadius=moon.children[0].geometry.parameters.radius
+  // Both lunar meshes must preserve the tangent sphere and face the Sun
+  // throughout the sweep, regardless of the viewing direction.
+  const globe=moon.children[0],overview=globe.geometry
+  update(0,'moon')
+  const detail=globe.geometry
+  assert.ok(detail.attributes.position.count>overview.attributes.position.count)
+  for(const id of ['umbra','moon','']){
+    update(interval*2,id)
+    assert.equal(globe.geometry,id==='moon'?detail:overview)
+    const {position,color}=globe.geometry.attributes
+    const towardSun=sun.position.clone().sub(moon.position).normalize()
+    const v=new Vector3()
+    for(let i=0;i<position.count;i++){
+      v.fromBufferAttribute(position,i)
+      near(v.length(),moonRadius,'Lunar silhouette')
+      const incidence=v.normalize().applyQuaternion(moon.quaternion).dot(towardSun)
+      const brightness=color.getX(i)
+      assert.ok(Number.isFinite(brightness)&&brightness>=0)
+      if(incidence<-.1)assert.ok(brightness<.03)
+      if(incidence>.8)assert.ok(brightness>.15)
+    }
+  }
+  update(0)
   // The glow must not enlarge the selectable light source beyond the ray tangents.
   sun.updateMatrixWorld(true)
   const hitAt=y=>new Raycaster(new Vector3(sun.position.x,y,4),new Vector3(0,0,-1)).intersectObject(sun)

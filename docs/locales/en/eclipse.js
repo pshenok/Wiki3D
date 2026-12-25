@@ -14,7 +14,7 @@ export const articles={
   moon:{
     name:'Moon',
     subtitle:'Why eclipses skip most new moons',
-    body:'At new moon the Moon lies on the sunward side of Earth. The half facing Earth is mostly dark. If the Moon passes directly in front of the Sun from your point of view, a solar eclipse occurs.\n\nThe Moon’s orbit tilts about five degrees relative to the plane of Earth’s orbit. At most new moons the shadow passes above or below Earth. This model follows a close alignment.',
+    body:'Drag the Moon to compare its bright and dark sides. This close-up starts at an angle so you can see both. The crater patterns are illustrative.\n\nAt new moon the Moon lies on the sunward side of Earth. The half facing Earth is mostly dark. If the Moon passes directly in front of the Sun from your point of view, a solar eclipse occurs.\n\nThe Moon’s orbit tilts about five degrees relative to the plane of Earth’s orbit. At most new moons the shadow passes above or below Earth. This model follows a close alignment.',
     ...geometry,
     related:['sun','earth','umbra']
   },
