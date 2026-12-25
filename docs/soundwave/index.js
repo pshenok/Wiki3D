@@ -1,4 +1,5 @@
 import {exhibit} from '../lib/exhibit.js'
+import {scene} from '../lib/organics.js'
 import {bead,cyl,brass,dark,teal,light,steel,group,box,paint} from '../gears/parts.js'
 const {sin,PI}=Math
 const coral=paint(0xff654a,.12)
@@ -16,21 +17,45 @@ export function create(){
   w.interval=period/8
   const displacement=(x,t)=>amplitude*sin(k*x-omega*t)
   // Compression peaks where the spatial derivative of displacement is most negative.
+  const pointers=[]
   for(let n=-2;n<=0;n++){
     const pointer=cyl(air,coral,0,.35,0,1.37,0,18,'y',.16)
     pointer.name='compression'
-    w.motion.push(t=>{
+    pointers.push(pointer)
+    const tick=box(pointer,light,.036,.15,.036,0,.415,0)
+    tick.visible=false
+    w.motion.push((t,id)=>{
+      tick.visible=id==='air'
       pointer.position.x=(n+.5+t%period/period)*wavelength
       pointer.visible=Math.abs(pointer.position.x)<=14*spacing
     })
   }
+  // Bracket complete wavelengths only, so neither end is clipped.
+  for(const [i,left] of pointers.slice(0,-1).entries()){
+    const right=pointers[i+1]
+    const span=box(air,light,wavelength,.036,.036,0,1.86,0)
+    span.name='wavelength'
+    span.visible=false
+    w.motion.push((t,id)=>{
+      span.visible=id==='air'&&left.visible&&right.visible
+      span.position.x=(left.position.x+right.position.x)/2
+    })
+  }
+  // One draw per moving column. Reuse the same geometry for all teal rows.
+  const {batch,group:template}=scene()
+  function column(material,radius){
+    const dots=template()
+    for(let layer=0;layer<4;layer++)for(let i=0;i<4;i++)
+      bead(dots,material,radius,0,.492*(layer-1.5),.557*(i-1.5),10)
+    batch(dots)
+    return dots.children[0]
+  }
+  const tealRow=column(teal,.069)
   const markedRow=group(marker)
   for(let j=-14;j<=14;j++){
     const row=j===0?markedRow:group(air)
     const x=spacing*j
-    for(let layer=0;layer<4;layer++)for(let i=0;i<4;i++){
-      bead(row,j===0?brass:teal,j===0?.085:.069,0,.492*(layer-1.5),.557*(i-1.5),10)
-    }
+    row.add(j===0?column(brass,.085):tealRow.clone())
     w.motion.push(t=>row.position.x=x+displacement(x,t))
   }
   box(air,dark,8.91,.126,2.59,.14,-1.18,0)

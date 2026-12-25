@@ -55,6 +55,14 @@ const pointers=wave.targets.air.children.filter(o=>o.name==='compression')
 const rows=wave.targets.air.children.filter(o=>o.isGroup)
 rows.splice(14,0,wave.targets.marker.children[0])
 assert.equal(rows.length,29)
+const spans=wave.targets.air.getObjectsByProperty('name','wavelength')
+const radii=rows.map(row=>{
+  const dots=row.children[0].geometry
+  dots.computeBoundingBox()
+  return dots.boundingBox.max.y-1.5*.492
+})
+close(radii[14],.085)
+close(radii[0],.069)
 const diamond=wave.targets.marker.getObjectByName('displacement')
 const rest=wave.targets.air.getObjectByName('rest')
 assert.equal(diamond.parent,rows[14])
@@ -64,6 +72,7 @@ for(let step=0;step<=64;step++){
   const t=step*wave.interval/8
   wave.update(t,'marker')
   assert.ok(diamond.visible&&rest.visible)
+  assert.ok(spans.every(span=>!span.visible))
   close(diamond.position.x,0)
   close(rest.position.x,0)
   close(rows[14].position.x,-.203*Math.sin(2*Math.PI*step/64))
@@ -74,8 +83,15 @@ for(let step=0;step<=64;step++){
     if(i)close(p.position.x-visible[i-1].position.x,2*Math.PI/2.08)
   }
   for(let i=1;i<rows.length;i++){
-    const radius=row=>row.children[0].geometry.parameters.radius
-    assert.ok(rows[i].position.x-rows[i-1].position.x>radius(rows[i])+radius(rows[i-1]))
+    assert.ok(rows[i].position.x-rows[i-1].position.x>radii[i]+radii[i-1])
+  }
+  wave.update(t,'air')
+  const brackets=spans.filter(span=>span.visible)
+  assert.equal(brackets.length,visible.length-1)
+  for(const [i,span] of brackets.entries()){
+    const half=span.geometry.parameters.width/2
+    close(span.position.x-half,visible[i].position.x)
+    close(span.position.x+half,visible[i+1].position.x)
   }
 }
 // The cone and coil move together. The wave travels right while parcels return.

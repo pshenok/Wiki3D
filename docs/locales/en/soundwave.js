@@ -13,7 +13,7 @@ export const articles = {
   "air": {
     "name": "Compressions and rarefactions",
     "subtitle": "Reading the gaps",
-    "body": "The coral pointers mark the centers of crowded bands. Look at the gaps between nearby rows of dots. Where the gaps are smallest, the air is densest and the pressure is highest. The wider gaps mark regions of lower density called rarefactions.\n\nPress Step to follow a pointer to the right. The distance between two neighboring pointers at the same instant is one wavelength.",
+    "body": "The coral pointers mark the centers of crowded bands. Look at the gaps between nearby rows of dots. Where the gaps are smallest, the air is densest and the pressure is highest. The wider gaps mark regions of lower density called rarefactions.\n\nLook at the white line above the pointers. The distance between two neighboring ticks is one wavelength. Press Step to follow a pointer to the right. Does the spacing between the ticks change?",
     "source": "OpenStax · University Physics I, 17.1",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves",
     "related": [
