@@ -108,6 +108,39 @@ await check('hydraulics', ({ input, output, load }, close, delta) => {
   assert.ok(scales.every(g => !g.visible))
 }
 
+// Cylinder rods meet their pins throughout the cycle. Close-ups isolate
+// the selected rotation and leave the upstream joint stationary.
+{
+  const { create } = await import('../docs/excavator/index.js')
+  const { Raycaster } = await import('../docs/lib/three.module.min.js')
+  const w = create()
+  const { boom, stick, bucket } = w.targets
+  const lift = w.root.getObjectByName('lift cylinder')
+  const reach = w.root.getObjectByName('reach cylinder')
+  for (const focus of ['', 'boom', 'stick', 'bucket']) {
+    const angles = []
+    for (let step = 0; step <= 12; step++) {
+      w.update(step * w.interval, focus)
+      w.root.updateMatrixWorld(true)
+      for (const [ram, link, x, y, z] of [[lift, boom, 1.611, .794, .216], [reach, stick, -.479, 0, .231]]) {
+        const end = ram.children[0].localToWorld(new Vector3(0, .5, 0))
+        const pin = link.localToWorld(new Vector3(x, y, z))
+        assert.ok(end.distanceTo(pin) < tolerance)
+      }
+      if (focus === 'stick' || focus === 'bucket') assert.equal(boom.rotation.z, .708)
+      if (focus === 'bucket') assert.equal(stick.rotation.z, -1.897)
+      angles.push((w.targets[focus] || boom).rotation.z)
+    }
+    assert.ok(Math.max(...angles) - Math.min(...angles) > .4)
+    assert.ok(Math.abs(angles[0] - angles[12]) < tolerance)
+  }
+  assert.equal(bucket.getObjectsByProperty('name', 'tooth').length, 5)
+  const ray = new Raycaster(bucket.localToWorld(new Vector3(-1.5, -.5, 0)),
+    new Vector3(1, 0, 0).transformDirection(bucket.matrixWorld))
+  const hit = ray.intersectObject(bucket)[0]
+  assert.ok(hit && hit.distance > 1.8 && hit.distance < 2.3, 'open scoop with a back wall')
+}
+
 await check('pulley', ({ moving, rope, load }, close, delta) => {
   // The grip is attached to the free end of the two-part tackle.
   const lift = delta('block', moving.position.y)
