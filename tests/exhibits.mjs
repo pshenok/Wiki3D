@@ -72,6 +72,29 @@ function close(a,b){assert.ok(Math.abs(a-b)<1e-8, a+' vs '+b)}
   for(const id of ['deck','hangers','towers','anchorages'])assert.ok(!guide(id).visible)
 }
 
+{
+  const {create}=await import('../docs/truss/index.js')
+  const {Vector3,Box3}=await import('../docs/lib/three.module.min.js')
+  const w=create()
+  const find=name=>w.root.getObjectByName(name)
+  for(const id of ['top','bottom']){
+    w.update(0,id)
+    const guide=find(id+' guide')
+    assert.ok(guide.visible)
+    for(const pointer of guide.children.filter(n=>n.isGroup)){
+      const direction=new Vector3(0,1,0).applyQuaternion(pointer.quaternion)
+      assert.equal(direction.dot(pointer.position)<0,id==='top')
+    }
+  }
+  w.update(4*w.interval,'deck')
+  assert.ok(find('railcar').position.x>4)
+  const beams=new Box3().setFromObject(find('floor beams'))
+  const rails=new Box3().setFromObject(find('stringers'))
+  assert.ok(Math.abs(beams.max.y-rails.min.y)<1e-6)
+  w.update()
+  close(find('railcar').position.x,0)
+}
+
 for(let i=0;i<=200;i++){
   const u=i/200,a=2*Math.PI*u
   const [x,y,z]=screw(u,2)
