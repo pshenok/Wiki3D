@@ -16,6 +16,17 @@ const lobes={
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
 export function detailView(items,key,selection,inBody){
+  if(key==='heart'&&!inBody&&(selection==='trace'||selection==='isolated')){
+    // Draw the opaque branches first. The muted heart surface then veils
+    // the far branches while leaving those nearest the viewer unobscured.
+    const parts=items.filter(d=>d.name==='coronary_arteries')
+    if(selection==='trace'){
+      for(const d of items)if(d.name!=='coronary_arteries'){
+        parts.push({...d,style:[1,'719bb8',d.name==='heart'?.32:.2,1]})
+      }
+    }
+    return {selection,parts}
+  }
   if(key==='spine'&&!inBody){
     const region=Object.hasOwn(spineRegions,selection)?selection:''
     const parts=region?items.filter(d=>d.name==='spine_'+region):items

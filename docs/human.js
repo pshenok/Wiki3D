@@ -40,15 +40,17 @@ function setLayer(id){
 let selection='',frame
 function detailControls(){
  article.querySelector('.anatomy-detail')?.remove()
+ article.querySelector('.artery-note')?.remove()
  selection=pairedArticles.get(focus)??''
- const spine=focus==='spine'
- if(!spine&&!pairedArticles.has(focus))return
+ const spine=focus==='spine',heart=focus==='heart'
+ if(!heart&&!spine&&!pairedArticles.has(focus))return
  const group=document.createElement('div')
  group.className='anatomy-detail'
  group.setAttribute('role','group')
- group.ariaLabel=spine?ui.spineRegion:ui.bodySide
+ group.ariaLabel=heart?ui.heartView:spine?ui.spineRegion:ui.bodySide
  const lungs=focus==='lungs'
- const options=spine?
+ const options=heart?
+   [['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]:spine?
    [['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]:
    [['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
  for(const [value,label,caption] of options){
@@ -61,10 +63,23 @@ function detailControls(){
      if(spine)note.style.color='#'+spineRegions[value]
      button.append(note)
    }
-   button.onclick=()=>{selection=value;inBody=false;reset();sync()}
+   button.onclick=()=>{
+     selection=value
+     // Keep the same branch under inspection when changing heart layers.
+     const keepPose=heart&&!inBody
+     inBody=false
+     if(!keepPose)reset()
+     sync()
+   }
    group.append(button)
  }
  article.querySelector('.latin').after(group)
+ if(heart){
+   const note=document.createElement('p')
+   note.className='artery-note'
+   note.textContent=ui.coronaryNote
+   group.after(note)
+ }
 }
 function sync(){
  stage.classList.toggle('reading',!!focus)
@@ -81,7 +96,9 @@ function sync(){
  makeTags()
  const visible=detailView(items,focus,selection,inBody)
  items=visible.parts
- frame=focus?bounds(focus,visible.selection?items:undefined):null
+ const note=article.querySelector('.artery-note')
+ if(note)note.hidden=!visible.selection
+ frame=focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  size()
 }
@@ -149,7 +166,7 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
-   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
+   const beat=focus==='heart'&&!selection&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')

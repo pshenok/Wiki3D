@@ -137,6 +137,21 @@ for(const [key,initial] of pairedArticles){
   })
   assert.deepEqual(split.map(d=>d.name).sort(),both.map(d=>d.name).sort(),key)
 }
+{
+  const original=sceneParts('organs','heart')
+  const styles=original.map(d=>d.style.slice())
+  const trace=detailView(original,'heart','trace',false)
+  const isolated=detailView(original,'heart','isolated',false)
+  assert.deepEqual(isolated.parts.map(d=>d.name),['coronary_arteries'])
+  assert.equal(trace.parts[0],isolated.parts[0])
+  assert.deepEqual(trace.parts[0].style.slice(2),[1,0])
+  assert.equal(trace.parts.length,original.length)
+  assert.ok(trace.parts.slice(1).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.deepEqual(original.map(d=>d.style),styles)
+  const body=sceneParts('organs','heart',true)
+  assert.equal(detailView(body,'heart','trace',true).parts,body)
+  assert.equal(detailView(original,'heart','',false).parts,original)
+}
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
