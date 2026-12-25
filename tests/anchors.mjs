@@ -28,3 +28,31 @@ for(const key of Object.keys(topics).filter(k=>k!=='human')){
  }
 }
 console.log(n+' camera and label samples across four aspect ratios OK')
+
+// Each arm and its two rows of cups must move together. The overview
+// labels should track those structures through the entire motion.
+{
+  const octopus=(await import('../docs/octopus/index.js')).create()
+  const {arms,suckers,eyes,siphon}=octopus.targets
+  const limbs=arms.children.filter(g=>g.isGroup)
+  assert.equal(limbs.length,8)
+  assert.equal(suckers.children.length,8)
+  const visited=new Set()
+  for(let i=0;i<60;i++){
+    octopus.update(i/10,'')
+    octopus.root.updateMatrixWorld(true)
+    limbs.forEach((limb,j)=>{
+      const cups=suckers.children[j]
+      assert.ok(cups.matrixWorld.equals(limb.matrixWorld))
+      assert.ok(cups.children[0].geometry.attributes.color)
+    })
+    const mark=suckers.children[0].userData.mark.clone().applyMatrix4(suckers.children[0].matrixWorld)
+    assert.ok(mark.distanceTo(new T.Vector3(...suckers.userData.anchor).applyMatrix4(suckers.matrixWorld))<1e-6)
+    visited.add(siphon.children.filter(m=>m.visible).length)
+  }
+  assert.ok(visited.size>1)
+  octopus.update(0,'eyes')
+  assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
+  octopus.update(0,'suckers')
+  assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
+}
