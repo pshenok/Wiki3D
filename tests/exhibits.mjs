@@ -114,3 +114,41 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   blood.update(0)
   assert.equal(disc.parent.visible, false)
 }
+
+// In the artery end view, the diameter marker meets the inner wall.
+// Each cross-sectional ring keeps its area as the opening narrows.
+{
+  const { create } = await import('../docs/vessel/index.js')
+  const vessel = create()
+  const { intima, media, outer } = vessel.targets
+  const ruler = media.getObjectByName('diameter')
+  const cells = intima.getObjectByName('cells')
+  const limits = group => {
+    const p = group.children[0].geometry.attributes.position
+    let inner = Infinity, outer = 0
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i))
+      inner = Math.min(inner, r)
+      outer = Math.max(outer, r)
+    }
+    return [inner, outer ** 2 - inner ** 2]
+  }
+  // Culling must leave the inner lining and the top of the muscle visible.
+  const lining = intima.children[0].geometry.attributes
+  assert.ok(lining.position.getZ(0) * lining.normal.getZ(0) < 0)
+  const cap = media.children[1].geometry.attributes
+  assert.ok(cap.normal.getY(0) < 0)
+  assert.ok(cap.normal.getY(72 * 3) > 0)
+  const initial = [intima, media, outer].map(limits)
+  for (const step of [0, .25, .5, .75, 1, 1.5, 2, 1]) {
+    vessel.update(step * vessel.interval, 'media')
+    const rings = [intima, media, outer].map(limits)
+    assert.ok(ruler.visible && !cells.visible)
+    assert.ok(Math.abs(rings[0][0] - ruler.children[0].scale.x) < 1e-6)
+    rings.forEach(([, area], i) => assert.ok(Math.abs(area - initial[i][1]) < 1e-5))
+    if (step === 1) assert.ok(rings[0][0] < initial[0][0])
+  }
+  vessel.update(vessel.interval, 'intima')
+  assert.ok(!ruler.visible && cells.visible)
+  assert.deepEqual([intima, media, outer].map(limits), initial)
+}

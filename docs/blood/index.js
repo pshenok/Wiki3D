@@ -1,3 +1,4 @@
+import {redCell as cell} from '../lib/red-cell.js'
 import {scene,points,TAU} from '../lib/organics.js'
 const {sin,cos,PI}=Math
 export function create(){
@@ -34,12 +35,6 @@ export function create(){
     const t=i*2.4,r=.78+.72*(.5+.5*cos(i*1.92))
     const shell=oval(plasma,[0,r*cos(t),r*sin(t)],.024+.01*sin(i),0xffdf79,6)
     suspended.push({shell,x:i*.618})
-  }
-  // Each red cell has an unbroken rim and two shallow central depressions.
-  const cell=(angle,q)=>{
-    const r=.49*Math.abs(sin(angle))
-    const h=.099*cos(angle)*(1+3.11*sin(angle)**2)
-    return [r*cos(q),r*sin(q),h]
   }
   for(let i=0;i<18;i++){
     const g=group(red)
