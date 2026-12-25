@@ -3,16 +3,18 @@ import {redCell} from '../lib/red-cell.js'
 import {ink} from '../lib/forms.js'
 const {sin,cos,PI}=Math
 export function create(){
-  const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,oval,tube,rim,sheet,batch,show,camera}=scene()
   const airway=part('bronchiole',[-.477,1.784,.308]),sacs=part('sacs',[1.517,-.77,1.149])
   const network=part('capillaries',[-1.51,-1.247,.661]),gas=part('exchange',[.025,.034,1.782])
   const blush=0xf6afa6,rose=0xd9556e,pink=0xf18b93,cream=0xffd6b3
   const blue=0x427adb,lilac=0x985fa7,red=0xed253a
   const at=(p,a,b,r)=>[p[0]+r*sin(b)*cos(a),p[1]+r*cos(b),p[2]+r*sin(b)*sin(a)]
+  const branches=group(airway),cut=group(sacs)
+  cut.name='open sac'
   const path=[[-.738,2.886,-.27],[-.515,2.192,-.224],[-.369,1.582,-.139],[.098,.428,-.212]]
-  tube(airway,path,u=>.442-.145*u,pink,24,26)
+  tube(branches,path,u=>.442-.145*u,pink,24,26)
   const throat=V(path[0]).sub(V(path[1])).normalize()
-  oval(airway,path[0],[.371,.371,.029],0x8d3440,26).quaternion.setFromUnitVectors(V([0,0,1]),throat)
+  oval(branches,path[0],[.371,.371,.029],0x8d3440,26).quaternion.setFromUnitVectors(V([0,0,1]),throat)
   const cluster=group(network),mesh=group(cluster),channels=[]
   const sizes=[
     [-.99,.296,-.568],[.64,.335,-.521],[-1.682,-.477,-.246],[-.481,-.658,-.853],[1.601,-.473,-.482],
@@ -22,7 +24,7 @@ export function create(){
   for(const [j,center] of sizes.entries()){
     const r=.688+.059*sin(4.07*j)
     oval(sacs,center,r,j%2?blush:pink,24)
-    if(j<6)tube(airway,[path[3],center],.181,blush,12,12)
+    if(j<6)tube(branches,[path[3],center],.181,blush,12,12)
     for(let i=0;i<4;i++){
       const a=i*PI/4+.119*j
       rim(mesh,t=>at(center,a+.128*cos(4*t),t,r+.01),.024,[blue,lilac,red,red][i],46,6)
@@ -40,15 +42,15 @@ export function create(){
   }
   const center=[.078,-.116,1.038],r=.982
   const bowl=(a,t,r)=>[center[0]+r*cos(a)*sin(t),center[1]+r*sin(a)*sin(t),center[2]-r*cos(t)]
-  sheet(sacs,67,31,(u,v)=>bowl(u*TAU,v*PI*.529,r),cream,true)
-  rim(sacs,a=>bowl(a,PI*.529,r),.057,rose)
+  sheet(cut,67,31,(u,v)=>bowl(u*TAU,v*PI*.529,r),cream,true)
+  rim(cut,a=>bowl(a,PI*.529,r),.057,rose)
   for(let i=0;i<2;i++){
     const u=(i?.526:.016)*TAU
     tube(cluster,points(47,t=>bowl(u+t*PI,PI*.53,1.061)),.08,i?red:blue,53,9)
   }
   for(let i=0;i<17;i++){
     const a=TAU*i/17
-    tube(sacs,points(13,t=>bowl(a,.511+1.14*t,r-.011)),.016,blush,12,6)
+    tube(cut,points(13,t=>bowl(a,.511+1.14*t,r-.011)),.016,blush,12,6)
   }
   batch(mesh)
   // Follow a single path around one sac. Every cross-link meets a branch
@@ -82,7 +84,53 @@ export function create(){
   batch(web)
   const tracer=oval(closeup,[0,0,0],.119,white,20)
   tracer.name='blood flow'
-  batch(airway)
+  batch(branches)
+  batch(cut)
+  // Open the airway along its length so the same route can be followed
+  // in both directions. Each sac expands about its connection to the branch.
+  const breathing=group(airway),walls=group(breathing),arrows=[],ends=[]
+  breathing.name='airway section'
+  const air=ink(0x00566b)
+  function arrow(){
+    const g=group(breathing)
+    tube(g,[[0,-.18,0],[0,.04,0]],.045,air,2)
+    tube(g,[[0,.04,0],[0,.23,0]],u=>.144*(1-u),air,2,16)
+    batch(g)
+    g.name='air '+arrows.length
+    arrows.push(g)
+  }
+  arrow()
+  const route=curve([[.49,.33,.06],[1.07,.06,.06],[1.22,-.36,.06],[1.22,-.85,.06]])
+  const trunk=(u,v)=>[(.48-.08*u)*cos(PI*v),1.86-u,-(.48-.08*u)*sin(PI*v)]
+  sheet(walls,8,32,trunk,blush)
+  tube(walls,points(32,v=>trunk(0,v)),.054,rose,32)
+  for(const side of [-1,1]){
+    const outside=curve([[.4,.86,0],[.57,.67,0],[1.33,.31,0],[1.5,-.36,0]])
+    const inside=curve([[0,.18,0],[.75,-.06,0],[.94,-.36,0]])
+    const edge=(u,v)=>{
+      const a=outside.getPoint(u),b=inside.getPoint(Math.max(0,(3*u-1)/2))
+      const f=1-cos(v*PI/2),h=sin(v*PI/2)
+      const mix=Math.min(1,3*u)
+      const w=f*(1-mix)+mix*(1-cos(v*PI))/2
+      const y=u<1/3?.86-.68*mix:b.y
+      return [side*(a.x+(b.x-a.x)*w),a.y+(y-a.y)*w,-.4*(1-mix)*h-.28*mix*sin(PI*v)]
+    }
+    sheet(walls,36,24,(u,v)=>edge(u,side>0?v:1-v),blush)
+    tube(walls,[[side*.48,1.86,0],[side*.4,.86,0],...points(36,u=>edge(u,0)).slice(1)],.054,rose,56)
+    tube(walls,points(24,u=>edge((1+2*u)/3,1)),.054,rose,24)
+    const end=group(breathing,[side*1.22,-.36,0])
+    end.name='sac '+ends.length
+    const neck=Math.asin(.28/.76)
+    const dome=(u,v)=>{
+      const a=neck+(PI-neck)*u
+      return [.76*sin(a)*cos(PI*v),.76*(cos(a)-cos(neck)),-.76*sin(a)*sin(PI*v)]
+    }
+    sheet(end,36,32,dome,cream)
+    tube(end,points(72,u=>u<.5?dome(2*u,0):dome(2-2*u,1)),.053,rose,72)
+    ends.push(end)
+    arrow()
+  }
+  batch(walls)
   batch(sacs)
   const overview=group(gas),dots=[]
   for(let i=0;i<16;i++){
@@ -121,10 +169,27 @@ export function create(){
   })
   function update(t=0,id=''){
     show(id)
+    cut.position.z=id==='sacs'?.86:0
+    breathing.visible=id==='bronchiole'
+    branches.visible=!breathing.visible
     closeup.visible=id==='capillaries'
     cluster.visible=!closeup.visible
     detail.visible=id==='exchange'
     overview.visible=!detail.visible
+    if(breathing.visible){
+      const phase=TAU*t/4.5
+      const fill=(1-cos(phase))/2,inward=sin(phase+1e-9)>0
+      arrows[0].position.set(0,1.55-.67*fill,.06)
+      arrows[0].rotation.z=inward?PI:0
+      const p=route.getPointAt(fill),tangent=route.getTangentAt(fill)
+      ends.forEach((end,i)=>{
+        const side=i?1:-1
+        end.scale.setScalar(.88+.24*fill)
+        arrows[i+1].position.set(side*p.x,p.y,p.z)
+        arrows[i+1].rotation.z=(inward?PI:0)+side*Math.atan2(tangent.x,-tangent.y)
+      })
+      return
+    }
     if(detail.visible){
       gas.scale.setScalar(1)
       for(const bead of markers)bead.position.y=-.74+1.48*((t/3+.125)%1)
@@ -151,7 +216,7 @@ export function create(){
     }
     channels.forEach(({line,s,pos})=>pos.position.copy(line.getPointAt(s===-1?(t*.374)%1:1-(t*.374)%1)))
   }
-  const frames={bronchiole:[-.227,1.105,-.186,5.492,.306,.519],sacs:[0,-.55,0,6.322,.351,.206]}
+  const frames={bronchiole:[0,-.09,0,4.58,0,0],sacs:[0,-.61,0,5.85,.03,.03]}
   function view(id,aspect=1){
     const width=Math.max(1,aspect)
     if(id==='capillaries')return camera([0,0,0,Math.max(3.64,5.63/width),0,.08])

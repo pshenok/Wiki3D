@@ -203,3 +203,37 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   lungs.update(1)
   assert.ok(!sac.visible && capillaries.visible && sacs.visible)
 }
+
+// Air moves back along the same branches as both sacs contract.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { bronchiole, sacs } = lungs.targets
+  const section = bronchiole.getObjectByName('airway section')
+  const cut = sacs.getObjectByName('open sac')
+  const arrows = [0, 1, 2].map(i => section.getObjectByName('air ' + i))
+  const ends = [0, 1].map(i => section.getObjectByName('sac ' + i))
+  const frames = []
+  for (let step = 0; step <= 12; step++) {
+    lungs.update(step * lungs.interval, 'bronchiole')
+    assert.ok(section.visible && !sacs.visible)
+    close(ends[0].scale.x, ends[1].scale.x)
+    close(arrows[1].position.x, -arrows[2].position.x)
+    const size = ends[0].scale.x
+    if (step) assert.ok(step <= 6 ? size > frames[step-1].size : size < frames[step-1].size)
+    const positions = arrows.map(arrow => arrow.position.clone())
+    if (step > 6) {
+      const earlier = frames[12-step]
+      close(earlier.size, size)
+      positions.forEach((p, i) => close(p.distanceTo(earlier.positions[i]), 0))
+    }
+    const inward = step < 6 || step === 12
+    assert.ok(arrows.every(arrow => (Math.cos(arrow.rotation.z) < 0) === inward))
+    frames.push({ positions, size })
+  }
+  lungs.update(0, 'sacs')
+  assert.ok(!section.visible && cut.position.z > 0)
+  lungs.update(0)
+  assert.ok(!section.visible && bronchiole.visible)
+  close(cut.position.z, 0)
+}

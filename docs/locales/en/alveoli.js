@@ -2,7 +2,7 @@ export const articles = {
   "bronchiole": {
     "name": "Bronchiole",
     "subtitle": "A small branch of an airway",
-    "body": "Look into the pink tube at the top. It narrows as it approaches the cluster below. In a lung, repeated branching leads from the bronchi to much smaller bronchioles.\n\nAir travels through these passages on its way to the alveoli. On an outward breath, air carrying carbon dioxide follows the route back.",
+    "body": "Follow the arrows down the open tube. They split at the fork as air moves toward the tiny air sacs. Watch the sacs expand, then look for the arrows to turn around.\n\nThis cutaway simplifies the many branches that lead from the bronchi through smaller bronchioles to the alveoli. When you breathe out, air carrying carbon dioxide follows the route back.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [
