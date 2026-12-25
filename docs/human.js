@@ -7,6 +7,7 @@ let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
@@ -123,7 +124,7 @@ function draw(t){
 function renderFrame(t,autoplay){
  camera()
  if(engine){
-   const beat=focus==='heart'&&!reducedMotion.matches&&!inBody&&!document.hidden&&!pop.open
+   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
@@ -355,7 +356,8 @@ function keyboard(e){
  }
 }
 reducedMotion.addEventListener('change',event=>{
- if(event.matches)spin(false)
+ quiet=event.matches
+ if(quiet)spin(false)
  else if(focus==='heart')request()
 })
 pop.onclose=()=>{previous=0;if(autoplay||focus==='heart')request()}
