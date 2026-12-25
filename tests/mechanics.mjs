@@ -141,6 +141,45 @@ await check('hydraulics', ({ input, output, load }, close, delta) => {
   assert.ok(hit && hit.distance > 1.8 && hit.distance < 2.3, 'open scoop with a back wall')
 }
 
+// Each lining reaches its rotor face at the start of braking, stays
+// there while the disc slows, and clears the face before restart.
+{
+  const { create } = await import('../docs/discbrake/index.js')
+  const { Box3, Raycaster } = await import('../docs/lib/three.module.min.js')
+  const w = create()
+  const { rotor, pads, caliper } = w.targets
+  const disc = rotor.getObjectByName('disc')
+  const faces = disc.getObjectsByProperty('name', 'rotor face')
+  const linings = pads.getObjectsByProperty('name', 'lining')
+  assert.equal(faces.length, 2)
+  assert.equal(linings.length, 2)
+  const angles = []
+  for (let step = 0; step <= 14; step++) {
+    w.update(step * w.interval, 'pads')
+    w.root.updateMatrixWorld(true)
+    assert.ok(!caliper.visible && !rotor.getObjectByName('hub').visible)
+    const expected = .287 * (step < 2 ? 1 - step / 2 : step < 6 ? 0 : Math.min(1, (step - 6) / 2))
+    for (let i = 0; i < 2; i++) {
+      const pad = new Box3().setFromObject(linings[i])
+      const face = new Box3().setFromObject(faces[i])
+      const gap = i ? pad.min.z - face.max.z : face.min.z - pad.max.z
+      assert.ok(Math.abs(gap - expected) < 1e-6)
+    }
+    angles.push(disc.rotation.z)
+  }
+  const travel = angles.slice(1).map((a, i) => (a - angles[i] + 2 * Math.PI) % (2 * Math.PI))
+  for (let i = 2; i <= 6; i++) assert.ok(travel[i] < travel[i-1])
+  assert.equal(travel[7], 0)
+  assert.ok(travel[8] > 0)
+  w.update(0, 'caliper')
+  assert.ok(!rotor.visible && caliper.visible && pads.visible)
+  w.update(0)
+  assert.ok(rotor.visible && rotor.getObjectByName('hub').visible)
+  const a = Math.PI / 32
+  const ray = new Raycaster(new Vector3(1.875*Math.cos(a), 1.875*Math.sin(a), 1), new Vector3(0, 0, -1))
+  assert.equal(ray.intersectObject(disc).length, 0, 'clear passage through both faces and between vanes')
+}
+
 await check('pulley', ({ moving, rope, load }, close, delta) => {
   // The grip is attached to the free end of the two-part tackle.
   const lift = delta('block', moving.position.y)
