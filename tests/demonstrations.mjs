@@ -91,9 +91,20 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   }
   // Track the dark patch on the sunward face, including the return sweep.
   const {position,color}=earth.children[0].geometry.attributes
+  const track=earth.getObjectByName('track')
+  assert.equal(track.visible,false)
+  assert.equal(track.children.length,5)
   const heights=[]
   for(let i=0;i<=8;i++){
     update(i*interval,'earth')
+    assert.ok(track.visible)
+    const covered=[2,3,4,3,2,1,0,1,2][i]
+    const marker=track.children[covered]
+    assert.deepEqual(track.children.filter(dot=>!dot.visible),[marker])
+    near(marker.position.length(),earth.children[0].geometry.parameters.radius,'Marker on globe')
+    const ray=moon.position.clone().sub(sun.position)
+    const point=marker.position.clone().add(earth.position).sub(sun.position)
+    near(ray.cross(point).length(),0,'Covered marker on shadow axis')
     let y=0,count=0
     for(let j=0;j<position.count;j++){
       if(position.getX(j)<-1&&color.getX(j)<.01){

@@ -45,7 +45,7 @@ export const journeys={
       'Rotate the scene to line up the three bodies. Notice the two regions of shadow behind the Moon.',
       'Follow the central shadow toward Earth. Inside it, the Moon hides the entire disk of the Sun.',
       'Move to the wider shadow. From here, part of the bright disk remains visible.',
-      'Compare the two patches on the globe. A change in location changes how much of the Sun the Moon covers.'
+      'Press Step to follow the dark spot. When a gold dot disappears into the shadow, what would someone there see?'
     ],
     quiz:{
       ask:'Where on Earth would you see a total solar eclipse in this model?',

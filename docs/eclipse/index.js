@@ -146,8 +146,19 @@ export function create(){
   const pieces=planet(earth)
   const inner=shadow(umbra,true),outer=shadow(penumbra,false)
   const rate=.43,interval=tau/(8*rate)
+  const tilt=t=>.12*sin(rate*t)
+  // Mark the five distinct Step positions where the shadow axis meets Earth.
+  const track=new T.Group()
+  track.name='track'
+  earth.add(track)
+  const marker=new T.SphereGeometry(.056,12,8),gold=flat(0xffda55)
+  for(let step=-2;step<=2;step++){
+    const angle=tilt(step*interval)
+    const latitude=Math.asin((earthX-sunX)*sin(angle)/re)-angle
+    mesh(track,marker,gold).position.set(-re*cos(latitude),re*sin(latitude),0)
+  }
   function update(t=0,id=''){
-    const angle=.12*sin(rate*t),s=sin(angle),c=cos(angle)
+    const angle=tilt(t),s=sin(angle),c=cos(angle)
     for(const o of [moon,umbra,penumbra]){
       o.position.set(sunX+distance*c,distance*s,0)
       o.rotation.z=angle
@@ -158,7 +169,12 @@ export function create(){
     earth.visible=!id||id==='earth'||id==='umbra'||id==='penumbra'
     penumbra.visible=!id||id==='penumbra'
     umbra.visible=!id||id==='umbra'||id==='penumbra'
+    track.visible=id==='earth'
     if(!earth.visible)return
+    if(track.visible)for(const dot of track.children){
+      const x=earthX-sunX+dot.position.x,y=dot.position.y
+      dot.visible=Math.abs(c*y-s*x)>inner(c*x+s*y-distance)
+    }
     for(const [pos,color,base] of pieces){
       for(let i=0;i<pos.count;i++){
         const x=earthX-sunX+pos.getX(i),y=pos.getY(i)
