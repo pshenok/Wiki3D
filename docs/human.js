@@ -1,7 +1,7 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
-import {frontPoints as spots,frontLabels,rearLabels} from './anatomy-labels.js'
+import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
@@ -131,7 +131,7 @@ function makeTags(){
    const el=document.createElement('button')
    el.className='call'+(side===-1?' is-left':'')
    el.dataset.key=key
-   el.innerHTML='<span>'+(names[key]||A[key].name)+'</span><svg width="1" height="1" aria-hidden="true"><path/></svg><b class="orb"></b>'
+   el.innerHTML='<span>'+(names[key]||A[key].name)+'</span><svg width="1" height="1" aria-hidden="true"><path/></svg><b class="orb landmark"><i></i></b>'
    el.onclick=()=>openPart(key)
    el.onmouseenter=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
    el.onmouseleave=()=>highlight('')
@@ -153,7 +153,7 @@ function placeTags(){
  const rail=$('#modes').getBoundingClientRect(),dock=$('.tools').getBoundingClientRect()
  const edgeR=tiny?W-13:W-dock.width-(W-dock.right)-20
  const edgeL=tiny?13:rail.right+15
- const taken=[0,0]
+ const taken=[0,0],markers=[]
  const area=space.getBoundingClientRect()
  const bar=$('#bar').getBoundingClientRect()
  const barTop=bar.top-area.top
@@ -190,7 +190,8 @@ function placeTags(){
      else X=inset
    }
    const len=(X-x)*side
-   const hide=overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
+   const hide=markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
+     overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
      (full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''
    if(hide)continue
@@ -202,6 +203,10 @@ function placeTags(){
    el.querySelector('path').setAttribute('d','M'+from+' 22H'+end+'L'+ax+' '+ay)
    const orb=el.lastElementChild
    orb.style.left=ax+'px';orb.style.top=ay+'px'
+   markers.push({x,y,orb})
+ }
+ for(const marker of markers){
+   marker.orb.firstElementChild.style.inset=markerInsets(marker,markers).join('px ')+'px'
  }
 }
 function highlight(key){

@@ -46,6 +46,8 @@ canvas:focus-visible{outline:1px solid #62ebf358;outline-offset:-3px}
 .call svg{overflow:visible;position:absolute;left:0;top:0;pointer-events:none;color:#b8d8ec}
 .call path{stroke:currentColor;stroke-width:1;stroke-opacity:.72;fill:none}
 .call .orb{position:absolute;width:40px;height:40px;display:grid;place-items:center;transform:translate(-50%,-50%);pointer-events:auto}
+.call .landmark{pointer-events:none}
+.landmark i{position:absolute;inset:0;pointer-events:auto}
 .orb::before,.orb::after{content:"";position:absolute;border-radius:50%}
 .orb::before{width:15px;height:15px;border:1px solid #f1ffffaa;background:#0d2e4080;box-shadow:0 0 12px #4bddff54;transition:transform .2s}
 .orb::after{width:7px;height:7px;background:#ecffff;box-shadow:0 0 7px #acffff}

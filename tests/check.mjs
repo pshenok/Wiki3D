@@ -98,7 +98,16 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 await MeshoptDecoder.ready
-const {frontPoints,frontLabels,rearLabels}=await import('../docs/anatomy-labels.js')
+const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/anatomy-labels.js')
+// A nearby heart target must not intercept a tap on the aorta.
+{
+  const aorta={x:156,y:92},heart={x:158,y:110},other={x:130,y:95}
+  const markers=[aorta,heart,other]
+  assert.deepEqual(markerInsets(aorta,markers),[0,0,11,7])
+  assert.deepEqual(markerInsets(heart,markers),[11,0,0,6])
+  assert.deepEqual(markerInsets(other,markers),[0,7,0,0])
+  assert.deepEqual(markerInsets(aorta,[aorta,{x:196,y:92}]),[0,0,0,0])
+}
 const landmarks=new Set()
 for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.entries(labels)){
   const visible=sceneParts(layer,'')

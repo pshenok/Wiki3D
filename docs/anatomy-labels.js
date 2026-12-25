@@ -84,3 +84,18 @@ export const rearLabels={
     ['veins',-1,.062,[.1889,1.1494,-.0362]]
   ]
 }
+
+// Split overlapping 40 px touch targets halfway along their wider separation.
+// Keep the visible landmark and its connector at the original mesh point.
+export function markerInsets(point,markers){
+  const inset=[0,0,0,0]
+  for(const other of markers){
+    if(other===point)continue
+    const x=other.x-point.x,y=other.y-point.y
+    const distance=Math.max(Math.abs(x),Math.abs(y))
+    if(distance>=40)continue
+    const edge=Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0)
+    inset[edge]=Math.max(inset[edge],20-distance/2)
+  }
+  return inset
+}
