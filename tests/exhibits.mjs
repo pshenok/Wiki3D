@@ -16,6 +16,34 @@ import {decode} from '../docs/decoder/index.js'
 import {select} from '../docs/multiplexer/index.js'
 import {add} from '../docs/fulladder/index.js'
 function close(a,b){assert.ok(Math.abs(a-b)<1e-8, a+' vs '+b)}
+
+{
+  const {create}=await import('../docs/stayedbridge/index.js')
+  const {Vector3}=await import('../docs/lib/three.module.min.js')
+  const w=create()
+  const car=w.root.getObjectByName('yellow car')
+  const pull=w.root.getObjectByName('pull')
+  const compression=w.root.getObjectByName('compression')
+  const span=w.root.getObjectByName('main span')
+  const initial=span.material
+  const axis=node=>new Vector3(0,1,0).applyQuaternion(node.quaternion)
+  w.update(0,'stays')
+  assert.ok(pull.visible&&!compression.visible&&!car.parent.visible)
+  const [up,down]=pull.children.filter(n=>n.isGroup).map(axis)
+  assert.ok(up.y>0&&up.x>0)
+  close(up.dot(down),-1)
+  w.update(0,'towers')
+  assert.ok(compression.visible&&!pull.visible&&!w.targets.stays.visible)
+  for(const pointer of compression.children)assert.ok(axis(pointer).y<-.99)
+  for(const step of [2,4,6]){
+    w.update(step*w.interval,'road')
+    close(car.position.x,(step-4)*span.geometry.parameters.width/4)
+    assert.ok(span.material!==initial&&car.parent.visible&&!compression.visible)
+  }
+  w.update()
+  assert.ok(w.targets.stays.visible&&span.material===initial&&!pull.visible)
+}
+
 for(let i=0;i<=200;i++){
   const u=i/200,a=2*Math.PI*u
   const [x,y,z]=screw(u,2)
