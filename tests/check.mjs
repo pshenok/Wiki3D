@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
-import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
+import {pairedArticles,bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -86,6 +86,18 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 const skullParts=sceneParts('skeleton','skull')
 assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])
 assert.deepEqual(sceneParts('skeleton','mandible').map(d=>d.name),['mandible'])
+for(const key of pairedArticles){
+  const layer=articleLayer(key)
+  const both=sceneParts(layer,key)
+  const split=['l','r'].flatMap(side=>{
+    const parts=sceneParts(layer,key,false,side)
+    assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
+    assert.ok(bounds(key,side).size[0]<bounds(key).size[0],key)
+    assert.deepEqual(sceneParts(layer,key,true,side),sceneParts(layer,key,true),key)
+    return parts
+  })
+  assert.deepEqual(split.map(d=>d.name).sort(),both.map(d=>d.name).sort(),key)
+}
 const skullBounds=bounds('skull')
 for(const part of skullParts)for(let i=0;i<3;i++){
   const extent=skullBounds.size[i]/2+1e-6

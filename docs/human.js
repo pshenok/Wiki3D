@@ -1,4 +1,4 @@
-import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
+import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,pairedArticles} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -36,6 +36,24 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
+let side='',frame
+function sideControls(){
+ article.querySelector('.anatomy-sides')?.remove()
+ side=['hands','feet','forearm','humerus','upperarm','deltoid'].includes(focus)?'l':''
+ if(!pairedArticles.has(focus))return
+ const group=document.createElement('div')
+ group.className='anatomy-sides'
+ group.setAttribute('role','group')
+ group.ariaLabel=ui.bodySide
+ for(const [value,label] of [['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]){
+   const button=document.createElement('button')
+   button.dataset.side=value
+   button.textContent=label
+   button.onclick=()=>{side=value;inBody=false;reset();sync()}
+   group.append(button)
+ }
+ article.querySelector('.latin').after(group)
+}
 function sync(){
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
@@ -47,7 +65,10 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- items=sceneParts(layer,focus,inBody)
+ const visibleSide=inBody?'':side
+ for(const b of $$('.anatomy-sides button'))setPressed(b,b.dataset.side===visibleSide)
+ frame=focus?bounds(focus,visibleSide):null
+ items=sceneParts(layer,focus,inBody,visibleSide)
  makeTags()
  size()
 }
@@ -59,10 +80,11 @@ function size(){
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
-   const {mid,size}=bounds(focus)
+   const {size}=frame
    const [sx,sy,sz]=size
    const span=Math.max(sx,sz)
-   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
+   const height=focus==='feet'&&!inBody?sz:sy
+   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(height+.008))
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
    cy=H*(mobile.matches?.437:.46)
  }else if(full){
@@ -87,7 +109,7 @@ function size(){
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
+ const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
 }
@@ -227,9 +249,13 @@ function limit(){
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
+function articlePose(){
+ cam.yaw=angles(focus)
+ if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
+}
 function reset(){
  spin(false);cam=pose()
- if(focus)cam.yaw=angles(focus)
+ if(focus)articlePose()
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
@@ -320,8 +346,9 @@ function select(key){
    focus='';inBody=false;returnState=null
  }else{
    if(!focus)returnState={cam:{...cam},layer,full}
-   focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
+   focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
+   sideControls();articlePose()
  }
  spin(false);highlight('');sync()
 }
