@@ -23,15 +23,22 @@ for(const s of [-1,1]){
   const w=buoyancy()
   const gauges=w.root.getObjectByName('gauges')
   const fixed=new Box3().setFromObject(gauges)
+  const water=w.root.getObjectByName('water')
+  assert.ok(water.material.transparent&&water.material.opacity>0&&water.material.opacity<1)
   for(const [step,level] of [[0,0],[2,.42],[4,0],[6,-.42],[8,0]]){
     w.update(step*w.interval,'half')
     w.root.updateMatrixWorld(true)
     assert.ok(fixed.equals(new Box3().setFromObject(gauges)))
+    const tank=new Box3().setFromObject(water)
+    close(tank.max.y,level)
+    close(tank.min.y,-2.36)
     for(const [id,fraction] of [['light',.25],['half',.5],['dense',.75]]){
       const g=w.targets[id]
       const {min,max}=new Box3().setFromObject(g.getObjectByName('block'))
       const line=g.getObjectByName('waterline').getWorldPosition(new Vector3())
-      close(line.y,level)
+      close(line.y,tank.max.y)
+      close(line.z,tank.max.z)
+      assert.ok(min.y>tank.min.y&&max.y>level)
       close((line.y-min.y)/(max.y-min.y),fraction)
     }
   }
