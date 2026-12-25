@@ -2,7 +2,7 @@ export const articles = {
   "right": {
     "name": "Rightward pulse",
     "subtitle": "One traveling shape",
-    "body": "Follow one bead in the top row. The hump passes to the right while the bead moves up and down at a fixed horizontal position.\n\nThe row shows the displacement that the first pulse would produce by itself. It provides one input to the combined curve below.",
+    "body": "Press Step and follow the white dot on the top line. Does it travel to the right with the crest? The dot rises and falls in place as the pulse passes.\n\nThe top line shows what this pulse does on its own. Open Combined displacement to see what happens when it meets a second pulse.",
     "source": "OpenStax · University Physics I, 16.5",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "left": {
     "name": "Leftward pulse",
     "subtitle": "A crest or a trough",
-    "body": "The middle row carries a pulse toward the left. Every other pass turns the crest into an equally deep trough while preserving its speed and width.\n\nChanging the sign of this displacement changes what happens in the lower row during overlap. It leaves the direction of travel unchanged.",
+    "body": "Follow the white dot on the middle line. A crest lifts the dot. On the next pass, a trough pulls it down. Both pulses travel to the left at the same speed.\n\nPredict what the bottom line will look like when a trough meets a crest of equal height. Then open Combined displacement to check.",
     "source": "OpenStax · University Physics I, 16.5",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "sum": {
     "name": "Combined displacement",
     "subtitle": "Adding at each point",
-    "body": "Look down one column of beads. The bottom displacement above or below its resting line equals the sum of the two displacements above it. Matching crests briefly make a peak twice as high.\n\nOn the next pass a crest meets a trough. The line becomes flat at exact overlap, then the pulses separate again. This is the linear superposition approximation.",
+    "body": "Press Step until the top two crests meet the white dots. Compare the dots with the thin lines that mark their resting heights. The bottom dot rises twice as far as either dot above it.\n\nKeep stepping. When a crest meets an equally deep trough, their displacements add to zero and the bottom line goes flat. Step again. Can you see both pulses moving apart? This addition is called superposition.",
     "source": "OpenStax · University Physics I, 16.5",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
     "related": [

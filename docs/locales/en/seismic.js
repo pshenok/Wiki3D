@@ -2,7 +2,7 @@ export const articles = {
   "compress": {
     "name": "P wave",
     "subtitle": "Compression and expansion",
-    "body": "Watch the top gold column and its neighbors. The gaps shrink and grow as the disturbance moves across the row. Each block oscillates along the direction the wave travels.\n\nThese alternating compressions and expansions can travel through both solids and fluids. P waves generally reach a distant seismic station first. The relative speeds here are illustrative.",
+    "body": "Press Step and follow the white dot on the top gold block. The arrow shows which way the wave travels. The block moves back and forth along that direction. Can you spot the gaps shrinking on one side of the gold column and growing on the other?\n\nThese alternating compressions and expansions can travel through both solids and fluids. P waves generally reach a distant seismic station first. The relative speeds here are illustrative.",
     "source": "IRIS · Seismic Wave Motions",
     "url": "https://www.iris.edu/hq/inclass/animation/seismic_wave_motions4_waves_animated",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "shear": {
     "name": "S wave",
     "subtitle": "Motion across the path",
-    "body": "In the middle strip the gold column moves up and down as the wave travels horizontally. Looking along the strip makes this sideways motion particularly clear.\n\nThis is one polarization of a shear wave. A solid can resist a change in shape and transmit that disturbance. Liquid regions inside Earth block direct S waves.",
+    "body": "Watch the white dot on the top gold block. Press Step eight times for one cycle. Does the dot follow the arrow? The wave travels to the right while the block moves up and down. This is one way a shear wave can move the ground.\n\nA solid can resist a change in shape and transmit that disturbance. Liquid regions inside Earth block direct S waves.",
     "source": "IRIS · Seismic Wave Motions",
     "url": "https://www.iris.edu/hq/inclass/animation/seismic_wave_motions4_waves_animated",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "surface": {
     "name": "Rayleigh wave",
     "subtitle": "A rolling surface",
-    "body": "Track the highest gold block in the lowest strip. Its horizontal and vertical motions combine into an ellipse. The blocks below it trace progressively smaller loops.\n\nA Rayleigh wave travels along a surface. The short stack illustrates how motion can fade with depth. Real paths depend on the layering and properties of the ground.",
+    "body": "Press Step and follow the white dot around the oval. The top gold block moves both sideways and vertically. Eight steps trace one loop. Compare the gold blocks below it. Which one moves the least?\n\nA Rayleigh wave travels along a surface. The short stack illustrates how motion can fade with depth. Real paths depend on the layering and properties of the ground.",
     "source": "IRIS · Seismic Wave Motions",
     "url": "https://www.iris.edu/hq/inclass/animation/seismic_wave_motions4_waves_animated",
     "related": [

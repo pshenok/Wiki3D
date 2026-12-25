@@ -2,7 +2,7 @@ export const articles = {
   "wave": {
     "name": "Traveling wave",
     "subtitle": "A pattern moving to the right",
-    "body": "Watch the line of beads. Each bead moves up and down while the crests of the pattern travel sideways.\n\nThis is a transverse wave. The local motion is perpendicular to the direction the wave travels.",
+    "body": "Press Step and follow one crest, the highest point of a hump. It moves to the right, along the arrow. Does the red bead follow it?\n\nThe bead moves up and down on the vertical line while the wave travels sideways. This motion at right angles to the direction of travel makes it a transverse wave.",
     "source": "OpenStax · Physics, 13.2",
     "url": "https://openstax.org/books/physics/pages/13-2-wave-properties-speed-amplitude-frequency-and-period",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "amplitude": {
     "name": "Amplitude",
     "subtitle": "The height above equilibrium",
-    "body": "The gold line reaches from the middle level to a crest. Its length represents the largest displacement of one bead from its resting position.\n\nA crest and a trough lie on opposite sides of the resting line. The distance between their vertical levels is twice the amplitude.",
+    "body": "Find the thin line through the middle. It marks where the string would rest. The gold ruler measures the height of a crest above that line. This height is the amplitude.\n\nPress Step. The crests move, but does the ruler change length? A trough reaches just as far below the resting line. From the highest point to the lowest is twice the amplitude.",
     "source": "OpenStax · Physics, 13.2",
     "url": "https://openstax.org/books/physics/pages/13-2-wave-properties-speed-amplitude-frequency-and-period",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "wavelength": {
     "name": "Wavelength",
     "subtitle": "The distance between matching points",
-    "body": "The pale bracket connects two neighboring crests. Its length is one wavelength.\n\nA wave travels one wavelength in one period. Multiplying wavelength by frequency gives the speed of this wave.",
+    "body": "The pale bracket spans two neighboring crests. That distance is one wavelength. Count the eight equal spaces along the bracket.\n\nPress Step once. Each crest moves one space to the right. The bracket switches to the next pair of crests to stay in view. After eight steps the next crest has taken the first one’s place. The time for that trip is one period. Multiplying wavelength by frequency gives the wave speed.",
     "source": "OpenStax · Physics, 13.2",
     "url": "https://openstax.org/books/physics/pages/13-2-wave-properties-speed-amplitude-frequency-and-period",
     "related": [
@@ -35,7 +35,7 @@ export const articles = {
   "particle": {
     "name": "Oscillation",
     "subtitle": "One bead, one repeating cycle",
-    "body": "Keep your eyes on the red bead. It stays in the same horizontal position while the pattern passes.\n\nOne full cycle returns it to the same position moving in the same direction. The time needed for a cycle is the period.",
+    "body": "Press Step and watch the red bead on its vertical line. Can you predict how many steps it takes to go from the bottom to the top?\n\nFour steps take it from one extreme to the other. Eight steps complete a cycle, returning the bead to the same position and direction of motion. The time for one cycle is called the period.",
     "source": "OpenStax · Physics, 13.2",
     "url": "https://openstax.org/books/physics/pages/13-2-wave-properties-speed-amplitude-frequency-and-period",
     "related": [
