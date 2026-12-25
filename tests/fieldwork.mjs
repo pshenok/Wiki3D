@@ -63,7 +63,15 @@ const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
-// On both banks, ladders and fenders must stay out of each open gate pocket.
+const glass=nearWall.getObjectByName('glass')
+assert.ok(glass.material.transparent&&glass.material.opacity>0&&glass.material.opacity<.5)
+// The glass must let readers select the moving hull through it.
+canal.update(3)
+canal.root.updateMatrixWorld(true)
+const through=new Raycaster(new Vector3(0,.14,4),new Vector3(0,0,-1))
+assert.equal(through.intersectObject(glass).length,0)
+assert.ok(through.intersectObject(canal.targets.vessel).length)
+// Keep the frame and wall fittings clear of the open gates.
 for(const wall of [nearWall,canal.targets.gates]){
   const {position}=wall.children.find(o=>o.isMesh).geometry.attributes
   for(const gate of gates.filter(g=>g.parent===wall)){
@@ -112,7 +120,13 @@ for(let step=0;step<=8;step++){
   assert.ok(!nearWall.visible&&stripe.visible)
   close(new Box3().setFromObject(stripe).min.y,h)
   canal.update(step*canal.interval)
-  assert.ok(nearWall.visible&&!stripe.visible)
+  assert.ok(nearWall.visible&&stripe.visible)
+  for(const pool of [upper,middle,lower]){
+    const mark=pool.getObjectByName('level')
+    assert.ok(mark.visible)
+    close(mark.getWorldPosition(new Vector3()).y,waterline(pool))
+    close(new Box3().setFromObject(mark).getSize(new Vector3()).y,.044)
+  }
   if(step%4===2)close(h,(waterline(upper)+waterline(lower))/2)
   if(step%4===0)close(h,waterline(step===4?upper:lower))
   for(const gate of gates){

@@ -1,11 +1,11 @@
-import {T,group,box,bar,bead} from '../lib/forms.js'
+import {T,group,box,bar} from '../lib/forms.js'
 import {cyl,trim,paint,brass,dark,light,steel,teal} from '../gears/parts.js'
 
 const {PI,sin,cos,exp,abs,max,min}=Math
 const rubber=paint(0x142333,.1,.83),iron=paint(0x365060,.48,.52)
 const stone=paint(0x829499,.03,.87),cap=paint(0xc3c6ba,.03,.8)
 const rust=paint(0xdf4720,.25,.55),gold=paint(0xffbc30,.27,.46)
-const enamel=paint(0xfff2cc,.16,.52),wood=paint(0xb97440,.07,.79)
+const enamel=paint(0xfff2cc,.16,.52)
 const pane=paint(0x144767,.44,.19),shine=paint(0x79bcc9,.23,.26)
 
 // Tileable aggregate at several scales. A fixed seed keeps paused views
@@ -102,11 +102,6 @@ export function quay(parent,s){
         box(g,color,.787,.41,.49,x,-.815+j*.427,z)
       }
       box(g,iron,.78,.052,.51,x,1.058,z)
-      cyl(g,iron,.142,.019,x,1.226,z,16,'y')
-      cyl(g,rubber,.094,.045,x,1.25,z,16,'y')
-      cyl(g,dark,.062,.127,x,1.33,z,16,'y')
-      cyl(g,gold,.101,.052,x,1.405,z,16,'y')
-      cyl(g,brass,.073,.012,x,1.436,z,16,'y')
     }
     // Recessed service panels and vertical steel ribs on the outer face.
     for(let i=-5;i<=5;i++){
@@ -128,23 +123,6 @@ export function quay(parent,s){
       bar(g,enamel,.036,[0,-.326,face],[side*.23,-.235,face],8)
       bar(g,enamel,.036,[side*.23,-.235,face],[side*.34,-.057,face],8)
       bar(g,enamel,.035,[side*.34,-.057,face],[side*.213,-.096,face],8)
-    }
-    // Both pairs fold toward negative X. Keep the wall fittings on
-    // the opposite side of each hinge, clear of the folded leaves.
-    for(const x of [-3.61,-1.21,2.41,3.61]){
-      box(g,rubber,.125,2.12,.078,x,.014,s*1.266)
-      for(let i=0;i<3;i++)box(g,gold,.128,.102,.082,x,.52+i*.21,s*1.266)
-    }
-    for(const x of [-1.64,2.84]){
-      for(const dx of [-.13,.13]){
-        cyl(g,gold,.021,2.24,x+dx,.03,s*1.21,8,'y')
-        for(const y of [-1,.03,1.11])cyl(g,iron,.027,.112,x+dx,y,s*1.252,8)
-      }
-      for(let i=0;i<11;i++)cyl(g,brass,.018,.26,x,-.94+i*.2,s*1.21,8,'x')
-    }
-    for(const x of [-.64,.64]){
-      box(g,iron,.14,1.91,.038,x,.025,s*1.28)
-      for(let i=-5;i<=5;i++)box(g,i%2?light:gold,i%2?.064:.117,.033,.022,x,.021+i*.1484,s*1.253)
     }
   },true)
 }
@@ -237,7 +215,7 @@ export function wheelhouse(boat){
     box(g,rust,1.119,.057,.853,-.21,.139,0)
     box(g,iron,1.19,.044,.94,-.21,.46,0)
     box(g,enamel,1.22,.054,.96,-.21,.502,0)
-    box(g,teal,1.13,.019,.874,-.21,.536,0)
+    box(g,steel,1.13,.019,.874,-.21,.536,0)
     for(const s of [-1,1]){
       for(const x of [-.55,-.21,.13]){
         box(g,iron,.294,.223,.029,x,.313,s*.425)
@@ -248,31 +226,35 @@ export function wheelhouse(boat){
         box(g,dark,.025,.215,.204,-.21+s*.558,.315,z)
         box(g,shine,.027,.179,.17,-.21+s*.566,.318,z)
       }
-      // Bow rails and hanging rubber fenders.
-      const rail=[[.366,.48],[.61,.44],[.85,.3],[1,0]]
-      for(const [i,[x,z]] of rail.entries()){
-        cyl(g,light,.012,.157,x,.077,s*z,7,'y')
-        if(i)bar(g,light,.016,[rail[i-1][0],.154,s*rail[i-1][1]],[x,.154,s*z],7)
-      }
-      for(const x of [-.77,.411]){
-        cyl(g,iron,.015,.15,x,-.018,s*.584,8,'y')
-        trim(g,rubber,.101,.039,x,-.098,s*.591,18)
-      }
-      cyl(g,iron,.048,.036,.23,.56,s*.36,10,'y')
-      bead(g,s===1?rust:teal,.041,.23,.59,s*.36,10)
     }
     for(const [y,r,h,m] of [[.56,.142,.046,iron],[.665,.104,.17,rust],[.732,.106,.041,enamel],[.791,.125,.081,rubber]])
       cyl(g,m,r,h,-.56,y,0,18,'y')
-    cyl(g,dark,.021,.38,.077,.73,0,9,'y')
-    cyl(g,light,.018,.41,.077,.851,0,8)
-    bead(g,gold,.043,.077,.939,0,10)
-    box(g,iron,.228,.042,.35,.593,.03,0)
-    for(let i=-2;i<=2;i++)box(g,wood,.19,.03,.048,.593,.06,i*.061)
-    // Life ring with four bands on the cabin roof.
-    trim(g,rust,.141,.038,-.222,.579,.19,24).rotation.x=PI/2
+  })
+}
+
+// A glazed observation wall. Keep the frame narrow enough to see the
+// lowest waterline, and put the rulers beside the two gate pivots.
+export function windowWall(parent,span){
+  const z=1.35
+  fittings(parent,g=>{
+    box(g,rubber,8.84,.22,.25,0,-1.18,z)
+    box(g,iron,8.81,.066,.25,0,-1.034,z)
     for(const s of [-1,1]){
-      cyl(g,enamel,.039,.056,-.222+s*.141,.579,.19,10)
-      cyl(g,enamel,.039,.056,-.222,.579,.19+s*.141,10,'x')
+      for(const x of [s*span,s*4.37]){
+        box(g,iron,.078,2.22,.112,x,.035,z)
+        box(g,steel,.032,2.18,.024,x,.035,z+.06)
+        box(g,gold,.12,.046,.13,x,1.135,z)
+      }
+      const x=s*(span-.24)
+      box(g,iron,.13,1.83,.022,x,.021,z+.045)
+      for(let i=-5;i<=5;i++)box(g,i%5?light:gold,i%5?.065:.125,.029,.015,x,.021+i*.1484,z+.065)
     }
   })
+  const glass=new T.MeshStandardMaterial({
+    color:0x96e2f2,transparent:true,opacity:.12,roughness:.24,depthWrite:false
+  })
+  const panel=box(parent,glass,8.74,2.1,.035,0,.03,z)
+  panel.name='glass'
+  // Allow direct selection of the hull and water behind the pane.
+  panel.raycast=()=>{}
 }

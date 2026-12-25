@@ -1,4 +1,4 @@
-import {quay,gateDetails,surface,wheelhouse} from './details.js'
+import {quay,windowWall,gateDetails,surface,wheelhouse} from './details.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,metal} from '../lib/forms.js'
 import {group,box,plate,cyl,dark,teal,steel} from '../gears/parts.js'
@@ -24,23 +24,24 @@ function hull(p,m,length,beam){
   }
 }
 export function create(){
-  const w=exhibit([0,0.106,0,10.28,6.63,0.32,1.02])
+  const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
   w.shadowExtent=4.9
   const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
-  const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.24])
+  const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.12])
 
   // The positive X direction runs from the upper pool to the lower pool.
   const nearWall=group(a)
   nearWall.name='nearWall'
   quay(a,-1)
-  quay(nearWall,1)
+  const span=2.068,r=1.254,back=.412
+  windowWall(nearWall,span)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
   blue.userData.literalRGB=true
-  const ripples=[]
-  const span=2.068,r=1.254,back=.412
+  const surfaces=[]
+  const line=new T.MeshBasicMaterial({color:0x91ffff})
   // The three water surfaces meet on the actual V of each gate.
   function reach(i){
     const geo=new T.BoxGeometry(1,1,2.596,1,1,2)
@@ -60,13 +61,20 @@ export function create(){
     const depth=new T.BufferAttribute(new Float32Array(attr.count*3),3)
     for(let j=0;j<attr.count;j++){
       const value=attr.getY(j)>0?1:.09
-      depth.setXYZ(j,.008*value,.195*value,.317*value+.016)
+      depth.setXYZ(j,.004*value,.315*value,.59*value+.028)
     }
     geo.setAttribute('color',depth)
     geo.computeVertexNormals()
     const block=new T.Mesh(geo,blue)
     const ends=[-4.371,-span,span,4.371]
-    ripples.push(surface(block,i,ends[i],ends[i+1],back))
+    surfaces.push(surface(block,i,ends[i],ends[i+1],back))
+    const width=ends[i+1]-ends[i]
+    const mark=box(block,line,width,.044,.012,ends[i]+width/2,.5,1.378)
+    mark.name='level'
+    surfaces.push(()=>{
+      mark.scale.y=1/block.scale.y
+      mark.visible=nearWall.visible
+    })
     b.add(block)
     return block
   }
@@ -106,7 +114,6 @@ export function create(){
   wheelhouse(boat)
   w.motion.push((t,id)=>{
     nearWall.visible=id!=='vessel'
-    stripe.visible=id==='vessel'
     const u=t%12
     const f=Math.min(1,Math.max(0,(Math.min(u,12-u)-1.236)/3.528))
     const y=-.721+.742*(1-cos(PI*f))
@@ -115,6 +122,6 @@ export function create(){
     boat.position.y=y+lift
     c.userData.anchor=[0,y+.354,.384]
   })
-  w.motion.push(...ripples)
+  w.motion.push(...surfaces)
   return w
 }
