@@ -42,14 +42,15 @@ function detailControls(){
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.artery-note')?.remove()
  selection=pairedArticles.get(focus)??''
- const spine=focus==='spine',heart=focus==='heart'
- if(!heart&&!spine&&!pairedArticles.has(focus))return
+ const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ if(!heart&&!spine&&!skull&&!pairedArticles.has(focus))return
  const group=document.createElement('div')
  group.className='anatomy-detail'
  group.setAttribute('role','group')
- group.ariaLabel=heart?ui.heartView:spine?ui.spineRegion:ui.bodySide
+ group.ariaLabel=skull?ui.skullView:heart?ui.heartView:spine?ui.spineRegion:ui.bodySide
  const lungs=focus==='lungs'
- const options=heart?
+ const options=skull?
+   [['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]:heart?
    [['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]:spine?
    [['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]:
    [['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
@@ -282,6 +283,7 @@ function angles(k){
 function articlePose(){
  cam.yaw=angles(focus)
  if(focus==='lungs'&&selection&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){

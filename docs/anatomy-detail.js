@@ -16,6 +16,18 @@ const lobes={
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
 export function detailView(items,key,selection,inBody){
+  if(key==='skull'&&!inBody){
+    const part=selection==='teeth'||selection==='jaws'?selection:''
+    // The dental mesh contains both rows and their supporting sockets.
+    // Keep it with the mandible when showing the jaws.
+    const parts=items.filter(d=>!part||d.name==='teeth'||part==='jaws'&&d.name==='mandible')
+    return {selection:part,parts:parts.map(d=>{
+      if(d.name==='skull')return d
+      const style=d.style.slice()
+      style[1]=d.name==='teeth'?'fffaf0':'e7c6a1'
+      return {...d,style}
+    })}
+  }
   if(key==='heart'&&!inBody&&(selection==='trace'||selection==='isolated')){
     // Draw the opaque branches first. The muted heart surface then veils
     // the far branches while leaving those nearest the viewer unobscured.

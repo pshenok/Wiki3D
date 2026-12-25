@@ -5,6 +5,7 @@ export const ui = {
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
   heartView:'Heart layers', wholeHeart:'Heart', traceHeart:'See-through heart', coronaryArteries:'Coronary arteries',
+  skullView:'Skull parts', wholeSkull:'Skull', jaws:'Jaws', teeth:'Teeth',
   spineRegion:'Spine region', allRegions:'All',
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',

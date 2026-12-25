@@ -93,6 +93,22 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 {
+  const original=skullParts.map(d=>d.style.slice())
+  const whole=detailView(skullParts,'skull','',false)
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  const context=sceneParts('skeleton','skull',true)
+  for(const name of ['jaws','teeth']){
+    const {parts}=detailView(skullParts,'skull',name,false)
+    assert.deepEqual(parts.map(d=>d.name).sort(),name==='jaws'?['mandible','teeth']:['teeth'])
+    for(const part of parts)assert.deepEqual(part.style,whole.parts.find(d=>d.name===part.name).style)
+    assert.ok(bounds('skull',parts).size[1]<skullBounds.size[1]/2)
+    const body=detailView(context,'skull',name,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(skullParts.map(d=>d.style),original)
+}
+{
   const source=sceneParts('skeleton','spine')
   const original=source.map(d=>d.style.slice())
   const context=sceneParts('skeleton','spine',true)
