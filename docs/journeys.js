@@ -215,7 +215,9 @@ export function filterJourneys(subject='',status='',source=routes){
     return !status || (done?'done':resume?'resume':'new')===status
   })
 }
+let refreshGrid
 export function renderJourneys(){
+  if(refreshGrid)return refreshGrid()
   const lib=$('#library')
   document.title=t.label+' — Wiki3D'
   document.body.classList.add('browsing')
@@ -235,21 +237,48 @@ export function renderJourneys(){
   const key=query.get('subject')
   subject.value=subjects.has(key)?key:''
   state.value=statuses.some(([k])=>k===query.get('progress'))?query.get('progress'):''
+  const grid=$('.routeGrid'),empty=$('.routeEmpty')
+  const cards=new Map()
   function paint(){
     const selected=filterJourneys(subject.value,state.value)
-    $('#routeCount').textContent=selected.length+' / '+routes.length
-    $('.routeEmpty').hidden=!!selected.length
-    $('.routeGrid').innerHTML=selected.map(r=>{
+    const count=selected.length+' / '+routes.length
+    if($('#routeCount').textContent!==count)$('#routeCount').textContent=count
+    const active=document.activeElement
+    const resetFocused=empty.contains(active)
+    empty.hidden=!!selected.length
+    // Filtering preserves catalog order. Leave surviving controls in place
+    // so a progress update from another tab keeps keyboard focus.
+    const visible=new Set(selected)
+    for(const [r,card] of cards)if(!visible.has(r)){
+      card.remove()
+      cards.delete(r)
+    }
+    selected.forEach((r,i)=>{
+      let card=cards.get(r)
+      if(!card){
+        card=document.createElement('li')
+        card.className='routeCard'
+        card.dataset.cover=r.cover
+        card.style.setProperty('--tint',r.tint)
+        card.innerHTML='<a class="routeCover" aria-label="'+r.title+'">'+image(r.cover)+'<span></span></a>'+
+          '<div class="routeBody"><h2><a>'+r.title+'</a></h2><p>'+r.description+'</p>'+
+          '<div class="routeNav"><a></a><button data-toc="'+r.id+'">'+icon('List')+t.contents+'</button></div></div>'
+        card.querySelector('button').onclick=()=>itinerary(r)
+        cards.set(r,card)
+        grid.insertBefore(card,grid.children[i]||null)
+      }
       const p=progress(r)
+      const stateKey=p.done?'done':p.resume?'resume-'+p.at:'new'
+      if(card.dataset.progress===stateKey)return
+      card.dataset.progress=stateKey
       const href=stepURL(r,p.at)
-      const meta=p.done?icon('Check')+t.complete:p.resume?status(p.at,r):icon('Journey')+statusText(r)
-      return '<li class="routeCard" data-cover="'+r.cover+'" style="--tint:'+r.tint+'">'+
-        '<a class="routeCover" href="'+href+'" aria-label="'+r.title+'">'+image(r.cover)+'<span>'+meta+'</span></a>'+
-        '<div class="routeBody"><h2><a href="'+href+'">'+r.title+'</a></h2><p>'+r.description+'</p>'+
-        '<div class="routeNav"><a href="'+href+'">'+p.action+'</a><button data-toc="'+r.id+'">'+icon('List')+t.contents+'</button></div></div></li>'
-    }).join('')
-    for(const b of lib.querySelectorAll('[data-toc]'))b.onclick=()=>itinerary(routes.find(r=>r.id===b.dataset.toc))
+      for(const link of card.querySelectorAll('a'))link.href=href
+      card.querySelector('.routeNav a').textContent=p.action
+      card.querySelector('.routeCover span').innerHTML=p.done?icon('Check')+t.complete:p.resume?status(p.at,r):icon('Journey')+statusText(r)
+    })
+    if(!active.isConnected||(resetFocused&&empty.hidden))state.focus()
   }
+  refreshGrid=paint
   function apply(){
     for(const [key,input] of [['subject',subject],['progress',state]]){
       if(input.value)query.set(key,input.value)
