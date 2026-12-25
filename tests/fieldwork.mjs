@@ -5,6 +5,7 @@ import {profile} from '../docs/leewaves/index.js'
 import {level} from '../docs/drawdown/index.js'
 import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
+import {ivory} from '../docs/lib/kinetics.js'
 import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
@@ -22,6 +23,15 @@ for(const s of [-1,1]){
 {
   const w=buoyancy()
   const gauges=w.root.getObjectByName('gauges')
+  // Keep all three rulers in two draws while preserving the nine ticks per post.
+  assert.equal(gauges.children.length,2)
+  const ticks=gauges.children.find(m=>m.material===ivory)
+  const heights=new Set()
+  const vertices=ticks.geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+    heights.add([Math.round((vertices.getX(i)+1.19)/2.63),Math.round(vertices.getY(i)/.21)].join(','))
+  }
+  for(let x=-1;x<=1;x++)for(let y=-4;y<=4;y++)assert.ok(heights.has([x,y].join(',')))
   const fixed=new Box3().setFromObject(gauges)
   const water=w.root.getObjectByName('water')
   assert.ok(water.material.transparent&&water.material.opacity>0&&water.material.opacity<1)

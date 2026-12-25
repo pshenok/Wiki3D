@@ -1,3 +1,4 @@
+import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,box,group,ink} from '../lib/forms.js'
 import {brass,dark,cyl} from '../gears/parts.js'
@@ -7,6 +8,7 @@ export function create(){
   const w=exhibit([0,0,0,8.81,5.48,-.06,.24])
   const period=12
   w.interval=period/8
+  const {batch}=scene()
   const gauges=group(w.root)
   gauges.name='gauges'
   // A single transparent volume keeps the level continuous across all
@@ -40,7 +42,9 @@ export function create(){
     g.position.x=x
     g.userData.anchor=[0,h*(.5-f),.79]
     box(g,[brass,cyan,red][i],1.57,h,1.55,0,h*(.5-f),0).name='block'
-    for(let j=1;j<=3;j++)box(g,ivory,1.59,.04,1.58,0,h*(j/4-f),0)
+    const bands=group(g)
+    for(let j=1;j<=3;j++)box(bands,ivory,1.59,.04,1.58,0,h*(j/4-f),0)
+    batch(bands)
     box(g,edge,2.63,.055,.018,0,0,.96).name='waterline'
     const reading=box(g,edge,.22,.055,.018,-1.19,0,1.16)
     reading.name='reading'
@@ -63,6 +67,8 @@ export function create(){
     weight.position.set(1.02,1.64,1.04)
     weight.rotation.z=PI
   })
+  // Only the posts and ticks stay fixed. The readings travel with the water.
+  batch(gauges)
   w.motion.push(t=>{
     // Show successive equilibrium levels. All three blocks keep their draft.
     const level=.42*Math.sin(2*PI*t/period)
