@@ -110,11 +110,8 @@ export function project(p,{rot:r,center:q},s,x,y) {
   let a=p[0]-q[0],b=p[1]-q[1],c=p[2]-q[2]
   return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
 }
-// The source meshes use anatomical left/right, independent of camera rotation.
-export const pairedArticles=new Set(['hands','feet','forearm','humerus','deltoid','upperarm','kidneys','clavicle','scapula','femur','shin','thigh','calf','ribs','chest','back'])
-const onSide=(d,side)=>!side||d.name.endsWith('_'+side)
-export function bounds(key,side='') {
-  const parts=data.filter(d=>d.key===key&&onSide(d,side)||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+export function bounds(key,source=data) {
+  const parts=source.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
@@ -129,7 +126,7 @@ export function articleLayer(key) {
   if(key==='diaphragm')return 'organs'
   return group
 }
-export function sceneParts(layer,key,inBody=false,side='') {
+export function sceneParts(layer,key,inBody=false) {
   const q=[]
   for (const d of data) {
     let style=d.styles[layer]
@@ -140,7 +137,6 @@ export function sceneParts(layer,key,inBody=false,side='') {
     const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
     if(key) {
       if(active){
-        if(!inBody&&!onSide(d,side))continue
         const [id,col]=d.styles[articleLayer(key)]||[1,d.color]
         style=[id===7?1:id,col,1,0]
       }else if(inBody){

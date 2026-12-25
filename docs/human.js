@@ -1,5 +1,6 @@
-import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,pairedArticles} from './renderer.js'
+import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
+import {pairedArticles,sideView} from './anatomy-sides.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
@@ -39,7 +40,7 @@ function setLayer(id){
 let side='',frame
 function sideControls(){
  article.querySelector('.anatomy-sides')?.remove()
- side=['hands','feet','forearm','humerus','upperarm','deltoid'].includes(focus)?'l':''
+ side=pairedArticles.get(focus)??''
  if(!pairedArticles.has(focus))return
  const group=document.createElement('div')
  group.className='anatomy-sides'
@@ -65,11 +66,12 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- const visibleSide=inBody?'':side
- for(const b of $$('.anatomy-sides button'))setPressed(b,b.dataset.side===visibleSide)
- frame=focus?bounds(focus,visibleSide):null
- items=sceneParts(layer,focus,inBody,visibleSide)
+ items=sceneParts(layer,focus,inBody)
  makeTags()
+ const visible=sideView(items,focus,side,inBody)
+ items=visible.parts
+ frame=focus?bounds(focus,visible.side?items:undefined):null
+ for(const b of $$('.anatomy-sides button'))setPressed(b,b.dataset.side===visible.side)
  size()
 }
 function size(){
