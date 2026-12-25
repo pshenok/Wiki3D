@@ -280,3 +280,32 @@ await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
   screw.update(0, 'flight')
   assert.equal(pointer.parent.visible, false)
 }
+
+// The expanding chamber admits water. The shrinking chamber discharges it.
+{
+  const { create } = await import('../docs/pump/index.js')
+  const pump = create()
+  const { piston, inlet, outlet } = pump.targets
+  const liquid = pump.root.getObjectByName('chamber')
+  const direction = piston.getObjectByName('direction')
+  const seat = .127 / 2 + Math.sqrt(.261 ** 2 - .174 ** 2)
+  for (let i = 0; i <= 128; i++) {
+    const t = i * pump.interval / 32
+    pump.update(t - .001)
+    const before = liquid.scale.x
+    pump.update(t + .001)
+    const change = liquid.scale.x - before
+    pump.update(t)
+    assert.ok(Math.abs(liquid.position.x - liquid.scale.x / 2 - piston.position.x - .2765) < tolerance)
+    assert.ok(Math.abs(liquid.position.x + liquid.scale.x / 2 - 2.324) < tolerance)
+    const intake = change > tolerance
+    const discharge = change < -tolerance
+    assert.equal(direction.visible, intake || discharge)
+    if (direction.visible) assert.equal(direction.rotation.z > 0, intake)
+    for (const [valve, open] of [[inlet, intake], [outlet, discharge]]) {
+      const ball = valve.getObjectByName('ball')
+      assert.equal(valve.getObjectByName('flow').visible, open)
+      assert.ok(open ? ball.position.y > seat : Math.abs(ball.position.y - seat) < tolerance)
+    }
+  }
+}
