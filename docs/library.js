@@ -341,6 +341,18 @@ export function searchDialog(type='search',visit,initialQuery=''){
   const input=$('#query'), list=$('#results'), status=$('#searchStatus')
   if(input)input.value=initialQuery
   let pos=-1,filter='',loadMore,resultCount=0
+  // Rotation can rewrap every row above the keyboard selection. Leave a
+  // manually scrolled list alone until the next arrow key.
+  let navigating=false
+  for(const event of ['wheel','pointerdown'])list.addEventListener(event,()=>{navigating=false},{passive:true})
+  const resize=new ResizeObserver(()=>{
+    if(!list.isConnected||!pop.open)return
+    const selecting=navigating&&document.activeElement===input
+    const row=list.querySelector(selecting?'.chosen':':focus')
+    row?.scrollIntoView({block:'nearest'})
+  })
+  resize.observe(list)
+  pop.addEventListener('close',()=>resize.disconnect(),{once:true})
   // Arrow keys keep focus in the input. Include the subject to distinguish identical titles.
   function announce(){
     if(!status)return
@@ -353,6 +365,7 @@ export function searchDialog(type='search',visit,initialQuery=''){
     if(status.textContent!==message)status.textContent=message
   }
   function refresh(){
+    navigating=false
     let show=24
     loadMore=null
     const q=input?.value||''
@@ -440,6 +453,7 @@ export function searchDialog(type='search',visit,initialQuery=''){
     pos=Math.max(0,Math.min(rows.length-1,pos+(e.key==='ArrowDown'?1:-1)))
     list.querySelector('.chosen')?.classList.remove('chosen')
     rows[pos].classList.add('chosen')
+    navigating=true
     rows[pos].scrollIntoView({block:'nearest'})
     announce()
   }
