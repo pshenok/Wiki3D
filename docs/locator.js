@@ -11,10 +11,12 @@ export function createLocator(space){
   el.className='locator'
   el.hidden=true
   el.setAttribute('aria-hidden','true')
-  el.innerHTML='<svg><line/><circle r="9"/></svg><span></span>'
+  // Outline the same geometry on bright and dark surfaces without blurring the canvas.
+  el.innerHTML='<svg><use href="#locator-mark"/><g id="locator-mark"><line/><circle r="9"/></g></svg><span></span>'
   const stage=space.parentElement
   stage.append(el)
   const label=el.querySelector('span'),line=el.querySelector('line'),ring=el.querySelector('circle')
+  let lastX,lastY
   let width,height,cx,cy,halfWidth,halfHeight,tooTall
   function select(name){
     label.textContent=name
@@ -24,6 +26,9 @@ export function createLocator(space){
   function pointAt(x,y,w,h){
     el.hidden=!(x>=0&&x<=w&&y>=0&&y<=h)
     if(el.hidden)return
+    if(x===lastX&&y===lastY&&w===width&&h===height)return
+    lastX=x
+    lastY=y
     if(w!==width||h!==height){
       width=w
       height=h
