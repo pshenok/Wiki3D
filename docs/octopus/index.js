@@ -65,9 +65,22 @@ export function create(){
   const outlet=V(vent[2]),dir=outlet.clone().sub(V(vent[1])).normalize()
   const funnel=tube(siphon,vent,u=>.233-.114*u+.018*u**9,skin,24,24)
   tint(funnel,(x,y,z)=>blend(mantleSkin(x,y,z),sand,.74*z),.56)
-  oval(siphon,vent[2],[.117,.117,.013],ink,22).quaternion.setFromUnitVectors(V([0,0,1]),dir)
+  // Turn the last ring of the funnel inward to form a hollow outlet.
+  const lip=[[.137,0],[.133,.017],[.117,.025],[.1,.017],[.094,-.018],[.09,-.14],[0,-.16]]
+  const normals=funnel.geometry.attributes.normal,sides=funnel.geometry.parameters.radialSegments
+  const lining=sheet(siphon,sides,lip.length-1,(u,v)=>{
+    const [r,h]=lip[Math.round(v*(lip.length-1))]
+    const radial=V([0,0,0]).fromBufferAttribute(normals,normals.count-sides-1+Math.round(u*sides))
+    return outlet.clone().addScaledVector(radial,r).addScaledVector(dir,h).toArray()
+  },skin,true)
+  const inside=new Color(ink)
+  tint(lining,(x,y,z,i)=>blend(inside,sand,[.73,.88,1,.62,.14,.01,0][i%lip.length]),.43)
   const flow=[]
-  for(let i=0;i<4;i++)flow.push(oval(siphon,[0,0,0],.043,0x6ce3f4,8))
+  for(let i=0;i<4;i++){
+    const marker=oval(siphon,[0,0,0],.043,0x6ce3f4,8)
+    marker.quaternion.setFromUnitVectors(V([0,0,1]),dir)
+    flow.push(marker)
+  }
 
   const swivel=[]
   const radius=t=>.409*(1-t)**1.32+.012
@@ -120,13 +133,14 @@ export function create(){
     flow.forEach((m,i)=>{
       const u=(t*1.35+i/4)%1
       m.visible=jet>.01
-      m.position.copy(outlet).addScaledVector(dir,.84*u)
-      m.scale.setScalar((.032+.033*u)*jet)
+      m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
+      const width=(.049-.02*u)*jet
+      m.scale.set(width,width,width*1.85)
     })
     root.rotation.y=.078*sin(.641*t)
   }
   const frames={mantle:[0,1.64,-.27,3.43,.345,.109],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.18,.64,.38,2.44,.54,.127],
-    suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.1,.263,1.024,2.422,.359,.289]}
+    suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   return {root,targets,update,view}

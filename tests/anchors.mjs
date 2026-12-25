@@ -51,6 +51,24 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     visited.add(siphon.children.filter(m=>m.visible).length)
   }
   assert.ok(visited.size>1)
+  // The outflow should read as four distinct points even on a narrow phone.
+  const {center,span,pitch,yaw}=octopus.view('siphon',.434)
+  const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,300)
+  const target=new T.Vector3(...center)
+  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  for(const t of [0,.25,2.7,5.5,8.3]){
+    octopus.update(t,'siphon')
+    octopus.root.updateMatrixWorld(true)
+    const points=siphon.children.filter(m=>m.visible&&m.geometry.type==='SphereGeometry')
+      .map(m=>m.getWorldPosition(new T.Vector3()).project(camera).x).sort((a,b)=>a-b)
+    assert.equal(points.length,4)
+    points.forEach((x,i)=>{
+      assert.ok(Math.abs(x)<.95)
+      if(i)assert.ok(x-points[i-1]>.15)
+    })
+  }
   octopus.update(0,'eyes')
   assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
   octopus.update(0,'suckers')
