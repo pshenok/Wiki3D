@@ -44,6 +44,34 @@ function close(a,b){assert.ok(Math.abs(a-b)<1e-8, a+' vs '+b)}
   assert.ok(w.targets.stays.visible&&span.material===initial&&!pull.visible)
 }
 
+{
+  const {create}=await import('../docs/bridge/index.js')
+  const {Vector3}=await import('../docs/lib/three.module.min.js')
+  const w=create()
+  const axis=node=>new Vector3(0,1,0).applyQuaternion(node.quaternion)
+  const guide=id=>w.root.getObjectByName(id+' guide')
+  const car=w.root.getObjectByName('yellow car')
+  const ends=guide('deck').children.filter(n=>n.isMesh).map(n=>n.position.x)
+  assert.equal(ends.length,2)
+  for(const step of [0,1,2]){
+    w.update(step*w.interval,'deck')
+    close(car.position.x,ends[0]+(ends[1]-ends[0])*step/2)
+    assert.ok(guide('deck').visible)
+  }
+  w.update(0,'hangers')
+  const [up,down]=guide('hangers').children.filter(n=>n.isGroup).map(axis)
+  close(up.y,1)
+  close(down.y,-1)
+  const pull=axis(guide('anchorages').children[0])
+  assert.ok(pull.x<0&&pull.y>0)
+  w.update(0,'towers')
+  assert.ok(!w.targets.deck.visible&&!w.targets.cables.visible)
+  for(const pointer of guide('towers').children)close(axis(pointer).y,-1)
+  w.update()
+  assert.ok(Object.values(w.targets).every(part=>part.visible))
+  for(const id of ['deck','hangers','towers','anchorages'])assert.ok(!guide(id).visible)
+}
+
 for(let i=0;i<=200;i++){
   const u=i/200,a=2*Math.PI*u
   const [x,y,z]=screw(u,2)
