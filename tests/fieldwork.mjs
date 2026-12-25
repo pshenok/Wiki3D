@@ -94,6 +94,31 @@ for(const s of [-1,1]){
     close(pointer.getWorldPosition(new Vector3()).y,new Box3().setFromObject(stem).max.y)
     close(-rim.rotation.z/(2*Math.PI),i)
   }
+  // Track the painted rim through repeated opening and closing strokes.
+  const band=rim.getObjectByName('turnBand')
+  const point=new Vector3().fromBufferAttribute(band.geometry.attributes.position,0)
+  const local=point.clone().applyEuler(band.rotation)
+  const onRim=()=>band.localToWorld(point.clone()).sub(rim.getWorldPosition(new Vector3()))
+  let time=0
+  for(let step=0;step<=72;step++){
+    w.update(time,'wheel')
+    w.root.updateMatrixWorld(true)
+    const turns=Math.min(step%36,36-step%36)/2
+    close(pointer.position.y,turns*threadPitch)
+    close(-rim.rotation.z/(2*Math.PI),turns)
+    assert.equal(ticks.filter(t=>t.material===pointer.material).length,Math.floor(turns)+1)
+    assert.ok(band.visible)
+    close(onRim().x,step%2?-local.x:local.x)
+    if(step%36===0)close(time,step/36*w.interval*8)
+    const next=w.nextStep(time,'wheel')
+    assert.ok(next>time)
+    time=next
+  }
+  for(const id of ['','gate','passage']){
+    w.update(time,id)
+    assert.equal(w.nextStep(time,id),undefined)
+    assert.ok(!scale.visible&&!band.visible)
+  }
   const seats=w.root.getObjectsByProperty('name','seat')
   assert.equal(seats.length,2)
   w.update(0,'gate')

@@ -50,6 +50,22 @@ export function create(){
   const stem=cyl(slide,steel,.108,2.863,0,2.2275,0,22,'y')
   stem.name='stem'
   const stroke=1.794,revolutions=9,pitch=stroke/revolutions
+  // Equal time steps skip several turns near mid-stroke. In the wheel
+  // close-up, invert the lift curve so two presses always span one turn
+  // when starting at a stop. Use the same clock as continuous playback.
+  const period=tau/rate
+  const halfTurns=2*revolutions
+  const stops=Array.from({length:2*halfTurns},(_,i)=>{
+    const n=i+1
+    const lift=Math.min(n,2*halfTurns-n)/halfTurns
+    const rising=Math.acos(1-2*lift)/rate
+    return n<=halfTurns?rising:period-rising
+  })
+  w.nextStep=(t,id)=>{
+    if(id!=='wheel')return
+    const phase=t%period
+    return t-phase+(stops.find(stop=>stop>phase+1e-6)??period)
+  }
   const turns=13,length=turns*pitch
   path(slide,copper,u=>[.105*cos(u*tau*turns),1.027+length*u,.105*sin(u*tau*turns)],.026,turns*32).name='thread'
   const rim=group(wheel,null,0,3.39,0)
@@ -65,15 +81,25 @@ export function create(){
   scale.name='turnScale'
   scale.rotation.y=yaw
   const white=ink(0xe5f0ff),gold=ink(0xffbc38)
+  // The stem can briefly hide the marked spoke. Carry its color onto
+  // the rim so the two opposite half-turn positions remain easy to see.
+  const band=new T.Mesh(new T.TorusGeometry(1.17,.122,12,8,.23),gold)
+  band.name='turnBand'
+  band.rotation.z=-.115
+  rim.add(band)
   box(scale,dark,.124,stroke+.14,.035,.46,stroke/2,-.04)
   for(let i=0;i<=revolutions;i++)
     box(scale,white,i%3?.093:.177,.026,.02,.46,i*pitch,-.012).name='tick'
+  const ticks=scale.getObjectsByProperty('name','tick')
   const pointer=box(scale,gold,.211,.042,.024,.265,0,0)
   pointer.name='tipLevel'
   w.motion.push((t,id)=>{
     near.visible=id!=='gate'
     const d=(1-cos(t*rate))*stroke/2
-    scale.visible=id==='wheel'
+    band.visible=scale.visible=id==='wheel'
+    if(scale.visible)ticks.forEach((tick,i)=>{
+      tick.material=i*pitch<=d+1e-7?gold:white
+    })
     pointer.position.y=d
     slide.position.y=d
     // At the fixed hub height the helix phase decreases as the stem rises.
