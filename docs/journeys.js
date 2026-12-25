@@ -177,19 +177,33 @@ function quiz(r,i){
     record(r,i,true)
     choices.forEach(b=>b.disabled=true)
     $('#dialogTitle').textContent=r.title
-    const next=nextUnfinished(r)
-    if(next){
-      nav.innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" href="'+stepURL(next.route,next.at)+'">'+t.onward+'</a>'
-    }else{
-      feedback.insertAdjacentHTML('beforeend','<p><strong>'+t.allDone+'</strong></p>')
-      nav.innerHTML='<a class="primary" href="'+listLink+'">'+t.all+'</a>'
-    }
-    feedback.scrollIntoView({block:'nearest'})
-    const onward=nav.querySelector('.primary')
-    if(next)onward.setAttribute('aria-label',[t.onward,next.route.title,status(next.at,next.route)].join(' · '))
-    onward.setAttribute('aria-describedby','feedback')
-    onward.focus()
+    showContinuation(r,nav,feedback)
   })
+}
+function showContinuation(r,nav,feedback){
+  feedback.insertAdjacentHTML('beforeend','<p hidden><strong>'+t.allDone+'</strong></p>')
+  const complete=feedback.lastElementChild
+  nav.innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" aria-describedby="feedback"></a>'
+  const [all,onward]=nav.children
+  // Keep the same focused link when another tab advances or finishes a journey.
+  function refresh(event){
+    if(event?.key&&!event.key.startsWith('wiki3d-route-'))return
+    const next=nextUnfinished(r)
+    const moveFocus=!next&&document.activeElement===all
+    all.hidden=!next
+    complete.hidden=!!next
+    onward.href=next?stepURL(next.route,next.at):listLink
+    onward.textContent=next?t.onward:t.all
+    if(next)onward.setAttribute('aria-label',[t.onward,next.route.title,status(next.at,next.route)].join(' · '))
+    else onward.removeAttribute('aria-label')
+    if(moveFocus)onward.focus()
+    if(document.activeElement===onward)onward.scrollIntoView({block:'nearest'})
+  }
+  refresh()
+  feedback.scrollIntoView({block:'nearest'})
+  onward.focus()
+  window.addEventListener('storage',refresh)
+  $('#dialog').addEventListener('close',()=>window.removeEventListener('storage',refresh),{once:true})
 }
 export function routeSubjects(route){
   return [...new Set(route.steps.map(path=>sections[database[path].group].category))]
