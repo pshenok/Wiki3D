@@ -154,6 +154,30 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
 assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
+// Highlighting a label must leave the neighbouring tissue unchanged.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const engine=software({width:8,height:4,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })})
+  const tile=x=>({style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[x-2,-2,0,0,0,1,1, x+2,-2,0,0,0,1,1,
+              x-2, 2,0,0,0,1,1, x+2, 2,0,0,0,1,1]})
+  const parts=[tile(-2),tile(2)]
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[.25,.5]}
+  engine.draw(parts,view)
+  const original=frame
+  parts[0].hover=1
+  engine.draw(parts,view)
+  assert.ok(frame[2]>original[2]&&frame[1]>original[1])
+  for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
+  parts[0].hover=0
+  engine.draw(parts,view)
+  assert.deepEqual(frame,original)
+}
+
 for(const [group,data] of Object.entries(sections)){
   if(!data.load)continue
   const scene=(await data.load()).create()

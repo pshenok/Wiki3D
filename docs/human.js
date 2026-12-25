@@ -109,7 +109,7 @@ function draw(t){
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    for(const d of items){
-     d.hover=0
+     d.hover=hov&&d.key===hov?1:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
@@ -135,7 +135,7 @@ function makeTags(){
    el.onclick=()=>openPart(key)
    el.onmouseenter=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
    el.onmouseleave=()=>highlight('')
-   el.onfocus=()=>highlight(key)
+   el.onfocus=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
    el.onblur=()=>highlight('')
    labels.append(el)
  }
@@ -201,12 +201,15 @@ function placeTags(){
 function highlight(key){
  if(key===hov)return
  hov=key
+ // A stationary camera still needs a new frame when the selection changes.
+ lastDraw=''
  for(const el of labels.children)el.classList.toggle('lit',el.dataset.key===key)
  space.classList.toggle('hot',!!key)
  $('#hover').hidden=true
  request()
 }
 function spin(on){
+ if(on)highlight('')
  autoplay=on;previous=0
  setPressed($('#spin'),on)
  $('#spin').innerHTML=icon(on?'Pause':'Orbit')+'<span>'+(on?ui.pause:ui.rotate)+'</span>'
@@ -231,6 +234,7 @@ function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
 function reset(){
+ highlight('')
  spin(false);cam=pose()
  if(focus)cam.yaw=angles(focus)
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
