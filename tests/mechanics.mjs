@@ -2,7 +2,7 @@
 // Each case returns one moving coordinate so a frozen animation cannot pass
 // just because its initial pose satisfies all the geometric constraints.
 import assert from 'node:assert/strict'
-import { Raycaster, Vector3 } from '../docs/lib/three.module.min.js'
+import { Box3, Raycaster, Vector3 } from '../docs/lib/three.module.min.js'
 
 const sampleCount = 97
 const tolerance = 1e-8
@@ -31,6 +31,37 @@ async function check(name, inspect) {
   }
   assert.ok(high - low > .01, name + ' must move over the sampled interval')
   console.log(name + ' — constraints and motion OK')
+}
+
+// The flap closes against the seat and clears the outlet throughout its swing.
+{
+  const { create } = await import('../docs/checkvalve/index.js')
+  const valve = create()
+  const bounds = name => new Box3().setFromObject(valve.root.getObjectByName(name), true)
+  const flow = valve.root.getObjectByName('flow')
+  const pose = (time, focus) => {
+    valve.update(time, focus)
+    valve.root.updateMatrixWorld(true)
+  }
+  for (let i = 0; i <= 120; i++) {
+    pose(i * valve.interval / 20, 'flap')
+    const plate = bounds('plate')
+    assert.ok(plate.max.x < bounds('outlet').min.x)
+    assert.ok(plate.min.x >= bounds('seal').max.x - tolerance)
+    if (flow.visible) assert.ok(bounds('flow').max.y < plate.min.y)
+  }
+  let time = 0
+  for (const step of [0, 1, 2, 3, 4, 5, 6, 13, 14, 15]) {
+    assert.ok(Math.abs(time / valve.interval - step) < tolerance)
+    pose(time, 'flap')
+    assert.equal(flow.visible, [2, 3, 4, 14, 15].includes(step))
+    if (step % 6 === 0) assert.ok(Math.abs(bounds('plate').min.x - bounds('seal').max.x) < tolerance)
+    pose(time, 'seat')
+    assert.equal(flow.visible, false)
+    const ray = new Raycaster(new Vector3(-4, -.65, 0), new Vector3(1, 0, 0))
+    assert.equal(ray.intersectObject(valve.targets.flap, true).length > 0, step % 6 === 0)
+    time = valve.nextStep(time)
+  }
 }
 
 await check('butterflyvalve', ({ disk, shaft }, close) => {
