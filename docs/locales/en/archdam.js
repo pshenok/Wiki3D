@@ -24,7 +24,7 @@ export const articles = {
   "reservoir": {
     "name": "Reservoir",
     "subtitle": "A difference in elevation",
-    "body": "Compare the two blue surfaces near the concrete. Water collects high against the curved upstream face. The small building on the downstream side sits much closer to the lower river.\n\nA hydropower installation can use this difference in water level to supply energy to turbines. The model suggests the location of the powerhouse while leaving the water passages and generating machinery inside it unmodeled.",
+    "body": "Find the two white lines in the cutaway. Each marks the surface of the water. On one side, the reservoir reaches almost to the top of the dam. On the other, the river runs past the small powerhouse near the bottom.\n\nA hydropower installation can use this difference in water level to supply energy to turbines. The model suggests the location of the powerhouse while leaving the water passages and generating machinery inside it unmodeled.",
     "source": "US Bureau of Reclamation · Glen Canyon Dam and Powerplant",
     "url": "https://www.usbr.gov/uc/rm/crsp/gc/pdf/uc-glencanyondam-brochure-508-20240800.pdf#page=1",
     "related": [
