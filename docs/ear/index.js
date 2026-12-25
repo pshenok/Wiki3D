@@ -76,24 +76,34 @@ export function create(){
   batch(disc)
 
   // Hammer, anvil, stirrup, joined near the top of the middle ear.
-  const ivory=0xffe4ad
+  const ivory=paint(0xffe4ad),bone=paint(0xffc571),foot=paint(0xffe4ad)
+  const parts=[
+    {name:'malleus',normal:ivory,detail:paint(0xe69779,{roughness:.72})},
+    {name:'incus',normal:bone,detail:paint(0xf0ba53,{roughness:.72})},
+    {name:'stapes',normal:foot,detail:paint(0xa699ee,{roughness:.72})}
+  ]
   const chain=group(bones,[0,.49,0])
   const oss=group(chain,[0,-.49,0])
   oss.name='boneChain'
-  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory)
+  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory,28,14)
   oval(oss,[-.42,-.42,.04],.083,ivory)
-  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory)
-  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6)
-  const bone=0xffc571
-  oval(oss,[.078,.53,.022],[.224,.249,.192],bone)
-  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone)
-  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone)
-  oval(oss,[.64,-.13,.105],.094,ivory)
+  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory,22)
+  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6,10)
+  oval(oss,[-.46,.25,.16],.016,ivory,8)
+  oval(oss,[.078,.53,.022],[.224,.249,.192],bone,22)
+  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone,18,12)
+  oval(oss,[.54,.69,-.13],.028,bone,10)
+  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone,28,14)
+  oval(oss,[.64,-.13,.105],.094,foot,16)
   for(const sign of [-1,1]){
-    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,ivory,14)
+    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,foot,14,10)
   }
-  oval(oss,[1.096,-.13,.1],[.059,.245,.113],ivory)
+  oval(oss,[1.096,-.13,.1],[.059,.245,.113],foot,20)
   batch(oss)
+  for(const part of parts){
+    part.mesh=oss.children.find(m=>m.material===part.normal)
+    part.mesh.name=part.name
+  }
 
   // Loops rising from the vestibule extend in three spatial planes.
   oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22)
@@ -164,6 +174,7 @@ export function create(){
   }
   const frequency=.56
   function update(t=0,id='',aspect=1){
+    for(const part of parts)part.mesh.material=id==='ossicles'?part.detail:part.normal
     const comparing=id==='balance'
     for(const {loop,normal,detail} of canals)loop.material=comparing?detail:normal
     const passage=id==='canal'

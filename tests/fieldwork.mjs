@@ -192,6 +192,11 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   assert.deepEqual(colors(),overview)
   const membrane=ear.root.getObjectByName('membrane')
   const bones=ear.root.getObjectByName('boneChain')
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
+  const original=parts.map(o=>o.material)
+  const pose=ear.view('ossicles')
+  const axis=new Vector3().setFromSphericalCoords(1,Math.PI/2-pose.pitch,pose.yaw)
   const surface=membrane.children[0].geometry.attributes.position
   const point=i=>membrane.localToWorld(membrane.position.clone().fromBufferAttribute(surface,i))
   for(const id of ['eardrum','ossicles']){
@@ -199,6 +204,16 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
     for(let i=0;i<=64;i++){
       ear.update(i*ear.interval/8,id)
       assert.ok(ear.targets.eardrum.visible&&ear.targets.ossicles.visible)
+      if(id==='ossicles'){
+        ear.root.updateMatrixWorld(true)
+        assert.equal(new Set(parts.map(o=>o.material.color.getHex())).size,3)
+        // Look through the stirrup from the article camera and check both arms.
+        for(const side of [-1,0,1]){
+          const origin=bones.localToWorld(new Vector3(.838,-.13+side*.148,.105)).add(axis)
+          const ray=new Raycaster(origin,axis.clone().negate())
+          assert.equal(ray.intersectObject(parts[2]).length>0,side!==0)
+        }
+      }
       const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
       const center=point(0)
       assert.ok(center.distanceTo(tip)<.083)
@@ -209,6 +224,8 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
     assert.ok(centers[0].distanceTo(centers[32])>.12)
     close(centers[0].distanceTo(centers[64]),0)
   }
+  ear.update(0,'')
+  parts.forEach((o,i)=>assert.equal(o.material,original[i]))
   // The signal travels along a stationary bundle and clears the outer
   // fibers. It repeats after eight presses, including on later cycles.
   const signal=ear.targets.nerve.getObjectByName('nerveSignal')

@@ -18,7 +18,7 @@ export const articles={
   },
   ossicles:{
     name:'Middle ear bones',subtitle:'Malleus, incus and stapes',
-    body:'Begin at the long handle that touches the eardrum. It belongs to the malleus, or hammer. The next bone, the incus, links the hammer to the stirrup-shaped stapes.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
+    body:'Find the long handle touching the blue eardrum. In this close-up, the peach bone is the malleus, or hammer. Follow it up to the gold incus, or anvil. Its long arm reaches the purple stapes, or stirrup. Can you see through the opening between its two arms?\n\nPress Step four times. Watch the handle and the flat foot of the stirrup move together.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
     source:'Cleveland Clinic · Ossicles',url:'https://my.clevelandclinic.org/health/body/ossicles',related:['cochlea','eardrum']
   },
   cochlea:{
