@@ -230,6 +230,17 @@ for(const start of [0,12]){
   }
   close(t,start+12)
 }
+// Preparing the software scene needs no texture. WebGL reuses one tile
+// for both color and relief, with a white first texel for smooth fittings.
+const quay=canal.targets.gates.children.find(o=>o.isMesh&&o.geometry.attributes.uv)
+assert.equal(quay.material.map,null)
+quay.onBeforeRender()
+const tile=quay.material.map
+assert.equal(tile,quay.material.bumpMap)
+assert.deepEqual([...tile.image.data.slice(0,4)],[255,255,255,255])
+assert.ok(tile.image.data.some(value=>value<128))
+quay.onBeforeRender()
+assert.equal(quay.material.map,tile)
 const glass=nearWall.getObjectByName('glass')
 assert.ok(glass.material.transparent&&glass.material.opacity>0&&glass.material.opacity<.5)
 // The glass must let readers select the moving hull through it.

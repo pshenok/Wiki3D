@@ -10,24 +10,33 @@ const pane=paint(0x144767,.44,.19),shine=paint(0x79bcc9,.23,.26)
 
 // Tileable aggregate at several scales. A fixed seed keeps paused views
 // identical across reloads. The same height field breaks up specular light.
+const tileSize=256
+let grain
 function concrete(){
-  const size=256,data=new Uint8Array(size*size*4)
+  const size=tileSize,data=new Uint8Array(size*size*4)
   let seed=113
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
   const heights=new Float32Array(size*size)
-  for(const [n,gain] of [[4,52],[16,43],[64,42],[256,78]]){
+  for(const [n,gain] of [[4,52],[16,43],[64,42]]){
     const grid=Float32Array.from({length:n*n},()=>gain*(random()-.5))
-    const at=(x,y)=>grid[(y%n)*n+x%n]
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v)
-      const a=at(i,j)*(1-u+i)+at(i+1,j)*(u-i)
-      const b=at(i,j+1)*(1-u+i)+at(i+1,j+1)*(u-i)
-      heights[y*size+x]+=a*(1-v+j)+b*(v-j)
+    for(let y=0;y<size;y++){
+      const v=y*n/size,j=Math.floor(v),row=j*n,nextRow=((j+1)%n)*n
+      for(let x=0;x<size;x++){
+        const u=x*n/size,i=Math.floor(u),next=(i+1)%n
+        const a=grid[row+i]*(1-u+i)+grid[row+next]*(u-i)
+        const b=grid[nextRow+i]*(1-u+i)+grid[nextRow+next]*(u-i)
+        heights[y*size+x]+=a*(1-v+j)+b*(v-j)
+      }
     }
   }
+  // The finest grid already matches the texels. Preserve the seed sequence
+  // and float rounding without allocating or interpolating another grid.
+  for(let i=0;i<heights.length;i++)heights[i]+=Math.fround(78*(random()-.5))
   for(let i=0;i<heights.length;i++){
     const value=min(255,max(56,196+heights[i]-(random()<.035?102:0)))
-    data.set([value,value,value,255],4*i)
+    const offset=4*i
+    data[offset]=data[offset+1]=data[offset+2]=value
+    data[offset+3]=255
   }
   // Smooth fittings sample a single white texel.
   data.fill(255,0,4)
@@ -39,7 +48,6 @@ function concrete(){
   map.needsUpdate=true
   return map
 }
-const grain=concrete()
 
 // Batch rigid fittings in their parent's coordinates. Keep the movable
 // parts separate so that both renderers and the picker share the same mesh.
@@ -64,7 +72,7 @@ function fittings(parent,build,masonry=false){
       normals.push(v.x,v.y,v.z)
       if(masonry){
         if(rough)uv.push(abs(v.x)>.9?z:x,abs(v.y)>.9?z:y)
-        else uv.push(.5/grain.image.width,.5/grain.image.height)
+        else uv.push(.5/tileSize,.5/tileSize)
       }
       // Darker water-stained masonry and shadow under the coping.
       const wet=rough?min(1,max(0,(.82-y)*1.5)):0
@@ -79,13 +87,19 @@ function fittings(parent,build,masonry=false){
     geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
   geo.setIndex(indices)
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.16})
+  const mesh=new T.Mesh(geo,mat)
   if(masonry){
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-    mat.map=mat.bumpMap=grain
+    // Only WebGL samples the concrete texture. The CPU renderer uses vertex colors.
+    mesh.onBeforeRender=()=>{
+      if(mat.map)return
+      grain??=concrete()
+      mat.map=mat.bumpMap=grain
+    }
     mat.bumpScale=.004
   }
   mat.userData.literalRGB=true
-  parent.add(new T.Mesh(geo,mat))
+  parent.add(mesh)
 }
 
 export function quay(parent,s){
