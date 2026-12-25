@@ -51,6 +51,7 @@ function sync(){
  makeTags()
  size()
 }
+let articleSize
 function size(){
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
@@ -61,6 +62,7 @@ function size(){
  if(focus){
    const {mid,size}=bounds(focus)
    const [sx,sy,sz]=size
+   articleSize=size
    const span=Math.max(sx,sz)
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
@@ -82,7 +84,7 @@ function size(){
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
  tagCache.clear()
- request()
+ limit();request()
 }
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
@@ -211,18 +213,37 @@ function spin(on){
  request()
 }
 function zoomBy(f,x=cx,y=cy){
+ applyZoom(f,x,y)
+ limit();request()
+}
+function applyZoom(f,x,y){
  let old=cam.zoom
  cam.zoom=clamp(cam.zoom*f,.5,6)
+ if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+(x-cx)*(1-mul)
  cam.dy=cam.dy*mul+(y-cy)*(1-mul)
- limit();request()
 }
 function limit(){
  const z=cam.zoom
- cam.dx=clamp(cam.dx,-W*.37*Math.max(1,z*.68),W*.37*Math.max(1,z*.68))
- cam.dy=clamp(cam.dy,-H*(focus||full?.42:.36)*z,(focus||full?.48:1.22)*baseScale*z)
  cam.pitch=clamp(cam.pitch,-1.48,1.48)
+ if(focus){
+   // At the opening scale keep the organ centre above the playback bar.
+   // At higher zoom, allow travel along its projected width and height.
+   const rot=transform(cam.yaw,cam.pitch)
+   const extra=axis=>Math.max(0,z-1)*baseScale*.5*articleSize.reduce(
+     (span,length,i)=>span+length*Math.abs(rot[axis+i]),0)
+   const x=W*.34+extra(0),y=extra(3)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,.25*H-cy-y,.61*H-cy+y)
+ }else{
+   // Keep the head reachable and let a vertical swipe reveal the feet,
+   // even when the overview starts at torso height.
+   const mid=full?.86:1.28,vertical=baseScale*z*Math.cos(cam.pitch)
+   const x=W*.37*Math.max(1,z*.68)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,Math.min(-.15*H,.68*H-cy-mid*vertical),.60*H-cy+(1.72-mid)*vertical)
+ }
 }
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
@@ -288,7 +309,8 @@ space.addEventListener('pointermove',e=>{
  if(points.size>=2){
    const other=[...points.entries()].find(([id])=>id!==e.pointerId)[1]
    const dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1])
-   zoomBy(dist(pt)/Math.max(5,dist(prev)),(prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
+   applyZoom(Math.max(5,dist(pt))/Math.max(5,dist(prev)),
+     (prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
    cam.dx+=dx*.5;cam.dy+=dy*.5
  }else if(e.shiftKey||e.buttons===4){cam.dx+=dx;cam.dy+=dy}
  else{
