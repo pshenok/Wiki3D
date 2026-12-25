@@ -1,6 +1,7 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
+import {rearLabels} from './anatomy-rear.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
@@ -32,7 +33,7 @@ function init(){
 
 }
 function setLayer(id){
- layer=id;cam=pose()
+ layer=id
  spin(false);highlight('')
  sync()
 }
@@ -134,10 +135,12 @@ function draw(t){
  $('#zout').disabled=cam.zoom<=.501
  if(autoplay&&!document.hidden)request()
 }
+let rear=false,rows
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
  if(focus)return
- for(const [key,side,bend] of layouts[layer]){
+ rows=(rear?rearLabels:layouts)[layer]
+ for(const [key,side] of rows){
    const el=document.createElement('button')
    el.className='call'+(side===-1?' is-left':'')
    el.dataset.key=key
@@ -152,6 +155,13 @@ function makeTags(){
 }
 function placeTags(){
  if(focus||!showNames)return
+ // A small dead band at profile prevents flicker while dragging.
+ const facing=Math.cos(cam.yaw)
+ if(rear?facing>.1:facing<-.1){
+   rear=!rear
+   highlight('')
+   makeTags()
+ }
  const tiny=mobile.matches, mini=tiny&&W<540
  const rail=$('#modes').getBoundingClientRect(),dock=$('.tools').getBoundingClientRect()
  const edgeR=tiny?W-13:W-dock.width-(W-dock.right)-20
@@ -164,9 +174,8 @@ function placeTags(){
  // Measure before writing transforms to avoid relayout for each label.
  for(const el of labels.children)if(!tagCache.has(el.dataset.key))el.style.display=''
  const all=[...labels.children].map((el,i)=>{
-   let [key,side,bend]=layouts[layer][i]
-   let spot=spots[key]
-   if(key==='ribs'&&layer==='skeleton')spot=[.11,1.306,.05]
+   const [key,side,bend,landmark]=rows[i]
+   const spot=landmark||(key==='ribs'?[.11,1.306,.05]:spots[key])
    let [x,y]=project(spot,view,scale,cx,H/2)
    if(!tagCache.has(key))tagCache.set(key,el.getBoundingClientRect().width)
    return {el,key,side,bend,x,y}
@@ -243,7 +252,7 @@ function reset(){
 $('#zin').onclick=()=>zoomBy(1.27)
 $('#zout').onclick=()=>zoomBy(1/1.27)
 $('#reset').onclick=reset
-$('#fit').onclick=()=>{full=!full;cam=pose();spin(false);sync()}
+$('#fit').onclick=()=>{full=!full;cam={...pose(),yaw:cam.yaw};spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}

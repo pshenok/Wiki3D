@@ -98,6 +98,17 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 await MeshoptDecoder.ready
+const {rearLabels}=await import('../docs/anatomy-rear.js')
+const landmarks=new Set()
+for(const [layer,rows] of Object.entries(rearLabels)){
+  const visible=sceneParts(layer,'')
+  for(const row of rows){
+    const [key,side]=row
+    assert.ok(articles.human[key]&&visible.some(m=>m.key===key),key)
+    assert.ok(side===1||side===-1)
+    landmarks.add(row)
+  }
+}
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
   for(const [name,part] of Object.entries(meshes)){
@@ -106,6 +117,20 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const indices=new Uint8Array(m*2)
     const raw=new Uint8Array(n*12)
     MeshoptDecoder.decodeVertexBuffer(raw,n,12,buffer.subarray(start,start+v))
+    if(field==='bytes'){
+      // Each rear marker must be within 0.1 mm of its own mesh.
+      const data=new DataView(raw.buffer)
+      for(const row of landmarks){
+        const [key,,,[x,y,z]]=row
+        if(key!==part.key)continue
+        for(let j=0;j<raw.length;j+=12){
+          const dx=data.getInt16(j,true)/36000-x
+          const dy=data.getInt16(j+2,true)/36000+.86-y
+          const dz=data.getInt16(j+4,true)/36000-z
+          if(dx*dx+dy*dy+dz*dz<1e-8){landmarks.delete(row);break}
+        }
+      }
+    }
     if(name==='arch'){
       const src=new DataView(raw.buffer),points=new Float32Array(n*7)
       for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
@@ -126,6 +151,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
+assert.deepEqual([...landmarks],[],'Unmatched rear anatomy labels')
 for(const [group,data] of Object.entries(sections)){
   if(!data.load)continue
   const scene=(await data.load()).create()
