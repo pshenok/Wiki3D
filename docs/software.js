@@ -1,3 +1,4 @@
+import {tissue} from './anatomy-light.js'
 // Orthographic software fallback for devices where WebGL is unavailable.
 // Project into a reusable buffer, then interpolate premultiplied vertex colours.
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
@@ -9,6 +10,7 @@ const pow4 = x => x*x*x*x
 function project(item, view, w, h, dst) {
   const v = item.vertices, m = view.rot, o = view.center
   const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
+  const type=tissue(item),bone=type===1
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const hover = item.hover || 0, pulse = item.pulse || 0
@@ -19,7 +21,7 @@ function project(item, view, w, h, dst) {
     const depth=x*m[6]+y*m[7]+z*m[8]
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
-    dst[i+2] = depth
+    dst[i+2] = depth+(type===5?.0009:0)
     const u=v[i+3], t=v[i+4], s=v[i+5], ao=v[i+6]
     const nx=m[0]*u+m[1]*t+m[2]*s, ny=m[3]*u+m[4]*t+m[5]*s, nz=m[6]*u+m[7]*t+m[8]*s
     const L=-.494*nx+.723*ny+.485*nz, f=1-Math.abs(nz), rim=f*f
@@ -34,7 +36,7 @@ function project(item, view, w, h, dst) {
       r=(.04+.21*light+.20*shine+.27*rim+.32*side)*shadow
       g=(.17+.46*light+.26*shine+.53*rim+.40*side)*shadow
       b=(.31+.59*light+.33*shine+.61*rim+.45*side)*shadow
-      a*=.045+rim*.76+.26*shine+face*.64
+      a*=.038+rim*.64+.18*shine+face*.49
     } else if (kind===4) {
       const face=step(1.46,1.56,py)*(1-step(1.58,1.66,py))*step(-.04,.06,pz)
       const light=sat(.7*L+.2), edge=rim*f, shadow=.27+.73*ao
@@ -62,19 +64,26 @@ function project(item, view, w, h, dst) {
     } else {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
-      const shine=.23*peak*spec+.35*pow4(peak)*peak*peak+.11*gleam*glint*glint
-      const shadow=Math.sqrt(ao), edge=side*side, back=sat(-L)
+      const gloss=bone?.2:type===3?.47:type===2||type===4?.68:1
+      const shine=gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      const shadow=ao*(1.12-.12*ao), edge=side*side, back=sat(-L)
       r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
       g=(g*light+.033*diffuse+.025*back+.79*shine+.28*edge+.13*rim)*(.19+.81*shadow)
       b=(b*light+.014*diffuse+.008*back+.67*shine+.40*edge+.16*rim)*(.25+.75*shadow)
+      if(type===5){r=light;g=light*.62;b=light*.33}
+      if(type===4){g*=1.1;b*=1.08}
       if (kind===7) {
         const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65
         a*=.2+.8*step(.049,.110,Math.sqrt(dx*dx+dy*dy+dz*dz))
         r+=.13*f; g+=.01*f
       }
-      if (kind===1 || kind===7) {
+      if (!bone&&(kind===1 || kind===7)) {
         r*=.98+.02*r; g*=.82+.18*g; b*=.85+.15*b
       }
+    }
+    if(kind===2||kind===4||kind===5){
+      const dx=px/.156,dy=(py-1.295)/.207
+      a*=1-.84*(1-step(.64,1.13,Math.sqrt(dx*dx+dy*dy)))*step(-.012,.053,pz)
     }
     const hi=hover*(1+f), alpha=255*sat(a)
     dst[i+3]=sat(r+.12*hi)*alpha
@@ -148,7 +157,7 @@ export function software(canvas) {
   const ctx=canvas.getContext('2d',{alpha:true})
   let image, depth, projected=new Float32Array(0)
   return {
-    draw(items,view) {
+    draw(items,view,moving=false) {
       const w=canvas.width,h=canvas.height
       if (!w || !h) return
       if (!image || image.width!==w || image.height!==h) {
@@ -164,6 +173,7 @@ export function software(canvas) {
         project(item,view,w,h,projected)
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h)
       }
+      if(!moving)shadeCreases(depth,pixels,w,h,w*view.extent[0]*.5)
       // Canvas ImageData expects straight alpha.
       for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
@@ -173,5 +183,23 @@ export function software(canvas) {
       }
       ctx.putImageData(image,0,0)
     }
+  }
+}
+
+// Opposing depth samples cancel flat slopes. The distance cutoff avoids
+// dark outlines from unrelated surfaces far in front of the current one.
+function shadeCreases(depth,pixels,w,h,scale){
+  const r=Math.min(9,Math.max(2,Math.round(.004*scale)))
+  const k=scale/r
+  const occlusion=d=>d>0&&d<3?d*(1-d/3):0
+  for(let y=r;y<h-r;y++)for(let x=r,i=y*w+r;x<w-r;x++,i++){
+    const z=depth[i]
+    if(z===-Infinity)continue
+    const dx=occlusion((depth[i-r]+depth[i+r]-2*z)*k)
+    const dy=occlusion((depth[i-r*w]+depth[i+r*w]-2*z)*k)
+    const dim=1-.19*(dx+dy)
+    pixels[4*i]*=dim
+    pixels[4*i+1]*=dim
+    pixels[4*i+2]*=dim
   }
 }
