@@ -81,6 +81,22 @@ assert.deepEqual([...found].sort(),Object.keys(sections).sort(),'Every section n
 assert.deepEqual(mergeLocale({a:{b:1,c:2}},{a:{b:5}}),{a:{b:5,c:2}})
 console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic links, locale fallback OK')
 
+// Lower teeth belong to the skull mesh. Show the jaw that supports them
+// in the skull close-up without changing the standalone mandible article.
+const skullParts=sceneParts('skeleton','skull')
+assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])
+assert.deepEqual(sceneParts('skeleton','mandible').map(d=>d.name),['mandible'])
+const skullBounds=bounds('skull')
+for(const part of skullParts)for(let i=0;i<3;i++){
+  const extent=skullBounds.size[i]/2+1e-6
+  assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
+}
+const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
+const heartParts=sceneParts('organs','heart')
+assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
+assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
+assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
+
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
@@ -88,7 +104,23 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const [start,v,i,n,m]=part[field]
     assert.ok(start+v+i<=buffer.length,name)
     const indices=new Uint8Array(m*2)
-    MeshoptDecoder.decodeVertexBuffer(new Uint8Array(n*12),n,12,buffer.subarray(start,start+v))
+    const raw=new Uint8Array(n*12)
+    MeshoptDecoder.decodeVertexBuffer(raw,n,12,buffer.subarray(start,start+v))
+    if(name==='arch'){
+      const src=new DataView(raw.buffer),points=new Float32Array(n*7)
+      for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
+        points[7*k+axis]=src.getInt16(12*k+axis*2,true)/36000+(axis===1?.86:0)
+      }
+      const original=points.slice()
+      smoothArch(points)
+      assert.ok(points.every(Number.isFinite))
+      for(let k=0;k<n;k++){
+        const j=k*7
+        assert.equal(points[j],original[j])
+        assert.equal(points[j+2],original[j+2])
+        assert.ok(Math.abs(points[j+1]-original[j+1])<.001501)
+      }
+    }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
   }

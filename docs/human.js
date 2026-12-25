@@ -75,8 +75,8 @@ function size(){
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
- const dpr=engine?.gpu?clamp(devicePixelRatio,1.1,2):clamp(devicePixelRatio,1.2,1.75)
- const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?3700000:1600000)/(plotWidth*H)))
+ const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
+ const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
  const cw=Math.round(plotWidth*ratio),ch=Math.round(H*ratio)
  if(model.width!==cw)model.width=cw
  if(model.height!==ch)model.height=ch
