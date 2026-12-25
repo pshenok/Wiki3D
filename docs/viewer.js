@@ -245,6 +245,9 @@ export async function mount({$,openPart,icon,setPressed}){
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
+  function zoomAtMarker(factor){
+    zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
+  }
   function toggleWhole(){
     wholeModel=!wholeModel
     cam=initial()
@@ -327,8 +330,8 @@ export async function mount({$,openPart,icon,setPressed}){
     const box=space.getBoundingClientRect()
     zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.002),e.clientX-box.left-width/2,e.clientY-box.top-height/2)
   },{passive:false})
-  $('#zin').onclick=()=>zoomBy(1.28)
-  $('#zout').onclick=()=>zoomBy(1/1.28)
+  $('#zin').onclick=()=>zoomAtMarker(1.28)
+  $('#zout').onclick=()=>zoomAtMarker(1/1.28)
   // Discrete visualizations can expose a single-step playhead.
   if(Number.isFinite(world.interval)&&world.interval>0){
     const step=document.createElement('button')
@@ -354,7 +357,7 @@ export async function mount({$,openPart,icon,setPressed}){
   function keyboard(e){
     if(e.key==='0')$('#reset').click()
     if(e.key==='Escape'&&playing)$('#spin').click()
-    if(['+','=','-','_'].includes(e.key))zoomBy(['+','='].includes(e.key)?1.2:1/1.2)
+    if(['+','=','-','_'].includes(e.key))zoomAtMarker(['+','='].includes(e.key)?1.2:1/1.2)
     if(e.key.startsWith('Arrow')&&!e.target.closest('#article')){
       e.preventDefault()
       if(e.key==='ArrowLeft')cam.yaw+=.13

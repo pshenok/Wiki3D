@@ -217,6 +217,9 @@ function spin(on){
  $('#spin').ariaLabel=on?ui.pause:ui.rotate
  request()
 }
+function zoomAtMarker(factor){
+ zoomBy(factor,...locator.zoomOrigin())
+}
 function zoomBy(f,x=cx,y=cy){
  let old=cam.zoom
  cam.zoom=clamp(cam.zoom*f,.5,6)
@@ -240,8 +243,8 @@ function reset(){
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
-$('#zin').onclick=()=>zoomBy(1.27)
-$('#zout').onclick=()=>zoomBy(1/1.27)
+$('#zin').onclick=()=>zoomAtMarker(1.27)
+$('#zout').onclick=()=>zoomAtMarker(1/1.27)
 $('#reset').onclick=reset
 $('#fit').onclick=()=>{full=!full;cam=pose();spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
@@ -335,7 +338,7 @@ function select(key){
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
- else if(['=','+','-','_'].includes(e.key))zoomBy(['=','+'].includes(e.key)?1.2:1/1.2)
+ else if(['=','+','-','_'].includes(e.key))zoomAtMarker(['=','+'].includes(e.key)?1.2:1/1.2)
  else if(e.key.startsWith('Arrow')&&!e.target.closest('#article')){
    e.preventDefault();spin(false)
    if(e.key==='ArrowLeft')cam.yaw-=.13

@@ -64,5 +64,10 @@ export function createLocator(space){
     ring.setAttribute('cx',x)
     ring.setAttribute('cy',y)
   }
-  return {select,pointAt}
+  // Button and keyboard zoom have no pointer position. Use the visible
+  // ring, or let the camera fall back to its default when off screen.
+  function zoomOrigin(left=0,top=0){
+    return el.hidden?[]:[lastX-left,lastY-top]
+  }
+  return {select,pointAt,zoomOrigin}
 }
