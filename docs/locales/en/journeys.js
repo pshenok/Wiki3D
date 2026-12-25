@@ -1219,8 +1219,8 @@ export const journeys={
       "Press Step and compare the white dot on the top line with the traveling crest.",
       "Press Step. How do the gaps beside the gold column change as the white dot moves?",
       "Compare the white dot with the arrow. Does the dot move along the arrow or across it?",
-      "Locate the patch of seabed that lifts the water above it.",
-      "Watch the crest slow over the sloping shelf."
+      "Press Step and watch the seabed under the gold arrow. What happens to the water above the white line?",
+      "Press Step to follow the crest toward shore. How does its height above the white line change?"
     ],
     "quiz": {
       "ask": "In which example do markers move back and forth parallel to the direction of travel?",

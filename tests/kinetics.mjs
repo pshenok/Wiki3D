@@ -7,7 +7,7 @@ import {drop} from '../docs/atwood/index.js'
 import {radius,speed,phase} from '../docs/inertia/index.js'
 import {pulse,create as pulses} from '../docs/pulses/index.js'
 import {motion,create as seismic} from '../docs/seismic/index.js'
-import {depth} from '../docs/tsunami/index.js'
+import {depth,arrival,create as tsunami} from '../docs/tsunami/index.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
 
@@ -39,6 +39,46 @@ const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}
     near(bead.position.y,displacement(0),1e-6)
     near(bead.position.y,-1.19*Math.cos(step*Math.PI/4))
   }
+}
+
+// Track the rendered crest across continuous patches, including the
+// shallow shelf where it slows down and rises above the still-water line.
+{
+  const scene=tsunami()
+  const patches=scene.root.getObjectsByProperty('name','water')
+  const bed=scene.root.getObjectByName('uplift')
+  const rest=scene.root.getObjectByName('stillWater')
+  assert.equal(patches.length,3)
+  for(const x of [-3,-.4,1.2,3.7]){
+    const h=1e-5
+    near((arrival(x+h)-arrival(x-h))/(2*h),1/Math.sqrt(depth(x)))
+  }
+  const crests=[]
+  for(let step=0;step<=12;step++){
+    scene.update(step*scene.interval,'ocean')
+    assert.ok(rest.visible)
+    const profile=new Map()
+    for(const patch of patches){
+      const p=patch.geometry.attributes.position
+      for(let i=0;i<p.count;i++){
+        const x=+(p.getX(i)+patch.position.x).toFixed(5)
+        const y=p.getY(i)
+        profile.set(x,Math.max(profile.get(x)??-Infinity,y))
+      }
+    }
+    const crest=[...profile].sort((a,b)=>b[1]-a[1])[0]
+    crests.push(crest)
+    if(step===0||step===12)near(crest[1],0)
+    if(step===1){
+      near(bed.position.y,.25)
+      assert.ok(crest[0]<-2.72)
+    }
+  }
+  assert.ok(crests[10][1]>crests[2][1]*1.5)
+  assert.ok(crests[10][0]-crests[9][0]<crests[3][0]-crests[2][0])
+  scene.update(0)
+  assert.ok(!rest.visible)
+  near(bed.position.y,0)
 }
 
 // Each seismic close-up follows a real block for eight equal time steps.
