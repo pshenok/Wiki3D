@@ -52,6 +52,8 @@ function sync(){
  size()
 }
 function size(){
+ clearTimeout(settleTimer)
+ settleTimer=0
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
@@ -92,6 +94,16 @@ function camera(){
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
+// Wheel and key repeats have no pointerup event. Use the same preview as
+// dragging, then request a final frame at the exact settled camera pose.
+let settleTimer=0
+function previewMotion(){
+ clearTimeout(settleTimer)
+ settleTimer=setTimeout(()=>{
+   settleTimer=0
+   request()
+ },135)
+}
 let slowFrames=0, pendingCPU=false
 async function adaptRenderer(){
   if(pendingCPU||!engine?.gpu)return
@@ -117,14 +129,15 @@ function draw(t){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
+   const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    for(const d of items){
      d.hover=0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
-   engine.draw(items,view,autoplay||dragged&&points.size>0)
+   engine.draw(items,view,moving)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
@@ -309,6 +322,8 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])space.addE
 space.onpointerleave=()=>{cancelAnimationFrame(moveRAF);highlight('')}
 space.addEventListener('wheel',e=>{
  e.preventDefault()
+ if(!e.deltaY)return
+ previewMotion()
  const [x,y]=local(e)
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
@@ -326,6 +341,8 @@ function select(key){
  spin(false);highlight('');sync()
 }
 function keyboard(e){
+ if(e.repeat&&(['=','+','-','_'].includes(e.key)||
+    (e.key.startsWith('Arrow')&&!e.target.closest('#article'))))previewMotion()
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
  else if(['=','+','-','_'].includes(e.key))zoomBy(['=','+'].includes(e.key)?1.2:1/1.2)
