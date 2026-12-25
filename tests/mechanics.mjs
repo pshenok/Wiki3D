@@ -180,6 +180,38 @@ await check('hydraulics', ({ input, output, load }, close, delta) => {
   assert.equal(ray.intersectObject(disc).length, 0, 'clear passage through both faces and between vanes')
 }
 
+// Both sliding stages stay inside their guides. Lifting the pallet
+// changes its height while preserving the horizontal offset from the axle.
+{
+  const { create } = await import('../docs/forklift/index.js')
+  const w = create()
+  const { forks, mast, weight } = w.targets
+  const lift = forks.getObjectByName('lift')
+  const cargo = forks.getObjectByName('load')
+  const boards = forks.getObjectByName('middle boards')
+  const guides = weight.getObjectByName('distances')
+  const stages = ['barrel', 'middle stage', 'rod'].map(name => mast.getObjectByName(name))
+  let previous
+  for (let step = 0; step <= 12; step++) {
+    w.update(step * w.interval, 'weight')
+    assert.ok(guides.visible && cargo.visible && boards.visible)
+    const load = cargo.getWorldPosition(new Vector3())
+    assert.ok(Math.abs(load.x - .857 - 1.953) < tolerance)
+    if (step) assert.ok(step <= 6 ? load.y > previous : load.y < previous)
+    previous = load.y
+    const [base, middle, rod] = stages.map(m => m.position.y)
+    assert.ok(base < middle && middle < rod)
+    assert.ok(middle - base < .94 && rod - middle < .94)
+    assert.ok(Math.abs(rod + .47 - lift.position.y - 1.073) < tolerance)
+  }
+  w.update(0, 'forks')
+  assert.ok(!boards.visible && !cargo.visible && !mast.visible && !weight.visible)
+  w.update(0, 'mast')
+  assert.ok(mast.visible && !forks.getObjectByName('pallet').visible)
+  w.update(0)
+  assert.ok(weight.visible && !guides.visible && cargo.visible && boards.visible)
+}
+
 await check('pulley', ({ moving, rope, load }, close, delta) => {
   // The grip is attached to the free end of the two-part tackle.
   const lift = delta('block', moving.position.y)
