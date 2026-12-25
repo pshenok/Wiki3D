@@ -55,8 +55,9 @@ export function create(){
   oval(pelvis,[.026,.015,.22],[.597,.826,.246],cream,22)
   tube(pelvis,[[-.113,.36,.193],[.291,-.25,.176],[.89,-.71,.19]],t=>.22+.183*(1-t),cream)
   const drain=curve([[.851,-.673,.19],[1.38,-1.32,.204],[1.544,-2.21,.18],[1.45,-3.41,.12]])
-  tube(ureter,drain,t=>.154+.087*(1-t)**3,0xffbc62,45,14)
-  tube(ureter,points(35,t=>{const v=drain.getPoint(t);return [v.x,v.y,v.z+.153]}),.044,0xffeca8)
+  const whole=group(ureter)
+  tube(whole,drain,t=>.154+.087*(1-t)**3,0xffbc62,45,14)
+  tube(whole,points(35,t=>{const v=drain.getPoint(t);return [v.x,v.y,v.z+.153]}),.044,0xffeca8)
   const drops=[],routes=[]
   // The renal vein lies in front of the renal artery at the hilum.
   for(const sign of [-1,1]){
@@ -84,6 +85,7 @@ export function create(){
       tube(vessels,points(11,t=>arc(a+(t-.5)*.408)),.023,hue,12,5)
     }
   }
+  batch(whole)
   for(const o of Object.values(targets))batch(o)
   const flow=group(vessels),white=ink(0xffffff)
   flow.name='blood flow'
@@ -97,10 +99,73 @@ export function create(){
     route.dot=oval(flow,[0,0,0],.064,white,16)
     route.dot.name=arrow.name+' branch'
   }
-  for(let j=0;j<2;j++)drops.push(oval(ureter,[0,0,0],[.07,.11,.07],flush(0xfffb8a,.53),10))
-  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],pelvis:[.06,0,.243,3.39],ureter:[1.175,-2.04,.16,3.75],vessels:[.16,0,.32,7.04]}
+  for(let j=0;j<2;j++)drops.push(oval(whole,[0,0,0],[.07,.11,.07],flush(0xfffb8a,.53),10))
+  // Longitudinal section of a short segment. Move one contraction down
+  // the wall per cycle. The next wave enters as the previous one leaves.
+  const section=group(ureter),layers=[],length=4.8,rows=96
+  section.name='ureter section'
+  const layer=(name,n,color,at,loop=false)=>{
+    const initial=(u,v)=>at(length*(.5-u),v,.46,.68,.42)
+    const m=loop?sheet(section,n,rows,(v,u)=>initial(u,v),color,true):sheet(section,rows,n,initial,color)
+    m.name=name
+    layers.push({geo:m.geometry,n,loop,at})
+  }
+  layer('lining',26,0x9b4440,(y,v,r)=>[-r*cos(PI*v),y,-r*sin(PI*v)])
+  layer('outside',26,0xe2885b,(y,v,r,s)=>[s*cos(PI*v),y,-s*sin(PI*v)])
+  for(const side of [-1,1]){
+    layer('muscle',3,0xef8667,(y,v,r,s)=>[side*(r+.05)+(s-r-.05)*(side>0?v:v-1),y,0])
+    layer('inner edge',2,0xffdab3,(y,v,r)=>[side*r+.05*(side>0?v:v-1),y,0])
+  }
+  layer('urine',24,0xffbe15,(y,v,r,s,f)=>[f*cos(TAU*v),y,f*sin(TAU*v)],true)
+  const squeeze=[],down=group(section),blue=ink(0x60d9ff)
+  down.name='toward bladder'
+  tube(down,[[0,.32,0],[0,-.06,0]],.062,white,2)
+  tube(down,[[0,-.06,0],[0,-.35,0]],u=>.185*(1-u),white,2,16)
+  batch(down)
+  for(const side of [-1,1]){
+    const g=group(section)
+    tube(g,[[side*1.38,0,0],[side*.83,0,0]],.066,blue,2)
+    tube(g,[[side*.83,0,0],[side*.51,0,0]],u=>.18*(1-u),blue,2,16)
+    batch(g)
+    squeeze.push(g)
+  }
+  function contract(t){
+    const wrap=d=>d-length*Math.floor(d/length+.5)
+    const wave=wrap(1.2-length*(t/4.5%1))
+    for(let i=0;i<=rows;i++){
+      const y=length*(.5-i/rows)
+      const d=wrap(y-wave),ahead=wrap(d+1.07)
+      const packet=Math.max(0,1-(ahead/.86)**2)
+      const inner=.32-.29*exp(-10*d*d)+.19*packet
+      // Keep wall area constant as the passage narrows. Bound the liquid
+      // by the lining even as the ends of the wave cross the cut planes.
+      const outer=Math.sqrt(inner*inner+.26)
+      const liquid=Math.min(inner-.018,.487*Math.sqrt(packet))
+      for(const {geo,n,loop,at} of layers){
+        const pos=geo.attributes.position
+        for(let j=0;j<(loop?n:n+1);j++){
+          const k=loop?j*(rows+1)+i:i*(n+1)+j
+          pos.setXYZ(k,...at(y,j/n,inner,outer,liquid))
+        }
+      }
+    }
+    for(const {geo} of layers){
+      geo.attributes.position.needsUpdate=true
+      geo.computeVertexNormals()
+    }
+    for(const g of squeeze){
+      g.position.y=wave
+      g.visible=Math.abs(wave)<length/2-.18
+    }
+    down.position.set(.96,wrap(wave-1.07),0)
+    down.visible=Math.abs(down.position.y)<length/2-.35
+  }
+  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],pelvis:[.06,0,.243,3.39],vessels:[.16,0,.32,7.04]}
   function update(t=0,id=''){
     show(id,id==='medulla'?['cortex']:[])
+    section.visible=id==='ureter'
+    whole.visible=!section.visible
+    if(section.visible)contract(t)
     flow.visible=id==='vessels'
     if(flow.visible){
       const phase=(t/3+.0625)%1
@@ -121,9 +186,10 @@ export function create(){
       m.position.z+=.173
       m.scale.setScalar(.074*sin(PI*u))
     })
-    root.rotation.y=.16*sin(.41*t)
+    root.rotation.y=section.visible?0:.16*sin(.41*t)
   }
   function view(id,aspect=1){
+    if(id==='ureter')return camera([0,0,0,5.52,.13,.075])
     const [x,y,z,span]=frames[id]||[.08,-.12,-.11,8.14/Math.min(1.19,Math.max(1,1/aspect))]
     return camera([x,y,z,span,.217,.115])
   }

@@ -77,7 +77,28 @@ function near(value,expected,label,tolerance=1e-6){
     else x.forEach((v,i)=>assert.ok(i%2?v>previous[i]:v<previous[i]))
     previous=x
   }
+  const section=w.targets.ureter.getObjectByName('ureter section')
+  const surface=name=>section.getObjectByName(name).geometry.attributes.position
+  const inside=surface('lining'),outside=surface('outside'),fluid=surface('urine')
+  const rows=inside.count/27
+  for(let step=0;step<=12;step+=.5){
+    w.update(step*w.interval,'ureter')
+    assert.ok(section.visible && !flow.visible)
+    let narrow=Infinity,peak=0,pinchY,liquidY
+    for(let i=0;i<rows;i++){
+      const r=-inside.getX(i*27),s=outside.getX(i*27),f=fluid.getX(i)
+      near(s*s-r*r,.26,'Ureter wall area divided by pi')
+      assert.ok(f>=0 && f<r)
+      if(r<narrow){narrow=r;pinchY=inside.getY(i*27)}
+      if(f>peak){peak=f;liquidY=fluid.getY(i)}
+    }
+    near(narrow,.03,'Narrowest opening')
+    near(Math.cos((pinchY-1.2+.4*step)*Math.PI/2.4),1,'Moving contraction')
+    assert.ok(peak>.47)
+    near((pinchY-liquidY+4.8)%4.8,1.07,'Urine stays ahead of contraction',.03)
+  }
   w.update(1)
+  assert.ok(!section.visible && w.targets.ureter.visible)
   assert.ok(!flow.visible && w.targets.vessels.visible)
 }
 {

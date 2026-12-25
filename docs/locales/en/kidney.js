@@ -17,7 +17,7 @@ export const articles={
   },
   ureter:{
     name:'Ureter',subtitle:'A muscular path to the bladder',
-    body:'The yellow tube extends down from the renal pelvis. Its bright dots illustrate the direction of urine flow. The model shows only the first part of the tube.\n\nWaves of contraction in the muscular wall move urine to the bladder. Typically each kidney has its own ureter.',
+    body:'Look between the blue arrows. The muscular wall of the ureter squeezes inward here. Press Step to follow the squeeze as it pushes a small amount of urine, shown in yellow, toward the bladder.\n\nThis enlarged cutaway shows a short stretch of the tube that leads from the renal pelvis to the bladder. Typically each kidney has its own ureter.',
     source:'Cleveland Clinic · Ureters',url:'https://my.clevelandclinic.org/health/body/ureters',related:['pelvis','vessels']
   },
   vessels:{
