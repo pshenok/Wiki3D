@@ -28,7 +28,7 @@ export const articles={
   },
   nerve:{
     name:'Auditory nerve',subtitle:'Messages for the brain',
-    body:'The yellow bundle leaves the inner ear. The moving glow represents electrical activity in nerve fibers.\n\nSound first entered the ear as a pressure wave in air. By this stage the auditory nerve carries electrical signals toward the brain, which interprets them as sounds.',
+    body:'Find the yellow bundle coming out from behind the blue spiral. Press Step and watch the bright blue ring. Which way does it travel?\n\nThe ring marks electrical activity in the nerve fibers. The fibers themselves stay in place. After eight steps, the model repeats.\n\nSound first entered the ear as a pressure wave in air. By this stage the auditory nerve carries electrical signals toward the brain, which interprets them as sounds.',
     ...hearing,related:['cochlea','balance']
   },
   balance:{

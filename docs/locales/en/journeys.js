@@ -108,7 +108,7 @@ export const journeys={
       "Find the white rim around the blue membrane. Press Step and watch the first bone. Does it move with the rim or with the center?",
       "Follow the chain of three tiny bones. The last one presses against a window in the inner ear.",
       "Inside the spiral, moving fluid bends tiny structures on sensory hair cells. What leaves the spiral?",
-      "Trace the nerve away from the cochlea. The signal traveling along it is now electrical."
+      "Press Step to follow the bright blue ring along the yellow nerve. Is the electrical signal moving toward the spiral or away from it?"
     ],
     "quiz": {
       "ask": "Where do sensory hair cells turn a sound vibration into an electrical signal?",

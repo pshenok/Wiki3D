@@ -1,3 +1,4 @@
+import {ink} from '../lib/forms.js'
 import {scene,curve,points,TAU} from '../lib/organics.js'
 const {PI,sin,cos,exp}=Math
 
@@ -121,10 +122,11 @@ export function create(){
   oval(cochlea,[1.186,-.13,.095],[.10,.286,.24],0x91cbed)
   batch(cochlea)
   const cable=t=>[2.62+2.84*t,-.95+.66*t-.083*sin(t*TAU),-.94+.55*t]
+  const bundleRadius=t=>.227+.35*(1-t)**4
   for(let i=0;i<12;i++){
     const a=TAU*i/12
     tube(nerve,points(22,t=>{
-      const [x,y,z]=cable(t),r=.227+.35*(1-t)**4
+      const [x,y,z]=cable(t),r=bundleRadius(t)
       return [x,y+r*cos(a+.37*t),z+r*sin(a+.37*t)]
     }),t=>.076+.021*(1-t)**4,i%2?0xffd353:0xf39e21,28,7)
   }
@@ -134,17 +136,23 @@ export function create(){
 
   const glow=paint(0xffffbf,{emissive:0xffc649,emissiveIntensity:1.49})
   const pulse=oval(cochlea,[0,0,0],.091,glow)
-  const impulse=oval(nerve,[0,0,0],[.09,.302,.302],glow)
+  // Keep the signal marker outside the fibers, even at the wide end.
+  const impulse=group(nerve)
+  impulse.name='nerveSignal'
+  const border=ink(0x073356)
+  for(const x of [-.063,.063])rim(impulse,a=>[x,cos(a),sin(a)],.044,border,36)
+  rim(impulse,a=>[0,cos(a),sin(a)],.068,ink(0x4dfbff),36)
   const frames={
     pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.9,-.17,.29],
     eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
     balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
-    nerve:[4.01,-.57,-.50,3.98,.21,.12]
+    nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
   const frequency=.56
   function update(t=0,id='',aspect=1){
     const middle=id==='eardrum'||id==='ossicles'
-    show(id,middle?['eardrum','ossicles']:[])
+    const signal=id==='nerve'
+    show(id,middle?['eardrum','ossicles']:signal?['cochlea']:[])
     const phase=t*frequency
     const motion=cos(TAU*phase)
     disc.scale.x=1+.42*motion
@@ -155,13 +163,17 @@ export function create(){
       o.scale.setScalar(.33*sin(PI*u)**.37+.040)
     })
     const q=(.24+t*.286)%1.68
-    pulse.visible=q<=1
+    pulse.visible=!signal&&q<=1
     pulse.position.set(...spiral(Math.min(1,q)))
     pulse.position.z+=thick(Math.min(q,1))
-    impulse.visible=id==='nerve'||q>1
-    impulse.position.set(...cable(id==='nerve'?(t*.71+.57)%1:Math.max(0,(q-1)/.68)))
-    // Keep the rim still when comparing individual vibration steps.
-    root.rotation.y=middle?0:.072*sin(t*.41)
+    impulse.visible=signal||q>1
+    // In close-up, start where the bundle emerges from behind the spiral.
+    const u=signal ? .43+.57*((phase+1e-10)%1) : Math.max(0,(q-1)/.68)
+    impulse.position.set(...cable(u))
+    const radius=bundleRadius(u)+.15
+    impulse.scale.set(1,radius,radius)
+    // Hold the camera still to compare the membrane and signal across steps.
+    root.rotation.y=middle||signal?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){

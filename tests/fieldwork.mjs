@@ -191,6 +191,24 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
     assert.ok(centers[0].distanceTo(centers[32])>.12)
     close(centers[0].distanceTo(centers[64]),0)
   }
+  // The signal travels along a stationary bundle and clears the outer
+  // fibers. It repeats after eight presses, including on later cycles.
+  const signal=ear.targets.nerve.getObjectByName('nerveSignal')
+  const positions=[]
+  for(let i=0;i<=32;i++){
+    ear.update(i*ear.interval,'nerve')
+    assert.ok(ear.targets.cochlea.visible&&ear.targets.nerve.visible&&signal.visible)
+    close(ear.root.rotation.y,0)
+    const u=(signal.position.x-2.62)/2.84
+    close(u,.43+.57*(i%8)/8)
+    const outer=.227+.35*(1-u)**4+.076+.021*(1-u)**4
+    assert.ok(signal.scale.y*(1-.068)>outer)
+    close(signal.scale.y,signal.scale.z)
+    if(i<8)positions.push(signal.position.clone())
+    else close(positions[i%8].distanceTo(signal.position),0)
+  }
+  ear.update(0,'cochlea')
+  assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible)
   ear.update(0,'canal')
   assert.ok(!ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
 }
