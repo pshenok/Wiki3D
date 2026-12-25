@@ -1,17 +1,47 @@
 import {exhibit} from '../lib/exhibit.js'
-import {T,metal} from '../lib/forms.js'
+import {T,metal,ink} from '../lib/forms.js'
 import {group,box,plate,light,dark,paint,steel,brass} from '../gears/parts.js'
 const {PI,sin,sqrt}=Math
 const blue=metal(0x1475ba),rock=paint(0x92604b,.02,.91),sand=paint(0xb58464,.02,.89)
 
+// Short arrows in the horizontal plane. The local tip points along +Z.
+function arrow(parent,material,x,z,angle,length){
+  const marker=group(parent)
+  const shape=new T.Shape()
+  shape.moveTo(0,0)
+  for(const [u,v] of [[.17,-.32],[.064,-.32],[.064,-length],[-.064,-length],[-.064,-.32],[-.17,-.32]])
+    shape.lineTo(u,v)
+  shape.closePath()
+  plate(marker,material,shape,.025,0,0,0,0)
+  // Outline the tips where they cross from dark concrete to pale rock.
+  plate(marker,dark,shape,.05,0,0,.044,.018,.018)
+  marker.rotation.set(PI/2,angle,0,'YXZ')
+  marker.position.set(x,2.50,z)
+}
+
 export function create(){
   const w=exhibit([0,0.236,0,12.86,8.85,0.395,0.66])
-  const a=w.detail('wall',[0,0.381,-0.711],[0,0.381,-0.711,6.18,5.1294,0.74,0.789])
-  const b=w.detail('rock',[3.294,0.267,0.663],[3.294,0.267,0.663,5.498,4.56334,0.251,0.563])
+  const a=w.detail('wall',[0,0.381,-0.711],[0,1.4,-.5,7.6,5.9,0,1.34])
+  const b=w.detail('rock',[3.294,0.267,0.663],[0,1.25,0,8.85,6.25,0,1.04])
   const c=w.detail('reservoir',[-.82,1.412,-2.56],[0,0,0,7.8,5.55,1.35,.24])
 
   // Curved plan in XZ. Both edges meet the canyon walls.
   const arch=x=>.217*x*x-1.212
+  // Pressure acts normal to the upstream face. Trace the load path
+  // along tangents to the arch, ending just inside the two banks.
+  const pressure=group(a),thrust=group(b),rails=[]
+  pressure.name='pressure'
+  thrust.name='thrust'
+  const white=ink(0xffffff),amber=ink(0xffbd32)
+  for(const x of [-1.55,0,1.55])
+    arrow(pressure,white,x,arch(x)-.08,-Math.atan(.434*x),1.12)
+  for(const side of [-1,1]){
+    for(const x of [.98,1.93,2.66,3.27]){
+      const tangent=.434*(x-.36)
+      arrow(thrust,amber,side*x,arch(x)+.37,side*Math.atan2(1,tangent),.88)
+    }
+  }
+  pressure.visible=thrust.visible=false
   // Cut the canyon along the centerline to show both free surfaces together.
   const high=1.412,bed=-1.904,low=-1.735
   const near=[]
@@ -51,7 +81,7 @@ export function create(){
     const length=.173*sqrt(1+slope*slope)
     box(section,i%4===0?steel:light,length,3.911,.438,0,.038,.218)
     box(section,dark,length+.012,.12,.536,0,2.032,.218)
-    for(const side of [-1,1])box(section,brass,length+.006,.077,.055,0,2.116,.218+side*.221)
+    for(const side of [-1,1])rails.push(box(section,brass,length+.006,.077,.055,0,2.116,.218+side*.221))
   }
   for(const side of [-1,1]){
     const bank=group(b,null,0,0,0)
@@ -83,11 +113,16 @@ export function create(){
   for(let i=0;i<5;i++){
     const flow=group(c,null,0,1.438,-2.789)
     const x=(i-2)*.876
-    if(x>=0)near.push(flow)
     box(flow,light,.463,.04,.054,x,0,0)
-    w.motion.push(t=>flow.position.z=-2.936+((i*.715+t*.41)%1.296))
+    w.motion.push((t,id)=>{
+      flow.visible=!id||(id==='reservoir'&&x<0)
+      flow.position.z=-2.936+((i*.715+t*.41)%1.296)
+    })
   }
   w.motion.push((t,id)=>{
+    pressure.visible=id==='wall'
+    thrust.visible=id==='wall'||id==='rock'
+    for(const rail of rails)rail.visible=!thrust.visible
     station.position.x=id==='reservoir'?.012:0
     lines.visible=id==='reservoir'
     for(const part of near)part.visible=id!=='reservoir'

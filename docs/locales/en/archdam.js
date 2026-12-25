@@ -2,7 +2,7 @@ export const articles = {
   "wall": {
     "name": "Curved wall",
     "subtitle": "An arch laid on its side",
-    "body": "Tilt the scene toward a plan view. The center of the concrete barrier bows toward the high side of the water. Its two ends meet the walls of the canyon.\n\nWater presses on the upstream face. The arch shape lets the concrete carry a large part of that force in compression along the curve, delivering it into rock on both sides.",
+    "body": "Look down at the curve. The middle of the dam bows toward the reservoir. The white arrows show how water pushes against the wall, at a right angle to the surface at each point.\n\nNow follow the gold arrows from the middle to both banks. The concrete squeezes together along the arch. This squeeze, called compression, carries much of the force into the rock.",
     "source": "US Bureau of Reclamation · Glen Canyon Dam and Powerplant",
     "url": "https://www.usbr.gov/uc/rm/crsp/gc/pdf/uc-glencanyondam-brochure-508-20240800.pdf#page=1",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "rock": {
     "name": "Rock abutments",
     "subtitle": "Where the arch ends",
-    "body": "Follow the dark crest toward either bank. The end of the curve disappears into a stepped rock mass. Those contact regions form the abutments that receive the thrust of the arch.\n\nThe surrounding canyon is part of the structural system. A narrow gorge can offer two close supports, but their strength depends on the condition and geometry of the rock.",
+    "body": "Where do the gold arrows end? On both banks, the curved wall presses into the rock. The places where the rock supports the ends of the arch are called abutments.\n\nThe surrounding canyon is part of the structural system. A narrow gorge can offer two close supports, but their strength depends on the condition and geometry of the rock.",
     "source": "US Bureau of Reclamation · Glen Canyon Dam and Powerplant",
     "url": "https://www.usbr.gov/uc/rm/crsp/gc/pdf/uc-glencanyondam-brochure-508-20240800.pdf#page=1",
     "related": [

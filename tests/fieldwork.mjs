@@ -24,8 +24,24 @@ for(const s of [-1,1]){
 // The reservoir cutaway exposes both levels on the same center plane.
 {
   const dam=archDam()
-  for(const id of ['reservoir','rock','reservoir','']){
+  const pressure=dam.root.getObjectByName('pressure')
+  const thrust=dam.root.getObjectByName('thrust')
+  const direction=arrow=>new Vector3(0,1,0).applyQuaternion(arrow.quaternion)
+  assert.equal(pressure.children.length,3)
+  for(const arrow of pressure.children){
+    const normal=direction(arrow)
+    assert.ok(normal.z>0)
+    close(normal.dot(new Vector3(1,0,.434*arrow.position.x)),0)
+  }
+  for(const side of [-1,1]){
+    const markers=thrust.children.filter(o=>o.position.x*side>0)
+    assert.ok(markers.some(o=>Math.abs(o.position.x)>3))
+    for(const arrow of markers)assert.ok(direction(arrow).x*side>0)
+  }
+  for(const id of ['reservoir','wall','rock','reservoir','']){
     dam.update(2,id)
+    assert.equal(pressure.visible,id==='wall')
+    assert.equal(thrust.visible,id==='wall'||id==='rock')
     for(const [name,height] of [['pool',1.412],['river',-1.735]]){
       const halves=dam.root.getObjectsByProperty('name',name).filter(o=>o.visible)
       assert.equal(halves.length,id==='reservoir'?1:2)
