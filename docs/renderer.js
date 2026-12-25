@@ -1,3 +1,4 @@
+import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
@@ -65,7 +66,7 @@ function webgl(canvas, gl) {
           gl.uniform1f(u.hover,d.hover)
         }
         gl.uniform1f(u.pulse,d.pulse)
-        const geo=d.previewGeo||byName.get(d.name)
+        const geo=d.displayGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
@@ -154,6 +155,7 @@ const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
   if(!data[0].vertices)await load()
   let engine
+  const surfaces=new Map()
   const gl=!forceCPU?canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true}):null
   const info=gl?.getExtension('WEBGL_debug_renderer_info')
   const emulated=info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
@@ -174,13 +176,30 @@ export async function renderer(canvas,forceCPU=false) {
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
-  canvas.addEventListener('webglcontextrestored',()=>{for(const d of data)if(d.preview)d.preview.vao=null;engine=webgl(canvas,gl);window.dispatchEvent(new Event('resize'))})
+  canvas.addEventListener('webglcontextrestored',()=>{
+    surfaces.clear()
+    for(const d of data)if(d.preview)d.preview.vao=null
+    engine=webgl(canvas,gl)
+    window.dispatchEvent(new Event('resize'))
+  })
   return {gpu,canvas,draw(items,view,moving){
     const light=moving&&preview&&items.length>10
-    if(!light)return engine.draw(items,view,moving)
+    // Only isolated articles use the extra surface. Picking, overview,
+    // in-body context and the source data retain their original geometry.
+    const close=rounds[items[0]?.key]&&items.every(d=>d.key===items[0].key)
+    if(!light&&!close)return engine.draw(items,view,moving)
     engine.draw(items.map(d=>{
-      const geo=byName.get(d.name).preview
-      return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      const source=byName.get(d.name)
+      let geo=source.preview
+      if(close){
+        geo=surfaces.get(d.name)
+        if(!geo){
+          geo=subdivide(source)
+          if(rounds[d.key]===2)geo=subdivide(geo,.000125)
+          surfaces.set(d.name,geo)
+        }
+      }
+      return gpu?{...d,displayGeo:geo}:{...d,...geo}
     }),view,moving)
   }}
 }

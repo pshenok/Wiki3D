@@ -97,6 +97,13 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
+const {rounds,subdivide}=await import('../docs/anatomy-surface.js')
+function faceNormal({vertices:v,indices:f},i){
+  const a=f[i]*7,b=f[i+1]*7,c=f[i+2]*7
+  const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+  const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
+  return [y*w-z*t,z*u-x*w,x*t-y*u]
+}
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
@@ -123,6 +130,34 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
+    const levels=rounds[part.key]
+    if(field==='bytes'&&levels){
+      const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
+      for(let k=0;k<n;k++){
+        for(let j=0;j<3;j++){
+          vertices[k*7+j]=src.getInt16(k*12+j*2,true)/36000+(j===1?.86:0)
+          vertices[k*7+3+j]=src.getInt8(k*12+6+j)/127
+        }
+        vertices[k*7+6]=raw[k*12+9]/255
+      }
+      let mesh={vertices,indices:new Uint16Array(indices.buffer)}
+      for(let level=0;level<levels;level++){
+        const original=mesh.vertices.slice()
+        const next=subdivide(mesh,level?.000125:.0005)
+        assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
+        assert.ok(next.vertices.every(Number.isFinite),name)
+        assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
+        assert.equal(next.indices.length,mesh.indices.length*4)
+        for(let j=0;j<mesh.indices.length;j+=3){
+          const normal=faceNormal(mesh,j)
+          for(let t=0;t<12;t+=3){
+            const child=faceNormal(next,j*4+t)
+            assert.ok(normal.reduce((sum,x,k)=>sum+x*child[k],0)>=0,name+' reversed face')
+          }
+        }
+        mesh=next
+      }
+    }
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
