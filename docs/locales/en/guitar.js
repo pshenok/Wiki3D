@@ -2,7 +2,7 @@ export const articles = {
   "strings": {
     "name": "Strings",
     "subtitle": "A vibrating length",
-    "body": "Follow the six thin lines up the neck of the guitar. The highlighted string bows out and returns in a slow demonstration of its simplest vibration.\n\nThe two ends of its vibrating length stay fixed. Compare the motion near the ends with the much larger displacement midway along the string.",
+    "body": "Find the red string. The larger red line beside the guitar shows the same motion, slowed down and magnified. Press Step four times. Which moves farther, the yellow dot in the middle or the white dots at the ends?\n\nThe two ends stay fixed at the nut and the bridge saddle. In this simple vibration the middle moves the most. Look at the bridge to see where the string meets the guitar body.",
     "source": "Yamaha · How a guitar makes sound",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/acoustic_guitar/mechanism/",
     "related": [

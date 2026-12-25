@@ -156,3 +156,30 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   assert.ok(!trace.visible)
   console.log('Electric guitar selector, cutaway and fixed string endpoints OK')
 }
+
+// The acoustic guitar uses the same trace, with a different scale and string.
+{
+  const {create}=await import('../docs/guitar/index.js')
+  const guitar=create(),strings=guitar.targets.strings
+  const trace=strings.getObjectByName('trace')
+  const midpoint=trace.getObjectByName('midpoint')
+  const p=strings.getObjectByName('vibration').geometry.attributes.position
+  const rest=p.array.slice()
+  for(const aspect of [.56,1.9]){
+    for(const [i,sign] of [0,1,0,-1,0].entries()){
+      guitar.update(i*guitar.interval,'strings',aspect)
+      assert.ok(trace.visible)
+      near(guitar.root.rotation.z,aspect>1?-Math.PI/2:0)
+      near(midpoint.position.y,(3.722-2.678)/2)
+      near(midpoint.position.x,sign*.54)
+      for(let j=0;j<p.count;j++){
+        const dx=p.getX(j)-rest[3*j]
+        if(Math.abs(p.getY(j))>3.199)near(dx,0)
+        if(Math.abs(p.getY(j))<1e-6)near(dx,sign*.046)
+      }
+    }
+    guitar.update(0,'bridge',aspect)
+    assert.equal(trace.visible,false)
+    near(guitar.root.rotation.z,0)
+  }
+}

@@ -1,4 +1,5 @@
 import {T,ink} from '../lib/forms.js'
+import {stringMotion} from '../lib/string-motion.js'
 import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {mesh,group,bar,box,cyl,bead,plate,paint,light,steel} from '../gears/parts.js'
@@ -6,7 +7,7 @@ import {mesh,group,bar,box,cyl,bead,plate,paint,light,steel} from '../gears/part
 const black=paint(0x090b10,.16,.23),ebony=paint(0x191617,.08,.56)
 const maple=paint(0xe5a452,.04,.46),cream=paint(0xfff6df,.04,.38)
 const silver=paint(0xb9c6d4,.74,.28),wire=paint(0xec7939,.48,.29)
-const blue=ink(0x00bce5),highlight=ink(0xde2147)
+const blue=ink(0x00bce5)
 const pearl=paint(0xd1d5d8,.13,.47),nickel=paint(0x78858e,.68,.38)
 const nut=3.14,bridge=-3.34,scale=nut-bridge
 const spacing=y=>.07+.035*(nut-y)/scale
@@ -221,56 +222,6 @@ function electronics(pickups,controls){
   }
 }
 
-// The enlarged trace uses the same phase and fixed ends as the string.
-// Its guide sits behind the red line, so it disappears at rest.
-function stringMotion(strings){
-  const trace=group(strings,null,-2,0,.4)
-  trace.visible=false
-  trace.name='trace'
-  const guide=ink(0x86a9be)
-  bar(trace,guide,.012,[0,bridge,-.05],[0,nut,-.05],6)
-  for(const y of [bridge,nut]){
-    bar(trace,guide,.01,[0,y,-.05],[2+stringX(2,y),y,.006],6)
-    cyl(trace,cream,.09,.06,0,y,0,16)
-    cyl(trace,highlight,.05,.075,0,y,0,16)
-  }
-  function strand(parent,radius,offset,amplitude){
-    const moving=mesh(parent,highlight,new T.CylinderGeometry(radius,radius,scale,6,48,true))
-    moving.name=offset?'vibration':'magnified'
-    moving.position.y=(nut+bridge)/2
-    const pos=moving.geometry.attributes.position
-    const rest=new Float32Array(pos.count),swing=new Float32Array(pos.count)
-    for(let i=0;i<pos.count;i++){
-      const u=pos.getY(i)/scale+.5
-      rest[i]=pos.getX(i)+(offset?stringX(2,bridge+scale*u):0)
-      swing[i]=amplitude*Math.sin(Math.PI*u)
-      if(offset)pos.setZ(i,pos.getZ(i)+.392+.004*u)
-    }
-    moving.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,offset?.394:0),scale/2+.1)
-    return phase=>{
-      for(let i=0;i<pos.count;i++)pos.setX(i,rest[i]+phase*swing[i])
-      pos.needsUpdate=true
-      moving.geometry.boundingBox=null
-    }
-  }
-  const actual=strand(strings,.012,true,.046)
-  const amplitude=.54
-  const enlarged=strand(trace,.044,false,amplitude)
-  const midpoint=group(trace,null,0,(nut+bridge)/2,.06)
-  midpoint.name='midpoint'
-  cyl(midpoint,ink(0x142335),.139,.02,0,0,0,24)
-  cyl(midpoint,ink(0xffce44),.105,.03,0,0,0,24)
-  return (t,id)=>{
-    trace.visible=id==='strings'
-    const phase=Math.sin(Math.PI*t/(2*quarterPeriod))
-    actual(phase)
-    if(trace.visible){
-      enlarged(phase)
-      midpoint.position.x=amplitude*phase
-    }
-  }
-}
-
 // Each string bends over a rounded contact and descends through its own slot.
 function mountStrings(saddles,strings,batch){
   const block=new T.Shape()
@@ -353,6 +304,7 @@ export function create(){
   mountStrings(saddles,strings,batch)
   w.interval=step
   w.status=selected
-  w.motion.push(electronics(pickups,controls),stringMotion(strings))
+  w.motion.push(electronics(pickups,controls),stringMotion(strings,
+    [stringX(2,bridge),bridge,.392],[stringX(2,nut),nut,.396],quarterPeriod,-2))
   return w
 }
