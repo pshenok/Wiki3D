@@ -141,7 +141,8 @@ function pickupCoil(parent,half){
 
 // The selector walks from bridge to neck and back through the two pairs.
 const positions=[0,1,2,3,4,3,2,1]
-const step=2
+const step=2,quarterPeriod=2/3
+const bridgePickup=()=>0
 const selected=t=>positions[Math.floor(t/step)%positions.length]
 // A schematic overlay in the switch close-up, above the pickguard.
 // The routes share a trunk so a two-pickup setting reads as a fork.
@@ -201,10 +202,10 @@ function electronics(pickups,controls){
   cyl(jack,steel,.078,.041,0,-.073,.024,6)
   cyl(jack,black,.045,.025,0,-.073,.044,12)
   return (t,id)=>{
-    const position=selected(t)
+    const position=id==='strings'?0:selected(t)
     lever.rotation.x=(2-position)*.37
     coils.forEach(({rim,cover,winding,branch,trunk},i)=>{
-      rim.visible=Math.abs(i*2-position)<=1
+      rim.visible=id!=='strings'&&Math.abs(i*2-position)<=1
       branch.visible=id==='controls'&&rim.visible
       trunk.visible=id==='controls'&&position>=i*2-1
       winding.visible=id==='pickups'
@@ -246,12 +247,20 @@ function stringMotion(strings){
     }
   }
   const actual=strand(strings,.012,true,.046)
-  const enlarged=strand(trace,.044,false,.54)
+  const amplitude=.54
+  const enlarged=strand(trace,.044,false,amplitude)
+  const midpoint=group(trace,null,0,(nut+bridge)/2,.06)
+  midpoint.name='midpoint'
+  cyl(midpoint,ink(0x142335),.139,.02,0,0,0,24)
+  cyl(midpoint,ink(0xffce44),.105,.03,0,0,0,24)
   return (t,id)=>{
     trace.visible=id==='strings'
-    const phase=Math.sin(Math.PI*t*.75)
+    const phase=Math.sin(Math.PI*t/(2*quarterPeriod))
     actual(phase)
-    if(trace.visible)enlarged(phase)
+    if(trace.visible){
+      enlarged(phase)
+      midpoint.position.x=amplitude*phase
+    }
   }
 }
 
@@ -299,6 +308,9 @@ export function create(){
   const stringView=[-.52,0,.38,4.55,9.3,0,0]
   const update=w.update
   w.update=(t=0,id='',aspect=1)=>{
+    // Compare successive extremes and crossings without cycling pickups.
+    w.interval=id==='strings'?quarterPeriod:step
+    w.status=id==='strings'?bridgePickup:selected
     // Keep both endpoints in frame on narrow article panels.
     const wide=aspect>1
     stringView[0]=wide?0:-.52

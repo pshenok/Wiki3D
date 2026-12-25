@@ -5,7 +5,7 @@ const fender={
 export const articles={
   strings:{
     name:'Steel strings',subtitle:'Where does a vibration start?',
-    body:'Follow the red string from the pale nut to the metal bridge. The red line beside the guitar shows the same vibration with a bigger swing. Press Step to compare the center with the two fixed dots. Where does the string move most?\n\nA real string moves too fast to follow. Even with the guitar unplugged, you can hear a faint sound. How does that tiny movement reach a loudspeaker?',
+    body:'Follow the red string from the pale nut to the metal bridge. The larger red line shows the same vibration. The yellow dot marks the middle of the string. Press Step four times for one full vibration. Watch the yellow dot cross the thin gray line. What happens to the two white dots at the ends?\n\nA real string moves too fast to follow. Even with the guitar unplugged, you can hear a faint sound. How does that tiny movement reach a loudspeaker?',
     source:'Yamaha · The electric guitar',
     url:'https://www.yamaha.com/en/musical_instrument_guide/electric_guitar/mechanism/',
     related:['pickups','bridge']

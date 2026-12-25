@@ -109,10 +109,16 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   const start=p.array.slice()
   guitar.update(0,'strings')
   const rest=q.array.slice()
+  const midpoint=trace.getObjectByName('midpoint')
+  near(midpoint.position.y,trace.getObjectByName('magnified').position.y)
+  near(guitar.interval*4,8/3)
   for(const aspect of [.56,1.9]){
-    for(const [i,sign] of [0,-1,0,1,0].entries()){
+    for(const [i,sign] of [0,1,0,-1,0].entries()){
       guitar.update(i*guitar.interval,'strings',aspect)
       assert.ok(trace.visible)
+      near(midpoint.position.x,sign*.54)
+      assert.ok(rims.every(r=>!r.visible))
+      assert.equal(guitar.status(i*guitar.interval),0)
       let peak=0
       for(let j=0;j<p.count;j++){
         const dx=p.getX(j)-start[3*j]
@@ -125,5 +131,9 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
       near(peak,Math.abs(sign)*.046)
     }
   }
+  guitar.update(2,'controls')
+  near(guitar.interval,2)
+  assert.equal(guitar.status(2),1)
+  assert.ok(!trace.visible)
   console.log('Electric guitar selector, cutaway and fixed string endpoints OK')
 }
