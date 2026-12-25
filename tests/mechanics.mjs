@@ -146,3 +146,33 @@ await check('bicycle', ({ chainring, sprocket, chain, cranks, pedals }, close, d
   }
   return turn
 })
+
+await check('waterwheel', ({ buckets, axle }, close, delta) => {
+  const rotor = buckets.getObjectByName('rotor')
+  const turn = delta('rim', rotor.rotation.z)
+  close(delta('shaft', axle.rotation.z), turn, 'shaft turns with rim')
+  const cells = rotor.getObjectsByProperty('name', 'bucketWater')
+  assert.equal(cells.length, 20)
+  let full = 0, partial = 0
+  for (const cell of cells) {
+    const { x } = cell.getWorldPosition(new Vector3())
+    assert.equal(cell.visible, cell.scale.x > 0)
+    if (x < 0) close(cell.scale.x, 0, 'empty on the rising side')
+    if (cell.scale.x === 1) full++
+    else if (cell.visible) partial++
+  }
+  assert.ok(full >= 5 && partial >= 2)
+  return turn
+})
+
+{
+  const { create } = await import('../docs/waterwheel/index.js')
+  const wheel = create()
+  const rim = wheel.root.getObjectByName('frontRim')
+  wheel.update(8 * wheel.interval, 'axle')
+  assert.ok(Math.abs(wheel.targets.axle.rotation.z + 2 * Math.PI) < tolerance)
+  for (const id of ['buckets', 'axle', 'buckets', 'flume', '']) {
+    wheel.update(1.5, id)
+    assert.equal(rim.visible, id !== 'buckets')
+  }
+}
