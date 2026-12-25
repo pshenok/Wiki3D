@@ -1,4 +1,5 @@
 import {quay,windowWall,gateDetails,surface,wheelhouse} from './details.js'
+import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,metal} from '../lib/forms.js'
 import {group,box,plate,cyl,dark,teal,steel} from '../gears/parts.js'
@@ -100,6 +101,7 @@ export function create(){
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
   blue.userData.literalRGB=true
   const surfaces=[]
+  const {batch}=scene()
   const leafLength=Math.hypot(r,back)
   const upper=new T.Vector2(),lower=new T.Vector2()
   // Project each water sample onto the nearest gate leaf. The two leaves
@@ -161,21 +163,26 @@ export function create(){
       g.name='gate'
       gateDetails(g,leafLength)
       // Bevel the meeting ends so the two leaves share one closing plane.
-      function beam(material,height,depth,y){
-        const part=box(g,material,leafLength,height,depth,leafLength/2,y,0)
+      function beam(parent,material,height,depth,y,inset=0){
+        const part=box(parent,material,leafLength,height,depth,leafLength/2,y,0)
         const {position}=part.geometry.attributes
         for(let j=0;j<position.count;j++){
           const x=position.getX(j)
-          if(x>0)position.setX(j,x-s*back/r*position.getZ(j))
+          if(x>0)position.setX(j,x-inset-s*back/r*position.getZ(j))
         }
         part.geometry.computeVertexNormals()
         return part
       }
       // The open leaf must clear the pool face behind the glass.
-      beam(teal,2.268,.108,-.024).name='leaf'
-      beam(ochre,.087,.129,1.138)
-      cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
-      for(const y of [-.942,-.472,0,.472,.942])beam(dark,.068,.144,y)
+      beam(g,teal,2.268,.108,-.024).name='leaf'
+      beam(g,ochre,.087,.129,1.138)
+      // Each pivot and its braces share a material and move together.
+      const frame=group(g)
+      frame.name='frame'
+      cyl(frame,dark,.058,2.49,0,-.018,0,16,'y')
+      // Recess the braces slightly to avoid flicker against the cutaway end face.
+      for(const y of [-.942,-.472,0,.472,.942])beam(frame,dark,.068,.144,y,.01)
+      batch(frame)
       if(high){
         const arrow=motionArrow(g,'swing',leafLength*.72,1.23,0)
         arrow.rotation.x=-PI/2

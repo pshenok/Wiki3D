@@ -175,6 +175,24 @@ const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const direction=canal.targets.water.getObjectByName('levelDirection')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
+// The five horizontal braces swing with each leaf as one rigid frame.
+canal.update(3,'gates')
+canal.root.updateMatrixWorld(true)
+for(const gate of gates){
+  const frame=gate.getObjectByName('frame')
+  assert.equal(frame.children.length,1)
+  // Only the leaf panel reaches the meeting plane at the brace heights.
+  const vertices=frame.children[0].geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+    const v=frame.localToWorld(new Vector3().fromBufferAttribute(vertices,i))
+    assert.ok(v.z*Math.sign(gate.position.z)>.008)
+  }
+  for(let j=-4;j<=4;j++){
+    const origin=frame.localToWorld(new Vector3(.63,j*.236,1))
+    const ray=new Raycaster(origin,new Vector3(0,0,-1).transformDirection(frame.matrixWorld))
+    assert.equal(ray.intersectObject(frame).length>0,j%2===0)
+  }
+}
 // In close-up, each arrow must point along the actual path of its leaf.
 for(const id of ['','water','vessel'])assert.equal(canal.nextStep(3,id),undefined)
 const arrows=canal.root.getObjectsByProperty('name','swing')
