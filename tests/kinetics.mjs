@@ -51,3 +51,38 @@ near(pulse(0,3)[0],1)
 near(depth(-3),2.25)
 near(depth(4),.2)
 console.log('Kinematics, balance, collisions, angular momentum and waves at 201 instants OK')
+
+// Probe the rendered string at its nodes and antinodes through one cycle.
+{
+  const {create}=await import('../docs/strings/index.js')
+  const waves=create(),overviewStep=waves.interval
+  for(const [i,[id,target]] of Object.entries(waves.targets).entries()){
+    const n=i+1
+    const nodes=target.getObjectsByProperty('name','node')
+    const dots=target.getObjectsByProperty('name','antinode')
+    assert.equal(nodes.length,n+1)
+    assert.equal(dots.length,n)
+    waves.update(0,id)
+    near(waves.interval*n,overviewStep*4)
+    const geometry=target.getObjectByName('string').geometry
+    const {heightSegments:steps,radialSegments:sides}=geometry.parameters
+    const p=geometry.attributes.position
+    for(const [step,phase] of [1,0,-1,0,1].entries()){
+      waves.update(waves.interval*step,id)
+      for(let j=0;j<=2*n;j++){
+        const marker=j%2?dots[(j-1)/2]:nodes[j/2]
+        assert.ok(marker.visible)
+        const u=j/(2*n),y=.86*phase*Math.sin(n*Math.PI*u)
+        near(marker.position.x,2.58*u-1.29)
+        near(marker.position.y,y)
+        // Opposite vertices of a ring straddle the centerline.
+        const a=Math.round((1-u)*steps)*(sides+1),b=a+sides/2
+        near((p.getX(a)+p.getX(b))/2,marker.position.x,1e-6)
+        near((p.getY(a)+p.getY(b))/2,y,1e-6)
+      }
+    }
+    waves.update(0)
+    near(waves.interval,overviewStep)
+    assert.ok(dots.every(dot=>!dot.visible))
+  }
+}
