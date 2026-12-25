@@ -1,7 +1,6 @@
 // Check visible quantities against the physical and algorithmic relationships
 // described in the articles. These checks use generated scene data directly.
 import assert from 'node:assert/strict'
-import {Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 import {create as orbit} from '../docs/kepler/index.js'
 import {create as disk} from '../docs/transit/index.js'
 import {create as oscillator} from '../docs/spring/index.js'
@@ -12,6 +11,7 @@ function near(value,expected,label,tolerance=1e-6){
   assert.ok(Math.abs(value-expected)<=tolerance,label+' '+value+' vs '+expected)
 }
 {
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
   const w=orbit(),sun=w.targets.focus.children[0].position
   const planet=w.targets.ellipse.getObjectByName('planet')
   const slice=w.targets.areas.getObjectByName('lastArea')
