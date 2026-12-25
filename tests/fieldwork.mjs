@@ -1,4 +1,3 @@
-import {create as archDam} from '../docs/archdam/index.js'
 import assert from 'node:assert/strict'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
@@ -10,6 +9,7 @@ import {ivory} from '../docs/lib/kinetics.js'
 import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
+import {create as archDam} from '../docs/archdam/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -21,6 +21,24 @@ for(const s of [-1,1]){
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
 }
+// The reservoir cutaway exposes both levels on the same center plane.
+{
+  const dam=archDam()
+  for(const id of ['reservoir','rock','reservoir','']){
+    dam.update(2,id)
+    for(const [name,height] of [['pool',1.412],['river',-1.735]]){
+      const halves=dam.root.getObjectsByProperty('name',name).filter(o=>o.visible)
+      assert.equal(halves.length,id==='reservoir'?1:2)
+      for(const half of halves){
+        const bounds=new Box3().setFromObject(half)
+        close(bounds.max.y,height)
+        close(bounds.min.y,-1.904)
+        if(id==='reservoir')close(bounds.max.x,0)
+      }
+    }
+  }
+}
+
 // The water moves past the gauges but stays at the same mark on each block.
 {
   const w=buoyancy()
@@ -447,21 +465,3 @@ function gap(t){
 assert.ok(gap(0)>gap(Math.PI/.91))
 close(gap(0),gap(2*Math.PI/.91))
 console.log('Orbital tracks, earth science diagrams, canal gates, air parcels and stomatal motion OK')
-
-// The reservoir cutaway exposes both levels on the same center plane.
-{
-  const dam=archDam()
-  for(const id of ['reservoir','rock','reservoir','']){
-    dam.update(2,id)
-    for(const [name,height] of [['pool',1.412],['river',-1.735]]){
-      const halves=dam.root.getObjectsByProperty('name',name).filter(o=>o.visible)
-      assert.equal(halves.length,id==='reservoir'?1:2)
-      for(const half of halves){
-        const bounds=new Box3().setFromObject(half)
-        close(bounds.max.y,height)
-        close(bounds.min.y,-1.904)
-        if(id==='reservoir')close(bounds.max.x,0)
-      }
-    }
-  }
-}
