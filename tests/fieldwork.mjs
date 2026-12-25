@@ -36,10 +36,31 @@ for(const s of [-1,1]){
       const g=w.targets[id]
       const {min,max}=new Box3().setFromObject(g.getObjectByName('block'))
       const line=g.getObjectByName('waterline').getWorldPosition(new Vector3())
+      const reading=g.getObjectByName('reading')
+      assert.ok(reading.visible)
+      close(reading.getWorldPosition(new Vector3()).y,tank.max.y)
       close(line.y,tank.max.y)
       close(line.z,tank.max.z)
       assert.ok(min.y>tank.min.y&&max.y>level)
       close((line.y-min.y)/(max.y-min.y),fraction)
+    }
+  }
+  // Each article marks only its own block, one dot per underwater quarter.
+  for(const focus of ['',...Object.keys(w.targets)]){
+    for(const step of [2,6]){
+      w.update(step*w.interval,focus)
+      w.root.updateMatrixWorld(true)
+      for(const [i,g] of Object.values(w.targets).entries()){
+        const dots=g.getObjectByName('quarters')
+        assert.equal(dots.visible,g===w.targets[focus])
+        const marks=dots.getObjectsByProperty('name','quarter')
+        assert.equal(marks.length,i+1)
+        const block=new Box3().setFromObject(g.getObjectByName('block'))
+        const quarter=(block.max.y-block.min.y)/4
+        for(const [j,dot] of marks.entries()){
+          close(dot.getWorldPosition(new Vector3()).y,block.min.y+(i-j+.5)*quarter)
+        }
+      }
     }
   }
 }

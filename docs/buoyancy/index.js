@@ -1,6 +1,6 @@
 import {exhibit} from '../lib/exhibit.js'
 import {T,box,group,ink} from '../lib/forms.js'
-import {brass,dark} from '../gears/parts.js'
+import {brass,dark,cyl} from '../gears/parts.js'
 import {arrow,red,cyan,ivory} from '../lib/kinetics.js'
 const {PI}=Math
 export function create(){
@@ -25,7 +25,11 @@ export function create(){
   tank.geometry.setAttribute('color',tint)
   box(w.root,dark,7.94,.08,1.98,0,floor-.04,0)
   const edge=ink(0x77edff)
-  const groups=['light','half','dense'].map((id,i)=>w.detail(id,[0,0,0],i===1?[.32,0,0,8.3,5.05,0,0]:[(i-1)*2.63,0,0,3.86,4.69,0,0]))
+  // Keep the same waterline and scale while comparing any two articles.
+  const ids=['light','half','dense']
+  // Leave space for the reset control beside the longest force arrows.
+  const groups=ids.map(id=>w.detail(id,[0,0,0],[.56,0,0,8.92,5.05,0,0]))
+  const dot=ink(0xffffff),outline=ink(0x12364f)
   groups.forEach((g,i)=>{
     const x=(i-1)*2.63,f=(i+1)/4,h=2.36
     // A fixed scale lets readers compare water height with the marks on the block.
@@ -38,6 +42,21 @@ export function create(){
     box(g,[brass,cyan,red][i],1.57,h,1.55,0,h*(.5-f),0).name='block'
     for(let j=1;j<=3;j++)box(g,ivory,1.59,.04,1.58,0,h*(j/4-f),0)
     box(g,edge,2.63,.055,.018,0,0,.96).name='waterline'
+    const reading=box(g,edge,.22,.055,.018,-1.19,0,1.16)
+    reading.name='reading'
+    // One dot per submerged quarter on the selected block.
+    const counters=group(g)
+    counters.name='quarters'
+    counters.visible=false
+    for(let j=0;j<=i;j++){
+      const y=-h*(j+.5)/4
+      cyl(counters,outline,.117,.012,0,y,.784,20)
+      cyl(counters,dot,.077,.012,0,y,.792,20).name='quarter'
+    }
+    w.motion.push((t,id)=>{
+      reading.visible=!!id
+      counters.visible=id===ids[i]
+    })
     const b=arrow(g,cyan,.427*(i+1),.053)
     b.position.set(1.02,-1.64,1.04)
     const weight=arrow(g,red,.427*(i+1),.053)
