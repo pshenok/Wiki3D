@@ -180,3 +180,26 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   assert.ok(!section.visible && sacs.visible && capillaries.visible)
   assert.equal(exchange.scale.x, sacs.scale.x)
 }
+
+// Trace the front capillary from the incoming vessel to the outgoing one.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { capillaries, sacs } = lungs.targets
+  const sac = capillaries.getObjectByName('one sac')
+  const dot = sac.getObjectByName('blood flow')
+  let previous = -Infinity
+  for (let step = 0; step < 9; step++) {
+    lungs.update(step * lungs.interval, 'capillaries')
+    assert.ok(sac.visible && capillaries.visible && !sacs.visible)
+    const { x, y, z } = dot.position
+    assert.ok(x > previous && z > 0)
+    close(Math.hypot(x, y, z), 1.58)
+    if (step === 0) assert.ok(x < -1.4)
+    if (step === 4) close(x, 0)
+    previous = x
+  }
+  assert.ok(previous > 1.4)
+  lungs.update(1)
+  assert.ok(!sac.visible && capillaries.visible && sacs.visible)
+}

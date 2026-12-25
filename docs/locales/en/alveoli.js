@@ -24,7 +24,7 @@ export const articles = {
   "capillaries": {
     "name": "Capillaries",
     "subtitle": "A fine vascular mesh",
-    "body": "Trace the vessels that wrap around the air sacs. The narrow channels carry blood close to the air inside each alveolus.\n\nBlue indicates blood arriving with less oxygen. Red indicates blood returning toward the heart after taking up oxygen. Actual blood is red in both cases.",
+    "body": "Follow the white dot along one route around the pink air sac. Blood arrives on the left, passes through a network of tiny vessels called capillaries and leaves on the right. Rotate the sac to see how the network wraps around the back.\n\nBlue indicates blood arriving with less oxygen. Red indicates blood returning toward the heart after taking up oxygen. Actual blood is red in both cases.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [

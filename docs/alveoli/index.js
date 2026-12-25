@@ -13,7 +13,7 @@ export function create(){
   tube(airway,path,u=>.442-.145*u,pink,24,26)
   const throat=V(path[0]).sub(V(path[1])).normalize()
   oval(airway,path[0],[.371,.371,.029],0x8d3440,26).quaternion.setFromUnitVectors(V([0,0,1]),throat)
-  const channels=[]
+  const cluster=group(network),mesh=group(cluster),channels=[]
   const sizes=[
     [-.99,.296,-.568],[.64,.335,-.521],[-1.682,-.477,-.246],[-.481,-.658,-.853],[1.601,-.473,-.482],
     [.479,-1.728,-.435],[-1.513,-1.443,.408],[-.528,-1.698,.612],[.645,-1.361,.791],
@@ -25,18 +25,18 @@ export function create(){
     if(j<6)tube(airway,[path[3],center],.181,blush,12,12)
     for(let i=0;i<4;i++){
       const a=i*PI/4+.119*j
-      rim(network,t=>at(center,a+.128*cos(4*t),t,r+.01),.024,[blue,lilac,red,red][i],46,6)
+      rim(mesh,t=>at(center,a+.128*cos(4*t),t,r+.01),.024,[blue,lilac,red,red][i],46,6)
     }
     for(let i=0;i<3;i++){
       const b=(i+1)*PI/4
-      rim(network,t=>at(center,t,b+.074*sin(8*t),r+.016),.028,[blue,lilac,red][i],63,6)
+      rim(mesh,t=>at(center,t,b+.074*sin(8*t),r+.016),.028,[blue,lilac,red][i],63,6)
     }
   }
   for(const s of [-1,1]){
     const c=s===-1?blue:red
     const v=[[-.74+s*.563,2.838,-.267],[-.516+s*.536,2.189,-.219],[-.138+s*.68,1.392,-.083],[1.338*s,.437,.071],[1.886*s,-.433,.131],[1.427*s,-1.551,.198],[.069,-1.903,.324]]
-    tube(network,v,u=>.095-.051*u,c,44,13)
-    channels.push({line:curve(v),s,pos:oval(network,v[0],.109,s<0?0xb6daff:0xff8271,11)})
+    tube(cluster,v,u=>.095-.051*u,c,44,13)
+    channels.push({line:curve(v),s,pos:oval(cluster,v[0],.109,s<0?0xb6daff:0xff8271,11)})
   }
   const center=[.078,-.116,1.038],r=.982
   const bowl=(a,t,r)=>[center[0]+r*cos(a)*sin(t),center[1]+r*sin(a)*sin(t),center[2]-r*cos(t)]
@@ -44,12 +44,44 @@ export function create(){
   rim(sacs,a=>bowl(a,PI*.529,r),.057,rose)
   for(let i=0;i<2;i++){
     const u=(i?.526:.016)*TAU
-    tube(network,points(47,t=>bowl(u+t*PI,PI*.53,1.061)),.08,i?red:blue,53,9)
+    tube(cluster,points(47,t=>bowl(u+t*PI,PI*.53,1.061)),.08,i?red:blue,53,9)
   }
   for(let i=0;i<17;i++){
     const a=TAU*i/17
     tube(sacs,points(13,t=>bowl(a,.511+1.14*t,r-.011)),.016,blush,12,6)
   }
+  batch(mesh)
+  // Follow a single path around one sac. Every cross-link meets a branch
+  // at the same spherical coordinates, including on the far side.
+  const closeup=group(network),web=group(closeup)
+  closeup.name='one sac'
+  oval(closeup,[0,0,0],1.42,blush,48)
+  const surface=(u,i)=>{
+    const a=PI*u,angle=TAU*i/10,b=angle+.09*sin(6*a+3*angle)
+    return [-1.46*cos(a),1.46*sin(a)*sin(b),1.46*sin(a)*cos(b)]
+  }
+  const colors=[blue,lilac,red]
+  for(let i=0;i<10;i++){
+    for(const [j,color] of colors.entries()){
+      tube(web,points(18,u=>surface((j+u)/3,i)),i===0?.075:.042,color,24,10)
+    }
+    for(let k=1;k<=5;k++){
+      tube(web,points(8,u=>surface((k+.18*sin(PI*u)*cos(i+k))/6,i+u)),.027,colors[Math.floor(k/2)],10,7)
+    }
+  }
+  const white=ink(0xffffff)
+  for(const side of [-1,1]){
+    const color=side<0?blue:red
+    tube(web,[[1.46*side,0,0],[2.45*side,0,0]],u=>.096+.06*u,color,14,18)
+    oval(web,[1.46*side,0,0],.104,color)
+    oval(web,[2.45*side,0,0],[.015,.156,.156],color,20)
+    for(const sign of [-1,1]){
+      tube(web,[[1.84*side-.12,sign*.113,.12],[1.84*side+.06,0,.15]],.031,white,4)
+    }
+  }
+  batch(web)
+  const tracer=oval(closeup,[0,0,0],.119,white,20)
+  tracer.name='blood flow'
   batch(airway)
   batch(sacs)
   const overview=group(gas),dots=[]
@@ -89,6 +121,8 @@ export function create(){
   })
   function update(t=0,id=''){
     show(id)
+    closeup.visible=id==='capillaries'
+    cluster.visible=!closeup.visible
     detail.visible=id==='exchange'
     overview.visible=!detail.visible
     if(detail.visible){
@@ -102,6 +136,13 @@ export function create(){
     }
     const q=1+.037*sin(t*1.874)
     for(const g of [network,gas,sacs])g.scale.setScalar(q)
+    if(closeup.visible){
+      // Nine positions, with the fifth at the center of the front branch.
+      const u=(t/3.375+1/18)%1
+      tracer.position.set(...surface(u,0))
+      tracer.position.multiplyScalar(1.58/1.46)
+      return
+    }
     for(const {m,into,i} of dots){
       const s=(i*.276+t*.479)%1,v=into?s:1-s
       const a=(into?1.41:.42)*PI+.392*sin(i*2.45)
@@ -110,9 +151,13 @@ export function create(){
     }
     channels.forEach(({line,s,pos})=>pos.position.copy(line.getPointAt(s===-1?(t*.374)%1:1-(t*.374)%1)))
   }
-  const frames={bronchiole:[-.227,1.105,-.186,5.492,.306,.519],sacs:[0,-.55,0,6.322,.351,.206],
-    capillaries:[0,.116,0,6.931,-.287,.426]}
-  const view=(id,aspect=1)=>id==='exchange'?camera([0,.18,0,Math.max(3.58,7.08/Math.max(1,aspect)),0,0]):camera(frames[id]||[-.01,.295,.103,6.935,-.289,.298])
+  const frames={bronchiole:[-.227,1.105,-.186,5.492,.306,.519],sacs:[0,-.55,0,6.322,.351,.206]}
+  function view(id,aspect=1){
+    const width=Math.max(1,aspect)
+    if(id==='capillaries')return camera([0,0,0,Math.max(3.64,5.63/width),0,.08])
+    if(id==='exchange')return camera([0,.18,0,Math.max(3.58,7.08/width),0,0])
+    return camera(frames[id]||[-.01,.295,.103,6.935,-.289,.298])
+  }
   update()
   return {root,targets,update,view,interval:.375}
 }
