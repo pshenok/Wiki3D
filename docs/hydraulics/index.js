@@ -1,11 +1,11 @@
 // Ideal quasi-static hydraulic lift. The right piston has twice the
 // diameter and therefore four times the area of the left.
 import * as T from '../lib/three.module.min.js'
-import {group,mesh,paint,box,cyl,plate,bar,trim,annulus,circle,steel,light,dark,charcoal,brass,copper,teal,tau} from '../gears/parts.js'
+import {group,mesh,paint,box,cyl,plate,bar,trim,circle,steel,light,dark,brass} from '../gears/parts.js'
 const lemon=paint(0xffbc25,.38,.32),ink=paint(0x132137,.44,.43)
 const body=paint(0xf33b34,.39,.28),ruby=paint(0xab1b23,.41,.32)
 const glass=paint(0x376686,.64,.19),blue=paint(0x087dc4,.33,.29),oil=paint(0x06b9df,.11,.21)
-const highlight=paint(0x9cfbf4,.16,.42),rubber=paint(0x12171e,.07,.8)
+const rubber=paint(0x12171e,.07,.8)
 const y0=.815,left=-2.49,right=1.43
 const small=.554,big=small*2,stroke=2.10
 function ring(g,m,x,y,r,d){
@@ -62,37 +62,59 @@ function car(parent){
 }
 
 function chamber(parent,fluid,x,r,h,length){
-  const g=group(parent,null,x)
+  const g=group(parent,null,x),housing=group(g)
   // The rear wall remains in section so the piston and liquid are visible.
   const p=new T.Shape()
   p.absarc(0,0,r+.122,0,Math.PI,false)
   p.absarc(0,0,r,Math.PI,0,true)
   p.closePath()
-  const wall=plate(g,steel,p,h-y0,0,0,0,.013)
+  const wall=plate(housing,steel,p,h-y0,0,0,0,.013)
   wall.position.set(0,(h+y0)*.5,0)
   wall.geometry.translate(0,0,-(h-y0)*.5+.013).rotateX(-Math.PI/2)
   // Build two bright cut edges up to the collar.
   for(const s of [-1,1]){
-    box(g,light,.104,h-y0,.053,s*(r+.058),(h+y0)*.5,0)
-    for(let i=0;i<7;i++)box(g,dark,.067,.024,.021,s*(r+.035),y0+.21+i*(h-y0-.55)/6,.034)
+    box(housing,light,.104,h-y0,.053,s*(r+.058),(h+y0)*.5,0)
   }
-  disc(g,ink,r+.18,.31,0,y0-.126)
-  ring(g,blue,0,y0-.079,r+.18,.044)
-  disc(g,orange,r+.17,.137,0,h-.074)
-  disc(g,ink,r+.14,.103,0,h+.029)
-  ring(g,steel,0,h+.093,.298,.049)
-  circle(10,r+.019,(u,v)=>cyl(g,light,.055,.089,u,h+.082,v,6,'y'))
+  disc(housing,ink,r+.18,.31,0,y0-.126)
+  ring(housing,blue,0,y0-.079,r+.18,.044)
+  disc(housing,orange,r+.17,.137,0,h-.074)
+  disc(housing,ink,r+.14,.103,0,h+.029)
+  ring(housing,steel,0,h+.093,.298,.049)
+  circle(10,r+.019,(u,v)=>cyl(housing,light,.055,.089,u,h+.082,v,6,'y'))
   const piston=group(g)
   disc(piston,lemon,r,.254,0,.128)
   disc(piston,ink,r+.009,.063,0,.119)
   disc(piston,steel,r*.886,.096,0,.292)
-  disc(piston,steel,.244,length-.234,0,length*.5+.162)
-  disc(piston,dark,.324,.11,0,length-.069)
+  const rod=group(piston)
+  disc(rod,steel,.244,length-.234,0,length*.5+.162)
+  disc(rod,dark,.324,.11,0,length-.069)
   const column=disc(fluid,oil,r,1,x,y0)
-  disc(fluid,blue,r,.081,x,y0+.024)
-  return y=>{
-    column.scale.y=y-y0
-    column.position.y=(y0+y)*.5
+  disc(fluid,blue,r-.012,.081,x,y0+.024)
+  // The same spacing on both scales makes the travel ratio visible.
+  const ruler=group(g),side=x===left?1:-1,zero=x===left?1.058:1.555
+  const mark=side*(r+.42),count=x===left?4:1
+  ruler.name='travel scale'
+  box(ruler,light,.034,count*stroke/4,.04,mark,zero+.119+count*stroke/8,0)
+  for(let i=0;i<=count;i++)box(ruler,light,.22,.036,.04,mark,zero+.119+i*stroke/4,0)
+  const pointer=cyl(ruler,lemon,.111,.20,side*(r+.224),0,.09,16,'x',0)
+  pointer.rotation.z=-side*Math.PI/2
+  pointer.name='pointer'
+  // In the fluid view, color only the swept volume above each minimum.
+  // The color compares volumes rather than tracking specific particles.
+  const reserve=disc(fluid,blue,r,zero-y0,x,(zero+y0)/2)
+  reserve.name='reserve'
+  column.name='liquid'
+  return (y,id)=>{
+    pointer.position.y=y+.119
+    housing.visible=id!=='fluid'
+    ruler.visible=id==='input'||id==='output'
+    rod.visible=id!=='fluid'&&id!=='output'
+
+    reserve.visible=id==='fluid'
+    const bottom=reserve.visible?zero:y0
+    column.scale.y=Math.max(0,y-bottom)
+    column.visible=column.scale.y>1e-6
+    column.position.y=(bottom+y)*.5
     piston.position.y=y
   }
 }
@@ -102,6 +124,7 @@ export function create(){
   const root=new T.Group()
   const input=group(root),output=group(root),fluid=group(root,[-.9,.463,.171])
   const load=group(root,[.60,.816,.648],right)
+  const pipe=group(fluid),inlet=group(fluid),outlet=group(fluid)
   const base=group(root)
   box(base,ink,7.86,.206,2.98,-.006,.018,0)
   box(base,dark,7.71,.078,2.88,-.006,.15,0)
@@ -111,18 +134,22 @@ export function create(){
     for(const z of [-1,1])for(const s of [-1,1]){
       box(base,steel,.201,.48,.206,x+s*r*.706,.38,z*r*.706)
     }
-    cyl(fluid,blue,.171,.459,x,.615,0,20,'y')
-    mesh(fluid,oil,new T.SphereGeometry(.18,18,10),x,.461,0)
+    cyl(pipe,blue,.171,.459,x,.615,0,20,'y')
+    mesh(pipe,blue,new T.SphereGeometry(.18,18,10),x,.461,0)
   }
-  cyl(fluid,blue,.174,right-left,(right+left)*.5,.461,0,32,'x')
-  for(const point of [left+.19,right-.19])cyl(fluid,lemon,.22,.188,point,.461,0,8,'x')
+  cyl(pipe,blue,.174,right-left,(right+left)*.5,.461,0,32,'x')
+  for(const point of [left+.19,right-.19])cyl(pipe,lemon,.22,.188,point,.461,0,8,'x')
   const flow=[]
-  for(let i=0;i<5;i++){
-    flow.push(cyl(fluid,highlight,.032,.26,0,.461,.163,10,'x'))
+  const white=new T.MeshBasicMaterial({color:0xffffff})
+  for(let i=0;i<4;i++){
+    const arrow=group(pipe,null,0,.461,.195)
+    arrow.name='flow'
+    for(const sign of [-1,1])bar(arrow,white,.029,[-.094,sign*.094,0],[.055,0,0],8)
+    flow.push(arrow)
   }
   const smallRod=2.907,bigRod=1.364
-  const slideIn=chamber(input,fluid,left,small,3.684,smallRod)
-  const slideOut=chamber(output,fluid,right,big,2.578,bigRod)
+  const slideIn=chamber(input,inlet,left,small,3.684,smallRod)
+  const slideOut=chamber(output,outlet,right,big,2.578,bigRod)
   const pad=group(input,null,left)
   disc(pad,ruby,.728,.167,0,0)
   disc(pad,body,.693,.108,0,.118)
@@ -134,25 +161,39 @@ export function create(){
     box(load,lemon,.16,.175,.029,i*.313,-.019,s*.947).rotation.z=-.44
   }
   car(load)
-  function update(t=0){
-    // Equal swept volumes. Travel on the right is one quarter of the input.
-    const progress=.5-.5*Math.cos(1.03*t+.904)
+  const interval=.75
+  function update(t=0,id=''){
+    base.visible=!id
+    input.visible=inlet.visible=id!=='load'
+    output.visible=outlet.visible=id!=='input'
+    pipe.visible=!id||id==='fluid'||id==='output'
+    load.visible=!id||id==='load'
+    pad.visible=!id||id==='input'
+    // Four equal steps per stroke, easing into and out of each reversal.
+    const phase=(t/interval)%8,press=phase<4
+    const step=press?phase:8-phase
+    const ease=u=>u*u*(2-u)
+    const progress=(step<1?ease(step):step>3?4-ease(4-step):step)/4
     const a=1.058+stroke*(1-progress),b=1.555+stroke*progress*small**2/big**2
-    slideIn(a)
-    slideOut(b)
+    slideIn(a,id)
+    slideOut(b,id)
     pad.position.y=a+smallRod
     load.position.y=b+bigRod
     input.userData.anchor=[left,pad.position.y+.1,.422]
     output.userData.anchor=[right,b+.136,big]
-    flow.forEach((m,i)=>m.position.x=left+.517+i*.584+progress*.561)
+    flow.forEach((m,i)=>{
+      m.position.x=id?left+.56+i*.75+progress*.54:left+.95+i*.46+progress*.32
+      m.rotation.z=press?0:Math.PI
+    })
   }
   function view(id,aspect=1){
-    if(id==='input')return {center:[left,2.96,0],span:6.54,yaw:-.20,pitch:.21}
-    if(id==='output')return {center:[right,1.705,0],span:3.97,yaw:.31,pitch:.187}
-    if(id==='load')return {center:[right,load.position.y+.362,0],span:5.36,yaw:.625,pitch:.259}
-    if(id==='fluid')return {center:[-.456,1.38,.196],span:6.69/Math.min(Math.max(1,aspect),1.9),yaw:-.086,pitch:.094}
-    return {center:[0,2.715,0],span:Math.max(7.48,9.675/Math.max(1,aspect)),yaw:.343,pitch:.237}
+    const width=Math.max(1,aspect)
+    if(id==='input')return {center:[left+.13,3.38,0],span:6.92,yaw:-.13,pitch:.09}
+    if(id==='output')return {center:[-.33,2.04,0],span:Math.max(4.54,7.25/width),yaw:0,pitch:0}
+    if(id==='load')return {center:[right,2.78,0],span:Math.max(5.48,5.76/width),yaw:.48,pitch:.21}
+    if(id==='fluid')return {center:[-.27,1.92,0],span:Math.max(4.15,6.73/width),yaw:-.09,pitch:.12}
+    return {center:[0,2.91,0],span:Math.max(7.98,9.675/Math.max(1,aspect)),yaw:.343,pitch:.237}
   }
   update()
-  return {root,targets:{input,output,load,fluid},update,view}
+  return {root,targets:{input,output,load,fluid},update,view,interval}
 }

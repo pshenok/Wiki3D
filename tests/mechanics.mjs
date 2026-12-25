@@ -73,6 +73,145 @@ await check('hydraulics', ({ input, output, load }, close, delta) => {
   return small
 })
 
+// Compare the visible rulers and the two highlighted swept volumes.
+{
+  const { create } = await import('../docs/hydraulics/index.js')
+  const lift = create()
+  const { input, output, fluid, load } = lift.targets
+  const columns = fluid.getObjectsByProperty('name', 'liquid')
+  const arrows = fluid.getObjectsByProperty('name', 'flow')
+  const scales = [input, output].map(g => g.getObjectByName('travel scale'))
+  const near = (a, b) => assert.ok(Math.abs(a - b) < tolerance)
+  assert.equal(columns.length, 2)
+  assert.equal(arrows.length, 4)
+  const initial = lift.view('load')
+  for (let i = 0; i <= 32; i++) {
+    const t = i * lift.interval / 4
+    lift.update(t, 'fluid')
+    const volumes = columns.map(m => m.visible ? m.geometry.parameters.radiusTop ** 2 * m.scale.y : 0)
+    near(volumes[0] + volumes[1], .554 ** 2 * 2.10)
+    assert.ok(arrows.every(m => (Math.cos(m.rotation.z) > 0) === (i < 16 || i === 32)))
+    lift.update(t, 'output')
+    assert.ok(scales.every(g => g.visible) && !load.visible)
+    if (i % 4 === 0) {
+      const step = Math.min(i, 32 - i) / 4
+      const [small, large] = scales.map(g => g.getObjectByName('pointer').position.y)
+      near(small, scales[0].children[5 - step].position.y)
+      near(large, scales[1].children[1].position.y + step * 2.10 / 16)
+    }
+    lift.update(t, 'load')
+    assert.deepEqual(lift.view('load'), initial)
+    assert.ok(load.visible && !input.visible)
+  }
+  lift.update(0)
+  assert.ok(input.visible && output.visible && load.visible && columns.every(m => m.visible))
+  assert.ok(scales.every(g => !g.visible))
+}
+
+// Cylinder rods meet their pins throughout the cycle. Close-ups isolate
+// the selected rotation and leave the upstream joint stationary.
+{
+  const { create } = await import('../docs/excavator/index.js')
+  const { Raycaster } = await import('../docs/lib/three.module.min.js')
+  const w = create()
+  const { boom, stick, bucket } = w.targets
+  const lift = w.root.getObjectByName('lift cylinder')
+  const reach = w.root.getObjectByName('reach cylinder')
+  for (const focus of ['', 'boom', 'stick', 'bucket']) {
+    const angles = []
+    for (let step = 0; step <= 12; step++) {
+      w.update(step * w.interval, focus)
+      w.root.updateMatrixWorld(true)
+      for (const [ram, link, x, y, z] of [[lift, boom, 1.611, .794, .216], [reach, stick, -.479, 0, .231]]) {
+        const end = ram.children[0].localToWorld(new Vector3(0, .5, 0))
+        const pin = link.localToWorld(new Vector3(x, y, z))
+        assert.ok(end.distanceTo(pin) < tolerance)
+      }
+      if (focus === 'stick' || focus === 'bucket') assert.equal(boom.rotation.z, .708)
+      if (focus === 'bucket') assert.equal(stick.rotation.z, -1.897)
+      angles.push((w.targets[focus] || boom).rotation.z)
+    }
+    assert.ok(Math.max(...angles) - Math.min(...angles) > .4)
+    assert.ok(Math.abs(angles[0] - angles[12]) < tolerance)
+  }
+  assert.equal(bucket.getObjectsByProperty('name', 'tooth').length, 5)
+  const ray = new Raycaster(bucket.localToWorld(new Vector3(-1.5, -.5, 0)),
+    new Vector3(1, 0, 0).transformDirection(bucket.matrixWorld))
+  const hit = ray.intersectObject(bucket)[0]
+  assert.ok(hit && hit.distance > 1.8 && hit.distance < 2.3, 'open scoop with a back wall')
+}
+
+// Each lining reaches its rotor face at the start of braking, stays
+// there while the disc slows, and clears the face before restart.
+{
+  const { create } = await import('../docs/discbrake/index.js')
+  const { Box3, Raycaster } = await import('../docs/lib/three.module.min.js')
+  const w = create()
+  const { rotor, pads, caliper } = w.targets
+  const disc = rotor.getObjectByName('disc')
+  const faces = disc.getObjectsByProperty('name', 'rotor face')
+  const linings = pads.getObjectsByProperty('name', 'lining')
+  assert.equal(faces.length, 2)
+  assert.equal(linings.length, 2)
+  const angles = []
+  for (let step = 0; step <= 14; step++) {
+    w.update(step * w.interval, 'pads')
+    w.root.updateMatrixWorld(true)
+    assert.ok(!caliper.visible && !rotor.getObjectByName('hub').visible)
+    const expected = .287 * (step < 2 ? 1 - step / 2 : step < 6 ? 0 : Math.min(1, (step - 6) / 2))
+    for (let i = 0; i < 2; i++) {
+      const pad = new Box3().setFromObject(linings[i])
+      const face = new Box3().setFromObject(faces[i])
+      const gap = i ? pad.min.z - face.max.z : face.min.z - pad.max.z
+      assert.ok(Math.abs(gap - expected) < 1e-6)
+    }
+    angles.push(disc.rotation.z)
+  }
+  const travel = angles.slice(1).map((a, i) => (a - angles[i] + 2 * Math.PI) % (2 * Math.PI))
+  for (let i = 2; i <= 6; i++) assert.ok(travel[i] < travel[i-1])
+  assert.equal(travel[7], 0)
+  assert.ok(travel[8] > 0)
+  w.update(0, 'caliper')
+  assert.ok(!rotor.visible && caliper.visible && pads.visible)
+  w.update(0)
+  assert.ok(rotor.visible && rotor.getObjectByName('hub').visible)
+  const a = Math.PI / 32
+  const ray = new Raycaster(new Vector3(1.875*Math.cos(a), 1.875*Math.sin(a), 1), new Vector3(0, 0, -1))
+  assert.equal(ray.intersectObject(disc).length, 0, 'clear passage through both faces and between vanes')
+}
+
+// Both sliding stages stay inside their guides. Lifting the pallet
+// changes its height while preserving the horizontal offset from the axle.
+{
+  const { create } = await import('../docs/forklift/index.js')
+  const w = create()
+  const { forks, mast, weight } = w.targets
+  const lift = forks.getObjectByName('lift')
+  const cargo = forks.getObjectByName('load')
+  const boards = forks.getObjectByName('middle boards')
+  const guides = weight.getObjectByName('distances')
+  const stages = ['barrel', 'middle stage', 'rod'].map(name => mast.getObjectByName(name))
+  let previous
+  for (let step = 0; step <= 12; step++) {
+    w.update(step * w.interval, 'weight')
+    assert.ok(guides.visible && cargo.visible && boards.visible)
+    const load = cargo.getWorldPosition(new Vector3())
+    assert.ok(Math.abs(load.x - .857 - 1.953) < tolerance)
+    if (step) assert.ok(step <= 6 ? load.y > previous : load.y < previous)
+    previous = load.y
+    const [base, middle, rod] = stages.map(m => m.position.y)
+    assert.ok(base < middle && middle < rod)
+    assert.ok(middle - base < .94 && rod - middle < .94)
+    assert.ok(Math.abs(rod + .47 - lift.position.y - 1.073) < tolerance)
+  }
+  w.update(0, 'forks')
+  assert.ok(!boards.visible && !cargo.visible && !mast.visible && !weight.visible)
+  w.update(0, 'mast')
+  assert.ok(mast.visible && !forks.getObjectByName('pallet').visible)
+  w.update(0)
+  assert.ok(weight.visible && !guides.visible && cargo.visible && boards.visible)
+}
+
 await check('pulley', ({ moving, rope, load }, close, delta) => {
   // The grip is attached to the free end of the two-part tackle.
   const lift = delta('block', moving.position.y)
