@@ -277,7 +277,37 @@ export function startLibrary(notice){
 
 // Match labels and formulas first. Also let readers find the object by the words
 // in its article, without making the user scroll past the entire article index.
-export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-–]/g,' ').trim()
+export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-‐–—\s]+/g,' ').trim()
+
+const humanTitles=new Set(topics.map(k=>fold(sections[k].title)).filter(title=>title.startsWith('human ')))
+const journeyTitles=new Set(routes.map(r=>fold(r.title)))
+// Keep decimal points and formula symbols while accepting pasted titles and questions.
+function searchTerm(raw){
+  const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
+  if(!phrase)return raw.trim()
+  if(ui.lang!=='en')return phrase
+  // “How do we hear?” matches “How we hear”. Keep other questions intact.
+  const title=phrase.replace(/^(how|why) do /,'$1 ')
+  if(journeyTitles.has(title))return title
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
+  if(!question)return phrase
+  const subject=question[1].replace(/^(?:a|an|the) /,'')
+  const part=subject.replace(/^(?:my|our|your) /,'')
+  if(part!==subject){
+    // “My eyes” refers to the human eye even when an animal has an exact “Eyes” label.
+    const human='human '+(singularTopic(part)||part)
+    if(humanTitles.has(human))return human
+  }
+  return part
+}
+// Try regular English plurals only against model names and IDs. Keep the
+// original query for exact matches, article text and formulas.
+function singularTopic(query){
+  if(ui.lang!=='en'||!/[a-z]{3}s$/.test(query)||/(ss|us|is)$/.test(query))return ''
+  if(/[^aeiou]ies$/.test(query))return query.slice(0,-3)+'y'
+  if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
+  return query.slice(0,-1)
+}
 let index
 function getIndex(){
   if(index)return index
@@ -292,7 +322,8 @@ function getIndex(){
 // Alphabetize the text index once. Keep equal-score results in that order
 // so search only needs to sort a handful of relevance levels per keystroke.
 export function matches(raw,scope='',kind=''){
-  const query=fold(raw)
+  const query=searchTerm(raw)
+  const singular=singularTopic(query)
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -303,7 +334,9 @@ export function matches(raw,scope='',kind=''){
     if(query){
       if(name===query)rank=100
       else if(!a&&k===query)rank=95
+      else if(!a&&singular&&(name===singular||k===singular))rank=92
       else if(name.startsWith(query))rank=85
+      else if(!a&&singular&&name.endsWith(' '+singular))rank=80
       else if(name.includes(query))rank=70
       // A short article label such as CO₂ precedes incidental keyword matches.
       else if(row.lead===query)rank=68
@@ -343,12 +376,13 @@ export function searchDialog(type='search',visit){
     const q=input?.value||''
     const items=related?recommended.map(id=>getIndex().find(i=>i.path===id)):filter==='journeys'?[]:matches(q,local?section:'',filter)
     if(!local&&!related&&(filter==='journeys'||(!filter&&q.trim()))){
-      const words=fold(q).split(/\s+/)
+      const term=searchTerm(q)
+      const words=term.split(/\s+/)
       const extras=routes.filter(r=>{
         const fields=fold(r.title+' '+r.description+' '+r.steps.map(path=>database[path].name).join(' '))
         return words.every(w=>fields.includes(w))
       }).map(r=>({journey:r,k:r.cover,title:r.title}))
-      const first=extras.filter(({title})=>fold(title).startsWith(fold(q)))
+      const first=extras.filter(({title})=>fold(title).startsWith(term))
       items.unshift(...first)
       items.push(...extras.filter(row=>!first.includes(row)))
     }
