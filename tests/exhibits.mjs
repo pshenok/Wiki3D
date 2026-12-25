@@ -61,3 +61,31 @@ for(let n=0;n<8;n++){
   assert.equal(sum+2*carry,bits.reduce((a,b)=>a+b))
 }
 console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs and logic tables OK')
+
+// Red cell study. The cut matches the rotating disc profile.
+{
+  const { create } = await import('../docs/blood/index.js')
+  const blood = create()
+  const red = blood.targets.red
+  const disc = red.getObjectByName('disc')
+  const section = red.getObjectByName('section')
+  const face = section.getObjectByName('cut').geometry.attributes.position
+  const surface = disc.children[0].geometry.attributes.position
+  for (let i = 0; i <= 40; i += 2) {
+    const top = 2 * (40 + i) + 1
+    close(face.getX(top), surface.getX(i / 2))
+    close(face.getZ(top), surface.getZ(i / 2))
+    close(face.getZ(top), -face.getZ(top - 1))
+    close(face.getX(top), -face.getX(81 - 2 * i))
+  }
+  assert.ok(face.getZ(81) < face.getZ(105))
+  const fixed = section.rotation.x
+  for (let i = 0; i <= 4; i++) {
+    blood.update(i * blood.interval, 'red')
+    close(disc.rotation.x, i * Math.PI / 2)
+    close(section.rotation.x, fixed)
+    assert.equal(disc.parent.visible, true)
+  }
+  blood.update(0)
+  assert.equal(disc.parent.visible, false)
+}

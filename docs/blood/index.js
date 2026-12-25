@@ -1,4 +1,4 @@
-import {scene,curve,points,TAU,V} from '../lib/organics.js'
+import {scene,points,TAU} from '../lib/organics.js'
 const {sin,cos,PI}=Math
 export function create(){
   const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
@@ -22,6 +22,7 @@ export function create(){
       m.rotation.x=-a
     }
   }
+  batch(wall)
   // Keep the cut surface transparent to clicks on the cells.
   sheet(plasma,18,31,(t,u)=>outline(3.41*(2*t-1),PI*u,1.686),butter)
   const front=sheet(plasma,18,31,(t,u)=>outline(3.41*(2*t-1),PI*(1+u),1.686),butter)
@@ -46,15 +47,40 @@ export function create(){
     sheet(g,36,18,(u,v)=>cell(PI*v,TAU*u),i%3?0xd51923:0xf12e21,true)
     formed.push({g,x,y,z,i})
   }
+  // Build the rotating disc and its section from the same radial profile.
+  const study=group(red),disc=group(study,[-.57,0,0]),section=group(study,[.57,0,0])
+  const quarter=1.8
+  disc.name='disc'
+  section.name='section'
+  const membrane=paint(0xc30c23,{roughness:.48})
+  sheet(disc,64,40,(u,v)=>cell(PI*v,TAU*u),membrane,true)
+  sheet(section,32,40,(u,v)=>cell(PI*v,PI*u),membrane)
+  sheet(section,80,1,(u,v)=>{
+    const angle=PI*(u-.5)
+    const [x,,h]=cell(angle,0)
+    return [Math.sign(angle)*x,0,(2*v-1)*h]
+  },0xff8c74).name='cut'
+  section.rotation.x=-PI/2+.34
+
   const leukocyte=group(white),pale=0xc8b0ff
-  oval(leukocyte,[0,0,0],[.681,.676,.639],paint(pale,{opacity:.53,transparent:true,depthWrite:false}),30)
+  const envelope=paint(0xc1b0f9,{opacity:.24,roughness:.26,transparent:true,depthWrite:false})
+  sheet(leukocyte,64,38,(u,v)=>{
+    const a=u*TAU,b=v*PI
+    const ripple=sin(b)**2*(.015*sin(7*a+2*b)*sin(5*b)+.009*cos(13*a-4*b)*sin(9*b))
+    return [(.681+ripple)*cos(a)*sin(b),(.676+ripple)*sin(a)*sin(b),(.639+ripple)*cos(b)]
+  },envelope,true)
+  // The three lobes belong to one nucleus. Keep the connecting strands
+  // inside the membrane and visible between the lobes from the front.
+  const purple=0x69259c
+  const lobe=a=>[.316*cos(a),.316*sin(a),.025*cos(2*a)]
   for(let i=0;i<3;i++){
     const a=TAU*i/3
-    oval(leukocyte,[.269*cos(a),.286*sin(a),.05],[.326,.278,.318],0x7a3da8,17).rotation.z=a
+    oval(leukocyte,lobe(a),[.237,.253,.269],purple,26).rotation.z=a
+    if(i<2)tube(leukocyte,[lobe(a),lobe(a+TAU/6),lobe(a+TAU/3)],.044,purple,24,10)
   }
   for(let i=0;i<134;i++){
     const a=i*2.4,b=Math.acos((i+.5)*2/134-1)
-    oval(leukocyte,[.62*cos(a)*sin(b),.62*sin(a)*sin(b),.58*cos(b)],.058+.021*cos(i*3.68),i%3?pale:0xaf8fee,8)
+    oval(leukocyte,[.573*cos(a)*sin(b),.573*sin(a)*sin(b),.54*cos(b)],.03+.012*cos(i*3.68),i%3?pale:0xaf8fee,8)
   }
   batch(leukocyte)
   const fragments=[]
@@ -72,15 +98,19 @@ export function create(){
   function update(t=0,id=''){
     show(id)
     wall.visible=!id
+    study.visible=id==='red'
+    disc.rotation.x=t*PI/(2*quarter)
     const alone=id==='white'
     leukocyte.position.set(alone?0:.413*sin(.571*t),0,alone?0:.744)
     leukocyte.rotation.set(.391*t,.469*t,.276*t)
     for(const {shell,x} of suspended)shell.position.x=(x+t*.557)%6.536-3.268
     for(const {g,x,y,z,i} of formed){
+      g.visible=!study.visible
+      if(id)continue
       const dx=(x+3.27+t*.572)%6.54-3.27
       g.position.set(dx,y-.096*sin(.5*t+i),z)
       // Leave room for the larger white cell in the center.
-      if(!id&&z>0&&Math.abs(y)<.314)g.position.z-=1.09*Math.max(0,Math.min(1,(1.59-Math.abs(dx-leukocyte.position.x))*1.926))
+      if(z>0&&Math.abs(y)<.314)g.position.z-=1.09*Math.max(0,Math.min(1,(1.59-Math.abs(dx-leukocyte.position.x))*1.926))
       g.rotation.set(.377*sin(2.112*i+t),.427*t+2.291*i,.413*i)
       g.scale.setScalar(Math.min(1,(3.292-Math.abs(dx))*2.696))
     }
@@ -90,13 +120,18 @@ export function create(){
       g.position.set((i%5-2)*.459+.129*cos(a)+.077*sin(.67*t)+(!solo?1.71:0),(i<5?.27:-.27)+.104*sin(a)+(!solo?.424:0),.213*cos(a*2.22)+(!solo?1.136:0))
       g.rotation.set(.753*i+.287*t,.754*t-.414*i,1.266*i)
     })
-    const local=formed.slice(0,6).sort((a,b)=>Math.abs(a.g.position.x+1.6)-Math.abs(b.g.position.x+1.6))
-    red.userData.anchor=local[0].g.position.toArray()
+    if(!id){
+      const local=formed.slice(0,6).sort((a,b)=>Math.abs(a.g.position.x+1.6)-Math.abs(b.g.position.x+1.6))
+      red.userData.anchor=local[0].g.position.toArray()
+    }else if(study.visible)red.userData.anchor=disc.position.toArray()
     white.userData.anchor=leukocyte.position.toArray()
     platelets.userData.anchor=fragments[3].position.toArray()
   }
-  const frames={plasma:[0,0,0,8.306,.6,.274],red:[0,0,.166,5.378,.047,.25],white:[0,0,0,1.835,.176,.064],platelets:[0,0,0,2.979,.268,.295]}
-  const view=(id,aspect=1)=>camera(frames[id]||[0,0,0,8.219/Math.min(1.494,Math.max(1,aspect)),.409,.374])
+  const frames={plasma:[0,0,0,8.306,.6,.274],white:[0,0,0,1.835,.176,.064],platelets:[0,0,0,2.979,.268,.295]}
+  function view(id,aspect=1){
+    if(id==='red')return camera([0,0,0,Math.max(1.28,2.46/Math.max(1,aspect)),0,0])
+    return camera(frames[id]||[0,0,0,8.219/Math.min(1.494,Math.max(1,aspect)),.409,.374])
+  }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:quarter}
 }
