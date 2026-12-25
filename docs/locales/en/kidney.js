@@ -2,17 +2,17 @@ const anatomy={source:'OpenStax · Anatomy and Physiology 2e, 25.3',url:'https:/
 export const articles={
   cortex:{
     name:'Renal cortex',subtitle:'The outer region',
-    body:'The speckled band follows the curved outline of the kidney. It lies just inside a protective capsule. Extensions of the cortex reach between the darker wedges.\n\nThis region contains the renal corpuscles, where blood filtration begins. They are microscopic. The speckles stand in for the grainy appearance of the tissue.',
+    body:'The speckled band follows the curved outline of the kidney. It lies just inside a protective capsule. Look for rows of speckles between the darker wedges. They mark extensions of the cortex called renal columns.\n\nThis region contains the renal corpuscles, where blood filtration begins. They are microscopic. The speckles stand in for the grainy appearance of the tissue.',
     ...anatomy,related:['medulla','vessels']
   },
   medulla:{
     name:'Renal medulla',subtitle:'Pyramids beneath the cortex',
-    body:'The striped wedges are sections through renal pyramids. Each has a broad base near the cortex and a tip pointing toward a small collecting cup.\n\nThe stripes suggest the arrangement of tubules and collecting ducts. Urine flows from the tips of the pyramids into the cups.',
+    body:'The striped wedges are sections through renal pyramids. Each has a broad base near the cortex and a tip pointing toward a small collecting cup.\n\nThe stripes suggest the arrangement of tubules and collecting ducts. Follow the yellow dots. They show urine flowing toward the tips of the pyramids and into the cream-colored cups.',
     ...anatomy,related:['pelvis','cortex']
   },
   pelvis:{
     name:'Renal pelvis',subtitle:'Where the collecting cups meet',
-    body:'Follow one cream-colored branch from a pyramid toward the center of the kidney. The small cups, called calyces, join to form larger branches.\n\nThese branches empty into the renal pelvis. Its funnel shape leads to the ureter, the tube that carries urine away from the kidney.',
+    body:'Follow the brown arrow from the cup at the upper left to the yellow tube at the lower right. The small cups, called calyces, join to form larger branches.\n\nThese branches empty into the renal pelvis. Its funnel shape leads to the ureter, the tube that carries urine away from the kidney.',
     ...anatomy,related:['ureter','medulla']
   },
   ureter:{

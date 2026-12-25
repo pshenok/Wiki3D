@@ -29,11 +29,21 @@ export function create(){
   }
   // A renal pyramid has a broad base toward the cortex and a narrow
   // apex pointing into a small cup. Each cup joins the collecting system.
-  const cream=0xffdfa2
+  const cream=0xf4cc90,columns=group(cortex),cups=group(pelvis)
+  columns.name='cortical columns'
+  const tips=[]
   const angles=[.98,1.54,2.18,2.81,3.47,4.10,4.75,5.30]
   for(let i=0;i<angles.length;i++){
     const a=angles[i],up=i<4?1:-1
     const tip=outline(a,.38,.22)
+    tips.push(tip)
+    if(i){
+      const gap=(a+angles[i-1])/2
+      for(let j=0;j<6;j++){
+        const r=.48+j*.05
+        oval(columns,outline(gap+.036*sin(j*4+i),r,.053),.029,j%2?0xffca86:0xb54142,8)
+      }
+    }
     const flank=(u,v)=>{
       const angle=a+(u-.5)*(.166+.345*v)
       return outline(angle,.38+.37*v,.198-.102*v+.068*sin(PI*u))
@@ -46,14 +56,28 @@ export function create(){
     }
     for(let j=1;j<8;j++)
       tube(medulla,points(8,t=>flank(j/8,.02+t*.96)),.016,j%2?0xf69775:0xe77359,8,5)
-    const p=[-.13,.53*up,.24]
-    const mid=outline(a,.27,.241)
-    tube(pelvis,[p,mid,tip],t=>.116+.066*Math.pow(t,6),cream,20,10)
-    tube(pelvis,points(10,t=>outline(a+(t-.5)*.218,.343+.023*Math.abs(2*t-1),.273)),.038,0xfff2ca,12)
-    oval(pelvis,tip,[.166,.154,.175],cream)
+    // Flare each branch toward the pyramid and leave the mouth open.
+    const p=[-.13,.53*up,.24],mid=outline(a,.27,.241)
+    const branch=curve([p,mid,tip])
+    const mouth=branch.getPointAt(1),axis=branch.getTangentAt(1)
+    const cup=(angle,u)=>{
+      const r=.074+.083*u*u,h=.14*(1-u)
+      return [mouth.x-h*axis.x-r*sin(angle)*axis.y,mouth.y-h*axis.y+r*sin(angle)*axis.x,mouth.z+r*cos(angle)]
+    }
+    tube(pelvis,branch,t=>.097+.062*t**7,cream,24,20)
+    sheet(cups,24,8,(u,v)=>cup(TAU*u,v),0xbd7137,true)
+    rim(cups,t=>cup(t,1),.022,0xffeac6,24)
   }
-  oval(pelvis,[.026,.015,.22],[.597,.826,.246],cream,22)
-  tube(pelvis,[[-.113,.36,.193],[.291,-.25,.176],[.89,-.71,.19]],t=>.22+.183*(1-t),cream)
+  batch(columns)
+  batch(cups)
+  // Loft the two sides into a single funnel, continuous with the outlet.
+  const upper=curve([[-.47,0,0],[-.45,.23,0],[-.29,.56,0],[.05,.71,0],[.38,.45,0],[.6,-.13,0],[1.035,-.54,0]])
+  const lower=curve([[-.47,0,0],[-.45,-.23,0],[-.29,-.56,0],[.05,-.71,0],[.34,-.69,0],[.53,-.74,0],[.745,-.88,0]])
+  sheet(pelvis,32,48,(u,v)=>{
+    const a=upper.getPoint(v),b=lower.getPoint(v),w=(1+cos(TAU*u))/2
+    const depth=(.274-.05*v)*Math.sqrt(1-(1-v)**9)
+    return [a.x*w+b.x*(1-w),a.y*w+b.y*(1-w),.22-.03*v+depth*sin(TAU*u)]
+  },cream,true)
   const drain=curve([[.851,-.673,.19],[1.38,-1.32,.204],[1.544,-2.21,.18],[1.45,-3.41,.12]])
   const whole=group(ureter)
   tube(whole,drain,t=>.154+.087*(1-t)**3,0xffbc62,45,14)
@@ -87,6 +111,27 @@ export function create(){
   }
   batch(whole)
   for(const o of Object.values(targets))batch(o)
+  // Mark the path from the striped pyramids into their cups, then
+  // magnify a single route through the funnel to the start of the ureter.
+  const collecting=group(medulla),routeView=group(pelvis)
+  collecting.name='pyramid flow'
+  routeView.name='collecting route'
+  const gold=ink(0xffe657),brown=ink(0x78350d)
+  const markers=angles.map(()=>oval(collecting,[0,0,0],.075,gold,14))
+  const outlet=curve([tips[2],outline(angles[2],.27,.24),[-.13,.53,.24],[.06,.045,.22],[.375,-.32,.19],[.89,-.71,.19],[1.28,-1.14,.2]])
+  const trace=curve(points(56,u=>{
+    const p=outlet.getPointAt(u)
+    return [p.x,p.y,p.z+.19+.12*sin(PI*u)]
+  }))
+  // Match the last ring of the funnel exactly at the color change.
+  sheet(routeView,32,12,(u,v)=>{
+    const w=(1-.18*v)*cos(TAU*u)
+    return [.89+.39*v+.145*w,-.71-.43*v+.17*w,.19+.01*v+.224*(1-.18*v)*sin(TAU*u)]
+  },0xffb037,true)
+  tube(routeView,trace,.031,brown,56)
+  const pointer=group(routeView)
+  pointer.name='to ureter'
+  tube(pointer,[[-.101,0,0],[.102,0,0]],u=>.103*(1-u),brown,2,20)
   const flow=group(vessels),white=ink(0xffffff)
   flow.name='blood flow'
   rim(flow,a=>outline(a,.998,-.06),.022,ink(0xc17774),96)
@@ -160,9 +205,22 @@ export function create(){
     down.position.set(.96,wrap(wave-1.07),0)
     down.visible=Math.abs(down.position.y)<length/2-.35
   }
-  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],pelvis:[.06,0,.243,3.39],vessels:[.16,0,.32,7.04]}
+  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],vessels:[.16,0,.32,7.04]}
   function update(t=0,id=''){
-    show(id,id==='medulla'?['cortex']:[])
+    show(id,id==='medulla'?['cortex','pelvis']:id==='cortex'?['medulla']:[])
+    columns.visible=id==='cortex'
+    collecting.visible=id==='medulla'
+    routeView.visible=id==='pelvis'
+    if(collecting.visible){
+      const u=(t/3+.0625)%1
+      markers.forEach((m,i)=>m.position.set(...outline(angles[i],.695-.34*u,.32+.11*u)))
+    }
+    if(routeView.visible){
+      const u=.03+.94*((t/4.5+1/24)%1),d=trace.getTangentAt(u)
+      pointer.position.copy(trace.getPointAt(u))
+      pointer.position.z+=.075
+      pointer.rotation.z=Math.atan2(d.y,d.x)
+    }
     section.visible=id==='ureter'
     whole.visible=!section.visible
     if(section.visible)contract(t)
@@ -186,9 +244,10 @@ export function create(){
       m.position.z+=.173
       m.scale.setScalar(.074*sin(PI*u))
     })
-    root.rotation.y=section.visible?0:.16*sin(.41*t)
+    root.rotation.y=section.visible||routeView.visible?0:.16*sin(.41*t)
   }
   function view(id,aspect=1){
+    if(id==='pelvis')return camera([.05,0,.28,3.36,0,.035])
     if(id==='ureter')return camera([0,0,0,5.52,.13,.075])
     const [x,y,z,span]=frames[id]||[.08,-.12,-.11,8.14/Math.min(1.19,Math.max(1,1/aspect))]
     return camera([x,y,z,span,.217,.115])

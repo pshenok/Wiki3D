@@ -77,6 +77,33 @@ function near(value,expected,label,tolerance=1e-6){
     else x.forEach((v,i)=>assert.ok(i%2?v>previous[i]:v<previous[i]))
     previous=x
   }
+  const {cortex,medulla,pelvis}=w.targets
+  const columns=cortex.getObjectByName('cortical columns')
+  const dots=medulla.getObjectByName('pyramid flow')
+  const route=pelvis.getObjectByName('collecting route')
+  const pointer=route.getObjectByName('to ureter')
+  w.update(0,'cortex')
+  assert.ok(columns.visible && medulla.visible && !dots.visible && !pelvis.visible)
+  assert.equal(dots.children.length,8)
+  const distances=dots.children.map(()=>Infinity)
+  for(let step=0;step<8;step++){
+    w.update(step*w.interval,'medulla')
+    assert.ok(!columns.visible && dots.visible && pelvis.visible && !route.visible)
+    dots.children.forEach(({position:{x,y}},i)=>{
+      const d=Math.hypot(x+.54,y)
+      assert.ok(d<distances[i])
+      distances[i]=d
+    })
+  }
+  let height=Infinity
+  for(let step=0;step<12;step++){
+    w.update(step*w.interval,'pelvis')
+    assert.ok(route.visible && !medulla.visible && !w.targets.ureter.visible)
+    assert.ok(pointer.position.y<height)
+    height=pointer.position.y
+    if(!step)assert.ok(pointer.position.x<-.9 && height>.7)
+  }
+  assert.ok(pointer.position.x>1 && height<-.85)
   const section=w.targets.ureter.getObjectByName('ureter section')
   const surface=name=>section.getObjectByName(name).geometry.attributes.position
   const inside=surface('lining'),outside=surface('outside'),fluid=surface('urine')
@@ -98,6 +125,7 @@ function near(value,expected,label,tolerance=1e-6){
     near((pinchY-liquidY+4.8)%4.8,1.07,'Urine stays ahead of contraction',.03)
   }
   w.update(1)
+  assert.ok(!columns.visible && !dots.visible && !route.visible)
   assert.ok(!section.visible && w.targets.ureter.visible)
   assert.ok(!flow.visible && w.targets.vessels.visible)
 }
