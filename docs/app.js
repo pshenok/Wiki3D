@@ -8,13 +8,6 @@ const $$ = selector => [...document.querySelectorAll(selector)]
 const stage=$('#stage'),pop=$('#dialog'),article=$('#article')
 const setPressed=(el,value)=>el.setAttribute('aria-pressed',String(value))
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
-const creator=`<footer class="creator" lang="en">
-  <span>Created by <strong>Kostyantyn Pshenychnyy</strong></span>
-  <span class="profiles">
-    <a href="https://github.com/pshenok" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a href="https://www.linkedin.com/in/k-pshenychnyy/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-  </span>
-</footer>`
 let player, focus='', toast
 function notice(text){
   const m=$('#message')
@@ -23,6 +16,14 @@ function notice(text){
   clearTimeout(toast)
   toast=setTimeout(()=>m.hidden=true,3400)
 }
+
+const creator=`<footer class="creator" lang="en">
+  <span>Created by <strong>Kostyantyn Pshenychnyy</strong></span>
+  <span class="profiles">
+    <a href="https://github.com/pshenok" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://www.linkedin.com/in/k-pshenychnyy/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  </span>
+</footer>`
 
 function init(){
   document.documentElement.lang=ui.lang
