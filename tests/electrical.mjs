@@ -48,7 +48,17 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   assert.equal(windings.length,3)
   assert.equal(pickups.getObjectsByProperty('name','pole').length,18)
   assert.equal(strings.getObjectsByProperty('name','fret').length,22)
-  assert.equal(bridge.getObjectsByProperty('name','saddle').length,6)
+  const saddles=bridge.getObjectsByProperty('name','saddle')
+  assert.equal(saddles.length,6)
+  for(const saddle of saddles){
+    const contact=saddle.getObjectByName('contact')
+    const {path,radius}=saddle.getObjectByName('tail').geometry.parameters
+    const start=path.getPoint(0),end=path.getPoint(1)
+    near(start.x,contact.position.x)
+    near(start.y,contact.position.y)
+    near(start.z-radius,contact.position.z+contact.geometry.parameters.radiusTop)
+    assert.ok(end.y<start.y&&end.z<contact.position.z)
+  }
   const trace=strings.getObjectByName('trace')
   const angles=new Set()
   for(const [i,mask] of [1,3,2,6,4,6,2,3,1].entries()){

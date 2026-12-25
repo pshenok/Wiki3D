@@ -1,6 +1,6 @@
 import {T,ink} from '../lib/forms.js'
 import {exhibit} from '../lib/exhibit.js'
-import {mesh,group,bar,box,cyl,plate,paint,light,steel} from '../gears/parts.js'
+import {mesh,group,bar,box,cyl,bead,plate,paint,light,steel} from '../gears/parts.js'
 
 const black=paint(0x090b10,.16,.23),ebony=paint(0x191617,.08,.56)
 const maple=paint(0xe5a452,.04,.46),cream=paint(0xfff6df,.04,.38)
@@ -205,6 +205,44 @@ function stringMotion(strings){
   }
 }
 
+// Each string bends over a rounded contact and descends through its own slot.
+function mountStrings(saddles,strings){
+  const block=new T.Shape()
+  block.moveTo(-.041,.072)
+  block.lineTo(.041,.072)
+  block.lineTo(.041,-.157)
+  block.lineTo(-.041,-.157)
+  block.closePath()
+  const slot=new T.Path()
+  slot.moveTo(-.025,-.012)
+  slot.lineTo(-.025,-.116)
+  slot.lineTo(.025,-.116)
+  slot.lineTo(.025,-.012)
+  slot.closePath()
+  block.holes.push(slot)
+  box(saddles,steel,.72,.031,.082,0,bridge-.282,.317)
+  for(let i=0;i<6;i++){
+    const x=stringX(i,bridge)
+    const gauge=i===2?.012:.010-i*.00072
+    const contact=.392-gauge
+    const saddle=group(saddles,null,x,bridge,0)
+    saddle.name='saddle'
+    plate(saddle,steel,block,.072,0,0,.323,.007)
+    box(saddle,ebony,.049,.103,.005,0,-.064,.282)
+    cyl(saddle,light,.021,.09,0,0,contact-.021,16,'x').name='contact'
+    for(const side of [-.027,.027]){
+      cyl(saddle,nickel,.014,.008,side,.044,.362,10)
+      cyl(saddle,ebony,.008,.004,side,.044,.366,6)
+    }
+    bar(saddle,silver,.014,[0,-.16,.318],[0,-.298,.318],8)
+    cyl(saddle,silver,.026,.014,0,-.302,.318,12,'y')
+    const bend=new T.QuadraticBezierCurve3(
+      new T.Vector3(0,0,.392),new T.Vector3(0,-.046,.392),new T.Vector3(0,-.088,.278))
+    mesh(saddle,nickel,new T.TubeGeometry(bend,8,gauge,8),0,0,0).name='tail'
+    if(i!==2)bar(strings,nickel,gauge,[x,bridge,.392],[stringX(i,nut),nut,.396],6)
+  }
+}
+
 export function create(){
   const overview=[0,0,0,3.4,10,.15,.08]
   const w=exhibit(overview)
@@ -232,17 +270,14 @@ export function create(){
   box(saddles,nickel,.737,.492,.055,0,-3.422,.252)
   for(const x of [-.327,.327])cyl(saddles,steel,.036,.027,x,-3.2,.286,12)
   // The removable tremolo arm rests below the saddles.
-  bar(saddles,silver,.021,[.318,-3.565,.283],[.414,-3.76,.486])
+  cyl(saddles,steel,.038,.031,.318,-3.548,.293,16)
+  bar(saddles,silver,.021,[.318,-3.548,.305],[.318,-3.548,.41])
+  bar(saddles,silver,.021,[.318,-3.548,.41],[.414,-3.76,.486])
   bar(saddles,silver,.021,[.414,-3.76,.486],[.102,-4.15,.542])
+  bead(saddles,silver,.021,.318,-3.548,.41,12)
+  bead(saddles,silver,.021,.414,-3.76,.486,12)
   bar(saddles,cream,.041,[.102,-4.15,.542],[-.062,-4.36,.566])
-  for(let i=0;i<6;i++){
-    const x=stringX(i,bridge)
-    box(saddles,steel,.094,.248,.098,x,bridge-.04,.329)
-    cyl(saddles,ebony,.025,.015,x,bridge-.108,.365,10)
-    bar(saddles,light,.014,[x,bridge,.392],[x,bridge-.114,.37],6).name='saddle'
-    bar(saddles,silver,.017,[x,bridge-.169,.307],[x,bridge-.305,.307],8)
-    if(i!==2)bar(strings,nickel,.010-i*.00072,[x,bridge,.392],[stringX(i,nut),nut,.396],6)
-  }
+  mountStrings(saddles,strings)
   w.interval=step
   w.status=selected
   w.motion.push(electronics(pickups,controls),stringMotion(strings))
