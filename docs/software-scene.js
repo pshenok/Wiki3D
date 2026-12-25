@@ -38,7 +38,13 @@ function shade(mesh, m, w, h, light, out) {
     const depth=p[2]*X+p[6]*Y+p[10]*Z+p[14]
     out[d+2]=depth
     if(basic && !luminous){
-      out[d+3]=r;out[d+4]=g;out[d+5]=b
+      if(ao&&mat.userData.literalRGB){
+        out[d+3]=srgb(base.r*ao[i])*255
+        out[d+4]=srgb(base.g*ao[i+1])*255
+        out[d+5]=srgb(base.b*ao[i+2])*255
+      }else{
+        out[d+3]=r;out[d+4]=g;out[d+5]=b
+      }
       continue
     }
     const u=nor[i],v=nor[i+1],s=nor[i+2]

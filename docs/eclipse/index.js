@@ -22,23 +22,51 @@ function shades(geo,fn){
   geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
 }
 function sunSurface(g){
-  const geo=new T.SphereGeometry(rs,108,66)
-  shades(geo,(x,y,z)=>{
-    const t=sin(y*13+cos(z*9)+sin(x*13))+sin(x*22+sin(y*19)+cos(z*13))
-    return .53+.18*t+.12*cos(49*z+sin(x*22))
-  })
-  mesh(g,geo,matte(0xffd845,{emissive:0xff5c03,emissiveIntensity:.86}))
-  for(let j=1;j<=7;j+=2){
-    mesh(g,new T.SphereGeometry(rs+.058*j,46,25),flat(0xff8825,.28*(1-j/8)))
+  // Keep the emitting disk independent of the studio lights. Sample
+  // in 3D so the mottling stays continuous across the longitude seam.
+  const geo=new T.SphereGeometry(rs,144,84)
+  const p=geo.attributes.position,colors=[]
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    const flow=sin(8*y+2*sin(5*x))+sin(11*z+cos(9*y))
+    const cells=sin(37*x+flow)*cos(41*z+2*sin(23*y))+sin(53*y+flow+cos(61*x))
+    const grain=sin(128*x+3*cos(97*z))*cos(140*y+sin(99*x))
+    const v=.55+.044*flow+.066*cells+.13*grain
+    colors.push(1,v,.15*v*v)
   }
-  for(let i=0;i<72;i++){
-    const a=i*2.4,h=.07+.12*(.5+.5*cos(17*i)),z=.53*sin(i*571)
-    const pts=[]
-    for(let j=0;j<=12;j++){
-      const t=j/12,phi=a+.19*t,r=sqrt(rs*rs-z*z)+h*sin(t*PI)-.024
-      pts.push(V(r*cos(phi),r*sin(phi),z+.05*sin(t*PI)))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  const disk=new T.MeshBasicMaterial({vertexColors:true})
+  disk.userData.literalRGB=true
+  // Allocate the fine grain only when the WebGL renderer draws this view.
+  const globe=mesh(g,geo,disk)
+  globe.onBeforeRender=()=>{
+    if(disk.map)return
+    const width=1024,height=512,data=new Uint8Array(width*height*4)
+    let seed=37
+    for(let i=0;i<data.length;i+=4){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const grain=seed>>>24
+      data[i]=248+(grain>>5)
+      data[i+1]=185+(grain*70>>8)
+      data[i+2]=164+(grain*91>>8)
+      data[i+3]=255
     }
-    mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.011,5,false),flat(0xffbc41,.65))
+    const map=new T.DataTexture(data,width,height)
+    map.wrapS=T.RepeatWrapping
+    map.magFilter=T.LinearFilter
+    map.minFilter=T.LinearMipmapLinearFilter
+    map.generateMipmaps=true
+    map.needsUpdate=true
+    disk.map=map
+  }
+  // A faint falloff outside the disk keeps the tangent points easy to see.
+  const halo=new T.SphereGeometry(1,44,22)
+  for(let i=1;i<=10;i++){
+    const f=i/10
+    const glow=mesh(g,halo,flat(0xff8126,.10*(1-f*.95)))
+    glow.scale.setScalar(rs+.37*f*f)
+    glow.material.side=T.BackSide
+    glow.raycast=()=>{}
   }
 }
 function moonSurface(g){

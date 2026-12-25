@@ -1,6 +1,7 @@
 // Check visible quantities against the physical and algorithmic relationships
 // described in the articles. These checks use generated scene data directly.
 import assert from 'node:assert/strict'
+import {Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 import {create as eclipse} from '../docs/eclipse/index.js'
 import {create as orbit} from '../docs/kepler/index.js'
 import {create as disk} from '../docs/transit/index.js'
@@ -76,6 +77,11 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   const distance=moon.position.distanceTo(sun.position)
   const sunRadius=sun.children[0].geometry.parameters.radius
   const moonRadius=moon.children[0].geometry.parameters.radius
+  // The glow must not enlarge the selectable light source beyond the ray tangents.
+  sun.updateMatrixWorld(true)
+  const hitAt=y=>new Raycaster(new Vector3(sun.position.x,y,4),new Vector3(0,0,-1)).intersectObject(sun)
+  assert.ok(hitAt(sunRadius-.02).length)
+  assert.equal(hitAt(sunRadius+.02).length,0)
   for(const shadow of [umbra,penumbra]){
     // Extend the drawn cone edge back to each sphere. A tangent must pass
     // exactly one radius from the center, on opposite sides for the penumbra.
