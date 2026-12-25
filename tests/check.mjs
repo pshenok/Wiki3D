@@ -5,7 +5,7 @@ import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pairedArticles,sideView} from '../docs/anatomy-sides.js'
+import {pairedArticles,detailView,spineRegions} from '../docs/anatomy-detail.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -92,6 +92,28 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const extent=skullBounds.size[i]/2+1e-6
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
+{
+  const source=sceneParts('skeleton','spine')
+  const original=source.map(d=>d.style.slice())
+  const context=sceneParts('skeleton','spine',true)
+  const whole=detailView(source,'spine','',false)
+  assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  let previous=Infinity
+  for(const region of ['cervical','thoracic','lumbar']){
+    const {parts}=detailView(source,'spine',region,false)
+    assert.deepEqual(parts.map(d=>d.name),['spine_'+region])
+    assert.equal(parts[0].style[1],spineRegions[region])
+    assert.deepEqual(parts[0].style,whole.parts.find(d=>d.name===parts[0].name).style)
+    const frame=bounds('spine',parts)
+    assert.ok(frame.mid[1]<previous && frame.size[1]<bounds('spine').size[1])
+    previous=frame.mid[1]
+    const body=detailView(context,'spine',region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(source.map(d=>d.style),original)
+}
 for(const [key,initial] of pairedArticles){
   const layer=articleLayer(key)
   const both=sceneParts(layer,key)
@@ -99,7 +121,7 @@ for(const [key,initial] of pairedArticles){
   const context=sceneParts(layer,key,true)
   const original=both.map(d=>d.style.slice())
   const split=['l','r'].flatMap(side=>{
-    const {parts}=sideView(both,key,side,false)
+    const {parts}=detailView(both,key,side,false)
     if(key==='lungs'){
       const lobes=parts.filter(d=>d.name.startsWith('lobe'))
       assert.equal(lobes.length,side==='l'?2:3)
@@ -109,8 +131,8 @@ for(const [key,initial] of pairedArticles){
       assert.deepEqual(both.map(d=>d.style),original)
     }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
     assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
-    assert.equal(sideView(context,key,side,true).parts,context,key)
-    assert.equal(sideView(context,'',side,false).parts,context,key)
+    assert.equal(detailView(context,key,side,true).parts,context,key)
+    assert.equal(detailView(context,'',side,false).parts,context,key)
     return parts
   })
   assert.deepEqual(split.map(d=>d.name).sort(),both.map(d=>d.name).sort(),key)

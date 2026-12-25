@@ -13,9 +13,20 @@ const lobes={
   lobe88:['l','f59884'],lobe89:['l','ab5069']
 }
 
-export function sideView(items,key,selection,inBody){
+export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
+
+export function detailView(items,key,selection,inBody){
+  if(key==='spine'&&!inBody){
+    const region=Object.hasOwn(spineRegions,selection)?selection:''
+    const parts=region?items.filter(d=>d.name==='spine_'+region):items
+    return {selection:region,parts:parts.map(d=>{
+      const style=d.style.slice()
+      style[1]=spineRegions[d.name.slice(6)]??style[1]
+      return {...d,style}
+    })}
+  }
   const side=pairedArticles.has(key)&&!inBody?selection:''
-  if(!side)return {side,parts:items}
+  if(!side)return {selection:side,parts:items}
   const parts=[]
   for(const d of items){
     if(d.name.endsWith('_'+side))parts.push(d)
@@ -25,5 +36,5 @@ export function sideView(items,key,selection,inBody){
       parts.push({...d,style})
     }
   }
-  return {side,parts}
+  return {selection:side,parts}
 }

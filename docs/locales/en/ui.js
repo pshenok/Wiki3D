@@ -3,6 +3,8 @@ export const ui = {
   lang:'en', language:'Language', site:'Wiki3D — The open 3D encyclopedia',
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
+  spineRegion:'Spine region', allRegions:'All',
+  spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
   layers:'Model layers', articles:'Articles', all:'All articles', zoomIn:'Zoom in', zoomOut:'Zoom out',

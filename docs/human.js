@@ -1,6 +1,6 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
-import {pairedArticles,sideView} from './anatomy-sides.js'
+import {pairedArticles,detailView,spineRegions} from './anatomy-detail.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
@@ -37,25 +37,31 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
-let side='',frame
-function sideControls(){
- article.querySelector('.anatomy-sides')?.remove()
- side=pairedArticles.get(focus)??''
- if(!pairedArticles.has(focus))return
+let selection='',frame
+function detailControls(){
+ article.querySelector('.anatomy-detail')?.remove()
+ selection=pairedArticles.get(focus)??''
+ const spine=focus==='spine'
+ if(!spine&&!pairedArticles.has(focus))return
  const group=document.createElement('div')
- group.className='anatomy-sides'
+ group.className='anatomy-detail'
  group.setAttribute('role','group')
- group.ariaLabel=ui.bodySide
- for(const [value,label] of [['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]){
+ group.ariaLabel=spine?ui.spineRegion:ui.bodySide
+ const lungs=focus==='lungs'
+ const options=spine?
+   [['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]:
+   [['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
+ for(const [value,label,caption] of options){
    const button=document.createElement('button')
-   button.dataset.side=value
+   button.dataset.detail=value
    button.textContent=label
-   if(focus==='lungs'&&value){
-     const count=document.createElement('small')
-     count.textContent=value==='l'?ui.leftLobes:ui.rightLobes
-     button.append(count)
+   if(caption){
+     const note=document.createElement('small')
+     note.textContent=caption
+     if(spine)note.style.color='#'+spineRegions[value]
+     button.append(note)
    }
-   button.onclick=()=>{side=value;inBody=false;reset();sync()}
+   button.onclick=()=>{selection=value;inBody=false;reset();sync()}
    group.append(button)
  }
  article.querySelector('.latin').after(group)
@@ -73,10 +79,10 @@ function sync(){
  article.hidden=!focus
  items=sceneParts(layer,focus,inBody)
  makeTags()
- const visible=sideView(items,focus,side,inBody)
+ const visible=detailView(items,focus,selection,inBody)
  items=visible.parts
- frame=focus?bounds(focus,visible.side?items:undefined):null
- for(const b of $$('.anatomy-sides button'))setPressed(b,b.dataset.side===visible.side)
+ frame=focus?bounds(focus,visible.selection?items:undefined):null
+ for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  size()
 }
 function size(){
@@ -258,7 +264,7 @@ function angles(k){
 }
 function articlePose(){
  cam.yaw=angles(focus)
- if(focus==='lungs'&&side&&!inBody)cam.yaw=side==='l'?-1.32:1.32
+ if(focus==='lungs'&&selection&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){
@@ -356,7 +362,7 @@ function select(key){
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
-   sideControls();articlePose()
+   detailControls();articlePose()
  }
  spin(false);highlight('');sync()
 }
