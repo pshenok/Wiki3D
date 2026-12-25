@@ -106,26 +106,27 @@ function diaphragm(g){
   revolve(g,cap,graphite)
   hoop(g,-1.46,.694,.027,steel)
 }
+const amplitude=.16,rate=2.92,wavelength=2.13
 function airColumn(g){
   const sphere=new T.IcosahedronGeometry(1,1)
   const bodies=[]
   // A slice through a longitudinal plane wave. Each row stays at a fixed
   // height. Dots oscillate locally, while dense bands move toward +X.
-  for(let i=0;i<35;i++){
-    const x=1.16+.132*i,m=flat(0x57d4ff)
+  for(let i=-10;i<=10;i++){
+    const x=3.27+wavelength*i/10,m=flat(0x57d4ff)
     const column=new T.Group()
     g.add(column)
     for(let j=-5;j<=5;j++){
-      const tracked=i===16&&j===0
+      const tracked=i===0&&j===0
       const o=add(column,sphere,tracked?flat(0xffc95d):m,V(0,j*.318))
-      o.scale.setScalar(tracked?.085:.0375)
+      o.scale.setScalar(tracked?.074:.035)
     }
     bodies.push({x,m,column})
   }
   return phase=>{
     for(const {x,m,column} of bodies){
-      const arg=phase-(x-.3)*tau/2.13
-      column.position.x=x+.195*sin(arg)
+      const arg=phase-(x-.3)*tau/wavelength
+      column.position.x=x+amplitude*sin(arg)
       m.color.setRGB(.108+.075*cos(arg),.61+.31*cos(arg),.86+.14*cos(arg))
     }
   }
@@ -144,6 +145,7 @@ export function create(){
   const suspension=group('suspension',V(.54,2.48,2.73))
   const air=group('air',V(3.27,0))
   const frame=new T.Group()
+  frame.name='frame'
   root.add(frame)
   basket(frame)
   motor(magnet)
@@ -161,7 +163,7 @@ export function create(){
   const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76))
   const wave=airColumn(air)
   function update(t=0,id=''){
-    const phase=t*2.92+.83,d=.195*sin(phase)
+    const phase=t*rate,d=amplitude*sin(phase)
     cone.position.x=coil.position.x=d
     surround(d);spider(d);wave(phase)
     air.visible=!id||id==='air'
@@ -172,12 +174,12 @@ export function create(){
   function view(id,aspect=1){
     const poses={
       coil:[-2.55,0,3.56,.31,.17],magnet:[-2.64,0,4.12,.62,.29],
-      suspension:[-.78,0,7.3,.33,.22],cone:[-.58,0,7.26,1.61,.17],
-      air:[3.36,0,5.68,.03,.14]
+      suspension:[-.78,0,7.3,.33,.22],cone:[-.58,0,7.26,.42,.17],
+      air:[3.27,0,5.68,0,0]
     }
     const [x,y,w,yaw,pitch]=poses[id]||[.84,0,10.49,.56,.18]
     return {center:[x,y,0],span:w/Math.min(id==='air'?1.36:id?1:1.42,Math.max(1,aspect)),yaw,pitch}
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:tau/(8*rate)}
 }

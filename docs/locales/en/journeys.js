@@ -103,8 +103,8 @@ export const journeys={
     "title": "How we hear",
     "description": "Follow a sound wave from a vibrating speaker to the cells that turn motion into a nerve signal.",
     "prompts": [
-      "Watch the cone move forward, then back. Which way does it push the air on each stroke?",
-      "Find the rings spreading out from the speaker. Imagine one of those pressure changes reaching your ear.",
+      "Press Step to move the gold cone. Compare it with the gray frame. Which part stays still?",
+      "Follow the gold dot for eight steps. Does it travel to the right with the crowded bands of blue dots?",
       "Turn the membrane edge-on. Its center moves more than its rim. Look for the bone attached to it.",
       "Follow the chain of three tiny bones. The last one presses against a window in the inner ear.",
       "Inside the spiral, moving fluid bends tiny structures on sensory hair cells. What leaves the spiral?",

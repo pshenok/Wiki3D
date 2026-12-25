@@ -6,6 +6,7 @@ import {level} from '../docs/drawdown/index.js'
 import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
+import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
 import {Box3} from '../docs/lib/three.module.min.js'
@@ -76,6 +77,35 @@ for(let step=0;step<=64;step++){
     const radius=row=>row.children[0].geometry.parameters.radius
     assert.ok(rows[i].position.x-rows[i-1].position.x>radius(rows[i])+radius(rows[i-1]))
   }
+}
+// The cone and coil move together. The wave travels right while parcels return.
+{
+  const w=speaker()
+  const {cone,coil,air}=w.targets
+  const frame=w.root.getObjectByName('frame')
+  const columns=air.children
+  const positions=()=>columns.map(c=>c.position.x)
+  const start=positions()
+  const radius=c=>Math.max(...c.children.map(dot=>dot.scale.x))
+  const tracked=columns.findIndex(c=>c.children.some(dot=>dot.material.color.getHex()===0xffc95d))
+  assert.ok(tracked>0)
+  const travel=[]
+  for(let i=0;i<=64;i++){
+    w.update(i*w.interval/8,'air')
+    close(cone.position.x,coil.position.x)
+    if(i===16)assert.ok(cone.position.x>.15)
+    if(i===48)assert.ok(cone.position.x<-.15)
+    close(frame.position.x,0)
+    travel.push(columns[tracked].position.x)
+    for(let j=1;j<columns.length;j++){
+      const a=columns[j-1],b=columns[j]
+      assert.ok(b.position.x-a.position.x>radius(a)+radius(b))
+      // Half a cycle shifts the pattern five columns to the right.
+      if(i===32&&j>=5)close(b.position.x-start[j-5],2.13/2)
+    }
+  }
+  assert.ok(Math.max(...travel)-Math.min(...travel)>.3)
+  positions().forEach((x,i)=>close(x,start[i]))
 }
 const stoma=pore()
 function gap(t){
