@@ -93,10 +93,11 @@ function project(item, view, w, h, dst) {
   }
 }
 
-function triangles(idx,v,writeDepth,zbuf,pixels,w,h) {
+function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top) {
   for (let i=0; i<idx.length; i+=3) {
     const ia=idx[i]*7, ib=idx[i+1]*7, ic=idx[i+2]*7
-    const ax=v[ia], ay=v[ia+1], bx=v[ib], by=v[ib+1], cx=v[ic], cy=v[ic+1]
+    const ax=v[ia]-left, ay=v[ia+1]-top, bx=v[ib]-left, by=v[ib+1]-top
+    const cx=v[ic]-left, cy=v[ic+1]-top
     const ux=bx-ax, uy=by-ay, vx=cx-ax, vy=cy-ay
     const area=uy*vx-ux*vy // Canvas y points down, so front faces wind clockwise.
     if (area<=1e-7) continue
@@ -125,7 +126,7 @@ function triangles(idx,v,writeDepth,zbuf,pixels,w,h) {
 }
 
 // Reject entire meshes before vertex lighting, e.g. legs in a chest close-up.
-function visible(item,view,cache) {
+function visible(item,view,cache,region) {
   const v=item.vertices
   let bounds=cache.get(v)
   if (!bounds) {
@@ -144,22 +145,42 @@ function visible(item,view,cache) {
   const x=bounds[0]*(1+p)-view.center[0]-.024*p
   const y=bounds[1]*(1+p)-view.center[1]-1.306*p
   const z=bounds[2]*(1+p)-view.center[2]-.03*p
+  let left,right
   for (let i=0;i<2;i++) {
     const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
     const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
-    if (Math.abs(a*x+b*y+c*z)>1/view.extent[i]+radius) return false
+    const center=(a*x+b*y+c*z)*(i?-1:1)
+    if (Math.abs(center)>1/view.extent[i]+radius) return false
+    if(region){
+      // Include the sub-millimetre displacement of smoothed display meshes.
+      const scale=view.extent[i]*region.size[i]*.5,mid=region.size[i]*.5+center*scale
+      const pad=(radius+.001)*scale+6 // room for the 9-sample shadow radius at 2x
+      const lo=Math.max(0,Math.floor(mid-pad)),hi=Math.min(region.size[i],Math.ceil(mid+pad))
+      if(i===0){left=lo;right=hi}
+      else{
+        // Only include meshes that intersect the viewport on both axes.
+        region.lo[0]=Math.min(region.lo[0],left)
+        region.hi[0]=Math.max(region.hi[0],right)
+        region.lo[1]=Math.min(region.lo[1],lo)
+        region.hi[1]=Math.max(region.hi[1],hi)
+      }
+    }
   }
   return true
 }
 
 // Resolve four coverage samples while colours are still premultiplied.
 // A vessel covering one sample keeps its colour at a quarter opacity.
-function resolve(samples,pixels,width){
-  const stride=width*8
-  for(let i=0,j=0;i<pixels.length;j+=stride){
+function resolve(samples,image,region){
+  const {width,data:pixels}=image
+  const [left,top]=region.lo,[right,bottom]=region.hi
+  const stride=(right-left)*8
+  pixels.fill(0)
+  for(let y=top,j=0;y<bottom;y++,j+=stride){
+    let i=(y*width+left)*4
     for(let end=j+stride;j<end;j+=8,i+=4){
       const a=samples[j+3]+samples[j+7]+samples[j+stride+3]+samples[j+stride+7]
-      if(!a){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue}
+      if(!a)continue
       for(let c=j;c<j+3;c++){
         pixels[i+c-j]=(samples[c]+samples[c+4]+samples[c+stride]+samples[c+stride+4])*255/a
       }
@@ -184,24 +205,37 @@ export function software(canvas) {
       // resolution. Limit scratch storage even on large, high-DPI displays.
       const refine=!moving && width*height<=1650000 && items.every(d=>
         d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse)
-      const w=refine?2*width:width,h=refine?2*height:height
-      if(!depth || depth.length<w*h)depth=new Float32Array(w*h)
-      if(refine && !samples)samples=new Uint8ClampedArray(w*h*4)
-      const pixels=refine?samples:image.data
-      pixels.fill(0)
-      depth.fill(-Infinity,0,w*h)
-      for (const item of items) {
-        if (!item.style || item.style[2]<=0 || !visible(item,view,cache)) continue
-        if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
-        project(item,view,w,h,projected)
-        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h)
+      // Supersample just the projected bounds. Keep projection in canvas
+      // coordinates so changing the scratch buffer never shifts a sample.
+      const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
+      const parts=items.filter(d=>d.style&&d.style[2]>0&&visible(d,view,cache,region))
+      if(!parts.length){
+        image.data.fill(0)
+        ctx.putImageData(image,0,0)
+        return
       }
-      if(!moving)shadeCreases(depth,pixels,w,h,w*view.extent[0]*.5)
+      const left=refine?region.lo[0]*2:0,top=refine?region.lo[1]*2:0
+      const w=refine?region.hi[0]*2-left:width,h=refine?region.hi[1]*2-top:height
+      const area=w*h
+      // Grow in blocks to reuse buffers across small changes of angle.
+      const capacity=refine?Math.min(width*height*4,Math.ceil(area/65536)*65536):area
+      if(!depth||depth.length<area)depth=new Float32Array(capacity)
+      if(refine&&(!samples||samples.length<area*4))samples=new Uint8ClampedArray(capacity*4)
+      const pixels=refine?samples:image.data
+      pixels.fill(0,0,area*4)
+      depth.fill(-Infinity,0,area)
+      const factor=refine?2:1
+      for (const item of parts) {
+        if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
+        project(item,view,width*factor,height*factor,projected)
+        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
+      }
+      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5)
       // Canvas ImageData expects straight alpha.
       if(refine){
-        resolve(samples,image.data,width)
+        resolve(samples,image,region)
         if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
-          textureSurface(image,depth,view,tissue(items[0]))
+          textureSurface(image,depth,view,tissue(items[0]),region)
       }
       else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
@@ -246,21 +280,22 @@ function sample(x,y,z){
 
 // Recover model coordinates from depth once per fully covered output pixel.
 // Keep silhouettes and narrow vessels untouched. Fade out subpixel frequencies.
-function textureSurface(image,depth,view,type){
+function textureSurface(image,depth,view,type,region){
   const {width:w,height:h,data:pixels}=image
   const sx=2/(w*view.extent[0]),sy=-2/(h*view.extent[1])
   const scale=1/Math.max(sx,-sy)
   if(scale<300||type===5||type===6)return
   grain??=grainVolume()
-  const m=view.rot,o=view.center,stride=2*w
+  const [left,top]=region.lo,[right,bottom]=region.hi
+  const m=view.rot,o=view.center,stride=2*(right-left)
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
   const coarse=.14*step(300,700,scale)
   const fine=(type===3?.25:.11)*step(900,1900,scale)
   const pores=(type===3?.295:.095)*step(2400,4900,scale)
-  for(let y=0;y<h;y++){
+  for(let y=top;y<bottom;y++){
     const v=(y-(h-1)*.5)*sy
-    for(let x=0,i=y*w*4,j=y*stride*2;x<w;x++,i+=4,j+=2){
+    for(let x=left,i=(y*w+left)*4,j=(y-top)*stride*2;x<right;x++,i+=4,j+=2){
       if(pixels[i+3]!==255)continue
       const z=(depth[j]+depth[j+1]+depth[j+stride]+depth[j+stride+1])*.25
       if(!Number.isFinite(z))continue

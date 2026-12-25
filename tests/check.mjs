@@ -253,3 +253,31 @@ console.log('Subject and progress filters OK')
   for(let i=0;i<frame.length;i+=128)
     assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
 }
+
+// Compare a tightly bounded organ with the same vertices inside a box that
+// forces full-frame sampling. Move across all four crop edges and off screen.
+{
+  const {software}=await import('../docs/software.js')
+  const width=89,height=67
+  function makeRenderer(){
+    let frame
+    const engine=software({width,height,getContext:()=>({
+      createImageData:()=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+      putImageData:image=>{frame=image.data.slice()}
+    })})
+    return (parts,view)=>{engine.draw(parts,view);return frame}
+  }
+  const cropped=makeRenderer(),full=makeRenderer()
+  const tile={key:'lungs',style:[1,'ba6948',1,0],indices:[0,1,2,2,1,3],
+    vertices:[-.004,-.003,0,0,0,1,1, .004,-.003,0,0,0,1,1,
+              -.004, .003,0,0,0,1,1, .004, .003,0,0,0,1,1]}
+  const wide={...tile,min:[-1,-1,-1],max:[1,1,1]}
+  for(const [x,y,scale] of [[0,0,3000],[41,0,2500],[-42,0,3200],[0,32,5000],
+                            [0,-31,2500],[0,0,9500],[15,8,3000],[120,0,3000]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/scale,y/scale,0],
+      extent:[2*scale/width,2*scale/height]}
+    const result=cropped([tile],view)
+    assert.deepEqual(result,full([wide],view))
+    assert.equal(result.some(Boolean),x!==120)
+  }
+}
