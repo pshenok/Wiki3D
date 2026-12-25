@@ -13,7 +13,7 @@ export const articles = {
   "half": {
     "name": "Half submerged",
     "subtitle": "Reading a waterline",
-    "body": "The middle block has half the average density of the liquid. Since its cross section is constant, half its height under the water also means half its volume is submerged.\n\nFor a curved hull the volume rule still works, but half the volume may correspond to a very different fraction of the height.",
+    "body": "Watch the fixed scale as you press Step. The water rises and falls slowly enough for the blocks to stay in balance.\n\nThe middle block has half the average density of the liquid. Since its cross section is constant, half its height under the water also means half its volume is submerged.\n\nFor a curved hull the volume rule still works, but half the volume may correspond to a very different fraction of the height.",
     "source": "OpenStax · College Physics 2e, 11.7",
     "url": "https://openstax.org/books/college-physics-2e/pages/11-7-archimedes-principle",
     "related": [

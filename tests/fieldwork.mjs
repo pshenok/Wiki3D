@@ -5,6 +5,7 @@ import {profile} from '../docs/leewaves/index.js'
 import {level} from '../docs/drawdown/index.js'
 import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
+import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
@@ -16,6 +17,24 @@ for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
+}
+// The water moves past the gauges but stays at the same mark on each block.
+{
+  const w=buoyancy()
+  const gauges=w.root.getObjectByName('gauges')
+  const fixed=new Box3().setFromObject(gauges)
+  for(const [step,level] of [[0,0],[2,.42],[4,0],[6,-.42],[8,0]]){
+    w.update(step*w.interval,'half')
+    w.root.updateMatrixWorld(true)
+    assert.ok(fixed.equals(new Box3().setFromObject(gauges)))
+    for(const [id,fraction] of [['light',.25],['half',.5],['dense',.75]]){
+      const g=w.targets[id]
+      const {min,max}=new Box3().setFromObject(g.getObjectByName('block'))
+      const line=g.getObjectByName('waterline').getWorldPosition(new Vector3())
+      close(line.y,level)
+      close((line.y-min.y)/(max.y-min.y),fraction)
+    }
+  }
 }
 // Look through the valve from the passage camera. The bottom clears first.
 {

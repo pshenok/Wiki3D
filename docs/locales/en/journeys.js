@@ -1672,7 +1672,7 @@ export const journeys={
     prompts:[
       'Look down at the gold edges. When the two gates meet in a V, can you spot the water rising or falling behind them?',
       'Water enters a lock through separate passages. Press Step to move this example valve. As the gold plate rises, which part of the opening clears first?',
-      'Find the blue waterline halfway up the floating block. If you added more water to the tank, would the block sink deeper or rise with the surface?',
+      'Press Step a few times. Watch the blue waterline move along the scale beside the middle block. When the water rises, does more of the block go underwater?',
       'Compare the cabin roof with the gold posts as the boat rises. Does the water climb up the hull, or stay at the same mark?',
       'Use Step to raise the boat halfway. Which gates will open next? Step again until the water on both sides of those gates lines up.'
     ],
