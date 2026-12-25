@@ -5,14 +5,18 @@ import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 const locator=createLocator(space)
+let anchor
+// Article close-ups can favour a different side from overview labels.
+const locatorHints={
+ scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
+ ribs:[-.111,1.31,.052]
+}
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
-let anchor
 const spots={
- scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
  skull:[-.048,1.651,.053],mandible:[.042,1.529,.048],clavicle:[-.093,1.426,.027],humerus:[.194,1.264,-.023],spine:[-.003,1.118,-.037],ribs:[-.111,1.31,.052],pelvis:[.111,.977,-.013],forearm:[-.25,1.008,.001],hands:[.284,.826,.034],femur:[-.093,.663,.013],shin:[-.076,.315,.01],feet:[.106,.049,.075],
  deltoid:[-.195,1.371,.005],chest:[.094,1.318,.084],upperarm:[-.184,1.208,.006],abs:[.035,1.103,.104],thigh:[-.101,.716,.076],calf:[.112,.352,-.064],back:[-.054,1.28,-.113],
@@ -53,7 +57,7 @@ function sync(){
  article.hidden=!focus
  locator.select(inBody?A[focus].name:'')
  items=sceneParts(layer,focus,inBody)
- anchor=inBody&&surfacePoint(items,focus,spots[focus])
+ anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
  size()
 }
