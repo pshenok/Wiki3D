@@ -2,7 +2,7 @@ export const articles = {
   "plasma": {
     "name": "Plasma",
     "subtitle": "The liquid around the cells",
-    "body": "Look between the cells for a transparent amber layer. The small floating specks stand for some of the substances carried in the liquid portion of blood.\n\nPlasma consists mostly of water. It transports nutrients, proteins, salts and waste products along with the cells that travel through the bloodstream.",
+    "body": "Look at the amber liquid surrounding the three red cells. This is plasma. Press Step and watch the tiny specks move through it. They represent some of the substances plasma carries.\n\nPlasma consists mostly of water. It transports nutrients, proteins, salts and waste products along with the cells that travel through the bloodstream.",
     "source": "American Society of Hematology · Blood Basics",
     "url": "https://www.hematology.org/education/patients/blood-basics",
     "related": [
@@ -35,7 +35,7 @@ export const articles = {
   "platelets": {
     "name": "Platelets",
     "subtitle": "Small fragments involved in clotting",
-    "body": "Find the cluster of small gold shapes near the red cells. Platelets are fragments shed by large cells in bone marrow. They circulate in the plasma.\n\nWhere a vessel is injured, platelets can stick to the damaged surface and to each other. This helps form a plug that limits blood loss.",
+    "body": "Compare one gold platelet with the red blood cell beside it. Which is smaller? Press Step to see the platelets from another angle. These tiny fragments come from large cells in bone marrow and circulate in plasma.\n\nWhere a vessel is injured, platelets can stick to the damaged surface and to each other. This helps form a plug that limits blood loss.",
     "source": "American Society of Hematology · Blood Basics",
     "url": "https://www.hematology.org/education/patients/blood-basics",
     "related": [

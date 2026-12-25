@@ -1,7 +1,7 @@
 import {scene,points,TAU} from '../lib/organics.js'
 const {sin,cos,PI}=Math
 export function create(){
-  const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,add,oval,tube,sheet,batch,show,camera}=scene()
   // A longitudinal cut through a small vessel with an enlarged parcel of blood.
   const plasma=part('plasma',[-2.589,1.451,.048]),red=part('red',[-1.46,-.825,.866])
   const white=part('white',[.263,.187,.877]),platelets=part('platelets',[2.249,.805,.401])
@@ -24,10 +24,11 @@ export function create(){
   }
   batch(wall)
   // Keep the cut surface transparent to clicks on the cells.
-  sheet(plasma,18,31,(t,u)=>outline(3.41*(2*t-1),PI*u,1.686),butter)
+  const back=sheet(plasma,18,31,(t,u)=>outline(3.41*(2*t-1),PI*u,1.686),butter)
   const front=sheet(plasma,18,31,(t,u)=>outline(3.41*(2*t-1),PI*(1+u),1.686),butter)
   front.raycast=()=>{}
   for(const s of [-1,1])sheet(plasma,55,3,(u,v)=>outline(s*3.411,TAU*u,1.683*v),butter,true)
+  const amber=paint(0xff9f3a,{transparent:true,opacity:.52,depthWrite:false,roughness:.58})
   const formed=[],suspended=[]
   for(let i=0;i<63;i++){
     const t=i*2.4,r=.78+.72*(.5+.5*cos(i*1.92))
@@ -53,7 +54,7 @@ export function create(){
   disc.name='disc'
   section.name='section'
   const membrane=paint(0xc30c23,{roughness:.48})
-  sheet(disc,64,40,(u,v)=>cell(PI*v,TAU*u),membrane,true)
+  const whole=sheet(disc,64,40,(u,v)=>cell(PI*v,TAU*u),membrane,true)
   sheet(section,32,40,(u,v)=>cell(PI*v,PI*u),membrane)
   sheet(section,80,1,(u,v)=>{
     const angle=PI*(u-.5)
@@ -83,21 +84,31 @@ export function create(){
     oval(leukocyte,[.573*cos(a)*sin(b),.573*sin(a)*sin(b),.54*cos(b)],.03+.012*cos(i*3.68),i%3?pale:0xaf8fee,8)
   }
   batch(leukocyte)
-  const fragments=[]
-  for(let i=0;i<10;i++){
-    const g=group(platelets)
-    const shape=(u,v)=>{
-      const a=u*TAU,b=v*PI,r=.203*sin(b)*(.887+.076*sin(a*6))
-      return [r*cos(a),r*sin(a),.076*cos(b)]
-    }
-    sheet(g,25,9,shape,0xffc048,true)
-    for(let j=0;j<6;j++)oval(g,shape(j*.163,.314),.027,0xff963e,7)
-    batch(g)
-    fragments.push(g)
+  // Keep the comparison disc at the same scale as the cells in the vessel.
+  const reference=add(platelets,whole.geometry,membrane,[-.91,0,0])
+  reference.name='reference'
+  const fragment=group(platelets)
+  fragment.name='fragment'
+  const shape=(u,v)=>{
+    const a=u*TAU,b=v*PI,r=.203*sin(b)*(.887+.076*sin(a*6)*sin(b)**2)
+    return [r*cos(a),r*sin(a),.076*cos(b)]
+  }
+  sheet(fragment,36,14,shape,paint(0xf3a327,{roughness:.58}),true)
+  for(let j=0;j<6;j++)oval(fragment,shape(j*.163,.314),.027,0xff963e,7)
+  batch(fragment)
+  const fragments=[fragment]
+  for(let i=1;i<10;i++){
+    const copy=fragment.clone()
+    platelets.add(copy)
+    fragments.push(copy)
   }
   function update(t=0,id=''){
-    show(id)
+    const liquid=id==='plasma',compare=id==='platelets'
+    show(id,liquid?['red']:[])
     wall.visible=!id
+    back.material=liquid?amber:butter
+    reference.visible=compare
+    reference.rotation.x=.24+.18*sin(.6*t)
     study.visible=id==='red'
     disc.rotation.x=t*PI/(2*quarter)
     const alone=id==='white'
@@ -105,8 +116,17 @@ export function create(){
     leukocyte.rotation.set(.391*t,.469*t,.276*t)
     for(const {shell,x} of suspended)shell.position.x=(x+t*.557)%6.536-3.268
     for(const {g,x,y,z,i} of formed){
-      g.visible=!study.visible
-      if(id)continue
+      // Use just three separated discs in the plasma view to reveal the
+      // liquid between them. Keep the full population in the vessel.
+      g.visible=!id||(liquid&&i<3)
+      if(!g.visible)continue
+      if(liquid){
+        const phase=i*TAU/3
+        g.position.set((i-1)*2.04+.48*sin(t*.52),.53*cos(phase+.4*t),.27*sin(phase))
+        g.rotation.set(.58*sin(t*.7+phase),.84*cos(phase+.47*t),phase)
+        g.scale.setScalar(1)
+        continue
+      }
       const dx=(x+3.27+t*.572)%6.54-3.27
       g.position.set(dx,y-.096*sin(.5*t+i),z)
       // Leave room for the larger white cell in the center.
@@ -115,9 +135,15 @@ export function create(){
       g.scale.setScalar(Math.min(1,(3.292-Math.abs(dx))*2.696))
     }
     fragments.forEach((g,i)=>{
-      const solo=id==='platelets'
       const a=i*2.37+1.21
-      g.position.set((i%5-2)*.459+.129*cos(a)+.077*sin(.67*t)+(!solo?1.71:0),(i<5?.27:-.27)+.104*sin(a)+(!solo?.424:0),.213*cos(a*2.22)+(!solo?1.136:0))
+      if(compare){
+        // Stagger the rows so the fragments never cover the reference.
+        const row=i<3?-1:i<7?0:1
+        const col=i-(row<0?1:row>0?8:4.5)
+        g.position.set(.53+col*.476,row*.445,.065*cos(a))
+      }else{
+        g.position.set((i%5-2)*.459+.129*cos(a)+.077*sin(.67*t)+1.71,(i<5?.27:-.27)+.104*sin(a)+.424,.213*cos(a*2.22)+1.136)
+      }
       g.rotation.set(.753*i+.287*t,.754*t-.414*i,1.266*i)
     })
     if(!id){
@@ -127,10 +153,12 @@ export function create(){
     white.userData.anchor=leukocyte.position.toArray()
     platelets.userData.anchor=fragments[3].position.toArray()
   }
-  const frames={plasma:[0,0,0,8.306,.6,.274],white:[0,0,0,1.835,.176,.064],platelets:[0,0,0,2.979,.268,.295]}
   function view(id,aspect=1){
+    if(id==='platelets')return camera([0,0,0,Math.max(1.65,3.37/Math.max(1,aspect)),.035,.055])
+    if(id==='plasma')return camera([0,0,0,Math.max(4.59,8.55/Math.max(1,aspect)),.33,.15])
     if(id==='red')return camera([0,0,0,Math.max(1.28,2.46/Math.max(1,aspect)),0,0])
-    return camera(frames[id]||[0,0,0,8.219/Math.min(1.494,Math.max(1,aspect)),.409,.374])
+    if(id==='white')return camera([0,0,0,1.835,.176,.064])
+    return camera([0,0,0,8.219/Math.min(1.494,Math.max(1,aspect)),.409,.374])
   }
   update()
   return {root,targets,update,view,interval:quarter}

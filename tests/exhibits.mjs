@@ -86,6 +86,31 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
     close(section.rotation.x, fixed)
     assert.equal(disc.parent.visible, true)
   }
+  // Switching articles restores the full vessel and hides the scale reference.
+  const platelets = blood.targets.platelets
+  const reference = platelets.getObjectByName('reference')
+  const fragments = platelets.getObjectsByProperty('name', 'fragment')
+  assert.equal(fragments.length, 10)
+  assert.equal(reference.geometry, disc.children[0].geometry)
+  const visibleCells = () => red.children.filter(g => g.visible && g !== disc.parent)
+  for (let step = 0; step < 8; step++) {
+    const time = step * blood.interval
+    blood.update(time, 'platelets')
+    assert.ok(reference.visible && !red.visible)
+    for (const fragment of fragments) {
+      assert.ok(fragment.position.distanceTo(reference.position) > .7)
+    }
+    blood.update(time, 'plasma')
+    assert.ok(!reference.visible && red.visible)
+    assert.equal(visibleCells().length, 3)
+    for (const cell of visibleCells()) {
+      assert.ok(Math.abs(cell.position.x) + .49 < 3.41)
+      assert.ok(Math.hypot(cell.position.y, cell.position.z) + .49 < 1.686)
+    }
+    blood.update(time)
+    assert.equal(visibleCells().length, 18)
+    assert.equal(reference.visible, false)
+  }
   blood.update(0)
   assert.equal(disc.parent.visible, false)
 }
