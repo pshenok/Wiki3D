@@ -7,6 +7,7 @@ import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
 import {ivory} from '../docs/lib/kinetics.js'
 import {create as buoyancy} from '../docs/buoyancy/index.js'
+import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
@@ -81,6 +82,26 @@ for(const s of [-1,1]){
           close(dot.getWorldPosition(new Vector3()).y,block.min.y+(i-j+.5)*quarter)
         }
       }
+    }
+  }
+}
+// A viewer looking down the pipe can see through the ball at full travel.
+{
+  const w=ballValve()
+  const {bore,lever}=w.targets
+  const view=w.view('bore')
+  close(view.yaw,Math.PI/2)
+  close(view.pitch,0)
+  close(w.view('lever').yaw,0)
+  for(let i=0;i<=8;i++){
+    w.update(i*w.interval,'bore')
+    w.root.updateMatrixWorld()
+    close(bore.rotation.y,lever.rotation.y)
+    if(i%4)continue
+    close(bore.rotation.y,i===4?0:Math.PI/2)
+    for(const y of [-.55,0,.55]){
+      const ray=new Raycaster(new Vector3(4,y,0),new Vector3(-1,0,0))
+      assert.equal(ray.intersectObject(w.root,true).length===0,i===4)
     }
   }
 }

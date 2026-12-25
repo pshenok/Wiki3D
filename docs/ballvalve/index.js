@@ -23,9 +23,12 @@ export function flange(parent,x,r,mat){
 }
 export function create(){
   const w=exhibit([0,.551,0,5.02,4.13,.584,.322])
+  // Four steps from fully closed to fully open, then four back again.
+  const rate=1.19
+  w.interval=PI/(4*rate)
   const shell=w.detail('seats',[-1.37,.52,.23],[-1.37,0,0,3.09,2.69,.47,.303])
-  const ball=w.detail('bore',[0,.688,.73],[0,0,0,3.55,3.45,.207,.37])
-  const arm=w.detail('lever',[.63,2.02,.04],[0,1.83,0,4.53,2.99,.17,.58])
+  const ball=w.detail('bore',[0,.688,.73],[0,.46,-.18,3.65,3.48,PI/2,0])
+  const arm=w.detail('lever',[.63,2.02,.04],[0,.8,-.38,5.12,3.96,0,1.16])
   const blue=paint(0x2479a1)
   for(const s of [-1,1]){
     flange(shell,2.04*s,.65,blue)
@@ -53,6 +56,6 @@ export function create(){
   box(arm,steel,1.981,.151,.264,.776,1.885,0)
   box(arm,teal,1.38,.221,.329,1.354,1.892,0)
   cyl(arm,brass,.139,.142,0,2,0,6,'y')
-  w.motion.push(t=>{ball.rotation.y=arm.rotation.y=PI/4*(1+cos(1.19*t))})
+  w.motion.push(t=>{ball.rotation.y=arm.rotation.y=PI/4*(1+cos(rate*t))})
   return w
 }
