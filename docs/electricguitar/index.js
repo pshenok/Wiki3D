@@ -143,6 +143,17 @@ function pickupCoil(parent,half){
 const positions=[0,1,2,3,4,3,2,1]
 const step=2
 const selected=t=>positions[Math.floor(t/step)%positions.length]
+// A schematic overlay in the switch close-up, above the pickguard.
+// The routes share a trunk so a two-pickup setting reads as a fork.
+function guide(parent,name,points){
+  const line=group(parent)
+  line.name=name
+  for(let i=1;i<points.length;i++){
+    bar(line,blue,.015,points[i-1],points[i],8)
+    bead(line,blue,.015,...points[i],8)
+  }
+  return line
+}
 function electronics(pickups,controls){
   const coils=[]
   for(const [i,y] of [-2.92,-2.4,-1.88].entries()){
@@ -160,7 +171,14 @@ function electronics(pickups,controls){
       const x=stringX(j,y)/(1+(j-2.5)*.035*slope/scale)
       cyl(p,silver,.031,.085,x/Math.cos(p.rotation.z),0,.052,12).name='pole'
     }
-    coils.push({rim,cover,winding})
+    const start=new T.Vector3(half,.12,.009).applyEuler(p.rotation).add(p.position)
+    const top=y+(i===0?.232:.17)
+    const join=[.75,top-.095,.294]
+    const branch=guide(controls,'pickupRoute',[start.toArray(),[.44,top,.294],[.655,top,.294],join])
+    const trunk=guide(controls,'selectorPath',i===0
+      ?[join,[.75,-2.828,.294],[1.014,-3.084,.294],[.915,-3.18,.294]]
+      :[join,coils[i-1].join])
+    coils.push({rim,cover,winding,branch,trunk,join})
   }
   for(const [x,y] of [[.55,-2.91],[.721,-3.34],[.902,-3.77]]){
     cyl(controls,ebony,.128,.022,x,y,.273,24)
@@ -185,8 +203,10 @@ function electronics(pickups,controls){
   return (t,id)=>{
     const position=selected(t)
     lever.rotation.x=(2-position)*.37
-    coils.forEach(({rim,cover,winding},i)=>{
+    coils.forEach(({rim,cover,winding,branch,trunk},i)=>{
       rim.visible=Math.abs(i*2-position)<=1
+      branch.visible=id==='controls'&&rim.visible
+      trunk.visible=id==='controls'&&position>=i*2-1
       winding.visible=id==='pickups'
       cover.visible=!winding.visible
     })

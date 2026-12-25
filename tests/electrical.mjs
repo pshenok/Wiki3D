@@ -79,16 +79,29 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     assert.ok(end.y<start.y&&end.z<contact.position.z)
   }
   const trace=strings.getObjectByName('trace')
+  const branches=controls.getObjectsByProperty('name','pickupRoute')
+  const path=controls.getObjectsByProperty('name','selectorPath')
+  assert.equal(branches.length,3)
+  assert.equal(path.length,3)
   const angles=new Set()
   for(const [i,mask] of [1,3,2,6,4,6,2,3,1].entries()){
     guitar.update(i*guitar.interval,'controls')
     assert.equal(rims.reduce((bits,r,j)=>bits|(Number(r.visible)<<j),0),mask)
     assert.equal(guitar.status(i*guitar.interval),[0,1,2,3,4,3,2,1,0][i])
+    // Follow the shared path from the switch as far as the last active pickup.
+    for(let j=0;j<3;j++){
+      assert.equal(branches[j].visible,Boolean(mask&(1<<j)))
+      assert.equal(path[j].visible,Boolean(mask>>j))
+    }
     assert.equal(trace.visible,false)
     angles.add(controls.getObjectByName('selector').rotation.x)
     assert.ok(windings.every(o=>!o.visible))
   }
   assert.equal(angles.size,5)
+  for(const id of ['','bridge','strings','pickups']){
+    guitar.update(guitar.interval,id)
+    assert.ok([...branches,...path].every(o=>!o.visible))
+  }
   guitar.update(0,'pickups')
   assert.ok(windings.every(o=>o.visible))
   const p=strings.getObjectByName('vibration').geometry.attributes.position
