@@ -73,6 +73,41 @@ await check('hydraulics', ({ input, output, load }, close, delta) => {
   return small
 })
 
+// Compare the visible rulers and the two highlighted swept volumes.
+{
+  const { create } = await import('../docs/hydraulics/index.js')
+  const lift = create()
+  const { input, output, fluid, load } = lift.targets
+  const columns = fluid.getObjectsByProperty('name', 'liquid')
+  const arrows = fluid.getObjectsByProperty('name', 'flow')
+  const scales = [input, output].map(g => g.getObjectByName('travel scale'))
+  const near = (a, b) => assert.ok(Math.abs(a - b) < tolerance)
+  assert.equal(columns.length, 2)
+  assert.equal(arrows.length, 4)
+  const initial = lift.view('load')
+  for (let i = 0; i <= 32; i++) {
+    const t = i * lift.interval / 4
+    lift.update(t, 'fluid')
+    const volumes = columns.map(m => m.visible ? m.geometry.parameters.radiusTop ** 2 * m.scale.y : 0)
+    near(volumes[0] + volumes[1], .554 ** 2 * 2.10)
+    assert.ok(arrows.every(m => (Math.cos(m.rotation.z) > 0) === (i < 16 || i === 32)))
+    lift.update(t, 'output')
+    assert.ok(scales.every(g => g.visible) && !load.visible)
+    if (i % 4 === 0) {
+      const step = Math.min(i, 32 - i) / 4
+      const [small, large] = scales.map(g => g.getObjectByName('pointer').position.y)
+      near(small, scales[0].children[5 - step].position.y)
+      near(large, scales[1].children[1].position.y + step * 2.10 / 16)
+    }
+    lift.update(t, 'load')
+    assert.deepEqual(lift.view('load'), initial)
+    assert.ok(load.visible && !input.visible)
+  }
+  lift.update(0)
+  assert.ok(input.visible && output.visible && load.visible && columns.every(m => m.visible))
+  assert.ok(scales.every(g => !g.visible))
+}
+
 await check('pulley', ({ moving, rope, load }, close, delta) => {
   // The grip is attached to the free end of the two-part tackle.
   const lift = delta('block', moving.position.y)
