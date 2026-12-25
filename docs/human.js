@@ -115,27 +115,34 @@ function draw(t){
  }else slowFrames=0
  previous=t
  if(rotating)cam.yaw+=dt*.00042
+ renderFrame(t,rotating)
+ if(rotating)request()
+}
+// Render according to actual motion. The rotation button can remain
+// pressed while a keyboard user examines a label or opens a dialog.
+function renderFrame(t,autoplay){
  camera()
  if(engine){
    const beat=focus==='heart'&&!reducedMotion.matches&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,layer,inBody,full,beat,rotating||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
-   if(next===lastDraw&&!beat&&!rotating){placeTags();return}
+   const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    for(const d of items){
      d.hover=0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
-   engine.draw(items,view,rotating||dragged&&points.size>0)
+   engine.draw(items,view,autoplay||dragged&&points.size>0)
    $('#poster').hidden=true
+   // A pulsing frame cannot stand in for a still frame after motion stops.
+   if(beat)lastDraw=''
    clearTimeout(beatTimer)
-   if(beat&&!rotating)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
+   if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
  $('#zout').disabled=cam.zoom<=.501
- if(rotating)request()
 }
 function makeTags(){
  labels.replaceChildren();tagCache.clear()

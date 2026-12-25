@@ -229,11 +229,13 @@ route()
 if(section)try{
   const api=anatomy?await import('./human.js'):await import('./viewer.js')
   player=await api.mount({$, $$, openPart, icon, notice, setPressed})
+  const canvas=$('#model')
+  const instructions=[ui.canvas,ui.panKey,anatomy?ui.rotateKey:ui.playKey]
   if($('#step')){
-    const canvas=$('#model')
     canvas.setAttribute('aria-keyshortcuts',canvas.getAttribute('aria-keyshortcuts')+' .')
-    $('#model').setAttribute('aria-label',ui.canvas+' '+ui.stepKey)
+    instructions.push(ui.stepKey)
   }
+  canvas.setAttribute('aria-label',instructions.join(' '))
   player.select(focus)
 }catch(error){
   console.error(error)
