@@ -17,6 +17,14 @@ function notice(text){
   toast=setTimeout(()=>m.hidden=true,3400)
 }
 
+const creator=`<footer class="creator" lang="en">
+  <span>Created by <strong>Kostyantyn Pshenychnyy</strong></span>
+  <span class="profiles">
+    <a href="https://github.com/pshenok" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://www.linkedin.com/in/k-pshenychnyy/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  </span>
+</footer>`
+
 function init(){
   document.documentElement.lang=ui.lang
   document.title=current?.title?current.title+' — Wiki3D':ui.site
@@ -39,7 +47,10 @@ function init(){
   label('#help',ui.help)
   label('[data-close]',ui.close)
   startLibrary(notice)
-  if(!section)return
+  if(!section){
+    $('#library .shelf').insertAdjacentHTML('beforeend',creator)
+    return
+  }
   stage.hidden=false
   if(!anatomy){stage.classList.add('scene');$('#space').classList.add('pending')}
   for(const [selector,key] of Object.entries({'#zin':'zoomIn','#zout':'zoomOut','#reset':'reset','#expand':'fullScreen','#tags':'labels','#context':'context'}))label(selector,ui[key])
@@ -145,7 +156,7 @@ function catalog(type){searchDialog(type,visit)}
 function help(){
   modal(ui.help,'<section class="help">'+ui.tips.map((s,i)=>'<p class="hint">'+icon(['Hand','MousePointerClick','PersonStanding'][i])+s+'</p>').join('')+
     '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
-    '<h3>'+ui.credits+'</h3>'+ui.creditLines.map(p=>'<small>'+p+'</small>').join('')+'</section>')
+    '<h3>'+ui.credits+'</h3>'+ui.creditLines.map(p=>'<small>'+p+'</small>').join('')+creator+'</section>')
   for(const a of $$('.help a')){a.target='_blank';a.rel='noopener noreferrer'}
 }
 function screenButton(){
