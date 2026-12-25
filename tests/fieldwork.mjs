@@ -59,7 +59,9 @@ for(const s of [-1,1]){
 }
 const orbits=satellites(),canal=lock(),wave=sound()
 const [upper,lower,middle]=canal.targets.water.children
-const gates=canal.targets.gates.children.filter(g=>g.isGroup)
+const gates=canal.targets.gates.getObjectsByProperty('name','gate')
+const nearWall=canal.targets.gates.getObjectByName('nearWall')
+const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 const waterline=b=>b.position.y+b.scale.y/2
 const hull=canal.targets.vessel.children[0]
@@ -68,15 +70,23 @@ canal.update(0)
 canal.root.updateMatrixWorld(true)
 const beamEdge=new Box3().setFromObject(hull).max.z
 for(const detail of ['vessel','water']){
+  canal.update(0,detail)
+  const visible=[]
+  canal.targets.gates.traverseVisible(o=>{if(o.isMesh)visible.push(o)})
   const {yaw,pitch}=canal.view(detail)
   const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
   const ray=new Raycaster(new Vector3(0,waterline(middle),beamEdge),direction)
-  assert.equal(ray.intersectObject(canal.targets.gates).length,0,detail+' view of waterline')
+  assert.equal(ray.intersectObjects(visible).length,0,detail+' view of waterline')
 }
 // Each open pair and both halfway points must be reachable without autoplay.
 for(let step=0;step<=8;step++){
-  canal.update(step*canal.interval)
+  canal.update(step*canal.interval,'vessel')
+  canal.root.updateMatrixWorld(true)
   const h=waterline(middle)
+  assert.ok(!nearWall.visible&&stripe.visible)
+  close(new Box3().setFromObject(stripe).min.y,h)
+  canal.update(step*canal.interval)
+  assert.ok(nearWall.visible&&!stripe.visible)
   if(step%4===2)close(h,(waterline(upper)+waterline(lower))/2)
   if(step%4===0)close(h,waterline(step===4?upper:lower))
   for(const gate of gates){

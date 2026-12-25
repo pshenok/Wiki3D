@@ -28,15 +28,18 @@ export function create(){
   w.interval=12/8
   const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
   const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.24])
-  const c=w.detail('vessel',[-0.144,0.331,0.16],[-0.144,0.331,0.16,3.84,3.56,-0.24,1.24])
+  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.12])
 
   // The positive X direction runs from the upper pool to the lower pool.
+  const nearWall=group(a)
+  nearWall.name='nearWall'
   for(const s of [-1,1]){
-    box(a,steel,8.76,2.36,.483,0,-.057,s*1.541)
-    box(a,light,8.78,.119,.536,0,1.161,s*1.541)
+    const wall=s>0?nearWall:a
+    box(wall,steel,8.76,2.36,.483,0,-.057,s*1.541)
+    box(wall,light,8.78,.119,.536,0,1.161,s*1.541)
     for(let j=-5;j<=5;j++){
-      cyl(a,dark,.072,.184,j*.793,1.279,s*1.538,16,'y')
-      cyl(a,brass,.101,.053,j*.793,1.385,s*1.538,16,'y')
+      cyl(wall,dark,.072,.184,j*.793,1.279,s*1.538,16,'y')
+      cyl(wall,brass,.101,.053,j*.793,1.385,s*1.538,16,'y')
     }
   }
   const span=2.068,r=1.254,back=.412
@@ -61,7 +64,8 @@ export function create(){
     block.scale.y=1.235+level
     block.position.y=(level-1.235)/2
     for(const s of [-1,1]){
-      const g=group(a,null,end*span,0,s*r)
+      const g=group(s>0?nearWall:a,null,end*span,0,s*r)
+      g.name='gate'
       const d=Math.hypot(r,back)
       box(g,teal,d,2.268,.08,d/2,-.024,0)
       box(g,ochre,d,.087,.129,d/2,1.138,0)
@@ -80,17 +84,23 @@ export function create(){
   const middle=reach(1)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
+  const lift=.146
   boat.scale.y=.51
+  // The lower edge of the stripe sits at the surface throughout the lift.
+  const stripe=box(boat,cream,.53,.086,.022,0,.043-lift/boat.scale.y,.586)
+  stripe.name='waterline'
   box(boat,cream,1.133,.755,.864,-.214,.593,0)
   box(boat,light,1.228,.138,.957,-.214,1.032,0)
   for(const s of [-1,1])for(const x of [-.553,-.177,.192])box(boat,glass,.275,.351,.02,x,.672,s*.439)
-  w.motion.push(t=>{
+  w.motion.push((t,id)=>{
+    nearWall.visible=id!=='vessel'
+    stripe.visible=id==='vessel'
     const u=t%12
     const f=Math.min(1,Math.max(0,(Math.min(u,12-u)-1.236)/3.528))
     const y=-.721+.742*(1-cos(PI*f))
     middle.position.y=(y-1.235)/2
     middle.scale.y=y+1.235
-    boat.position.y=y+.146
+    boat.position.y=y+lift
     c.userData.anchor=[0,y+.354,.384]
   })
   return w

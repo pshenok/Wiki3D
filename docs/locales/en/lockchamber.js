@@ -24,7 +24,7 @@ export const articles = {
   "vessel": {
     "name": "Floating vessel",
     "subtitle": "A lift without a platform",
-    "body": "Compare the cabin roof with the bollards along the lock wall. The roof moves up and down with the water surface. The hull stays at approximately the same depth below that surface.\n\nA vessel arriving from the lower reach can float into a lowered chamber, rise with the water and leave through the upper gates. The boat stays inside during this demonstration so the reverse process is also visible.",
+    "body": "This cutaway hides the near wall and the gate halves attached to it. Compare the cabin roof with the gold posts on the far wall. The roof moves up and down with the water surface. The hull stays at approximately the same depth below that surface.\n\nA vessel arriving from the lower reach can float into a lowered chamber, rise with the water and leave through the upper gates. The boat stays inside during this demonstration so the reverse process is also visible.",
     "source": "US Army Corps of Engineers · Chittenden Locks",
     "url": "https://www.nws.usace.army.mil/Media/News-Releases/Article/3683813/army-corps-modernizing-chittenden-locks-aging-equipment/",
     "related": [
