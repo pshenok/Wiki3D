@@ -33,6 +33,23 @@ async function check(name, inspect) {
   console.log(name + ' — constraints and motion OK')
 }
 
+await check('liftspan', ({ lift, weights }, close, delta) => {
+  const span = lift.getObjectByName('roadway')
+  const ferry = lift.getObjectByName('ferry')
+  const blocks = weights.getObjectsByProperty('name', 'counterweight')
+  const inner = weights.getObjectsByProperty('name', 'spanCable')
+  const outer = weights.getObjectsByProperty('name', 'weightCable')
+  assert.equal(blocks.length, 4)
+  for (const [i, block] of blocks.entries()) {
+    close(delta('block' + i, block.position.y), -span.position.y, 'opposite travel')
+    close(delta('length' + i, inner[i].scale.y + outer[i].scale.y), 0, 'constant cable length')
+    close(inner[i].position.y - inner[i].scale.y / 2, span.position.y + .894, 'span attachment')
+    close(outer[i].position.y - outer[i].scale.y / 2, block.position.y + .384, 'weight attachment')
+  }
+  if (Math.abs(ferry.position.z) < 2.92) close(span.position.y, 2.708, 'hold until clear')
+  return ferry.position.z
+})
+
 await check('clock', ({ second, minute, hour }, close, delta) => {
   const seconds = delta('second', second.rotation.z)
   const minutes = delta('minute', minute.rotation.z)
