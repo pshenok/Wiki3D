@@ -6,7 +6,10 @@ const {sin,cos,PI}=Math
 
 export function create(){
   const w=exhibit([0,2.081,0,4.959,7.518,.78,.239])
-  const body=w.detail('passage',[1.276,0,.79],[0,.17,0,4.31,3.52,.843,.331])
+  const rate=.847
+  w.interval=tau/(8*rate)
+  // Sight straight down the pipe to compare the gate against the full opening.
+  const body=w.detail('passage',[1.276,0,.79],[0,.12,0,3.1,2.87,PI/2,0])
   const slide=w.detail('gate',[.096,.08,.521],[0,.849,0,3.46,4.32,1.15,.136])
   const wheel=w.detail('wheel',[.45,3.44,.45],[0,3.35,0,3.62,3.89,.474,.524])
   const blue=paint(0x2773a1)
@@ -29,7 +32,7 @@ export function create(){
   circle(5,1.126,(a,b)=>bar(rim,copper,.067,[0,0,0],[a,b,0]))
   annulus(rim,dark,.14,.283,.38)
   w.motion.push(t=>{
-    const d=(1-cos(t*.847))*.897
+    const d=(1-cos(t*rate))*.897
     slide.position.y=d
     rim.rotation.z=tau*d/(2.619/13)
   })

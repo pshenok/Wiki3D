@@ -1671,7 +1671,7 @@ export const journeys={
     description:'Watch a boat rise inside a canal lock. Find out what lifts it and predict when the gates will open.',
     prompts:[
       'Look down at the gold edges. When the two gates meet in a V, can you spot the water rising or falling behind them?',
-      'Water enters a lock through separate passages. This example valve shows the idea. Look through the blue opening as the gold plate rises.',
+      'Water enters a lock through separate passages. Press Step to move this example valve. As the gold plate rises, which part of the opening clears first?',
       'Find the blue waterline halfway up the floating block. If you added more water to the tank, would the block sink deeper or rise with the surface?',
       'Compare the cabin roof with the gold posts as the boat rises. Does the water climb up the hull, or stay at the same mark?',
       'Use Step to raise the boat halfway. Which gates will open next? Step again until the water on both sides of those gates lines up.'

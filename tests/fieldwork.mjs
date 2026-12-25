@@ -5,6 +5,7 @@ import {profile} from '../docs/leewaves/index.js'
 import {level} from '../docs/drawdown/index.js'
 import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
+import {create as valve} from '../docs/gatevalve/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -15,6 +16,27 @@ for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
+}
+// Look through the valve from the passage camera. The bottom clears first.
+{
+  const w=valve()
+  const {yaw,pitch}=w.view('passage')
+  const eye=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  function blocked(y){
+    const origin=eye.clone().multiplyScalar(5)
+    origin.y+=y
+    return new Raycaster(origin,eye.clone().negate()).intersectObject(w.root).length>0
+  }
+  const openings=[]
+  for(let step=0;step<=8;step++){
+    w.update(step*w.interval,'passage')
+    w.root.updateMatrixWorld(true)
+    openings.push([blocked(-.7),blocked(.7)])
+  }
+  assert.deepEqual(openings[0],[true,true])
+  assert.deepEqual(openings[2],[false,true])
+  assert.deepEqual(openings[4],[false,false])
+  assert.deepEqual(openings,openings.slice().reverse())
 }
 const orbits=satellites(),canal=lock(),wave=sound()
 const [upper,lower,middle]=canal.targets.water.children
