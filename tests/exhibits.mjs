@@ -61,3 +61,179 @@ for(let n=0;n<8;n++){
   assert.equal(sum+2*carry,bits.reduce((a,b)=>a+b))
 }
 console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs and logic tables OK')
+
+// Red cell study. The cut matches the rotating disc profile.
+{
+  const { create } = await import('../docs/blood/index.js')
+  const blood = create()
+  const red = blood.targets.red
+  const disc = red.getObjectByName('disc')
+  const section = red.getObjectByName('section')
+  const face = section.getObjectByName('cut').geometry.attributes.position
+  const surface = disc.children[0].geometry.attributes.position
+  for (let i = 0; i <= 40; i += 2) {
+    const top = 2 * (40 + i) + 1
+    close(face.getX(top), surface.getX(i / 2))
+    close(face.getZ(top), surface.getZ(i / 2))
+    close(face.getZ(top), -face.getZ(top - 1))
+    close(face.getX(top), -face.getX(81 - 2 * i))
+  }
+  assert.ok(face.getZ(81) < face.getZ(105))
+  const fixed = section.rotation.x
+  for (let i = 0; i <= 4; i++) {
+    blood.update(i * blood.interval, 'red')
+    close(disc.rotation.x, i * Math.PI / 2)
+    close(section.rotation.x, fixed)
+    assert.equal(disc.parent.visible, true)
+  }
+  // Switching articles restores the full vessel and hides the scale reference.
+  const platelets = blood.targets.platelets
+  const reference = platelets.getObjectByName('reference')
+  const fragments = platelets.getObjectsByProperty('name', 'fragment')
+  assert.equal(fragments.length, 10)
+  assert.equal(reference.geometry, disc.children[0].geometry)
+  const visibleCells = () => red.children.filter(g => g.visible && g !== disc.parent)
+  for (let step = 0; step < 8; step++) {
+    const time = step * blood.interval
+    blood.update(time, 'platelets')
+    assert.ok(reference.visible && !red.visible)
+    for (const fragment of fragments) {
+      assert.ok(fragment.position.distanceTo(reference.position) > .7)
+    }
+    blood.update(time, 'plasma')
+    assert.ok(!reference.visible && red.visible)
+    assert.equal(visibleCells().length, 3)
+    for (const cell of visibleCells()) {
+      assert.ok(Math.abs(cell.position.x) + .49 < 3.41)
+      assert.ok(Math.hypot(cell.position.y, cell.position.z) + .49 < 1.686)
+    }
+    blood.update(time)
+    assert.equal(visibleCells().length, 18)
+    assert.equal(reference.visible, false)
+  }
+  blood.update(0)
+  assert.equal(disc.parent.visible, false)
+}
+
+// In the artery end view, the diameter marker meets the inner wall.
+// Each cross-sectional ring keeps its area as the opening narrows.
+{
+  const { create } = await import('../docs/vessel/index.js')
+  const vessel = create()
+  const { intima, media, outer } = vessel.targets
+  const ruler = media.getObjectByName('diameter')
+  const cells = intima.getObjectByName('cells')
+  const limits = group => {
+    const p = group.children[0].geometry.attributes.position
+    let inner = Infinity, outer = 0
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i))
+      inner = Math.min(inner, r)
+      outer = Math.max(outer, r)
+    }
+    return [inner, outer ** 2 - inner ** 2]
+  }
+  // Culling must leave the inner lining and the top of the muscle visible.
+  const lining = intima.children[0].geometry.attributes
+  assert.ok(lining.position.getZ(0) * lining.normal.getZ(0) < 0)
+  const cap = media.children[1].geometry.attributes
+  assert.ok(cap.normal.getY(0) < 0)
+  assert.ok(cap.normal.getY(72 * 3) > 0)
+  const initial = [intima, media, outer].map(limits)
+  for (const step of [0, .25, .5, .75, 1, 1.5, 2, 1]) {
+    vessel.update(step * vessel.interval, 'media')
+    const rings = [intima, media, outer].map(limits)
+    assert.ok(ruler.visible && !cells.visible)
+    assert.ok(Math.abs(rings[0][0] - ruler.children[0].scale.x) < 1e-6)
+    rings.forEach(([, area], i) => assert.ok(Math.abs(area - initial[i][1]) < 1e-5))
+    if (step === 1) assert.ok(rings[0][0] < initial[0][0])
+  }
+  vessel.update(vessel.interval, 'intima')
+  assert.ok(!ruler.visible && cells.visible)
+  assert.deepEqual([intima, media, outer].map(limits), initial)
+}
+
+// Both gases cross the same wall in opposite directions, even in step mode.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { exchange, sacs, capillaries } = lungs.targets
+  const section = exchange.getObjectByName('section')
+  const cells = section.getObjectByName('blood').children
+  const height = name => {
+    const bead = section.getObjectByName(name)
+    return bead.getWorldPosition(bead.position.clone()).y
+  }
+  assert.ok(!section.visible && sacs.visible && capillaries.visible)
+  const stages = [0, 3, 6].map(step => {
+    lungs.update(step * lungs.interval, 'exchange')
+    assert.ok(section.visible && !sacs.visible && !capillaries.visible)
+    assert.ok(cells.every(cell => cell.position.y < 0 && Math.abs(cell.position.x) <= 2.6))
+    return [height('oxygen'), height('carbon dioxide'), cells[0].position.x]
+  })
+  const [start, middle, end] = stages
+  assert.ok(start[0] > .5 && start[1] < -.5)
+  assert.ok(Math.abs(middle[0]) < 1e-6 && Math.abs(middle[1]) < 1e-6)
+  assert.ok(end[0] < -.5 && end[1] > .5)
+  assert.ok(start[2] < middle[2] && middle[2] < end[2])
+  lungs.update(1)
+  assert.ok(!section.visible && sacs.visible && capillaries.visible)
+  assert.equal(exchange.scale.x, sacs.scale.x)
+}
+
+// Trace the front capillary from the incoming vessel to the outgoing one.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { capillaries, sacs } = lungs.targets
+  const sac = capillaries.getObjectByName('one sac')
+  const dot = sac.getObjectByName('blood flow')
+  let previous = -Infinity
+  for (let step = 0; step < 9; step++) {
+    lungs.update(step * lungs.interval, 'capillaries')
+    assert.ok(sac.visible && capillaries.visible && !sacs.visible)
+    const { x, y, z } = dot.position
+    assert.ok(x > previous && z > 0)
+    close(Math.hypot(x, y, z), 1.58)
+    if (step === 0) assert.ok(x < -1.4)
+    if (step === 4) close(x, 0)
+    previous = x
+  }
+  assert.ok(previous > 1.4)
+  lungs.update(1)
+  assert.ok(!sac.visible && capillaries.visible && sacs.visible)
+}
+
+// Air moves back along the same branches as both sacs contract.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { bronchiole, sacs } = lungs.targets
+  const section = bronchiole.getObjectByName('airway section')
+  const cut = sacs.getObjectByName('open sac')
+  const arrows = [0, 1, 2].map(i => section.getObjectByName('air ' + i))
+  const ends = [0, 1].map(i => section.getObjectByName('sac ' + i))
+  const frames = []
+  for (let step = 0; step <= 12; step++) {
+    lungs.update(step * lungs.interval, 'bronchiole')
+    assert.ok(section.visible && !sacs.visible)
+    close(ends[0].scale.x, ends[1].scale.x)
+    close(arrows[1].position.x, -arrows[2].position.x)
+    const size = ends[0].scale.x
+    if (step) assert.ok(step <= 6 ? size > frames[step-1].size : size < frames[step-1].size)
+    const positions = arrows.map(arrow => arrow.position.clone())
+    if (step > 6) {
+      const earlier = frames[12-step]
+      close(earlier.size, size)
+      positions.forEach((p, i) => close(p.distanceTo(earlier.positions[i]), 0))
+    }
+    const inward = step < 6 || step === 12
+    assert.ok(arrows.every(arrow => (Math.cos(arrow.rotation.z) < 0) === inward))
+    frames.push({ positions, size })
+  }
+  lungs.update(0, 'sacs')
+  assert.ok(!section.visible && cut.position.z > 0)
+  lungs.update(0)
+  assert.ok(!section.visible && bronchiole.visible)
+  close(cut.position.z, 0)
+}

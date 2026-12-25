@@ -2,7 +2,7 @@ export const articles = {
   "bronchiole": {
     "name": "Bronchiole",
     "subtitle": "A small branch of an airway",
-    "body": "Look into the pink tube at the top. It narrows as it approaches the cluster below. In a lung, repeated branching leads from the bronchi to much smaller bronchioles.\n\nAir travels through these passages on its way to the alveoli. On an outward breath, air carrying carbon dioxide follows the route back.",
+    "body": "Follow the arrows down the open tube. They split at the fork as air moves toward the tiny air sacs. Watch the sacs expand, then look for the arrows to turn around.\n\nThis cutaway simplifies the many branches that lead from the bronchi through smaller bronchioles to the alveoli. When you breathe out, air carrying carbon dioxide follows the route back.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "capillaries": {
     "name": "Capillaries",
     "subtitle": "A fine vascular mesh",
-    "body": "Trace the vessels that wrap around the air sacs. The narrow channels carry blood close to the air inside each alveolus.\n\nBlue indicates blood arriving with less oxygen. Red indicates blood returning toward the heart after taking up oxygen. Actual blood is red in both cases.",
+    "body": "Follow the white dot along one route around the pink air sac. Blood arrives on the left, passes through a network of tiny vessels called capillaries and leaves on the right. Rotate the sac to see how the network wraps around the back.\n\nBlue indicates blood arriving with less oxygen. Red indicates blood returning toward the heart after taking up oxygen. Actual blood is red in both cases.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [
@@ -35,7 +35,7 @@ export const articles = {
   "exchange": {
     "name": "Gas exchange",
     "subtitle": "Two gases cross a thin barrier",
-    "body": "Watch the turquoise dots move toward the vessels. They represent oxygen passing from the air space across the thin walls of the alveolus and capillary into blood.\n\nThe amber dots show carbon dioxide moving in the other direction. It enters the air space and can leave the lungs when you breathe out.",
+    "body": "Find the red blood cells moving below the air sac. The two thin pink lines between air and blood show the walls of the sac and the capillary in this enlarged cutaway.\n\nFollow the turquoise dot down. Oxygen crosses both walls into the blood. The amber dot travels up. Carbon dioxide crosses into the air sac and leaves when you breathe out.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [
