@@ -2,7 +2,7 @@ export const articles = {
   "ellipse": {
     "name": "Elliptical path",
     "subtitle": "A clock drawn in dots",
-    "body": "Press Step to move the planet from one pale dot to the next. Each step takes the same amount of orbital time. Where does the planet travel farthest in one step?\n\nAt the end closest to the Sun, the planet is at perihelion. Half an orbital period later it reaches aphelion, where the dots crowd together. Compare one step near each end. The longer gap means a higher speed.",
+    "body": "Press Step and watch the ring move to the spot the blue planet just left. The orange trail shows how far the planet traveled in one step. Each step takes the same amount of orbital time. Where is the trail longest?\n\nAt the end closest to the Sun, the planet is at perihelion. Half an orbital period later it reaches aphelion, where the dots crowd together. Compare one step near each end. The longer gap means a higher speed.",
     "source": "NASA Science · Orbits and Kepler’s laws",
     "url": "https://science.nasa.gov/resource/orbits-and-keplers-laws/",
     "related": [

@@ -8,7 +8,7 @@ export function create(){
   const rate=.54,steps=36,increment=tau/steps
   w.interval=increment/rate
   const a=4,e=.58,b=a*sqrt(1-e*e)
-  const orbit=w.detail('ellipse',[0,0,b],[0,0,0,8.7,6.9,.08,1.41])
+  const orbit=w.detail('ellipse',[0,0,b],[0,0,0,8.7,6.9,0,1.54])
   const star=w.detail('focus',[e*a,0,0],[0,0,.28,8.7,7.82,0,1.54])
   const swept=w.detail('areas',[-.94,0,.47],[0,0,0,8.76,6.91,0,1.5])
   const point=E=>[a*cos(E),0,-b*sin(E)]
@@ -33,7 +33,14 @@ export function create(){
     for(const u of [.25,.75])bar(fans,ink(0xd5f7ff,.6),.011,sun,f(u))
     for(const u of [0,1])bar(fans,ink(0xeff8ff),.012,sun,f(u))
   }
+  // Trace one time interval, including the part before the first dot.
+  const trail=group(orbit),highlight=ink(0xff8650)
+  const previous=trim(trail,highlight,.11,.035,0,0,0)
+  previous.name='previousPosition'
+  previous.rotation.x=PI/2
+  const segments=Array.from({length:8},()=>cyl(trail,highlight,.055,1,0,0,0,8,'y'))
   const planet=bead(orbit,metal(0x32cfe9),.21,0,0,0,24)
+  planet.name='planet'
   const gold=ink(0xffdc92),violet=ink(0xc3a1ff)
   const measure=group(star)
   const other=[-e*a,0,0]
@@ -48,21 +55,38 @@ export function create(){
   left.name='sunDistance'
   right.name='otherDistance'
   for(const x of [-a,a])box(measure,ink(0xe8f5ff),.045,.1,.34,x,0,rulerZ)
-  function connect(line,focus){
-    const d=planet.position.clone().sub(V(focus))
-    line.position.copy(planet.position).lerp(V(focus),.5)
+  const up=new T.Vector3(0,1,0),d=new T.Vector3()
+  const start=new T.Vector3(),end=new T.Vector3()
+  const primary=V(sun),secondary=V(other)
+  function connect(line,from,to){
+    d.subVectors(to,from)
+    line.position.copy(from).lerp(to,.5)
     line.scale.y=d.length()
-    line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
+    line.quaternion.setFromUnitVectors(up,d.normalize())
   }
   w.motion.push((t,id)=>{
     planet.position.set(...position(rate*t))
-    connect(arm,sun)
     measure.visible=id==='focus'
-    fans.visible=!measure.visible
+    trail.visible=id==='ellipse'
+    fans.visible=!measure.visible&&!trail.visible
+    arm.visible=!trail.visible
+    // Leave room for the ring even at the two closest time marks.
+    planet.scale.setScalar(trail.visible?.8:1)
+    if(trail.visible){
+      previous.position.set(...position(rate*t-increment))
+      start.copy(previous.position)
+      for(const [i,segment] of segments.entries()){
+        end.set(...position(rate*t-increment+(i+1)*increment/segments.length))
+        connect(segment,start,end)
+        start.copy(end)
+      }
+      return
+    }
+    connect(arm,primary,planet.position)
     if(!measure.visible)return
     // Lay both measured lengths end to end, starting at the left tick.
     left.scale.x=arm.scale.y
-    connect(second,other)
+    connect(second,secondary,planet.position)
     right.scale.x=second.scale.y
     left.position.x=-a+left.scale.x/2
     right.position.x=-a+left.scale.x+right.scale.x/2

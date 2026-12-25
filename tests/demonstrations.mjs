@@ -12,14 +12,29 @@ function near(value,expected,label,tolerance=1e-6){
 }
 {
   const w=orbit(),sun=w.targets.focus.children[0].position
-  const planet=w.targets.ellipse.children.at(-1)
+  const planet=w.targets.ellipse.getObjectByName('planet')
+  const ring=w.targets.ellipse.getObjectByName('previousPosition')
+  const trail=ring.parent.children.filter(o=>o!==ring)
   const marks=w.targets.ellipse.children.filter(o=>o.name==='timeMark')
   const left=w.targets.focus.getObjectByName('sunDistance')
   const right=w.targets.focus.getObjectByName('otherDistance')
   const other=sun.clone().negate()
   assert.equal(marks.length,36)
   for(let step=0;step<=marks.length;step++){
+    w.update(step*w.interval,'ellipse')
+    assert.ok(ring.parent.visible)
+    const prior=marks[(step+marks.length-1)%marks.length].position
+    near(ring.position.distanceTo(prior),0,'Ring at previous time mark')
+    let edge=prior
+    for(const segment of trail){
+      const half=edge.clone().set(0,segment.scale.y/2,0).applyQuaternion(segment.quaternion)
+      near(segment.position.clone().sub(half).distanceTo(edge),0,'Continuous trail')
+      edge=segment.position.clone().add(half)
+      near(edge.distanceTo(sun)+edge.distanceTo(other),8,'Trail follows ellipse')
+    }
+    near(edge.distanceTo(planet.position),0,'Trail reaches planet')
     w.update(step*w.interval,'focus')
+    assert.ok(!ring.parent.visible)
     assert.ok(left.parent.visible)
     near(left.scale.x,planet.position.distanceTo(sun),'Distance to Sun')
     near(right.scale.x,planet.position.distanceTo(other),'Distance to empty focus')
