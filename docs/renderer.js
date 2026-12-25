@@ -1,3 +1,4 @@
+import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
 import { human as articles } from './locale.js'
@@ -19,7 +20,11 @@ function webgl(canvas, gl) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const name of ['rot','center','extent','alpha','color','style','pulse','hover'])u[name]=gl.getUniformLocation(program,name)
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
+  const shadows=contacts(gl)
+  texture(gl)
+  gl.uniform1i(u.grain,1)
+  gl.uniform1i(u.depths,0)
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
@@ -39,7 +44,7 @@ function webgl(canvas, gl) {
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0,0,0,0)
-  return {draw(items,v) {
+  return {draw(items,v,moving=false) {
     gl.viewport(0,0,canvas.width,canvas.height)
     gl.depthMask(true)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -47,19 +52,29 @@ function webgl(canvas, gl) {
     gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
     gl.uniform3fv(u.center,v.center)
     gl.uniform2fv(u.extent,v.extent)
-    for(const d of items) {
-      const [id,col,alpha,order]=d.style
-      gl.depthMask(!order)
-      gl.uniform1i(u.style,id)
-      gl.uniform1f(u.alpha,alpha)
-      gl.uniform3fv(u.color,rgb(col))
-      gl.uniform1f(u.pulse,d.pulse)
-      gl.uniform1f(u.hover,d.hover)
-      const geo=d.previewGeo||byName.get(d.name)
-      if(!geo.vao)upload(geo)
-      gl.bindVertexArray(geo.vao)
-      gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+    function drawParts(depthOnly){
+      for(const d of items){
+        const [id,col,alpha,order]=d.style
+        if(depthOnly&&order)continue
+        gl.depthMask(!order)
+        gl.uniform1i(u.tissue,tissue(d))
+        if(!depthOnly){
+          gl.uniform1i(u.style,id)
+          gl.uniform1f(u.alpha,alpha)
+          gl.uniform3fv(u.color,rgb(col))
+          gl.uniform1f(u.hover,d.hover)
+        }
+        gl.uniform1f(u.pulse,d.pulse)
+        const geo=d.previewGeo||byName.get(d.name)
+        if(!geo.vao)upload(geo)
+        gl.bindVertexArray(geo.vao)
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+      }
     }
+    gl.uniform1i(u.pass,1)
+    const ready=!moving&&shadows(canvas.width,canvas.height,()=>drawParts(true))
+    gl.uniform1i(u.pass,ready?2:0)
+    drawParts(false)
     gl.bindVertexArray(null)
   }}
 }
@@ -81,6 +96,7 @@ async function load(lite=false) {
       out[j+5]=buf.getInt8(k+8)/127
       out[j+6]=block[k+9]/255
     }
+    if(d.name==='arch')smoothArch(out)
     const target=lite?(d.preview={}):d
     target.vertices=out
     target.indices=new Uint16Array(ids.buffer)
@@ -95,7 +111,7 @@ export function project(p,{rot:r,center:q},s,x,y) {
   return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
 }
 export function bounds(key) {
-  const parts=data.filter(d=>d.key===key||key==='heart'&&d.styles.heart)
+  const parts=data.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
@@ -118,7 +134,7 @@ export function sceneParts(layer,key,inBody=false) {
       q.push({...d,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
-    const active=d.key===key || (key==='heart' && d.name==='coronary_arteries')
+    const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
     if(key) {
       if(active){
         const [id,col]=d.styles[articleLayer(key)]||[1,d.color]
@@ -161,11 +177,11 @@ export async function renderer(canvas,forceCPU=false) {
   canvas.addEventListener('webglcontextrestored',()=>{for(const d of data)if(d.preview)d.preview.vao=null;engine=webgl(canvas,gl);window.dispatchEvent(new Event('resize'))})
   return {gpu,canvas,draw(items,view,moving){
     const light=moving&&preview&&items.length>10
-    if(!light)return engine.draw(items,view)
+    if(!light)return engine.draw(items,view,moving)
     engine.draw(items.map(d=>{
       const geo=byName.get(d.name).preview
       return gpu?{...d,previewGeo:geo}:{...d,...geo}
-    }),view)
+    }),view,moving)
   }}
 }
 // Orthographic ray test in object space. Only candidate bounds need triangle tests.
