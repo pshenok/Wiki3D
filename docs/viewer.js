@@ -277,13 +277,15 @@ export async function mount({$,openPart,icon,setPressed}){
     request()
   }
   const points=new Map()
-  let start,drag=false
+  let start,tapLabel,drag=false
   space.addEventListener('pointerdown',e=>{
-    if(e.button===2||e.target.closest('.marker'))return
+    const label=e.target.closest('.marker')
+    if(e.button===2||(label&&e.pointerType!=='touch'))return
     e.preventDefault()
-    // Keep the original pinch pair if another finger touches the screen.
-    if(points.size>=2)return
+    // A touch on a label may start a pinch. Only activate it after a single tap.
     space.setPointerCapture(e.pointerId)
+    if(points.size>=2)return
+    tapLabel=label
     points.set(e.pointerId,e)
     start=e;drag=points.size>1;space.classList.add('drag')
   })
@@ -296,7 +298,7 @@ export async function mount({$,openPart,icon,setPressed}){
       }
       return
     }
-    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<4)return
+    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<(tapLabel?8:4))return
     drag=true
     const old=points.get(e.pointerId),dx=e.clientX-old.clientX,dy=e.clientY-old.clientY
     points.set(e.pointerId,e)
@@ -317,6 +319,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(!points.delete(e.pointerId)||points.size)return
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const id=pick(e)
       if(id)openPart(id)
     }

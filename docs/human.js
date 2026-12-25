@@ -241,7 +241,7 @@ $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);la
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
-let dragged=false,initial=null,moveTime=0,moveRAF=0
+let tapLabel,dragged=false,initial=null,moveTime=0,moveRAF=0
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
  if(focus||!engine||!view)return ''
@@ -258,12 +258,14 @@ function hoverAt(pt){
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
 }
 space.addEventListener('pointerdown',e=>{
- if(e.target.closest('.call')||e.button===2)return
+ const label=e.target.closest('.call')
+ if(e.button===2||(label&&e.pointerType!=='touch'))return
  e.preventDefault()
- // Keep the original pinch pair if another finger touches the screen.
- if(points.size>=2)return
- cancelAnimationFrame(moveRAF)
+ // A touch on a label may start a pinch. Only activate it after a single tap.
  space.setPointerCapture(e.pointerId)
+ if(points.size>=2)return
+ tapLabel=label
+ cancelAnimationFrame(moveRAF)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
  space.classList.add('drag')
@@ -280,7 +282,7 @@ space.addEventListener('pointermove',e=>{
  }
  const prev=points.get(e.pointerId)
  const dx=pt[0]-prev[0],dy=pt[1]-prev[1]
- if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<4)return
+ if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<(tapLabel?8:4))return
  dragged=true
  points.set(e.pointerId,pt)
  if(points.size>=2){
@@ -302,6 +304,7 @@ function release(e){
  if(!points.size){
     space.classList.remove('drag');request()
     if(!dragged&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const key=hit(local(e))
       if(key)openPart(key)
     }
