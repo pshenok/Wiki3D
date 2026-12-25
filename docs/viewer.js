@@ -79,9 +79,12 @@ export async function mount({$,openPart,icon,setPressed}){
     for(const tag of tags)tag.width=0
     request()
   }
+  // Hold moving labels steady while someone tabs through the model.
+  labels.addEventListener('focusout',()=>{last=0;request()})
   function draw(now){
     frame=0
-    if(playing&&!dialog.open&&!document.hidden&&!hovering)time+=last?Math.min(.125,(now-last)/1000):0
+    const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
+    if(running)time+=last?Math.min(.125,(now-last)/1000):0
     last=now
     const shown=wholeModel?'':focus
     world.update(time,shown,aspect)
@@ -106,7 +109,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const txt=current.phases[world.status(time)]
       if($('#status').textContent!==txt)$('#status').textContent=txt
     }
-    if(playing&&!dialog.open&&!hovering){
+    if(running){
       // Keep enough headroom for labels, picking and touch gestures.
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24

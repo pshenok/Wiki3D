@@ -103,36 +103,39 @@ async function adaptRenderer(){
     model=alt;engine=fallback;size()
   }catch{pendingCPU=false}
 }
+// Rotation can move a focused label off screen. Resume after leaving the labels.
+labels.addEventListener('focusout',()=>{previous=0;request()})
 function draw(t){
  raf=null
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
- if(autoplay&&engine?.gpu&&!document.hidden&&gap>275){
+ const rotating=autoplay&&!pop.open&&!document.hidden&&!labels.contains(document.activeElement)
+ if(rotating&&engine?.gpu&&gap>275){
    if(++slowFrames>=2)adaptRenderer()
  }else slowFrames=0
  previous=t
- if(autoplay)cam.yaw+=dt*.00042
+ if(rotating)cam.yaw+=dt*.00042
  camera()
  if(engine){
    const beat=focus==='heart'&&!reducedMotion.matches&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,layer,inBody,full,beat,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
-   if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
+   const next=[focus,layer,inBody,full,beat,rotating||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   if(next===lastDraw&&!beat&&!rotating){placeTags();return}
    lastDraw=next
    for(const d of items){
      d.hover=0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
-   engine.draw(items,view,autoplay||dragged&&points.size>0)
+   engine.draw(items,view,rotating||dragged&&points.size>0)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
-   if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
+   if(beat&&!rotating)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
  $('#zout').disabled=cam.zoom<=.501
- if(autoplay&&!document.hidden)request()
+ if(rotating)request()
 }
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
@@ -348,7 +351,7 @@ reducedMotion.addEventListener('change',event=>{
  if(event.matches)spin(false)
  else if(focus==='heart')request()
 })
-pop.onclose=()=>{if(focus==='heart')request()}
+pop.onclose=()=>{previous=0;if(autoplay||focus==='heart')request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
