@@ -55,6 +55,8 @@ export const discover = {
   "clear": "Clear history",
   "emptySeen": "No recent topics",
   "emptyText": "Open a 3D topic to find it here next time.",
+  "removed": "Bookmark removed",
+  "undo": "Undo",
   "emptySaved": "No saved topics or articles",
   "addSaved": "Use the bookmark on a topic or article to keep it here.",
   "sort": "Sort topics",
