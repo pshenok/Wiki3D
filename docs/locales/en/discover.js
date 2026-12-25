@@ -86,6 +86,8 @@ export const discover = {
   "copyStop": "Copy link to this stop",
   "stopCopied": "Stop link copied",
   "journeyCopied": "Journey link copied",
+  "selectJourney": "Copy this link to start at the first stop.",
+  "selectStop": "Copy this link to open the current stop.",
   "copied": "Article link copied",
   "selectLink": "Select and copy this link to open the same part.",
   "allProgress": "All progress",

@@ -133,7 +133,8 @@ function itinerary(r,here=-1){
     '<div class="routeShare">'+
     (here>0?'<button data-stop>'+icon('LinkPart')+copy.copyStop+'</button>':'')+
     '<button>'+icon('LinkPart')+copy.copyJourney+'</button>'+
-    '<span role="status"></span><label class="copyFallback" hidden>'+copy.selectLink+'<input type="text" readonly></label></div>'+
+    '<span id="shareFeedback" role="status"></span>'+
+    '<div class="copyFallback" hidden><input type="text" aria-labelledby="shareFeedback" readonly></div></div>'+
     '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
@@ -166,7 +167,8 @@ function itinerary(r,here=-1){
     const link=body.querySelector(current?'.routeStop[aria-current]':'.routeStop').href
     for(const b of buttons)b.setAttribute('aria-disabled','true')
     const feedback=share.querySelector('[role="status"]')
-    const fallback=share.querySelector('label')
+    const fallback=share.querySelector('.copyFallback')
+    const initialFocus=document.activeElement
     feedback.textContent=''
     fallback.hidden=true
     try{
@@ -174,13 +176,21 @@ function itinerary(r,here=-1){
       feedback.textContent=current?copy.stopCopied:copy.journeyCopied
     }catch{
       if(!share.isConnected||!$('#dialog').open)return
-      fallback.hidden=false
+      feedback.textContent=current?copy.selectStop:copy.selectJourney
       const input=fallback.querySelector('input')
       input.value=link
-      input.focus()
-      input.select()
+      fallback.hidden=false
+      // Clipboard permission can resolve after the reader has tabbed to a stop.
+      if(document.activeElement===initialFocus){
+        input.focus()
+        input.select()
+      }
     }finally{
       for(const b of buttons)b.removeAttribute('aria-disabled')
+      const active=document.activeElement
+      if(share.isConnected&&active!==initialFocus&&body.contains(active)){
+        active.scrollIntoView({block:'nearest'})
+      }
     }
   }
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())
