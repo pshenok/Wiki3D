@@ -1,4 +1,5 @@
 import {T,ink} from '../lib/forms.js'
+import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {mesh,group,bar,box,cyl,bead,plate,paint,light,steel} from '../gears/parts.js'
 
@@ -55,7 +56,7 @@ function body(parent){
   for(const x of [-.2,.2])for(const y of [-1.7,-2.18])cyl(parent,ebony,.033,.018,x,y,-.27,10)
 }
 
-function neck(parent){
+function neck(parent,batch){
   const board=new T.Shape()
   board.moveTo(-.21,nut)
   board.lineTo(.21,nut)
@@ -70,23 +71,29 @@ function neck(parent){
     [.23,3.43,.21,3.36,.21,nut])
   plate(parent,maple,head,.16,0,0,.185,.016)
   box(parent,cream,.438,.045,.055,0,nut,.362)
+  // Keep the tuners separate so close-ups can skip the entire headstock assembly.
+  const frets=group(parent),tuners=group(parent)
+  frets.name='frets'
+  tuners.name='tuners'
   let last=nut
   for(let n=1;n<=22;n++){
     const y=bridge+scale*2**(-n/12)
-    bar(parent,silver,.011,[-.21-.014*(nut-y),y,.344],[.21+.014*(nut-y),y,.344],8).name='fret'
+    bar(frets,silver,.011,[-.21-.014*(nut-y),y,.344],[.21+.014*(nut-y),y,.344],8)
     if([3,5,7,9,12,15,17,19,21].includes(n))
-      for(const x of n===12?[-.118,.118]:[0])cyl(parent,ebony,.033,.01,x,(last+y)/2,.338,12)
+      for(const x of n===12?[-.118,.118]:[0])cyl(frets,ebony,.033,.01,x,(last+y)/2,.338,12)
     last=y
   }
   for(let i=0;i<6;i++){
     const y=3.44+i*.226,x=-.066+i*.066
-    cyl(parent,silver,.076,.22,x,y,.202,12)
-    cyl(parent,steel,.042,.107,x,y,.35,12)
-    box(parent,silver,.162,.18,.083,x,y,.081)
-    bar(parent,steel,.023,[x,y,.09],[x-.205,y+.06,.09],8)
-    cyl(parent,silver,.072,.065,x-.207,y+.06,.09,12,'x').scale.z=.52
-    bar(parent,light,.007,[stringX(i,nut),nut,.396],[x-.036,y,.355],6)
+    cyl(tuners,silver,.076,.22,x,y,.202,12)
+    cyl(tuners,steel,.042,.107,x,y,.35,12)
+    box(tuners,silver,.162,.18,.083,x,y,.081)
+    bar(tuners,steel,.023,[x,y,.09],[x-.205,y+.06,.09],8)
+    cyl(tuners,silver,.072,.065,x-.207,y+.06,.09,12,'x').scale.z=.52
+    bar(tuners,light,.007,[stringX(i,nut),nut,.396],[x-.036,y,.355],6)
   }
+  batch(frets)
+  batch(tuners)
 }
 
 // A single winding surrounds all six pole pieces.
@@ -265,7 +272,7 @@ function stringMotion(strings){
 }
 
 // Each string bends over a rounded contact and descends through its own slot.
-function mountStrings(saddles,strings){
+function mountStrings(saddles,strings,batch){
   const block=new T.Shape()
   block.moveTo(-.041,.072)
   block.lineTo(.041,.072)
@@ -279,6 +286,8 @@ function mountStrings(saddles,strings){
   slot.lineTo(.025,-.012)
   slot.closePath()
   block.holes.push(slot)
+  const screws=group(saddles,null,0,bridge,0)
+  screws.name='screws'
   box(saddles,steel,.72,.031,.082,0,bridge-.282,.317)
   for(let i=0;i<6;i++){
     const x=stringX(i,bridge)
@@ -290,16 +299,17 @@ function mountStrings(saddles,strings){
     box(saddle,ebony,.049,.103,.005,0,-.064,.282)
     cyl(saddle,light,.021,.09,0,0,contact-.021,16,'x').name='contact'
     for(const side of [-.027,.027]){
-      cyl(saddle,nickel,.014,.008,side,.044,.362,10)
-      cyl(saddle,ebony,.008,.004,side,.044,.366,6)
+      cyl(screws,nickel,.014,.008,x+side,.044,.362,10)
+      cyl(screws,ebony,.008,.004,x+side,.044,.366,6)
     }
-    bar(saddle,silver,.014,[0,-.16,.318],[0,-.298,.318],8)
-    cyl(saddle,silver,.026,.014,0,-.302,.318,12,'y')
+    bar(screws,silver,.014,[x,-.16,.318],[x,-.298,.318],8)
+    cyl(screws,silver,.026,.014,x,-.302,.318,12,'y')
     const bend=new T.QuadraticBezierCurve3(
       new T.Vector3(0,0,.392),new T.Vector3(0,-.046,.392),new T.Vector3(0,-.088,.278))
     mesh(saddle,nickel,new T.TubeGeometry(bend,8,gauge,8),0,0,0).name='tail'
     if(i!==2)bar(strings,nickel,gauge,[x,bridge,.392],[stringX(i,nut),nut,.396],6)
   }
+  batch(screws)
 }
 
 export function create(){
@@ -328,7 +338,8 @@ export function create(){
   const controls=w.detail('controls',[.91,-3.18,.41],[.48,-3,.31,1.96,2.92,.05,.08])
   const saddles=w.detail('bridge',[0,bridge,.32],[0,bridge,.32,1.38,.98,-.35,.35])
   body(w.root)
-  neck(strings)
+  const {batch}=scene()
+  neck(strings,batch)
   box(saddles,nickel,.737,.492,.055,0,-3.422,.252)
   for(const x of [-.327,.327])cyl(saddles,steel,.036,.027,x,-3.2,.286,12)
   // The removable tremolo arm rests below the saddles.
@@ -339,7 +350,7 @@ export function create(){
   bead(saddles,silver,.021,.318,-3.548,.41,12)
   bead(saddles,silver,.021,.414,-3.76,.486,12)
   bar(saddles,cream,.041,[.102,-4.15,.542],[-.062,-4.36,.566])
-  mountStrings(saddles,strings)
+  mountStrings(saddles,strings,batch)
   w.interval=step
   w.status=selected
   w.motion.push(electronics(pickups,controls),stringMotion(strings))

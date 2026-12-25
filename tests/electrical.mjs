@@ -66,10 +66,29 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     assert.deepEqual([left,right],[3,3])
   }
   assert.equal(pickups.getObjectsByProperty('name','pole').length,18)
-  assert.equal(strings.getObjectsByProperty('name','fret').length,22)
+  // Probe the rendered hardware, including the gaps between adjacent frets.
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  guitar.root.updateMatrixWorld(true)
+  const hits=(part,x,y)=>new Raycaster(new Vector3(x,y,1),new Vector3(0,0,-1)).intersectObject(part)
+  const frets=strings.getObjectByName('frets')
+  const tuners=strings.getObjectByName('tuners')
+  const screws=bridge.getObjectByName('screws')
+  assert.equal(frets.children.length+tuners.children.length+screws.children.length,8)
+  let previous=3.14
+  for(let n=1;n<=22;n++){
+    const y=6.48*2**(-n/12)-3.34
+    assert.ok(hits(frets,.08,y).length)
+    assert.equal(hits(frets,.08,(previous+y)/2).length,0)
+    previous=y
+  }
+  for(let i=0;i<6;i++)assert.ok(hits(tuners,-.066+i*.066,3.44+i*.226).length)
   const saddles=bridge.getObjectsByProperty('name','saddle')
   assert.equal(saddles.length,6)
   for(const saddle of saddles){
+    for(const side of [-.027,.027]){
+      const pair=hits(screws,saddle.position.x+side,saddle.position.y+.044)
+      assert.equal(new Set(pair.map(hit=>hit.object.material)).size,2)
+    }
     const contact=saddle.getObjectByName('contact')
     const {path,radius}=saddle.getObjectByName('tail').geometry.parameters
     const start=path.getPoint(0),end=path.getPoint(1)
