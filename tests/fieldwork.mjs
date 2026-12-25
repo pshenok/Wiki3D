@@ -142,15 +142,24 @@ for(const detail of ['vessel','water']){
   assert.equal(ray.intersectObjects(visible).length,0,detail+' view of waterline')
 }
 // Each open pair and both halfway points must be reachable without autoplay.
+const floor=canal.targets.water.getObjectByName('chamberFloor')
+const wet=[middle.material,middle.getObjectByName('ripples').material]
+const draft=waterline(middle)-new Box3().setFromObject(hull).min.y
+assert.ok(draft>0)
 for(let step=0;step<=8;step++){
   canal.update(step*canal.interval,'vessel')
   canal.root.updateMatrixWorld(true)
   const h=waterline(middle)
   assert.ok(!nearWall.visible&&stripe.visible&&!direction.visible)
   close(new Box3().setFromObject(stripe).min.y,h)
+  assert.ok(floor.visible&&wet.every(m=>m.transparent&&m.opacity>0&&m.opacity<1))
+  const bottom=new Box3().setFromObject(hull).min.y
+  close(h-bottom,draft)
+  assert.ok(bottom>new Box3().setFromObject(floor).max.y)
   // The same halfway level occurs twice. The direction must distinguish
   // the ascent from the descent, including when playback is paused.
   canal.update((step+1e-7)*canal.interval,'water')
+  assert.ok(!floor.visible&&wet.every(m=>!m.transparent&&m.opacity===1&&m.depthWrite))
   const phase=[0,0,1,2,2,2,3,0,0][step]
   assert.equal(canal.status(step*canal.interval),phase)
   assert.equal(direction.visible,step===2||step===6)

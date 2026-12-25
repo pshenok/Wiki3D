@@ -16,11 +16,20 @@ function hull(p,m,length,beam){
   outline.quadraticCurveTo(-l,-h,-l*.85,-h)
   outline.lineTo(.43*l,-h)
   outline.bezierCurveTo(.7*l,-h,.84*l,-h*.91,l,0)
-  for(const [material,depth,y,s] of [[red,.47,-.574,.87],[m,.573,-.108,1],[steel,.074,.182,.996]]){
+  for(const [material,depth,y,s,keel] of [[red,.47,-.574,1,.87],[m,.573,-.108,1],[steel,.074,.182,.996]]){
     const piece=plate(p,material,outline,depth,0,0,0,.024)
     piece.rotation.x=-PI/2
     piece.position.set(0,y-depth/2+.024,0)
     piece.scale.set(s,s,1)
+    if(keel){
+      // Taper the submerged hull towards its keel, flush at the joint.
+      const vertices=piece.geometry.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        const scale=keel+(1-keel)*Math.min(1,(vertices.getZ(i)+.024)/(depth-.05))
+        vertices.setXY(i,vertices.getX(i)*scale,vertices.getY(i)*scale)
+      }
+      piece.geometry.computeVertexNormals()
+    }
   }
 }
 // At either end, hold the gates open and pause at equal levels with
@@ -61,7 +70,7 @@ export function create(){
   w.shadowExtent=4.9
   const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
   const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
-  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.12])
+  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.065])
 
   // The positive X direction runs from the upper pool to the lower pool.
   const nearWall=group(a)
@@ -132,6 +141,11 @@ export function create(){
     }
   }
   const middle=reach(1)
+  // Reveal the hull through the water only in the vessel cutaway.
+  const water=[blue,...b.getObjectsByProperty('name','ripples').map(o=>o.material)]
+  const floor=box(b,dark,8.742,.06,2.596,0,-1.265,0)
+  floor.name='chamberFloor'
+  floor.visible=false
   const direction=levelArrow(b)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
@@ -142,7 +156,17 @@ export function create(){
   stripe.name='waterline'
   wheelhouse(boat)
   w.motion.push((t,id)=>{
-    nearWall.visible=id!=='vessel'
+    const cutaway=id==='vessel'
+    nearWall.visible=!cutaway
+    floor.visible=cutaway
+    if(blue.transparent!==cutaway){
+      for(const mat of water){
+        mat.transparent=cutaway
+        mat.opacity=cutaway?.48:1
+        mat.depthWrite=!cutaway
+        mat.needsUpdate=true
+      }
+    }
     const y=-.721+1.484*state.fraction
     direction.visible=(!id||id==='water')&&(state.phase===1||state.phase===3)
     direction.position.y=y
