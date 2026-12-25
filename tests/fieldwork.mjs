@@ -130,6 +130,33 @@ const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const direction=canal.targets.water.getObjectByName('levelDirection')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
+// In close-up, each arrow must point along the actual path of its leaf.
+for(const id of ['','water','vessel'])assert.equal(canal.nextStep(3,id),undefined)
+const arrows=canal.root.getObjectsByProperty('name','swing')
+assert.equal(arrows.length,2)
+for(const start of [0,12]){
+  let t=start
+  for(const status of [1,2,8,7,9,2,3,4]){
+    t=canal.nextStep(t,'gates')
+    assert.equal(canal.status(t),status)
+    canal.update(t,'gates')
+    canal.root.updateMatrixWorld(true)
+    for(const arrow of arrows){
+      assert.equal(arrow.visible,status===8||status===9)
+      if(!arrow.visible)continue
+      const v=new Vector3(0,1,0).transformDirection(arrow.matrixWorld)
+      const from=arrow.getWorldPosition(new Vector3())
+      canal.update(t+.001,'gates')
+      const delta=arrow.getWorldPosition(new Vector3()).sub(from)
+      assert.ok(v.dot(delta.normalize())>.999)
+      canal.update(t,'gates')
+      canal.root.updateMatrixWorld(true)
+    }
+    canal.update(t)
+    assert.ok(arrows.every(a=>!a.visible))
+  }
+  close(t,start+12)
+}
 const glass=nearWall.getObjectByName('glass')
 assert.ok(glass.material.transparent&&glass.material.opacity>0&&glass.material.opacity<.5)
 // The glass must let readers select the moving hull through it.

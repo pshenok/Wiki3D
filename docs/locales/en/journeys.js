@@ -1670,7 +1670,7 @@ export const journeys={
     title:'How does a boat go uphill?',
     description:'Watch a boat rise inside a canal lock. Find out what lifts it and predict when the gates will open.',
     prompts:[
-      'Look down at the gold edges. When the two gates meet in a V, can you spot the water rising or falling behind them?',
+      'Press Step until the yellow arrows appear. Do the gold edges swing apart while the boat is still rising or after it stops?',
       'Water enters a lock through separate passages. Press Step to move this example valve. As the gold plate rises, which part of the opening clears first?',
       'Press Step a few times. Watch the blue waterline move along the scale beside the middle block. When the water rises, does more of the block go underwater?',
       'Press Step and watch the white stripe on the red hull. As the boat rises, does the water cover the stripe or stay at its lower edge?',

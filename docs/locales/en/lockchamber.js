@@ -2,7 +2,7 @@ export const articles = {
   "gates": {
     "name": "Miter gates",
     "subtitle": "Two leaves meet at an angle",
-    "body": "Look straight down on the gold edges of the two gates. Each closed pair forms a shallow V. The leaves turn about vertical hinges mounted along the side walls.\n\nWatch for the moment they begin to move. A pair opens only after the water levels on either side have equalized. Pressure from a large difference in level would resist opening.",
+    "body": "Find the two gold edges that meet in a V. Press Step until the yellow arrows appear. Which ends move apart? Which ends stay in place?\n\nEach half of the gate is called a leaf. It swings around a hinge by the wall. When both leaves fold back, a boat can pass between them.\n\nWatch the water beside the boat. The gates open only when the water is equally high on both sides. A difference in water pressure would make them hard to open.",
     "source": "US Army Corps of Engineers · Lock operating equipment",
     "url": "https://www.publications.usace.army.mil/Portals/76/Publications/EngineerManuals/EM_1110-2-2610.pdf#page=108",
     "related": [

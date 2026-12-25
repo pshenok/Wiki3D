@@ -46,9 +46,9 @@ function cycle(t){
 }
 
 // Both halfway snapshots have the same height. Show which way it is moving.
-function levelArrow(parent){
-  const arrow=group(parent,null,1.47,0,1.43)
-  arrow.name='levelDirection'
+function motionArrow(parent,name,x,y,z){
+  const arrow=group(parent,null,x,y,z)
+  arrow.name=name
   const shape=new T.Shape()
   shape.moveTo(0,.255)
   for(const [x,y] of [[.194,.038],[.068,.038],[.068,-.225],[-.068,-.225],[-.068,.038],[-.194,.038]])shape.lineTo(x,y)
@@ -64,6 +64,15 @@ export function create(){
   const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
+  // The gate camera only sees the upper pair. Skip the lower gate holds
+  // and spend those two steps on the opening and closing swings instead.
+  const midSwing=(hold+closed)/2
+  const stops=[3,4.5,6-midSwing,6,6+midSwing,7.5,9,12]
+  w.nextStep=(t,id)=>{
+    if(id!=='gates')return
+    const elapsed=t%12
+    return t-elapsed+(stops.find(stop=>stop>elapsed+1e-6)??12)
+  }
   // A level match is necessary for opening, but the gates may still be shut.
   w.status=t=>{
     const {distance,phase}=cycle(t)
@@ -167,6 +176,16 @@ export function create(){
       beam(ochre,.087,.129,1.138)
       cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
       for(const y of [-.942,-.472,0,.472,.942])beam(dark,.068,.144,y)
+      if(high){
+        const arrow=motionArrow(g,'swing',leafLength*.72,1.23,0)
+        arrow.rotation.x=-PI/2
+        w.motion.push((t,id)=>{
+          const delta=6-state.distance
+          arrow.visible=id==='gates'&&delta>hold&&delta<closed
+          // The tangent at each leaf points toward its wall as it opens.
+          arrow.rotation.z=(t%12<6?s:-s)>0?0:PI
+        })
+      }
       w.motion.push(()=>{
         const delta=high?6-state.distance:state.distance
         const open=1-ease(progress(delta,hold,closed))
@@ -181,7 +200,7 @@ export function create(){
   const floor=box(b,dark,8.742,.06,2.596,0,-1.265,0)
   floor.name='chamberFloor'
   floor.visible=false
-  const direction=levelArrow(b)
+  const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
   const lift=.146
