@@ -2,7 +2,7 @@
 // Each case returns one moving coordinate so a frozen animation cannot pass
 // just because its initial pose satisfies all the geometric constraints.
 import assert from 'node:assert/strict'
-import { Vector3 } from '../docs/lib/three.module.min.js'
+import { Raycaster, Vector3 } from '../docs/lib/three.module.min.js'
 
 const sampleCount = 97
 const tolerance = 1e-8
@@ -31,6 +31,29 @@ async function check(name, inspect) {
   }
   assert.ok(high - low > .01, name + ' must move over the sampled interval')
   console.log(name + ' — constraints and motion OK')
+}
+
+await check('butterflyvalve', ({ disk, shaft }, close) => {
+  close(disk.rotation.y, shaft.rotation.y, 'handle and disk turn together')
+  return disk.rotation.y
+})
+
+// Test the sight lines the reader sees when stepping through the disk article.
+{
+  const { create } = await import('../docs/butterflyvalve/index.js')
+  const valve = create()
+  const { yaw, pitch } = valve.view('disk')
+  assert.equal(yaw, Math.PI / 2)
+  assert.equal(pitch, 0)
+  for (const step of [2, 6, 10]) {
+    valve.update(step * valve.interval, 'disk')
+    valve.root.updateMatrixWorld(true)
+    for (const z of [-1, -.4, 0, .4, 1]) {
+      const ray = new Raycaster(new Vector3(4, 0, z), new Vector3(-1, 0, 0))
+      const blocked = ray.intersectObject(valve.root, true).length > 0
+      assert.equal(blocked, step === 6 || z === 0, 'butterfly valve step ' + step + ', z=' + z)
+    }
+  }
 }
 
 await check('clock', ({ second, minute, hour }, close, delta) => {
