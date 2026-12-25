@@ -1,8 +1,8 @@
 export const articles = {
   "piston": {
     "name": "Moving boundary",
-    "subtitle": "Launching a disturbance",
-    "body": "Look at the left face of the air column. As the plate advances into the gas, the nearby parcels crowd together. A retreating plate lets them spread out again.\n\nA vibrating speaker surface can create these alternating changes in pressure. This example isolates an outgoing wave and leaves out reflections from room boundaries.",
+    "subtitle": "Which way does the wave go?",
+    "body": "Press Step and follow the yellow arrow. It shows which way the plate is moving. When the arrow turns back, does the crowded band under the coral pointer turn back too?\n\nThe plate pushes air together, then moves back and lets it spread out. The crowded band keeps traveling to the right. Watch it pass the gold dots.\n\nA vibrating speaker surface can create these alternating changes in pressure. This example isolates an outgoing wave and leaves out reflections from room boundaries.",
     "source": "OpenStax · University Physics I, 17.1",
     "url": "https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves",
     "related": [

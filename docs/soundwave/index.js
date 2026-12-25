@@ -1,3 +1,4 @@
+import {ink} from '../lib/forms.js'
 import {exhibit} from '../lib/exhibit.js'
 import {scene} from '../lib/organics.js'
 import {bead,cyl,brass,dark,teal,light,steel,group,box,paint} from '../gears/parts.js'
@@ -5,13 +6,21 @@ const {sin,PI}=Math
 const coral=paint(0xff654a,.12)
 export function create(){
   const w=exhibit([0,0,0,10.71,4.96,0.32,0.54])
-  const piston=w.detail('piston',[-4.21,0,0.34],[-4.21,0,0.34,4.62,4.62,0.33,0.32])
+  const piston=w.detail('piston',[-4.21,0,0.34],[-2.7,.24,0,6.4,4.6,0,.28])
   const air=w.detail('air',[1.96,0.37,1.24],[0,0,0,9.05,4.55,0,0.28])
   const marker=w.detail('marker',[0,0,0.97],[0,0,0,4.6,4.2,0,0.22])
   const wall=group(piston)
   box(wall,steel,.22,2.1,2.46,0,0,0)
   box(wall,brass,.124,1.931,2.242,.127,0,0)
   cyl(wall,steel,.316,.58,-.31,0,0,24,'x')
+  // A side view separates the columns. The arrow shows the plate's
+  // current direction even when the reader pauses on a single frame.
+  const arrow=group(wall,null,-1.17,0,0)
+  arrow.name='plateMotion'
+  const yellow=ink(0xffdc6b)
+  cyl(arrow,yellow,.065,.51,-.13,0,0,12,'x')
+  cyl(arrow,yellow,.205,.29,.26,0,0,18,'x',0)
+  const source=-4.3
   const amplitude=.203,k=2.08,omega=2.5,spacing=.271
   const period=2*PI/omega,wavelength=2*PI/k
   w.interval=period/8
@@ -69,7 +78,11 @@ export function create(){
   center.name='rest'
   w.motion.push((t,id)=>{
     diamond.visible=center.visible=id==='marker'
-    wall.position.x=-4.3+displacement(-4.3,t)
+    wall.position.x=source+displacement(source,t)
+    piston.userData.anchor[0]=wall.position.x+.127
+    const velocity=-amplitude*omega*Math.cos(k*source-omega*t)
+    arrow.visible=id==='piston'&&Math.abs(velocity)>1e-6
+    arrow.rotation.y=velocity>0?0:PI
     marker.userData.anchor=[displacement(0,t),0,.835]
   })
   return w

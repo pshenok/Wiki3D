@@ -63,6 +63,27 @@ const radii=rows.map(row=>{
 })
 close(radii[14],.085)
 close(radii[0],.069)
+// The plate reverses while the compression travels on. Compare its arrow
+// with the actual displacement on either side of each sampled frame.
+const arrow=wave.targets.piston.getObjectByName('plateMotion')
+const plate=arrow.parent
+const positionAt=t=>{
+  wave.update(t,'piston')
+  return plate.position.x
+}
+for(let i=0;i<=64;i++){
+  const t=i*wave.interval/8
+  const delta=positionAt(t+.001)-positionAt(t-.001)
+  const x=positionAt(t)
+  assert.ok(arrow.visible)
+  close(Math.cos(arrow.rotation.y),Math.sign(delta))
+  close(wave.targets.piston.userData.anchor[0],x+.127)
+  assert.ok(x+.189<rows[0].position.x-radii[0])
+}
+for(const id of ['','marker','air']){
+  wave.update(0,id)
+  assert.ok(!arrow.visible)
+}
 const diamond=wave.targets.marker.getObjectByName('displacement')
 const rest=wave.targets.air.getObjectByName('rest')
 assert.equal(diamond.parent,rows[14])
