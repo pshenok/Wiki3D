@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-621 models · 2144 articles · 2027 cross-topic connections · 68 journeys
+621 models · 2144 articles · 2027 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -78,6 +78,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | **How does cargo get out?** | Container ship → Dry bulk carrier → Open hopper car → Off-highway haul truck | 6 |
 | **What surrounds a lagoon?** | Barrier island → Coral reef forms | 5 |
 | **What sets the air vibrating?** | Alto saxophone → Bassoon → Bass flute → Alto saxophone | 6 |
+| **How does a boat go uphill?** | Canal lock → Rising-stem gate valve → Floating blocks → Canal lock | 5 |
 
 ## Life science
 

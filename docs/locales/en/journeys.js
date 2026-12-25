@@ -1665,5 +1665,26 @@ export const journeys={
         "Air blows across an edge on the flute."
       ]
     }
+  },
+  boatuphill: {
+    title:'How does a boat go uphill?',
+    description:'Watch a boat rise inside a canal lock. Find out what lifts it and predict when the gates will open.',
+    prompts:[
+      'Press Step until the yellow arrows appear. Do the gold edges swing apart while the boat is still rising or after it stops?',
+      'Water enters a lock through separate passages. Press Step to move this example valve. As the gold plate rises, which part of the opening clears first?',
+      'Press Step a few times. Watch the blue waterline move along the scale beside the middle block. When the water rises, does more of the block go underwater?',
+      'Press Step and watch the white stripe on the red hull. As the boat rises, does the water cover the stripe or stay at its lower edge?',
+      'Use Step to raise the boat halfway. Which gates will open next? Step again until the water on both sides of those gates lines up.'
+    ],
+    quiz:{
+      ask:'The boat is going uphill. When can the upper gates swing open?',
+      choices:['As soon as the lower gates close','When the water inside reaches the upper water level','When the cabin roof reaches the tops of the posts'],
+      correct:1,
+      hints:[
+        'Closing the lower gates lets the chamber fill. Watch the gap between the two water levels shrink.',
+        'The boat rises with the surface. Once the water levels match across the upper gates, the water pushes equally from both sides.',
+        'A taller cabin would reach the posts sooner. Compare the water surfaces on either side of the gates instead.'
+      ]
+    }
   }
 }

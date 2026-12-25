@@ -1,8 +1,10 @@
+import {quay,windowWall,gateDetails,surface,wheelhouse} from './details.js'
+import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,metal} from '../lib/forms.js'
-import {group,box,plate,cyl,light,dark,teal,steel,brass} from '../gears/parts.js'
-const {PI,cos,abs,min,max}=Math
-const red=metal(0xd6492b),blue=metal(0x1475ba),glass=metal(0x153854),cream=metal(0xffdfa1),ochre=metal(0xec9c27)
+import {group,box,plate,cyl,dark,teal,steel} from '../gears/parts.js'
+const {PI,cos}=Math
+const red=metal(0xd6492b),cream=metal(0xffdfa1),ochre=metal(0xec9c27)
 function hull(p,m,length,beam){
   // Waterline viewed from above. The stem sits at the positive end.
   const l=length/2,h=beam/2
@@ -15,29 +17,105 @@ function hull(p,m,length,beam){
   outline.quadraticCurveTo(-l,-h,-l*.85,-h)
   outline.lineTo(.43*l,-h)
   outline.bezierCurveTo(.7*l,-h,.84*l,-h*.91,l,0)
-  for(const [material,depth,y,s] of [[red,.47,-.574,.87],[m,.573,-.108,1],[steel,.074,.182,.996]]){
+  for(const [material,depth,y,s,keel] of [[red,.47,-.574,1,.87],[m,.573,-.108,1],[steel,.074,.182,.996]]){
     const piece=plate(p,material,outline,depth,0,0,0,.024)
     piece.rotation.x=-PI/2
     piece.position.set(0,y-depth/2+.024,0)
     piece.scale.set(s,s,1)
-  }
-}
-export function create(){
-  const w=exhibit([0,0.106,0,10.28,6.63,0.32,1.02])
-  const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
-  const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.12])
-  const c=w.detail('vessel',[-0.144,0.331,0.16],[-0.144,0.331,0.16,3.84,3.1872,-0.49,0.915])
-
-  // The positive X direction runs from the upper pool to the lower pool.
-  for(const s of [-1,1]){
-    box(a,steel,8.76,2.36,.483,0,-.057,s*1.541)
-    box(a,light,8.78,.119,.536,0,1.161,s*1.541)
-    for(let j=-5;j<=5;j++){
-      cyl(a,dark,.072,.184,j*.793,1.279,s*1.538,16,'y')
-      cyl(a,brass,.101,.053,j*.793,1.385,s*1.538,16,'y')
+    if(keel){
+      // Taper the submerged hull towards its keel, flush at the joint.
+      const vertices=piece.geometry.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        const scale=keel+(1-keel)*Math.min(1,(vertices.getZ(i)+.024)/(depth-.05))
+        vertices.setXY(i,vertices.getX(i)*scale,vertices.getY(i)*scale)
+      }
+      piece.geometry.computeVertexNormals()
     }
   }
+}
+// At either end, hold the gates open and pause at equal levels with
+// the gates closed. Step can then land on each of those distinct states.
+const hold=.35,closed=1.28,fillStart=1.62
+const progress=(x,start,end)=>Math.min(1,Math.max(0,(x-start)/(end-start)))
+const ease=x=>.5-.5*cos(PI*x)
+function cycle(t){
+  const u=t%12
+  const distance=Math.min(u,12-u)
+  const fraction=ease(progress(distance,fillStart,6-fillStart))
+  const phase=distance<=fillStart?0:distance>=6-fillStart?2:u<6?1:3
+  return {distance,fraction,phase}
+}
+
+// Both halfway snapshots have the same height. Show which way it is moving.
+function motionArrow(parent,name,x,y,z){
+  const arrow=group(parent,null,x,y,z)
+  arrow.name=name
+  const shape=new T.Shape()
+  shape.moveTo(0,.255)
+  for(const [x,y] of [[.194,.038],[.068,.038],[.068,-.225],[-.068,-.225],[-.068,.038],[-.194,.038]])shape.lineTo(x,y)
+  shape.closePath()
+  for(const [color,z,size] of [[0x0b283c,0,1.28],[0xffdd61,.014,1]]){
+    const material=new T.MeshBasicMaterial({color})
+    plate(arrow,material,shape,.012,0,0,z,0).scale.set(size,size,1)
+  }
+  return arrow
+}
+
+export function create(){
+  const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
+  // Eight snapshots per round trip, including both open gates and mid-lift.
+  w.interval=12/8
+  // The gate camera only sees the upper pair. Skip the lower gate holds
+  // and spend those two steps on the opening and closing swings instead.
+  const midSwing=(hold+closed)/2
+  const stops=[3,4.5,6-midSwing,6,6+midSwing,7.5,9,12]
+  w.nextStep=(t,id)=>{
+    if(id!=='gates')return
+    const elapsed=t%12
+    return t-elapsed+(stops.find(stop=>stop>elapsed+1e-6)??12)
+  }
+  // A level match is necessary for opening, but the gates may still be shut.
+  w.status=t=>{
+    const {distance,phase}=cycle(t)
+    const high=phase===2
+    const delta=high?6-distance:distance
+    if(delta>=closed)return phase
+    const open=high?7:4
+    if(delta<=hold)return open
+    const opening=high?t%12<6:t%12>6
+    return open+(opening?1:2)
+  }
+  let state
+  w.motion.push(t=>{state=cycle(t)})
+  w.shadowExtent=4.9
+  const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.47,.52,0,4.15,3.63,PI/2,1.06])
+  const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
+  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.065])
+
+  // The positive X direction runs from the upper pool to the lower pool.
+  const nearWall=group(a)
+  nearWall.name='nearWall'
+  quay(a,-1)
   const span=2.068,r=1.254,back=.412
+  const highLevel=.763,lowLevel=-.721
+  const gauges=windowWall(nearWall,span,highLevel,lowLevel)
+  const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
+  blue.userData.literalRGB=true
+  const surfaces=[]
+  const {batch}=scene()
+  const leafLength=Math.hypot(r,back)
+  const upper=new T.Vector2(),lower=new T.Vector2()
+  // Project each water sample onto the nearest gate leaf. The two leaves
+  // mirror each other until the vessel cutaway hides the front pair.
+  function gateLight(x,z){
+    const axis=x<0?upper:lower
+    const dx=x-(x<0?-span:span)
+    const dz=r+(nearWall.visible?-Math.abs(z):z)
+    const along=Math.max(0,Math.min(leafLength,dx*axis.x+dz*axis.y))
+    const distance2=(dx-along*axis.x)**2+(dz-along*axis.y)**2
+    return 1-.56/(1+22*distance2)**2
+  }
+  const line=new T.MeshBasicMaterial({color:0x91ffff})
   // The three water surfaces meet on the actual V of each gate.
   function reach(i){
     const geo=new T.BoxGeometry(1,1,2.596,1,1,2)
@@ -47,49 +125,131 @@ export function create(){
       const ends=[-4.371,-span+dx,span+dx,4.371]
       attr.setX(j,ends[i+Number(attr.getX(j)>0)])
     }
+    // Replace the flat top face with the shared rippled surface at the
+    // exact same height. Both renderers consume the index buffer.
+    const top=geo.groups[2]
+    const indices=Array.from(geo.index.array)
+    indices.splice(top.start,top.count)
+    geo.clearGroups()
+    geo.setIndex(indices)
+    const depth=new T.BufferAttribute(new Float32Array(attr.count*3),3)
+    for(let j=0;j<attr.count;j++){
+      const value=attr.getY(j)>0?1:.09
+      depth.setXYZ(j,.004*value,.315*value,.59*value+.028)
+    }
+    geo.setAttribute('color',depth)
     geo.computeVertexNormals()
     const block=new T.Mesh(geo,blue)
+    const ends=[-4.371,-span,span,4.371]
+    surfaces.push(surface(block,i,ends[i],ends[i+1],back,gateLight))
+    const width=ends[i+1]-ends[i]
+    const mark=box(block,line,width,.044,.012,ends[i]+width/2,.5,1.378)
+    mark.name='level'
+    surfaces.push(()=>{
+      mark.scale.y=1/block.scale.y
+      mark.visible=nearWall.visible
+    })
     b.add(block)
     return block
   }
   for(const end of [-1,1]){
     const high=end<0
-    const level=high?.763:-.721
+    const axis=high?upper:lower
+    const level=high?highLevel:lowLevel
     const block=reach(high?0:2)
     block.scale.y=1.235+level
     block.position.y=(level-1.235)/2
     for(const s of [-1,1]){
-      const g=group(a,null,end*span,0,s*r)
-      const d=Math.hypot(r,back)
-      box(g,teal,d,2.268,.08,d/2,-.024,0)
-      box(g,ochre,d,.087,.129,d/2,1.138,0)
-      cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
-      for(const y of [-.942,-.472,0,.472,.942])box(g,dark,d,.068,.144,d/2,y,0)
-      w.motion.push(t=>{
-        const u=t%12
-        const peak=high?6:0
-        const delta=Math.abs(u-peak)
-        const f=Math.max(0,1-Math.min(delta,12-delta)/1.236)
-        const open=.5-.5*cos(PI*f)
+      const g=group(s>0?nearWall:a,null,end*span,0,s*r)
+      g.name='gate'
+      gateDetails(g,leafLength)
+      // Bevel the meeting ends so the two leaves share one closing plane.
+      function beam(parent,material,height,depth,y,inset=0){
+        const part=box(parent,material,leafLength,height,depth,leafLength/2,y,0)
+        const {position}=part.geometry.attributes
+        for(let j=0;j<position.count;j++){
+          const x=position.getX(j)
+          if(x>0)position.setX(j,x-inset-s*back/r*position.getZ(j))
+        }
+        part.geometry.computeVertexNormals()
+        return part
+      }
+      // The open leaf must clear the pool face behind the glass.
+      beam(g,teal,2.268,.108,-.024).name='leaf'
+      beam(g,ochre,.087,.129,1.138)
+      // Each pivot and its braces share a material and move together.
+      const frame=group(g)
+      frame.name='frame'
+      cyl(frame,dark,.058,2.49,0,-.018,0,16,'y')
+      // Recess the braces slightly to avoid flicker against the cutaway end face.
+      for(const y of [-.942,-.472,0,.472,.942])beam(frame,dark,.068,.144,y,.01)
+      batch(frame)
+      if(high){
+        const arrow=motionArrow(g,'swing',leafLength*.72,1.23,0)
+        arrow.rotation.x=-PI/2
+        w.motion.push((t,id)=>{
+          const delta=6-state.distance
+          arrow.visible=id==='gates'&&delta>hold&&delta<closed
+          // The tangent at each leaf points toward its wall as it opens.
+          arrow.rotation.z=(t%12<6?s:-s)>0?0:PI
+        })
+      }
+      w.motion.push(()=>{
+        const delta=high?6-state.distance:state.distance
+        const open=1-ease(progress(delta,hold,closed))
         g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
+        if(s<0)axis.set(cos(g.rotation.y),-Math.sin(g.rotation.y))
       })
     }
   }
   const middle=reach(1)
+  // Reveal the hull through the water only in the vessel cutaway.
+  const water=[blue,...b.getObjectsByProperty('name','ripples').map(o=>o.material)]
+  const floor=box(b,dark,8.742,.06,2.596,0,-1.265,0)
+  floor.name='chamberFloor'
+  floor.visible=false
+  const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
+  const lift=.146
   boat.scale.y=.51
-  box(boat,cream,1.133,.755,.864,-.214,.593,0)
-  box(boat,light,1.228,.138,.957,-.214,1.032,0)
-  for(const s of [-1,1])for(const x of [-.553,-.177,.192])box(boat,glass,.275,.351,.02,x,.672,s*.439)
-  w.motion.push(t=>{
-    const u=t%12
-    const f=Math.min(1,Math.max(0,(Math.min(u,12-u)-1.236)/3.528))
-    const y=-.721+.742*(1-cos(PI*f))
+  // The lower edge of the stripe sits at the surface throughout the lift.
+  const stripe=box(boat,cream,.53,.086,.022,0,.043-lift/boat.scale.y,.586)
+  stripe.name='waterline'
+  wheelhouse(boat)
+  w.motion.push((t,id)=>{
+    const cutaway=id==='vessel'
+    nearWall.visible=!cutaway
+    floor.visible=cutaway
+    if(blue.transparent!==cutaway){
+      for(const mat of water){
+        mat.transparent=cutaway
+        mat.opacity=cutaway?.48:1
+        mat.depthWrite=!cutaway
+        mat.needsUpdate=true
+      }
+    }
+    const y=lowLevel+(highLevel-lowLevel)*state.fraction
+    gauges(id==='water',y)
+    direction.visible=(!id||id==='water')&&(state.phase===1||state.phase===3)
+    direction.position.y=y
+    direction.rotation.z=state.phase===3?PI:0
     middle.position.y=(y-1.235)/2
     middle.scale.y=y+1.235
-    boat.position.y=y+.146
+    boat.position.y=y+lift
     c.userData.anchor=[0,y+.354,.384]
+  })
+  // A paused camera move needs neither a ripple update nor a GPU upload.
+  // The cutaway removes two leaves even when the playhead stays put.
+  let lastTime,lastWall,lastUpper,lastLower
+  w.motion.push(t=>{
+    if(t===lastTime&&lastWall===nearWall.visible)return
+    const relight=lastWall!==nearWall.visible||lastUpper!==upper.x||lastLower!==lower.x
+    for(const update of surfaces)update(t,relight)
+    lastTime=t
+    lastWall=nearWall.visible
+    lastUpper=upper.x
+    lastLower=lower.x
   })
   return w
 }

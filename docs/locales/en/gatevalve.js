@@ -13,7 +13,7 @@ export const articles = {
   "gate": {
     "name": "Sliding gate",
     "subtitle": "A wall that lifts clear",
-    "body": "Track the bottom of the plate. It travels across the pipe diameter while the plate stays upright. The side guides keep it lined up with the two seats.\n\nA partly lowered gate concentrates the flow in a narrow gap. Gate valves are commonly used for isolation because prolonged throttling can damage the seating surfaces.",
+    "body": "This view removes the near pipe. Use Step to follow the bottom edge of the gold plate. Halfway up, the edge crosses the center of the dark ring. At the top, it clears the opening. The side guides keep it lined up with the two seats.\n\nA partly lowered gate concentrates the flow in a narrow gap. Gate valves are commonly used for isolation because prolonged throttling can damage the seating surfaces.",
     "url": "https://engineeringlibrary.org/reference/valves-doe-handbook",
     "source": "US Department of Energy · Mechanical Science, Valves",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "wheel": {
     "name": "Handwheel and nut",
     "subtitle": "Many turns for one stroke",
-    "body": "Follow a spoke around the wheel, then look at the stem above the hub. More thread projects through the wheel as the plate opens.\n\nThe wheel turns a nut at a fixed height. The guided stem cannot turn with the nut, so the mating threads move it up or down.",
+    "body": "Press Step to pause. Find the gold band on the rim. One more step moves it to the opposite side. The next brings it back. Each full turn in one direction moves the stem by one mark.\n\nHow many full turns lift the gate all the way? When the stem reaches the top, count the gaps between the gold marks. This model takes nine turns to open and nine to close.\n\nThe wheel turns a nut at a fixed height. The guided stem cannot turn with the nut, so the mating threads move it up or down.",
     "url": "https://engineeringlibrary.org/reference/valves-doe-handbook",
     "source": "US Department of Energy · Mechanical Science, Valves",
     "related": [

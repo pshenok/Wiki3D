@@ -2,7 +2,7 @@ export const articles = {
   "disk": {
     "name": "Circular disk",
     "subtitle": "From a wall to a thin edge",
-    "body": "Look through the nearer flange. The broad gold face occupies nearly the entire opening in the closed position. As the disk turns through a right angle, its apparent width shrinks.\n\nWith the disk aligned along the flow, fluid can pass on either side. Even then the disk and shaft occupy part of the passage.",
+    "body": "Look straight down the pipe. Press Step until the gold disk looks like a thin line. How many gaps can you see?\n\nThe valve is open. Water can pass on both sides of the disk, but the shaft still takes up space in the middle. Press Step four more times. The broad gold face now blocks the opening.",
     "url": "https://engineeringlibrary.org/reference/valves-doe-handbook",
     "source": "US Department of Energy · Mechanical Science, Valves",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "shaft": {
     "name": "Cross shaft",
     "subtitle": "A pivot across the diameter",
-    "body": "Trace the silver shaft from the handle down the middle of the disk. Fasteners along the centerline keep the disk and shaft moving together.\n\nOpposite edges of the disk swing in opposite directions. The stem turns in place throughout the stroke, so the valve needs little space above the pipe for moving parts.",
+    "body": "Look down at the teal handle. Press Step and watch the gold disk turn with it. The handle and disk share a shaft, like a door that swings around a pole through its middle.\n\nWhen the handle points from one teal ring to the other, the valve is open. A quarter turn puts the handle across the pipe and closes the valve.",
     "url": "https://engineeringlibrary.org/reference/valves-doe-handbook",
     "source": "US Department of Energy · Mechanical Science, Valves",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "body": {
     "name": "Pipe opening",
     "subtitle": "A reference for the disk",
-    "body": "The teal flanges indicate where the adjacent pipes attach. Their central openings give you a reference for the diameter swept by the gold disk.\n\nA surrounding valve body normally supports the shaft and holds a seat against which the rim can close. The exposed sides let you inspect the clearance.",
+    "body": "The teal rings are flanges where the pipes attach. Follow the rim of the gold disk as you press Step. The disk turns while both rings stay still.\n\nIn a real valve, a housing holds the shaft and a seal meets the edge of the closed disk. The model leaves these parts out so you can see both sides swing.",
     "url": "https://engineeringlibrary.org/reference/valves-doe-handbook",
     "source": "US Department of Energy · Mechanical Science, Valves",
     "related": [

@@ -16,7 +16,7 @@ export async function mount({$,openPart,icon,setPressed}){
   const module=await current.load()
   const world=module.create()
   scene.add(world.root)
-  let renderer
+  let renderer,refreshShadows
   let gl=model.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:true,powerPreference:'low-power'})
   const details=gl?.getExtension('WEBGL_debug_renderer_info')
   if(details&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(details.UNMASKED_RENDERER_WEBGL))){
@@ -39,6 +39,39 @@ export async function mount({$,openPart,icon,setPressed}){
       const key=new T.DirectionalLight(0xfff4e4,2.05), rim=new T.DirectionalLight(0xb7e4ff,2.6)
       key.position.set(-4,7,5)
       rim.position.set(4,2,-4)
+      // Only compact exhibits with a known light-space extent opt into shadows.
+      if(world.shadowExtent){
+        const size=world.shadowExtent
+        renderer.shadowMap.enabled=true
+        renderer.shadowMap.type=T.PCFShadowMap
+        // The light sees the same geometry while the camera orbits a paused exhibit.
+        key.shadow.autoUpdate=false
+        let lastTime,lastDetail,lastAspect
+        refreshShadows=(time,detail,aspect)=>{
+          if(time===lastTime&&detail===lastDetail&&aspect===lastAspect)return
+          key.shadow.needsUpdate=true
+          lastTime=time
+          lastDetail=detail
+          lastAspect=aspect
+        }
+        model.addEventListener('webglcontextrestored',()=>{lastTime=undefined})
+        key.castShadow=true
+        key.position.set(-4,8,4)
+        key.intensity=2.45
+        rim.intensity=1.28
+        scene.environmentIntensity=.34
+        key.shadow.mapSize.setScalar(1024)
+        Object.assign(key.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:20})
+        key.shadow.camera.updateProjectionMatrix()
+        key.shadow.normalBias=.012
+        key.shadow.bias=-.00018
+        key.shadow.radius=2
+        world.root.traverse(o=>{
+          if(!o.isMesh)return
+          o.castShadow=!o.material.transparent
+          o.receiveShadow=true
+        })
+      }
       scene.add(key,rim,new T.HemisphereLight(0xd4e9ff,0x526884,.72))
     }
   }else{
@@ -95,6 +128,7 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.right=(width/2-cam.x)/zoom
     camera.top=(height/2+cam.y)/zoom
     camera.bottom=(-height/2+cam.y)/zoom
+    refreshShadows?.(time,shown,aspect)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
@@ -333,7 +367,8 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=(Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
+      time=world.nextStep?.(time,wholeModel?'':focus)??
+        (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }
   }
