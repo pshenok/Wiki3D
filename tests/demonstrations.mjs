@@ -94,6 +94,27 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   const track=earth.getObjectByName('track')
   assert.equal(track.visible,false)
   assert.equal(track.children.length,5)
+  // Check the inner edge of the line against the rendered cone, even
+  // between Step positions. Undo the small lift above the land layer.
+  const ring=earth.getObjectByName('totality').geometry
+  const edge=ring.attributes.position
+  const radius=earth.children[0].geometry.parameters.radius
+  const cone=umbra.children[0]
+  const {height,radiusBottom}=cone.geometry.parameters
+  const tip=cone.position.x+height/2
+  const point=earth.position.clone()
+  for(let i=0;i<=32;i++){
+    update(i*interval/4,'earth')
+    umbra.updateMatrixWorld(true)
+    for(let j=0;j<=ring.parameters.thetaSegments;j++){
+      point.fromBufferAttribute(edge,j)
+      near(point.length(),radius+.007,'Outline on globe')
+      assert.ok(point.x<0,'Outline stays on the sunlit face')
+      point.setLength(radius).add(earth.position)
+      umbra.worldToLocal(point)
+      near(Math.hypot(point.y,point.z),radiusBottom*(tip-point.x)/height,'Outline on umbra')
+    }
+  }
   const heights=[]
   for(let i=0;i<=8;i++){
     update(i*interval,'earth')

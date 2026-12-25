@@ -21,14 +21,14 @@ export const articles={
   earth:{
     name:'Earth',
     subtitle:'The path of totality',
-    body:'Five gold dots mark places along the center of the shadow’s path. Each dot disappears while it is inside the dark spot. Press Step until the spot reaches one end. How many more steps take it to the other end? Inside that spot, the Moon covers the Sun’s entire bright disk. The track of the spot over the surface is the path of totality.\n\nObservers just outside this track can see a partial eclipse. The spot is greatly enlarged here, and its repeated sweep illustrates the motion of the shadow. The geography and timing do not predict a particular eclipse.',
+    body:'The purple outline shows where the Moon completely covers the Sun’s bright disk. Five gold dots mark the center of the shadow’s path. Each dot disappears as the outline passes over it. Press Step until the spot reaches one end. How many more steps take it to the other end? The strip swept out by the dark spot is the path of totality.\n\nObservers just outside this track can see a partial eclipse. The spot is greatly enlarged here, and its repeated sweep illustrates the motion of the shadow. The geography and timing do not predict a particular eclipse.',
     ...geometry,
     related:['umbra','penumbra']
   },
   umbra:{
     name:'Umbra',
     subtitle:'The shadow’s core',
-    body:'The purple cone narrows as it extends away from the Moon. Within it, the Moon blocks direct light from the entire bright face of the Sun. Totality occurs where this cone reaches Earth.\n\nSometimes the Moon is far enough away that this cone ends before it reaches the ground. From the right location the Moon then appears surrounded by a ring of sunlight during an annular eclipse.',
+    body:'The purple cone narrows as it extends away from the Moon. Within it, the Moon blocks direct light from the entire bright face of the Sun. Follow the cone to the purple outline on Earth. An observer inside that outline sees a total solar eclipse.\n\nSometimes the Moon is far enough away that this cone ends before it reaches the ground. From the right location the Moon then appears surrounded by a ring of sunlight during an annular eclipse.',
     ...geometry,
     related:['earth','penumbra','moon']
   },

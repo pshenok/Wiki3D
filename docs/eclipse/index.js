@@ -75,7 +75,18 @@ function planet(g){
     mesh(g,geo,matte(color))
     pieces.push([geo.attributes.position,geo.attributes.color,geo.attributes.color.array.slice()])
   }
-  layer(new T.SphereGeometry(re,120,68),0x2386d7)
+  // Concentrate the existing ocean grid under the moving umbra on the
+  // Atlantic side. Keep the poles and the shared longitude seam fixed.
+  const ocean=new T.SphereGeometry(re,120,68)
+  const {position,normal,uv}=ocean.attributes
+  for(let i=0;i<position.count;i++){
+    const lon=uv.getX(i)*tau,lat=(uv.getY(i)-.5)*PI
+    const p=lon-.81*sin(lon),q=lat-.18*sin(2*lat)
+    const x=-cos(p)*cos(q),y=sin(q),z=sin(p)*cos(q)
+    position.setXYZ(i,re*x,re*y,re*z)
+    normal.setXYZ(i,x,y,z)
+  }
+  layer(ocean,0x2386d7)
   const planes=[0x66b989,0xd1bb77,0xf1fbff].map(color=>({positions:[],normals:[],indices:[],color}))
   for(let y=0;y<1024;y+=6){
     const row=rows[y+2]?.sort((a,b)=>a-b)||[]
@@ -134,6 +145,39 @@ function shadow(g,inner){
   g.userData.anchor=inner?[1.15,-radius(1.15),0]:[1.54,radius(1.54),0]
   return radius
 }
+// Project the edge of the purple cone onto the globe. Vertex lighting
+// alone cannot resolve this small moving boundary on the ocean grid.
+function footprint(earth,inner){
+  const n=64,geo=new T.RingGeometry(.95,1,n)
+  const ring=mesh(earth,geo,flat(0xc698ff))
+  ring.name='totality'
+  ring.frustumCulled=false
+  ring.raycast=()=>{}
+  const pos=geo.attributes.position
+  const slope=inner(1)-inner(0)
+  const angles=Array.from({length:n+1},(_,i)=>[cos(i*tau/n),-sin(i*tau/n)])
+  return (c,s)=>{
+    // In cone coordinates Earth's center is (h,k,0). At axial offset
+    // d from h the cone radius is r + slope*d. Solve the sphere equation
+    // for the nearer of the two intersections along each generator.
+    const h=(earthX-sunX)*c-distance,k=-(earthX-sunX)*s
+    const r=inner(h),a=1+slope*slope
+    for(let i=0;i<=n;i++){
+      const [y,z]=angles[i]
+      for(let edge=0;edge<2;edge++){
+        const radius=r+edge*.014
+        const b=slope*(radius-k*y)
+        const q=radius*radius-2*k*y*radius+k*k-re*re
+        const d=(-b-sqrt(b*b-a*q))/a
+        const width=radius+slope*d,v=y*width-k
+        // Lift the line just above the land and water meshes.
+        const lift=(re+.007)/re
+        pos.setXYZ(i+edge*(n+1),lift*(c*d-s*v),lift*(s*d+c*v),lift*z*width)
+      }
+    }
+    pos.needsUpdate=true
+  }
+}
 export function create(){
   const root=new T.Group(),targets={}
   for(const id of ['sun','moon','earth','umbra','penumbra']){
@@ -145,6 +189,7 @@ export function create(){
   sunSurface(sun);moonSurface(moon)
   const pieces=planet(earth)
   const inner=shadow(umbra,true),outer=shadow(penumbra,false)
+  const outline=footprint(earth,inner)
   const rate=.43,interval=tau/(8*rate)
   const tilt=t=>.12*sin(rate*t)
   // Mark the five distinct Step positions where the shadow axis meets Earth.
@@ -171,6 +216,7 @@ export function create(){
     umbra.visible=!id||id==='umbra'||id==='penumbra'
     track.visible=id==='earth'
     if(!earth.visible)return
+    outline(c,s)
     if(track.visible)for(const dot of track.children){
       const x=earthX-sunX+dot.position.x,y=dot.position.y
       dot.visible=Math.abs(c*y-s*x)>inner(c*x+s*y-distance)
