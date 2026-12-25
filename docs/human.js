@@ -1,8 +1,16 @@
-import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
+import {createLocator} from './locator.js'
+import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
+const locator=createLocator(space)
+let anchor
+// Article close-ups can favour a different side from overview labels.
+const locatorHints={
+ scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
+ ribs:[-.111,1.31,.052]
+}
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
@@ -47,7 +55,9 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
+ locator.select(inBody?A[focus].name:'')
  items=sceneParts(layer,focus,inBody)
+ anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
  size()
 }
@@ -113,6 +123,7 @@ function draw(t){
  previous=t
  if(autoplay)cam.yaw+=dt*.00042
  camera()
+ if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H)
  if(engine){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
@@ -210,6 +221,9 @@ function spin(on){
  $('#spin').ariaLabel=on?ui.pause:ui.rotate
  request()
 }
+function zoomAtMarker(factor){
+ zoomBy(factor,...locator.zoomOrigin())
+}
 function zoomBy(f,x=cx,y=cy){
  let old=cam.zoom
  cam.zoom=clamp(cam.zoom*f,.5,6)
@@ -233,8 +247,8 @@ function reset(){
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
-$('#zin').onclick=()=>zoomBy(1.27)
-$('#zout').onclick=()=>zoomBy(1/1.27)
+$('#zin').onclick=()=>zoomAtMarker(1.27)
+$('#zout').onclick=()=>zoomAtMarker(1/1.27)
 $('#reset').onclick=reset
 $('#fit').onclick=()=>{full=!full;cam=pose();spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
@@ -328,7 +342,7 @@ function select(key){
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
- else if(['=','+','-','_'].includes(e.key))zoomBy(['=','+'].includes(e.key)?1.2:1/1.2)
+ else if(['=','+','-','_'].includes(e.key))zoomAtMarker(['=','+'].includes(e.key)?1.2:1/1.2)
  else if(e.key.startsWith('Arrow')&&!e.target.closest('#article')){
    e.preventDefault();spin(false)
    if(e.key==='ArrowLeft')cam.yaw-=.13
