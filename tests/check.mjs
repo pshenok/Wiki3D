@@ -32,7 +32,10 @@ assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
 for(const [term,target] of [
-  ['How do airplanes work?', 'airplane'],['What are solar eclipses?', 'eclipse'],
+  ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
+  ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],
+  ['How does my body work?', 'human'],['What’s a black hole?', 'blackhole'],
+  ["What's a rainbow?", 'rainbow'],['How do airplanes work?', 'airplane'],['What are solar eclipses?', 'eclipse'],
   ['volcanoes','volcano'],['galaxies','galaxy'],['black holes','blackhole'],
   ['How do pulleys work?', 'pulley'],['canal locks','lockchamber'],
   ['How do gears work?', 'gears'],['How do lungs work?', 'human/lungs']

@@ -279,13 +279,26 @@ export function startLibrary(notice){
 // in its article, without making the user scroll past the entire article index.
 export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-‐–—\s]+/g,' ').trim()
 
+const humanTitles=new Set(topics.map(k=>fold(sections[k].title)).filter(title=>title.startsWith('human ')))
+const journeyTitles=new Set(routes.map(r=>fold(r.title)))
 // Keep decimal points and formula symbols while accepting pasted titles and questions.
 function searchTerm(raw){
   const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
   if(!phrase)return raw.trim()
   if(ui.lang!=='en')return phrase
-  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^what (?:is|are) (.+)$/)
-  return question?question[1].replace(/^(?:a|an|the) /,''):phrase
+  // “How do we hear?” matches “How we hear”. Keep other questions intact.
+  const title=phrase.replace(/^(how|why) do /,'$1 ')
+  if(journeyTitles.has(title))return title
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
+  if(!question)return phrase
+  const subject=question[1].replace(/^(?:a|an|the) /,'')
+  const part=subject.replace(/^(?:my|our|your) /,'')
+  if(part!==subject){
+    // “My eyes” refers to the human eye even when an animal has an exact “Eyes” label.
+    const human='human '+(singularTopic(part)||part)
+    if(humanTitles.has(human))return human
+  }
+  return part
 }
 // Try regular English plurals only against model names and IDs. Keep the
 // original query for exact matches, article text and formulas.
