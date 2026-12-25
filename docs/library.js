@@ -116,10 +116,15 @@ function setup(){
       if(index>=0)offerUndo(path,index)
     }else syncSaves()
   })
-  const sync=()=>{
+  const sync=event=>{
     const saved=readList('saved')
     const previous=shelf.saved
     shelf.saved=saved
+    // Outside Saved, bookmarking only changes the buttons. Keep focused links in place.
+    if(mode!=='saved'&&(event?.key===keyFor.saved||event?.key==='forma-1')){
+      syncSaves()
+      return
+    }
     shelf.recent=readList('recent')
     if(mode==='saved'){
       // Opening a model in another tab updates Recent, not the saved cards.
