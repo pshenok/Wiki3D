@@ -62,6 +62,25 @@ function near(value,expected,label,tolerance=1e-6){
   }
 }
 {
+  const {create}=await import('../docs/kidney/index.js')
+  const w=create(),flow=w.targets.vessels.getObjectByName('blood flow')
+  assert.ok(!flow.visible)
+  const markers=['inflow','outflow','inflow branch','outflow branch'].map(name=>flow.getObjectByName(name))
+  let start,previous
+  for(let step=0;step<=8;step++){
+    w.update(w.interval*step,'vessels')
+    assert.ok(flow.visible)
+    assert.ok(Math.cos(markers[0].rotation.z)<0 && Math.cos(markers[1].rotation.z)>0)
+    const x=markers.map(m=>m.position.x)
+    if(!step)start=x
+    else if(step===8)x.forEach((v,i)=>near(v,start[i],'Renal flow cycle'))
+    else x.forEach((v,i)=>assert.ok(i%2?v>previous[i]:v<previous[i]))
+    previous=x
+  }
+  w.update(1)
+  assert.ok(!flow.visible && w.targets.vessels.visible)
+}
+{
   const w=binary()
   for(const [i,n] of [5,7,8,9].entries()){
     w.update((i+.05)*w.interval)

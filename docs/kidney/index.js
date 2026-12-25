@@ -1,10 +1,11 @@
 import {scene,points,curve,TAU} from '../lib/organics.js'
+import {ink} from '../lib/forms.js'
 const {sin,cos,exp,PI}=Math
 
 // A frontal cut through a kidney. Distinct colors separate the paths of
 // blood and urine. The pyramids and collecting spaces are schematic.
 export function create(){
-  const {root,targets,part,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
   const cortex=part('cortex',[-1.26,2.52,.08])
   const medulla=part('medulla',[-1.29,-.76,.135])
   const pelvis=part('pelvis',[.16,-1.03,.35])
@@ -56,29 +57,64 @@ export function create(){
   const drain=curve([[.851,-.673,.19],[1.38,-1.32,.204],[1.544,-2.21,.18],[1.45,-3.41,.12]])
   tube(ureter,drain,t=>.154+.087*(1-t)**3,0xffbc62,45,14)
   tube(ureter,points(35,t=>{const v=drain.getPoint(t);return [v.x,v.y,v.z+.153]}),.044,0xffeca8)
-  const drops=[]
+  const drops=[],routes=[]
   // The renal vein lies in front of the renal artery at the hilum.
   for(const sign of [-1,1]){
     const hue=sign===1?0xe82f38:0x2883ca
     const z=sign===1?.58:.82
     const y=.52+sign*.312
-    tube(vessels,[[2.94,y,z],[1.95,y-.11,z],[1.25,y-.074,z],[.35,y-.27,z]],t=>.221-.079*t,hue,33,13)
+    const fork=[.43,y-.22,z]
+    const trunk=curve([[2.94,y,z],[1.95,y-.11,z],[1.25,y-.074,z],fork])
+    tube(vessels,trunk,t=>.221-.079*t,hue,33,13)
+    oval(vessels,fork,.142,hue,16)
+    const route={sign,trunk}
+    routes.push(route)
     const aperture=t=>[2.941,y+.216*cos(t),z+.216*sin(t)]
     rim(vessels,aperture,.029,sign>0?0xfc8581:0x72c5fe,22)
     oval(vessels,[2.93,y,z],[.025,.21,.21],sign>0?0x8c1b25:0x114077)
     for(let j=0;j<7;j++){
       const a=(angles[j]+angles[j+1])*.5+.042*sign
-      const dest=outline(a,.738,.137)
+      // Offset the two arcs at each pyramid base so neither hides the other.
+      const arc=angle=>outline(angle,.742+.023*sign,.194)
+      const dest=arc(a)
       const turn=outline(a,.386,.468)
-      tube(vessels,[[.67,y-.2,z],[.08,.053+sign*.106+sin(a)*.44,.492+sign*.04],turn,dest],t=>.026+.057*(1-t),hue,19,6)
-      tube(vessels,points(11,t=>outline(a+(t-.5)*.408,.741,.137)),.023,hue,12,5)
+      const branch=curve([fork,[.08,.053+sign*.106+sin(a)*.44,.492+sign*.04],turn,dest])
+      tube(vessels,branch,t=>.026+.057*(1-t),hue,22,8)
+      if(j===3)route.branch=branch
+      tube(vessels,points(11,t=>arc(a+(t-.5)*.408)),.023,hue,12,5)
     }
   }
   for(const o of Object.values(targets))batch(o)
+  const flow=group(vessels),white=ink(0xffffff)
+  flow.name='blood flow'
+  rim(flow,a=>outline(a,.998,-.06),.022,ink(0xc17774),96)
+  for(const route of routes){
+    const arrow=route.arrow=group(flow)
+    arrow.name=route.sign>0?'inflow':'outflow'
+    tube(arrow,[[-.24,0,0],[.04,0,0]],.046,white,2)
+    tube(arrow,[[.04,0,0],[.26,0,0]],u=>.151*(1-u),white,2,16)
+    batch(arrow)
+    route.dot=oval(flow,[0,0,0],.064,white,16)
+    route.dot.name=arrow.name+' branch'
+  }
   for(let j=0;j<2;j++)drops.push(oval(ureter,[0,0,0],[.07,.11,.07],flush(0xfffb8a,.53),10))
-  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],pelvis:[.06,0,.243,3.39],ureter:[1.175,-2.04,.16,3.75],vessels:[.49,.2,.45,5.32]}
+  const frames={cortex:[-.57,0,-.47,7.65],medulla:[-.54,0,.145,7.56],pelvis:[.06,0,.243,3.39],ureter:[1.175,-2.04,.16,3.75],vessels:[.16,0,.32,7.04]}
   function update(t=0,id=''){
     show(id,id==='medulla'?['cortex']:[])
+    flow.visible=id==='vessels'
+    if(flow.visible){
+      const phase=(t/3+.0625)%1
+      for(const {sign,trunk,branch,arrow,dot} of routes){
+        const u=sign>0?phase:1-phase
+        const x=.12+.76*u,tangent=trunk.getTangentAt(x)
+        arrow.position.copy(trunk.getPointAt(x))
+        arrow.position.z+=.25-.079*x
+        arrow.rotation.z=Math.atan2(sign*tangent.y,sign*tangent.x)
+        dot.position.copy(branch.getPointAt(u))
+        dot.position.z+=.10-.057*u
+        dot.scale.setScalar(.079*sin(PI*u)**.35)
+      }
+    }
     drops.forEach((m,j)=>{
       const u=(t*.29+j*.5+.12)%1
       m.position.copy(drain.getPointAt(u))
@@ -92,5 +128,5 @@ export function create(){
     return camera([x,y,z,span,.217,.115])
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:.375}
 }

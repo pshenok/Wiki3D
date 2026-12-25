@@ -22,7 +22,7 @@ export const articles={
   },
   vessels:{
     name:'Renal vessels',subtitle:'Blood entering and leaving',
-    body:'Trace the red renal artery as it branches into smaller vessels. Blood arriving here reaches microscopic filtering units called nephrons.\n\nThe kidney removes wastes and adjusts how much water stays in the blood. Blood leaves through the renal vein, shown in blue. Urine travels through a separate tube.',
+    body:'Follow the white arrow on the red renal artery into the kidney. Watch the dots on two smaller vessels move in opposite directions. Blood arriving here reaches microscopic filtering units called nephrons.\n\nThe kidney removes wastes and adjusts how much water stays in the blood. The arrow on the blue renal vein shows blood leaving the kidney. Urine travels through a separate tube.',
     source:'NIDDK · Your Kidneys & How They Work',url:'https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work',related:['cortex','ureter']
   }
 }
