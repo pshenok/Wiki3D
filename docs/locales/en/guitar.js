@@ -13,7 +13,7 @@ export const articles = {
   "bridge": {
     "name": "Bridge",
     "subtitle": "A small contact area",
-    "body": "Look for the dark strip across the lower part of the soundboard. Each string passes over a pale saddle before reaching its anchor on the bridge.\n\nA moving string exerts a changing force on this support. The bridge passes the vibration to a much larger area of wood.",
+    "body": "Find the six round pins on the dark wooden bridge. Follow the red string to the pale strip called the saddle. Can you see the short length of string that bends down toward a pin?\n\nThe saddle marks the end of the vibrating length. As the string moves, it pushes and pulls on the saddle. The bridge passes that vibration to the broad wooden soundboard.",
     "source": "Yamaha · How a guitar makes sound",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/acoustic_guitar/mechanism/",
     "related": [

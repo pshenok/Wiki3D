@@ -161,9 +161,29 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
 {
   const {create}=await import('../docs/guitar/index.js')
   const guitar=create(),strings=guitar.targets.strings
+  const saddle=guitar.targets.bridge.getObjectByName('saddle')
+  const nut=guitar.root.getObjectByName('nut')
+  const tails=guitar.targets.bridge.getObjectsByProperty('name','tail')
+  assert.equal(tails.length,6)
+  const crown=saddle.position.z+saddle.geometry.parameters.radiusTop
+  for(const [i,tail] of tails.entries()){
+    const {path,radius}=tail.geometry.parameters
+    const start=path.getPoint(0),end=path.getPoint(1)
+    near(start.x,(i-2.5)*.091*1.36)
+    near(start.y,saddle.position.y)
+    near(start.z-radius,crown)
+    assert.ok(end.y<start.y&&end.z<start.z)
+  }
+  // The lowest vertex at each end must touch the corresponding support.
+  const p=strings.getObjectByName('vibration').geometry.attributes.position
+  for(const [sign,height] of [[-1,crown],[1,nut.position.z+nut.geometry.parameters.depth/2]]){
+    let bottom=Infinity
+    for(let j=0;j<p.count;j++)
+      if(sign*p.getY(j)>3.199)bottom=Math.min(bottom,p.getZ(j))
+    near(bottom,height)
+  }
   const trace=strings.getObjectByName('trace')
   const midpoint=trace.getObjectByName('midpoint')
-  const p=strings.getObjectByName('vibration').geometry.attributes.position
   const rest=p.array.slice()
   for(const aspect of [.56,1.9]){
     for(const [i,sign] of [0,1,0,-1,0].entries()){
