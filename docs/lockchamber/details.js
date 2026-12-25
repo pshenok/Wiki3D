@@ -8,26 +8,68 @@ const rust=paint(0xdf4720,.25,.55),gold=paint(0xffbc30,.27,.46)
 const enamel=paint(0xfff2cc,.16,.52),wood=paint(0xb97440,.07,.79)
 const pane=paint(0x144767,.44,.19),shine=paint(0x79bcc9,.23,.26)
 
+// Tileable aggregate at several scales. A fixed seed keeps paused views
+// identical across reloads. The same height field breaks up specular light.
+function concrete(){
+  const size=256,data=new Uint8Array(size*size*4)
+  let seed=113
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  const heights=new Float32Array(size*size)
+  for(const [n,gain] of [[4,52],[16,43],[64,42],[256,78]]){
+    const grid=Float32Array.from({length:n*n},()=>gain*(random()-.5))
+    const at=(x,y)=>grid[(y%n)*n+x%n]
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v)
+      const a=at(i,j)*(1-u+i)+at(i+1,j)*(u-i)
+      const b=at(i,j+1)*(1-u+i)+at(i+1,j+1)*(u-i)
+      heights[y*size+x]+=a*(1-v+j)+b*(v-j)
+    }
+  }
+  for(let i=0;i<heights.length;i++){
+    const value=min(255,max(56,196+heights[i]-(random()<.035?102:0)))
+    data.set([value,value,value,255],4*i)
+  }
+  // Smooth fittings sample a single white texel.
+  data.fill(255,0,4)
+  const map=new T.DataTexture(data,size,size)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  return map
+}
+const grain=concrete()
+
 // Batch rigid fittings in their parent's coordinates. Keep the movable
 // parts separate so that both renderers and the picker share the same mesh.
-function fittings(parent,build){
+function fittings(parent,build,masonry=false){
   const parts=new T.Group()
   build(parts)
   parts.updateMatrixWorld(true)
-  const positions=[],normals=[],colors=[],indices=[]
+  const positions=[],normals=[],colors=[],indices=[],uv=[]
   const v=new T.Vector3(),n=new T.Matrix3()
   parts.traverse(o=>{
     if(!o.isMesh)return
     const {position,normal}=o.geometry.attributes
+    const rough=masonry&&[stone,cap,steel,teal].includes(o.material)
     const offset=positions.length/3
     n.getNormalMatrix(o.matrixWorld)
     const {r,g,b}=o.material.color
     for(let i=0;i<position.count;i++){
       v.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld)
       positions.push(v.x,v.y,v.z)
+      const {x,y,z}=v
       v.fromBufferAttribute(normal,i).applyNormalMatrix(n)
       normals.push(v.x,v.y,v.z)
-      colors.push(r,g,b)
+      if(masonry){
+        if(rough)uv.push(abs(v.x)>.9?z:x,abs(v.y)>.9?z:y)
+        else uv.push(.5/grain.image.width,.5/grain.image.height)
+      }
+      // Darker water-stained masonry and shadow under the coping.
+      const wet=rough?min(1,max(0,(.82-y)*1.5)):0
+      const shade=rough&&y>1&&y<1.1?.62:1
+      colors.push(r*shade*(1-.61*wet),g*shade*(1-.49*wet),b*shade*(1-.52*wet))
     }
     const index=o.geometry.index
     for(let i=0;i<(index?.count??position.count);i++)indices.push(offset+(index?index.getX(i):i))
@@ -37,6 +79,11 @@ function fittings(parent,build){
     geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
   geo.setIndex(indices)
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.16})
+  if(masonry){
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    mat.map=mat.bumpMap=grain
+    mat.bumpScale=.004
+  }
   mat.userData.literalRGB=true
   parent.add(new T.Mesh(geo,mat))
 }
@@ -82,19 +129,24 @@ export function quay(parent,s){
       bar(g,enamel,.036,[side*.23,-.235,face],[side*.34,-.057,face],8)
       bar(g,enamel,.035,[side*.34,-.057,face],[side*.213,-.096,face],8)
     }
-    for(const x of [-3.61,-1.21,1.21,3.61]){
+    // Both pairs fold toward negative X. Keep the wall fittings on
+    // the opposite side of each hinge, clear of the folded leaves.
+    for(const x of [-3.61,-1.21,2.41,3.61]){
       box(g,rubber,.125,2.12,.078,x,.014,s*1.266)
       for(let i=0;i<3;i++)box(g,gold,.128,.102,.082,x,.52+i*.21,s*1.266)
     }
-    for(const x of [-2.8,2.8]){
-      for(const dx of [-.13,.13])cyl(g,gold,.021,2.24,x+dx,.03,s*1.21,8,'y')
+    for(const x of [-1.64,2.84]){
+      for(const dx of [-.13,.13]){
+        cyl(g,gold,.021,2.24,x+dx,.03,s*1.21,8,'y')
+        for(const y of [-1,.03,1.11])cyl(g,iron,.027,.112,x+dx,y,s*1.252,8)
+      }
       for(let i=0;i<11;i++)cyl(g,brass,.018,.26,x,-.94+i*.2,s*1.21,8,'x')
     }
     for(const x of [-.64,.64]){
       box(g,iron,.14,1.91,.038,x,.025,s*1.28)
       for(let i=-5;i<=5;i++)box(g,i%2?light:gold,i%2?.064:.117,.033,.022,x,.021+i*.1484,s*1.253)
     }
-  })
+  },true)
 }
 
 export function gateDetails(parent,d){
@@ -104,10 +156,17 @@ export function gateDetails(parent,d){
         const y=-.942+i*.471
         bar(g,iron,.034,[.055,y+.033,side*.063],[d-.055,y+.438,side*.063],7)
       }
-      for(const x of [.08,d-.077])box(g,iron,.065,2.21,.035,x,0,side*.07)
+      for(const x of [.08,d-.077]){
+        box(g,iron,.065,2.21,.035,x,0,side*.07)
+        for(const y of [-.942,-.472,0,.472,.942])
+          cyl(g,steel,.023,.023,x,y,side*.092,6)
+      }
     }
     for(let i=0;i<6;i++)box(g,rubber,.084,.012,.127,.12+i*.21,1.186,0)
-    cyl(g,brass,.088,.078,0,1.24,0,12,'y')
+    for(const y of [-.94,0,.94])cyl(g,brass,.081,.144,0,y,0,14,'y')
+    cyl(g,iron,.098,.046,0,1.217,0,16,'y')
+    cyl(g,brass,.088,.058,0,1.261,0,16,'y')
+    cyl(g,dark,.049,.028,0,1.301,0,6,'y')
   })
 }
 
@@ -117,7 +176,7 @@ export function surface(block,i,x0,x1,back){
   const nx=i===1?88:48,nz=56
   const geo=new T.PlaneGeometry(1,1,nx,nz)
   geo.rotateX(-PI/2)
-  const p=geo.attributes.position
+  const {position:p,normal}=geo.attributes
   const colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
   // Precompute the two components of each wave. Only four trigonometric
   // calls per pool are needed to move the highlights in each frame.
@@ -142,20 +201,28 @@ export function surface(block,i,x0,x1,back){
       (1-.82*exp(-hull*4))*(1-.53*exp(-gate*4))
   }
   geo.setAttribute('color',colors)
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.12})
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.18})
   mat.userData.literalRGB=true
   const sheet=new T.Mesh(geo,mat)
   sheet.name='ripples'
   block.add(sheet)
   return t=>{
-    const a=PI*(t%12)/6
+    // Step advances just past a boundary. Keep the first frame identical on replay.
+    const phase=t%12
+    const a=phase<1e-6?0:PI*phase/6
     const c=cos(3*a),s=sin(3*a),u=cos(5*a),v=sin(5*a)
     for(let j=0,k=0;j<p.count;j++,k+=5){
       const wave=waves[k]*c+waves[k+1]*s+.65*(waves[k+2]*u-waves[k+3]*v)
-      const foam=max(0,wave-1.14)**2*waves[k+4]
+      // Tilt the surface normals without moving the measured waterline.
+      // Compensate for the pool's height scale in the normal matrix.
+      const slope=waves[k+1]*c-waves[k]*s
+      const chop=waves[k+3]*u+waves[k+2]*v
+      normal.setXYZ(j,.035*slope-.041*chop,block.scale.y,.093*slope+.062*chop)
+      const foam=max(0,wave-1.24)**2*waves[k+4]
       const value=(1+.15*wave)*waves[k+4]
-      colors.setXYZ(j,.006*value+.69*foam,.293*value+.86*foam,.398*value+foam)
+      colors.setXYZ(j,.006*value+.69*foam,.221*value+.65*foam,.304*value+.74*foam)
     }
+    normal.needsUpdate=true
     colors.needsUpdate=true
   }
 }

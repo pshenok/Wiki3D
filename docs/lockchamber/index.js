@@ -39,6 +39,7 @@ export function create(){
   quay(nearWall,1)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
   blue.userData.literalRGB=true
+  const ripples=[]
   const span=2.068,r=1.254,back=.412
   // The three water surfaces meet on the actual V of each gate.
   function reach(i){
@@ -65,7 +66,7 @@ export function create(){
     geo.computeVertexNormals()
     const block=new T.Mesh(geo,blue)
     const ends=[-4.371,-span,span,4.371]
-    w.motion.push(surface(block,i,ends[i],ends[i+1],back))
+    ripples.push(surface(block,i,ends[i],ends[i+1],back))
     b.add(block)
     return block
   }
@@ -114,5 +115,6 @@ export function create(){
     boat.position.y=y+lift
     c.userData.anchor=[0,y+.354,.384]
   })
+  w.motion.push(...ripples)
   return w
 }

@@ -63,17 +63,31 @@ const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
+// On both banks, ladders and fenders must stay out of each open gate pocket.
+for(const wall of [nearWall,canal.targets.gates]){
+  const {position}=wall.children.find(o=>o.isMesh).geometry.attributes
+  for(const gate of gates.filter(g=>g.parent===wall)){
+    const length=Math.hypot(gate.position.z,.412)
+    for(let j=0;j<position.count;j++){
+      const x=gate.position.x-position.getX(j)
+      if(x<0||x>length+.01||Math.abs(position.getY(j))>1.1)continue
+      assert.ok(Math.abs(position.getZ(j))>1.26,'Fitting obstructs open gate at '+position.getX(j))
+    }
+  }
+}
 const waterline=b=>b.position.y+b.scale.y/2
 // The visible ripples must meet the moving waterline, even at the V-shaped ends.
 for(const pool of [upper,middle,lower]){
   const sheet=pool.getObjectByName('ripples')
-  const {position,color}=sheet.geometry.attributes
+  const {position,color,normal}=sheet.geometry.attributes
   canal.update(0)
-  const first=color.array.slice()
+  const first=color.array.slice(),tilt=normal.array.slice()
   canal.update(1)
   assert.notDeepEqual(color.array,first)
-  canal.update(12)
+  assert.notDeepEqual(normal.array,tilt)
+  canal.update(12+1.5e-7)
   assert.deepEqual(color.array,first)
+  assert.deepEqual(normal.array,tilt)
   for(let j=0;j<position.count;j++)close(position.getY(j),.5)
 }
 const hull=canal.targets.vessel.children[0]
