@@ -68,6 +68,7 @@ const orbits=satellites(),canal=lock(),wave=sound()
 const [upper,lower,middle]=canal.targets.water.children
 const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
+const direction=canal.targets.water.getObjectByName('levelDirection')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 const glass=nearWall.getObjectByName('glass')
@@ -124,8 +125,17 @@ for(let step=0;step<=8;step++){
   canal.update(step*canal.interval,'vessel')
   canal.root.updateMatrixWorld(true)
   const h=waterline(middle)
-  assert.ok(!nearWall.visible&&stripe.visible)
+  assert.ok(!nearWall.visible&&stripe.visible&&!direction.visible)
   close(new Box3().setFromObject(stripe).min.y,h)
+  // The same halfway level occurs twice. The direction must distinguish
+  // the ascent from the descent, including when playback is paused.
+  canal.update((step+1e-7)*canal.interval,'water')
+  const phase=[0,0,1,2,2,2,3,0,0][step]
+  assert.equal(canal.status(step*canal.interval),phase)
+  assert.equal(direction.visible,step===2||step===6)
+  close(direction.position.y,waterline(middle))
+  if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
+  else close(h,waterline(phase===0?lower:upper))
   canal.update(step*canal.interval)
   assert.ok(nearWall.visible&&stripe.visible)
   for(const pool of [upper,middle,lower]){

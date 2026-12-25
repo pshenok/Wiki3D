@@ -23,12 +23,43 @@ function hull(p,m,length,beam){
     piece.scale.set(s,s,1)
   }
 }
+// At either end, hold the gates open and pause at equal levels with
+// the gates closed. Step can then land on each of those distinct states.
+const hold=.35,closed=1.28,fillStart=1.62
+const progress=(x,start,end)=>Math.min(1,Math.max(0,(x-start)/(end-start)))
+const ease=x=>.5-.5*cos(PI*x)
+function cycle(t){
+  const u=t%12
+  const distance=Math.min(u,12-u)
+  const fraction=ease(progress(distance,fillStart,6-fillStart))
+  const phase=distance<=fillStart?0:distance>=6-fillStart?2:u<6?1:3
+  return {distance,fraction,phase}
+}
+
+// Both halfway snapshots have the same height. Show which way it is moving.
+function levelArrow(parent){
+  const arrow=group(parent,null,1.47,0,1.43)
+  arrow.name='levelDirection'
+  const shape=new T.Shape()
+  shape.moveTo(0,.255)
+  for(const [x,y] of [[.194,.038],[.068,.038],[.068,-.225],[-.068,-.225],[-.068,.038],[-.194,.038]])shape.lineTo(x,y)
+  shape.closePath()
+  for(const [color,z,size] of [[0x0b283c,0,1.28],[0xffdd61,.014,1]]){
+    const material=new T.MeshBasicMaterial({color})
+    plate(arrow,material,shape,.012,0,0,z,0).scale.set(size,size,1)
+  }
+  return arrow
+}
+
 export function create(){
   const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
+  w.status=t=>cycle(t).phase
+  let state
+  w.motion.push(t=>{state=cycle(t)})
   w.shadowExtent=4.9
-  const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
+  const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
   const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.12])
 
@@ -93,17 +124,15 @@ export function create(){
       box(g,ochre,d,.087,.129,d/2,1.138,0)
       cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
       for(const y of [-.942,-.472,0,.472,.942])box(g,dark,d,.068,.144,d/2,y,0)
-      w.motion.push(t=>{
-        const u=t%12
-        const peak=high?6:0
-        const delta=Math.abs(u-peak)
-        const f=Math.max(0,1-Math.min(delta,12-delta)/1.236)
-        const open=.5-.5*cos(PI*f)
+      w.motion.push(()=>{
+        const delta=high?6-state.distance:state.distance
+        const open=1-ease(progress(delta,hold,closed))
         g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
       })
     }
   }
   const middle=reach(1)
+  const direction=levelArrow(b)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
   const lift=.146
@@ -114,9 +143,10 @@ export function create(){
   wheelhouse(boat)
   w.motion.push((t,id)=>{
     nearWall.visible=id!=='vessel'
-    const u=t%12
-    const f=Math.min(1,Math.max(0,(Math.min(u,12-u)-1.236)/3.528))
-    const y=-.721+.742*(1-cos(PI*f))
+    const y=-.721+1.484*state.fraction
+    direction.visible=(!id||id==='water')&&(state.phase===1||state.phase===3)
+    direction.position.y=y
+    direction.rotation.z=state.phase===3?PI:0
     middle.position.y=(y-1.235)/2
     middle.scale.y=y+1.235
     boat.position.y=y+lift
