@@ -50,6 +50,11 @@ function sideControls(){
    const button=document.createElement('button')
    button.dataset.side=value
    button.textContent=label
+   if(focus==='lungs'&&value){
+     const count=document.createElement('small')
+     count.textContent=value==='l'?ui.leftLobes:ui.rightLobes
+     button.append(count)
+   }
    button.onclick=()=>{side=value;inBody=false;reset();sync()}
    group.append(button)
  }
@@ -253,6 +258,7 @@ function angles(k){
 }
 function articlePose(){
  cam.yaw=angles(focus)
+ if(focus==='lungs'&&side&&!inBody)cam.yaw=side==='l'?-1.32:1.32
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){

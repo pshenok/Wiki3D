@@ -97,9 +97,17 @@ for(const [key,initial] of pairedArticles){
   const both=sceneParts(layer,key)
   assert.ok(['l','r',''].includes(initial))
   const context=sceneParts(layer,key,true)
+  const original=both.map(d=>d.style.slice())
   const split=['l','r'].flatMap(side=>{
     const {parts}=sideView(both,key,side,false)
-    assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
+    if(key==='lungs'){
+      const lobes=parts.filter(d=>d.name.startsWith('lobe'))
+      assert.equal(lobes.length,side==='l'?2:3)
+      assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      assert.ok(parts.some(d=>d.name==='lung_'+side))
+      assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
+      assert.deepEqual(both.map(d=>d.style),original)
+    }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
     assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
     assert.equal(sideView(context,key,side,true).parts,context,key)
     assert.equal(sideView(context,'',side,false).parts,context,key)

@@ -3,7 +3,7 @@ export const ui = {
   lang:'en', language:'Language', site:'Wiki3D — The open 3D encyclopedia',
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
-  bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right',
+  bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
   layers:'Model layers', articles:'Articles', all:'All articles', zoomIn:'Zoom in', zoomOut:'Zoom out',
   full:'Full body', torso:'Upper body', reset:'Reset view', fullScreen:'Full screen', exit:'Exit full screen',
