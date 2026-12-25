@@ -126,3 +126,14 @@ h1{max-width:6.4em;text-wrap:balance}
 @keyframes loader{to{transform:rotate(360deg)}}
 #stage:has(.pending) #bar,#stage:has(.pending) .tools{visibility:hidden}
 .right select{font:inherit;max-width:85px;background:#101c2a;border:1px solid var(--line);border-radius:10px;padding:6px}
+
+/* The phase fits opposite the Articles button even when the sidebar does not. */
+@media(max-height:510px) and (orientation:landscape){
+ [data-section=moon] .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
+ [data-section=moon] .scene #info{display:block;position:static;margin:0;max-width:none}
+ [data-section=moon] .heading,[data-section=moon] #note,[data-section=moon] #status::before{display:none}
+ [data-section=moon] #status:not(:empty){font-size:14px;margin:0}
+}
+@media(max-width:760px) and (max-height:510px) and (orientation:landscape){
+ [data-section=moon] .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
+}
