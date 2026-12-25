@@ -205,3 +205,30 @@ try {
   else delete globalThis.localStorage
 }
 console.log('Subject and progress filters OK')
+
+// A narrow opaque strip misses every pixel centre but crosses one of the
+// two sample columns in the second pixel. Keep its colour through resolve.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:5,height:3,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[2/5,2/3]}
+  const strip={style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[-.85,-2,0,0,0,1,1, -.65,-2,0,0,0,1,1,
+              -.85, 2,0,0,0,1,1, -.65, 2,0,0,0,1,1]}
+  engine.draw([strip],view)
+  for(const i of [4,24,44]){
+    assert.equal(frame[i+3],128)
+    assert.ok(frame[i]>frame[i+1] && frame[i]>100)
+  }
+  engine.draw([strip],view,true)
+  assert.ok(frame.every(v=>v===0))
+  engine.draw([strip],view)
+  assert.equal(frame[27],128)
+  engine.draw([],view)
+  assert.ok(frame.every(v=>v===0))
+}

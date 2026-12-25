@@ -152,21 +152,44 @@ function visible(item,view,cache) {
   return true
 }
 
+// Resolve four coverage samples while colours are still premultiplied.
+// A vessel covering one sample keeps its colour at a quarter opacity.
+function resolve(samples,pixels,width){
+  const stride=width*8
+  for(let i=0,j=0;i<pixels.length;j+=stride){
+    for(let end=j+stride;j<end;j+=8,i+=4){
+      const a=samples[j+3]+samples[j+7]+samples[j+stride+3]+samples[j+stride+7]
+      if(!a){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue}
+      for(let c=j;c<j+3;c++){
+        pixels[i+c-j]=(samples[c]+samples[c+4]+samples[c+stride]+samples[c+stride+4])*255/a
+      }
+      pixels[i+3]=a*.25
+    }
+  }
+}
+
 export function software(canvas) {
   const cache=new WeakMap()
   const ctx=canvas.getContext('2d',{alpha:true})
-  let image, depth, projected=new Float32Array(0)
+  let image, depth, samples, projected=new Float32Array(0)
   return {
     draw(items,view,moving=false) {
-      const w=canvas.width,h=canvas.height
-      if (!w || !h) return
-      if (!image || image.width!==w || image.height!==h) {
-        image=ctx.createImageData(w,h)
-        depth=new Float32Array(w*h)
+      const {width,height}=canvas
+      if (!width || !height) return
+      if (!image || image.width!==width || image.height!==height) {
+        image=ctx.createImageData(width,height)
+        samples=depth=null
       }
-      const pixels=image.data
+      // Keep interaction, transparent body layers and the heartbeat at native
+      // resolution. Limit scratch storage even on large, high-DPI displays.
+      const refine=!moving && width*height<=1650000 && items.every(d=>
+        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse)
+      const w=refine?2*width:width,h=refine?2*height:height
+      if(!depth || depth.length<w*h)depth=new Float32Array(w*h)
+      if(refine && !samples)samples=new Uint8ClampedArray(w*h*4)
+      const pixels=refine?samples:image.data
       pixels.fill(0)
-      depth.fill(-Infinity)
+      depth.fill(-Infinity,0,w*h)
       for (const item of items) {
         if (!item.style || item.style[2]<=0 || !visible(item,view,cache)) continue
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
@@ -175,7 +198,8 @@ export function software(canvas) {
       }
       if(!moving)shadeCreases(depth,pixels,w,h,w*view.extent[0]*.5)
       // Canvas ImageData expects straight alpha.
-      for (let i=3;i<pixels.length;i+=4) {
+      if(refine)resolve(samples,image.data,width)
+      else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
         if (!a || a===255) continue
         const q=255/a
