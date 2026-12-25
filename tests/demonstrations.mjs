@@ -14,12 +14,23 @@ function near(value,expected,label,tolerance=1e-6){
   const w=orbit(),sun=w.targets.focus.children[0].position
   const planet=w.targets.ellipse.children.at(-1)
   const marks=w.targets.ellipse.children.filter(o=>o.name==='timeMark')
+  const left=w.targets.focus.getObjectByName('sunDistance')
+  const right=w.targets.focus.getObjectByName('otherDistance')
+  const other=sun.clone().negate()
   assert.equal(marks.length,36)
   for(let step=0;step<=marks.length;step++){
-    w.update(step*w.interval)
+    w.update(step*w.interval,'focus')
+    assert.ok(left.parent.visible)
+    near(left.scale.x,planet.position.distanceTo(sun),'Distance to Sun')
+    near(right.scale.x,planet.position.distanceTo(other),'Distance to empty focus')
+    near(left.position.x-left.scale.x/2,-4,'Left tick')
+    near(left.position.x+left.scale.x/2,right.position.x-right.scale.x/2,'Joined lengths')
+    near(right.position.x+right.scale.x/2,4,'Right tick')
     near(planet.position.distanceTo(marks[step%marks.length].position),0,'Planet on time mark')
   }
   assert.ok(marks[0].position.distanceTo(marks[1].position)>marks[18].position.distanceTo(marks[19].position))
+  w.update(0,'areas')
+  assert.ok(!left.parent.visible)
   const area=[]
   let previous
   for(let i=0;i<=2880;i++){

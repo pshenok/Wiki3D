@@ -13,9 +13,9 @@ export const articles = {
   "focus": {
     "name": "Occupied focus",
     "subtitle": "The Sun sits off center",
-    "body": "Look along the line joining the two ends of the ellipse. A small pale bead marks its center, while the orange sphere occupies one of two special points called foci.\n\nA circle is the limiting case in which both foci meet at the center. The orbit here is deliberately elongated to make the difference easy to see.",
+    "body": "The Sun and the purple ring mark the two foci of the ellipse. The ring marks an empty point in space. The small white dot halfway between them is the center.\n\nPress Step to move the planet. The solid gold line measures its distance from the Sun. The dashed purple line measures its distance from the other focus. Look at the bar below the orbit. As one distance grows, the other shrinks by the same amount. Together they always fill the bar from end to end.",
     "source": "NASA Science · Orbits and Kepler’s laws",
-    "url": "https://science.nasa.gov/resource/orbits-and-keplers-laws/",
+    "url": "https://science.nasa.gov/solar-system/orbits-and-keplers-laws/",
     "related": [
       "ellipse",
       "areas"

@@ -1,4 +1,5 @@
-import {T,bar,bead,tau,path,metal,ink,surface,V} from '../lib/forms.js'
+import {T,bar,bead,box,group,tau,path,metal,ink,surface,V} from '../lib/forms.js'
+import {trim,cyl} from '../gears/parts.js'
 import {exhibit} from '../lib/exhibit.js'
 const {sin,cos,sqrt,PI}=Math
 export function create(){
@@ -8,7 +9,7 @@ export function create(){
   w.interval=increment/rate
   const a=4,e=.58,b=a*sqrt(1-e*e)
   const orbit=w.detail('ellipse',[0,0,b],[0,0,0,8.7,6.9,.08,1.41])
-  const star=w.detail('focus',[e*a,0,0],[e*a,0,0,4.7,3.8,.41,.56])
+  const star=w.detail('focus',[e*a,0,0],[0,0,.28,8.7,7.82,0,1.54])
   const swept=w.detail('areas',[-.94,0,.47],[0,0,0,8.76,6.91,0,1.5])
   const point=E=>[a*cos(E),0,-b*sin(E)]
   function position(M){
@@ -23,23 +24,48 @@ export function create(){
   bead(orbit,ink(0xdff5ff),.073,0,0,0)
   path(orbit,ink(0xa9c6f7),u=>point(tau*u),.023,120,true)
   for(let i=0;i<steps;i++)bead(orbit,ink(0xd5f7ff),.061,...position(i*increment),10).name='timeMark'
+  const fans=group(swept)
   for(const start of [0,PI]){
     const near=start===0
     const f=u=>position(start+(u-.5)*4*increment)
-    surface(swept,ink(near?0x1ddcca:0x7a91ff,.57),(u,v)=>f(u).map((x,k)=>sun[k]+(x-sun[k])*v),48,2)
+    surface(fans,ink(near?0x1ddcca:0x7a91ff,.57),(u,v)=>f(u).map((x,k)=>sun[k]+(x-sun[k])*v),48,2)
     // The major axis already divides each fan in half.
-    for(const u of [.25,.75])bar(swept,ink(0xd5f7ff,.6),.011,sun,f(u))
-    for(const u of [0,1])bar(swept,ink(0xeff8ff),.012,sun,f(u))
+    for(const u of [.25,.75])bar(fans,ink(0xd5f7ff,.6),.011,sun,f(u))
+    for(const u of [0,1])bar(fans,ink(0xeff8ff),.012,sun,f(u))
   }
   const planet=bead(orbit,metal(0x32cfe9),.21,0,0,0,24)
-  const arm=bar(swept,ink(0xffdc92),.018,[0,0,0],[0,1,0])
-  w.motion.push(t=>{
-    const p=position(rate*t)
-    planet.position.set(...p)
-    const d=V(p).sub(V(sun))
-    arm.position.copy(V(p).lerp(V(sun),.5))
-    arm.scale.y=d.length()
-    arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
+  const gold=ink(0xffdc92),violet=ink(0xc3a1ff)
+  const measure=group(star)
+  const other=[-e*a,0,0]
+  trim(measure,violet,.158,.042,...other).rotation.x=PI/2
+  const arm=bar(swept,gold,.022,[0,0,0],[0,1,0])
+  // Dashes keep the gold line visible when both distances overlap at an end.
+  const second=group(measure)
+  for(let i=0;i<14;i++)cyl(second,violet,.036,.62/14,0,(i+.5)/14-.5,0,10,'y')
+  const rulerZ=b+.62
+  const left=box(measure,gold,1,.08,.15,0,0,rulerZ)
+  const right=box(measure,violet,1,.08,.15,0,0,rulerZ)
+  left.name='sunDistance'
+  right.name='otherDistance'
+  for(const x of [-a,a])box(measure,ink(0xe8f5ff),.045,.1,.34,x,0,rulerZ)
+  function connect(line,focus){
+    const d=planet.position.clone().sub(V(focus))
+    line.position.copy(planet.position).lerp(V(focus),.5)
+    line.scale.y=d.length()
+    line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
+  }
+  w.motion.push((t,id)=>{
+    planet.position.set(...position(rate*t))
+    connect(arm,sun)
+    measure.visible=id==='focus'
+    fans.visible=!measure.visible
+    if(!measure.visible)return
+    // Lay both measured lengths end to end, starting at the left tick.
+    left.scale.x=arm.scale.y
+    connect(second,other)
+    right.scale.x=second.scale.y
+    left.position.x=-a+left.scale.x/2
+    right.position.x=-a+left.scale.x+right.scale.x/2
   })
   return w
 }
