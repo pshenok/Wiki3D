@@ -35,7 +35,7 @@ export const articles = {
   "exchange": {
     "name": "Gas exchange",
     "subtitle": "Two gases cross a thin barrier",
-    "body": "Watch the turquoise dots move toward the vessels. They represent oxygen passing from the air space across the thin walls of the alveolus and capillary into blood.\n\nThe amber dots show carbon dioxide moving in the other direction. It enters the air space and can leave the lungs when you breathe out.",
+    "body": "Find the red blood cells moving below the air sac. The two thin pink lines between air and blood show the walls of the sac and the capillary in this enlarged cutaway.\n\nFollow the turquoise dot down. Oxygen crosses both walls into the blood. The amber dot travels up. Carbon dioxide crosses into the air sac and leaves when you breathe out.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [

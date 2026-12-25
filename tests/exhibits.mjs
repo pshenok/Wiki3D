@@ -152,3 +152,31 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   assert.ok(!ruler.visible && cells.visible)
   assert.deepEqual([intima, media, outer].map(limits), initial)
 }
+
+// Both gases cross the same wall in opposite directions, even in step mode.
+{
+  const { create } = await import('../docs/alveoli/index.js')
+  const lungs = create()
+  const { exchange, sacs, capillaries } = lungs.targets
+  const section = exchange.getObjectByName('section')
+  const cells = section.getObjectByName('blood').children
+  const height = name => {
+    const bead = section.getObjectByName(name)
+    return bead.getWorldPosition(bead.position.clone()).y
+  }
+  assert.ok(!section.visible && sacs.visible && capillaries.visible)
+  const stages = [0, 3, 6].map(step => {
+    lungs.update(step * lungs.interval, 'exchange')
+    assert.ok(section.visible && !sacs.visible && !capillaries.visible)
+    assert.ok(cells.every(cell => cell.position.y < 0 && Math.abs(cell.position.x) <= 2.6))
+    return [height('oxygen'), height('carbon dioxide'), cells[0].position.x]
+  })
+  const [start, middle, end] = stages
+  assert.ok(start[0] > .5 && start[1] < -.5)
+  assert.ok(Math.abs(middle[0]) < 1e-6 && Math.abs(middle[1]) < 1e-6)
+  assert.ok(end[0] < -.5 && end[1] > .5)
+  assert.ok(start[2] < middle[2] && middle[2] < end[2])
+  lungs.update(1)
+  assert.ok(!section.visible && sacs.visible && capillaries.visible)
+  assert.equal(exchange.scale.x, sacs.scale.x)
+}
