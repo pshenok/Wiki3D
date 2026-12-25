@@ -126,6 +126,37 @@ for(let step=0;step<=64;step++){
   assert.ok(!guide.visible)
   const positions=()=>columns.map(c=>c.position.x)
   const start=positions()
+  // Rigid parts share draws only within their own moving or fixed assembly.
+  for(const part of [frame,cone,coil,w.targets.magnet]){
+    assert.equal(new Set(part.children.map(m=>m.material)).size,part.children.length)
+  }
+  // With closed meshes the software renderer draws only front faces.
+  // Probe the bare sleeve and the outside of the first copper turn.
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  for(const x of [-1.88,-3.04]){
+    const ray=new Raycaster(new Vector3(x,1,.01),new Vector3(0,-1,0))
+    const [outer]=ray.intersectObject(coil)
+    assert.ok(outer.face.normal.y>.9)
+  }
+  const flex=w.targets.suspension.children.map(m=>m.geometry.attributes)
+  const revisions=()=>flex.map(({normal})=>normal.version)
+  const initial=revisions()
+  const ends=flex.map(({position:p})=>[p.getX(0),p.getX(p.count-1)])
+  w.update(2*w.interval,'coil')
+  w.update(2*w.interval,'magnet')
+  assert.deepEqual(revisions(),initial)
+  assert.deepEqual(positions(),start)
+  w.update(2*w.interval,'suspension')
+  const moved=revisions()
+  for(const [i,{position:p}] of flex.entries()){
+    assert.ok(moved[i]>initial[i])
+    close(p.getX(0),ends[i][0]+cone.position.x)
+    close(p.getX(p.count-1),ends[i][1])
+  }
+  w.update(2*w.interval,'cone')
+  w.update(2*w.interval,'air')
+  assert.deepEqual(revisions(),moved)
+  assert.notDeepEqual(positions(),start)
   const radius=c=>{
     const bounds=new Box3().setFromObject(c)
     return (bounds.max.x-bounds.min.x)/2

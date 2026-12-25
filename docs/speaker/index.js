@@ -33,6 +33,9 @@ function revolve(g,profile,m,start=lo,end=hi,steps=46){
 }
 function box(g,x,y,r,s,m,start=lo,end=hi,steps=46){
   const profile=[[x,r],[y,r],[y,s],[x,s],[x,r]]
+  // Closed rings show only front faces in the software renderer.
+  // Wind the outer wall outward and the bore toward the axis.
+  if(end-start>=tau-.001)profile.reverse()
   for(let j=0;j<4;j++)revolve(g,profile.slice(j,j+2),m,start,end,steps)
   if(end-start>=tau-.001)return
   for(const a of [start,end]){
@@ -44,6 +47,7 @@ function box(g,x,y,r,s,m,start=lo,end=hi,steps=46){
 function hoop(g,x,r,d,m,start=lo,end=hi){
   const p=[]
   for(let i=0;i<=8;i++)p.push([x+d*cos(tau*i/8),r+d*sin(tau*i/8)])
+  if(end-start>=tau-.001)p.reverse()
   revolve(g,p,m,start,end)
 }
 function flexible(g,profile,m){
@@ -165,6 +169,9 @@ export function create(){
   for(let i=0;i<17;i++)hoop(coil,-3.04+.053*i,.566,.0257,copper,0,tau)
   for(const x of [-2.135,-1.63])hoop(coil,x,.536,.018,ink,0,tau)
   diaphragm(cone)
+  // Combine rigid pieces per material, keeping moving and fixed parts separate.
+  const {batch}=scene()
+  for(const part of [frame,magnet,coil,cone])batch(part)
   const rings=[],fabric=[]
   for(let j=0;j<=42;j++){
     const u=j/42
@@ -179,15 +186,25 @@ export function create(){
   const span=add(air,new T.BoxGeometry(2*amplitude,.021,.018),guide,V(airCenter,-.162))
   span.name='travel'
   for(const side of [-1,1])add(span,new T.BoxGeometry(.021,.079,.018),guide,V(side*amplitude,0))
+  let lastFlex,lastWave
   function update(t=0,id=''){
     const phase=t*rate,d=amplitude*sin(phase)
     cone.position.x=coil.position.x=d
-    surround(d);spider(d);wave(phase)
     air.visible=!id||id==='air'
     span.visible=id==='air'
     frame.visible=id!=='coil'&&id!=='magnet'
     suspension.visible=cone.visible=frame.visible
     magnet.visible=coil.visible=id!=='air'
+    // Camera gestures and the motor cutaway need no new suspension normals.
+    if(suspension.visible&&d!==lastFlex){
+      surround(d)
+      spider(d)
+      lastFlex=d
+    }
+    if(air.visible&&phase!==lastWave){
+      wave(phase)
+      lastWave=phase
+    }
   }
   function view(id,aspect=1){
     const poses={
