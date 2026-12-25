@@ -2,11 +2,11 @@
 
 **An open 3D encyclopedia you can explore by touch.**
 
-[**Open Wiki3D**](https://pshenok.github.io/Wiki3D/) · [Follow sound from a record to your ear](https://pshenok.github.io/Wiki3D/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://pshenok.github.io/Wiki3D/?section=roottip&journey=leafwater#hairs)
+[**Open Wiki3D**](https://wiki3d.online/) · [Follow sound from a record to your ear](https://wiki3d.online/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://wiki3d.online/?section=roottip&journey=leafwater#hairs)
 
-[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](demo.gif)](https://pshenok.github.io/Wiki3D/?section=lockchamber#water)
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](demo.gif)](https://wiki3d.online/?section=lockchamber#water)
 
-**When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://pshenok.github.io/Wiki3D/?section=lockchamber#water) to pause the cycle and rotate the lock.
+**When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://wiki3d.online/?section=lockchamber#water) to pause the cycle and rotate the lock.
 
 ## Explore the collection
 
