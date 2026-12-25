@@ -252,8 +252,8 @@ export function wheelhouse(boat){
 
 // A glazed observation wall. Keep the frame narrow enough to see the
 // lowest waterline, and put the rulers beside the two gate pivots.
-export function windowWall(parent,span){
-  const z=1.35
+export function windowWall(parent,span,high,low){
+  const z=1.35,gauge=span-.24,mid=(high+low)/2
   fittings(parent,g=>{
     box(g,rubber,8.84,.22,.25,0,-1.18,z)
     box(g,iron,8.81,.066,.25,0,-1.034,z)
@@ -263,9 +263,9 @@ export function windowWall(parent,span){
         box(g,steel,.032,2.18,.024,x,.035,z+.06)
         box(g,gold,.12,.046,.13,x,1.135,z)
       }
-      const x=s*(span-.24)
-      box(g,iron,.13,1.83,.022,x,.021,z+.045)
-      for(let i=-5;i<=5;i++)box(g,i%5?light:gold,i%5?.065:.125,.029,.015,x,.021+i*.1484,z+.065)
+      const x=s*gauge
+      box(g,iron,.13,1.83,.022,x,mid,z+.045)
+      for(let i=-5;i<=5;i++)box(g,i%5?light:gold,i%5?.065:.125,.029,.015,x,mid+i*(high-low)/10,z+.065)
     }
   })
   const glass=new T.MeshStandardMaterial({
@@ -275,4 +275,19 @@ export function windowWall(parent,span){
   panel.name='glass'
   // Allow direct selection of the hull and water behind the pane.
   panel.raycast=()=>{}
+
+  // The two rulers compare the chamber against different fixed pools.
+  // Keep the ticks visible as each difference shrinks to zero.
+  const amber=new T.MeshBasicMaterial({color:0xffcc48})
+  const gaps=[high,low].map((level,i)=>{
+    const mark=box(parent,amber,.088,1,.012,i?gauge:-gauge,0,z+.083)
+    mark.name='levelGap'
+    return (show,y)=>{
+      const height=Math.abs(level-y)
+      mark.visible=show&&height>1e-6
+      mark.position.y=(level+y)/2
+      mark.scale.y=height
+    }
+  })
+  return (show,y)=>{for(const update of gaps)update(show,y)}
 }

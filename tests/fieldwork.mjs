@@ -385,6 +385,29 @@ for(const detail of ['vessel','water']){
 // Each open pair and both halfway points must be reachable without autoplay.
 const floor=canal.targets.water.getObjectByName('chamberFloor')
 const wet=[middle.material,middle.getObjectByName('ripples').material]
+// At each gate, the yellow bar spans the actual difference between the
+// two adjacent water surfaces. It disappears at equal levels, even before
+// the leaves start moving. Changing views at the same time must hide it.
+const gaps=nearWall.getObjectsByProperty('name','levelGap')
+assert.equal(gaps.length,2)
+for(let i=0;i<=120;i++){
+  const t=i/10
+  canal.update(t,'water')
+  canal.root.updateMatrixWorld(true)
+  const h=waterline(middle)
+  for(const mark of gaps){
+    const other=waterline(mark.position.x<0?upper:lower)
+    assert.equal(mark.visible,Math.abs(other-h)>1e-6)
+    const bounds=new Box3().setFromObject(mark)
+    close(bounds.min.y,Math.min(h,other))
+    close(bounds.max.y,Math.max(h,other))
+  }
+  close(gaps[0].scale.y+gaps[1].scale.y,waterline(upper)-waterline(lower))
+  canal.update(t,['','vessel','gates'][i%3])
+  assert.ok(gaps.every(mark=>!mark.visible))
+}
+canal.update(0)
+canal.root.updateMatrixWorld(true)
 const draft=waterline(middle)-new Box3().setFromObject(hull).min.y
 assert.ok(draft>0)
 for(let step=0;step<=8;step++){

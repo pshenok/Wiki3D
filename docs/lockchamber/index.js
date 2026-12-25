@@ -97,7 +97,8 @@ export function create(){
   nearWall.name='nearWall'
   quay(a,-1)
   const span=2.068,r=1.254,back=.412
-  windowWall(nearWall,span)
+  const highLevel=.763,lowLevel=-.721
+  const gauges=windowWall(nearWall,span,highLevel,lowLevel)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
   blue.userData.literalRGB=true
   const surfaces=[]
@@ -154,7 +155,7 @@ export function create(){
   for(const end of [-1,1]){
     const high=end<0
     const axis=high?upper:lower
-    const level=high?.763:-.721
+    const level=high?highLevel:lowLevel
     const block=reach(high?0:2)
     block.scale.y=1.235+level
     block.position.y=(level-1.235)/2
@@ -228,7 +229,8 @@ export function create(){
         mat.needsUpdate=true
       }
     }
-    const y=-.721+1.484*state.fraction
+    const y=lowLevel+(highLevel-lowLevel)*state.fraction
+    gauges(id==='water',y)
     direction.visible=(!id||id==='water')&&(state.phase===1||state.phase===3)
     direction.position.y=y
     direction.rotation.z=state.phase===3?PI:0
