@@ -217,12 +217,12 @@ for(let step=0;step<=8;step++){
   // the ascent from the descent, including when playback is paused.
   canal.update((step+1e-7)*canal.interval,'water')
   assert.ok(!floor.visible&&wet.every(m=>!m.transparent&&m.opacity===1&&m.depthWrite))
-  const phase=[0,0,1,2,2,2,3,0,0][step]
+  const phase=[4,0,1,2,7,2,3,0,4][step]
   assert.equal(canal.status(step*canal.interval),phase)
   assert.equal(direction.visible,step===2||step===6)
   close(direction.position.y,waterline(middle))
   if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
-  else close(h,waterline(phase===0?lower:upper))
+  else close(h,waterline(phase===0||phase===4?lower:upper))
   canal.update(step*canal.interval)
   assert.ok(nearWall.visible&&stripe.visible)
   for(const pool of [upper,middle,lower]){
@@ -269,10 +269,18 @@ for(let i=0;i<=240;i++){
   const h=waterline(middle)
   close(hull.position.y-h,.146)
   assert.ok(h>=-.721-1e-8&&h<=.763+1e-8)
-  // A moving gate must have equal water levels on its two sides.
+  // Check the caption against the hinge angle, including between Steps.
+  const status=canal.status(t)
   for(const g of gates){
-    const closed=Math.PI-Math.atan2(1.254,.412)
-    if(Math.abs(g.rotation.y)>closed+1e-7)close(h,waterline(g.position.x<0?upper:lower))
+    const high=g.position.x<0,angle=Math.abs(g.rotation.y)
+    const open=high?7:4
+    // A moving gate must have equal water levels on its two sides.
+    if(angle>Math.PI-Math.atan2(1.254,.412)+1e-7)close(h,waterline(high?upper:lower))
+    if(Math.abs(angle-Math.PI)<1e-7)assert.equal(status,open)
+    else if(angle>Math.PI-Math.atan2(1.254,.412)+1e-7){
+      const opening=high?t<6:t>6
+      assert.equal(status,open+(opening?1:2))
+    }else assert.ok(status<open||status>open+2)
   }
   wave.update(t)
   const marker=wave.targets.marker.children[0].position

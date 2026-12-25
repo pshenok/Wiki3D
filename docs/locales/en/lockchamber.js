@@ -12,8 +12,8 @@ export const articles = {
   },
   "water": {
     "name": "Water level",
-    "subtitle": "Three reaches of water",
-    "body": "The water beyond each end of the chamber stays at a fixed height. The central surface alternately meets the upper and lower levels. Notice how the gates at both ends stay closed while the level changes.\n\nValves control passages that admit water from the high side or discharge it to the low side. The illustrated chamber represents the resulting change in volume, leaving those passages inside the walls out of view.",
+    "subtitle": "When can the gates open?",
+    "body": "Find the three bright blue lines. Press Step and watch the middle one move with the boat. The two outer lines stay put. Which line will it reach next?\n\nBoth gates stay closed while the water moves up or down. When two lines meet at the same height, the gate between them can open. Press Step again to see it swing.\n\nValves control hidden passages. Water flows in from the higher canal to lift the boat, then out to the lower canal to bring it back down.",
     "source": "US Army Corps of Engineers · Hydraulic Design of Navigation Locks",
     "url": "https://www.publications.usace.army.mil/Portals/76/Publications/EngineerManuals/EM_1110-2-1604.pdf#page=132",
     "related": [

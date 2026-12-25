@@ -116,6 +116,12 @@ h1{max-width:6.4em;text-wrap:balance}
  .scene:not(.reading) .stack{flex-direction:column}
  .scene #catalog{left:10px}
  .scene:not(.reading) #rail{display:none}
+ /* Keep the gate state visible between the article and topic controls. */
+ [data-section="lockchamber"] .scene:not(.reading) #rail{display:block;inset:8px 0 auto;max-width:none;text-align:center}
+ [data-section="lockchamber"] .scene #info{display:block;position:static;max-width:none;margin:0}
+ [data-section="lockchamber"] #rail :is(.heading,#note){display:none}
+ [data-section="lockchamber"] #status:not(:empty){font-size:13px;margin:0}
+ [data-section="lockchamber"] #status::before{display:none}
  .scene:not(.reading){--cx:50%}
  .marker{font-size:11px}.marker span{padding:3px 5px}
 }

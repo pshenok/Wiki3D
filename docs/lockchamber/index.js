@@ -64,7 +64,17 @@ export function create(){
   const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
-  w.status=t=>cycle(t).phase
+  // A level match is necessary for opening, but the gates may still be shut.
+  w.status=t=>{
+    const {distance,phase}=cycle(t)
+    const high=phase===2
+    const delta=high?6-distance:distance
+    if(delta>=closed)return phase
+    const open=high?7:4
+    if(delta<=hold)return open
+    const opening=high?t%12<6:t%12>6
+    return open+(opening?1:2)
+  }
   let state
   w.motion.push(t=>{state=cycle(t)})
   w.shadowExtent=4.9
