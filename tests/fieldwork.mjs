@@ -99,11 +99,17 @@ for(let step=0;step<=64;step++){
   const w=speaker()
   const {cone,coil,air}=w.targets
   const frame=w.root.getObjectByName('frame')
-  const columns=air.children
+  const columns=air.getObjectsByProperty('name','airColumn')
+  const guide=air.getObjectByName('travel')
+  assert.equal(columns.length,21)
+  assert.ok(!guide.visible)
   const positions=()=>columns.map(c=>c.position.x)
   const start=positions()
-  const radius=c=>Math.max(...c.children.map(dot=>dot.scale.x))
-  const tracked=columns.findIndex(c=>c.children.some(dot=>dot.material.color.getHex()===0xffc95d))
+  const radius=c=>{
+    const bounds=new Box3().setFromObject(c)
+    return (bounds.max.x-bounds.min.x)/2
+  }
+  const tracked=columns.findIndex(c=>c.getObjectByName('parcel'))
   assert.ok(tracked>0)
   const travel=[]
   for(let i=0;i<=64;i++){
@@ -112,13 +118,21 @@ for(let step=0;step<=64;step++){
     if(i===16)assert.ok(cone.position.x>.15)
     if(i===48)assert.ok(cone.position.x<-.15)
     close(frame.position.x,0)
-    travel.push(columns[tracked].position.x)
+    const x=columns[tracked].position.x
+    assert.ok(guide.visible)
+    close(air.userData.anchor[0],x)
+    assert.ok(Math.abs(x-guide.position.x)<=guide.geometry.parameters.width/2+1e-7)
+    travel.push(x)
     for(let j=1;j<columns.length;j++){
       const a=columns[j-1],b=columns[j]
       assert.ok(b.position.x-a.position.x>radius(a)+radius(b))
       // Half a cycle shifts the pattern five columns to the right.
       if(i===32&&j>=5)close(b.position.x-start[j-5],2.13/2)
     }
+  }
+  for(const tick of guide.children){
+    const end=guide.position.x+tick.position.x
+    assert.ok(travel.some(x=>Math.abs(x-end)<.0002))
   }
   assert.ok(Math.max(...travel)-Math.min(...travel)>.3)
   positions().forEach((x,i)=>close(x,start[i]))

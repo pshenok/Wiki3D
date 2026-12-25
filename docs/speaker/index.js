@@ -1,3 +1,4 @@
+import {scene} from '../lib/organics.js'
 import * as T from '../lib/three.module.min.js'
 
 // Revolve a radial profile around +X, leaving a wedge open to the viewer.
@@ -106,27 +107,38 @@ function diaphragm(g){
   revolve(g,cap,graphite)
   hoop(g,-1.46,.694,.027,steel)
 }
-const amplitude=.16,rate=2.92,wavelength=2.13
+const amplitude=.16,rate=2.92,wavelength=2.13,airCenter=3.27
 function airColumn(g){
-  const sphere=new T.IcosahedronGeometry(1,1)
+  // The blue dots in one column always move together. Share a single
+  // mesh for each column shape, leaving the gold parcel separate.
+  const {batch,group}=scene()
+  function dots(skipCenter){
+    const row=group(),material=flat(0x57d4ff)
+    for(let j=-5;j<=5;j++){
+      if(skipCenter&&j===0)continue
+      add(row,new T.SphereGeometry(.035,10,5),material,V(0,j*.318))
+    }
+    batch(row)
+    return row.children[0].geometry
+  }
+  const full=dots(false),split=dots(true)
   const bodies=[]
   // A slice through a longitudinal plane wave. Each row stays at a fixed
   // height. Dots oscillate locally, while dense bands move toward +X.
   for(let i=-10;i<=10;i++){
-    const x=3.27+wavelength*i/10,m=flat(0x57d4ff)
+    const x=airCenter+wavelength*i/10,m=flat(0x57d4ff)
     const column=new T.Group()
     g.add(column)
-    for(let j=-5;j<=5;j++){
-      const tracked=i===0&&j===0
-      const o=add(column,sphere,tracked?flat(0xffc95d):m,V(0,j*.318))
-      o.scale.setScalar(tracked?.074:.035)
-    }
+    column.name='airColumn'
+    add(column,i===0?split:full,m)
+    if(i===0)add(column,new T.IcosahedronGeometry(.074,1),flat(0xffc95d)).name='parcel'
     bodies.push({x,m,column})
   }
   return phase=>{
     for(const {x,m,column} of bodies){
       const arg=phase-(x-.3)*tau/wavelength
       column.position.x=x+amplitude*sin(arg)
+      if(x===airCenter)g.userData.anchor[0]=column.position.x
       m.color.setRGB(.108+.075*cos(arg),.61+.31*cos(arg),.86+.14*cos(arg))
     }
   }
@@ -143,7 +155,7 @@ export function create(){
   const coil=group('coil',V(-2.55,.57,1.43))
   const cone=group('cone',V(-.46,1.75,.06))
   const suspension=group('suspension',V(.54,2.48,2.73))
-  const air=group('air',V(3.27,0))
+  const air=group('air',V(airCenter,0))
   const frame=new T.Group()
   frame.name='frame'
   root.add(frame)
@@ -162,11 +174,17 @@ export function create(){
   const surround=flexible(suspension,rings,rubber)
   const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76))
   const wave=airColumn(air)
+  // Mark the full excursion in the gap between two rows.
+  const guide=flat(0xffc95d)
+  const span=add(air,new T.BoxGeometry(2*amplitude,.021,.018),guide,V(airCenter,-.162))
+  span.name='travel'
+  for(const side of [-1,1])add(span,new T.BoxGeometry(.021,.079,.018),guide,V(side*amplitude,0))
   function update(t=0,id=''){
     const phase=t*rate,d=amplitude*sin(phase)
     cone.position.x=coil.position.x=d
     surround(d);spider(d);wave(phase)
     air.visible=!id||id==='air'
+    span.visible=id==='air'
     frame.visible=id!=='coil'&&id!=='magnet'
     suspension.visible=cone.visible=frame.visible
     magnet.visible=coil.visible=id!=='air'
@@ -175,7 +193,7 @@ export function create(){
     const poses={
       coil:[-2.55,0,3.56,.31,.17],magnet:[-2.64,0,4.12,.62,.29],
       suspension:[-.78,0,7.3,.33,.22],cone:[-.58,0,7.26,.42,.17],
-      air:[3.27,0,5.68,0,0]
+      air:[airCenter+.14,0,6.02,0,0]
     }
     const [x,y,w,yaw,pitch]=poses[id]||[.84,0,10.49,.56,.18]
     return {center:[x,y,0],span:w/Math.min(id==='air'?1.36:id?1:1.42,Math.max(1,aspect)),yaw,pitch}

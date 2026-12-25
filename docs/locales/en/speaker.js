@@ -37,7 +37,7 @@ export const articles={
   air:{
     name:'Sound wave',
     subtitle:'Watch a single parcel of air',
-    body:'Follow the gold dot. It moves a short distance back and forth. Now follow a dense band of blue dots and see how it passes the gold one. The pattern travels even as each parcel of air stays near its starting point.\n\nA crowded band represents a compression. A more open region represents a rarefaction. The motion of the air is parallel to the direction the wave travels, which makes this a longitudinal wave.',
+    body:'Press Step and watch the center of the gold dot. Can it move past either end of the short gold line? Now follow a crowded band of blue dots as it passes the gold one. The pattern travels even as each parcel of air stays near its starting point.\n\nA crowded band represents a compression. A more open region represents a rarefaction. The motion of the air is parallel to the direction the wave travels, which makes this a longitudinal wave.',
     source:'OpenStax · University Physics Vol. 1, 17.1',
     url:'https://openstax.org/books/university-physics-volume-1/pages/17-1-sound-waves',
     related:['cone','coil']
