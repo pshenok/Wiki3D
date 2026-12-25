@@ -4,7 +4,7 @@ export const articles={
   sunlight:{
     name:'Sunlight',
     subtitle:'The Sun is off to the right',
-    body:'The gold lines show sunlight arriving from far away. Follow one of the bright dots toward Earth. The same light reaches the Moon from almost exactly the same direction.\n\nExcept during a lunar eclipse, sunlight illuminates roughly half the Moon. As the Moon circles Earth, the illuminated hemisphere stays on the side facing the Sun.',
+    body:'Follow the gold arrows toward Earth. Press Step until the Moon sits between Earth and the Sun. The middle ray stops at the bright side of the Moon. The white dashed line shows where you would look from Earth. Which side would you see?\n\nExcept during a lunar eclipse, sunlight illuminates roughly half the Moon. As the Moon circles Earth, the illuminated hemisphere stays on the side facing the Sun.',
     source,url,related:['phases','earth']
   },
   earth:{

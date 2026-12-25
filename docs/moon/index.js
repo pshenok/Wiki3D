@@ -185,16 +185,21 @@ export function create(){
     const line=add(sight,new T.CylinderGeometry(.012,.012,.083,6),plain(0xf1faff),V(1.322+.131*i,0,0))
     line.rotation.z=PI/2
   }
-  const pulses=[]
+  const rays=[],source=4.29,limit=1.47,gap=.89,head=.21
   for(let j=-3;j<=3;j++){
-    const z=j*.77,start=4.29,end=1.47
+    const z=j*gap,lines=[]
     for(const [width,alpha] of [[.044,.19],[.014,.85]]){
-      const line=add(sunlight,new T.CylinderGeometry(width,width,start-end,8),plain(0xffc053,alpha),V((start+end)/2,0,z))
+      const line=add(sunlight,new T.CylinderGeometry(width,width,1,8),plain(0xffc053,alpha),V(0,0,z))
       line.rotation.z=PI/2
+      line.name='sunray'
+      lines.push(line)
     }
-    pulses.push(add(sunlight,new T.SphereGeometry(.065,12,8),plain(0xffeb99),V(start,0,z)))
+    const arrow=add(sunlight,new T.ConeGeometry(.094,head,12),plain(0xffeb99),V(source,0,z))
+    arrow.rotation.z=PI/2
+    arrow.name='incoming'
+    rays.push({z,lines,arrow})
   }
-  sunlight.userData.anchor=[3.86,0,-1.54]
+  sunlight.userData.anchor=[3.86,0,-2*gap]
   const interval=3
   // Keep the initial waning gibbous view aligned with an orbit marker.
   const phase=t=>(5+t/interval)%8
@@ -216,7 +221,19 @@ export function create(){
     sight.rotation.y=angle
     phases.position.set(radius*cos(angle),0,-radius*sin(angle))
     spin(angle)
-    for(const pulse of pulses)pulse.position.x=4.29-(t*.59+.21)%1*2.82
+    // Stop incident rays at the sunward surface. Keep the dotted line
+    // of sight distinct when Earth, Moon and Sun line up.
+    const travel=(14*t/(8*interval)+.21)%1
+    for(const {z,lines,arrow} of rays){
+      const chord=phases.scale.x**2-(z-phases.position.z)**2
+      const end=chord>0?max(limit,phases.position.x+sqrt(chord)):limit
+      for(const line of lines){
+        line.position.x=(source+end)/2
+        line.scale.y=source-end
+      }
+      arrow.position.x=source-head/2-travel*(source-limit-head)
+      arrow.visible=arrow.position.x-head/2>=end
+    }
     earth.visible=id!=='phases'
     orbit.visible=!id||id==='orbit'||id==='sunlight'
     sunlight.visible=!id||id==='sunlight'

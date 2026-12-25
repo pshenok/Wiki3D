@@ -86,6 +86,28 @@ import {create as lunarCycle} from '../docs/moon/index.js'
     near(moon.position.x/radius,Math.cos(phase*Math.PI/4))
     near(Math.cos(moon.children[0].rotation.y-yaw),0)
   }
+  // At new moon the incoming ray stops on the sunlit side. Check
+  // grazing hits and misses as well as the eight paused positions.
+  const rays=cycle.targets.sunlight.getObjectsByProperty('name','sunray')
+  const arrows=cycle.targets.sunlight.getObjectsByProperty('name','incoming')
+  assert.equal(arrows.length,7)
+  assert.equal(rays.length,2*arrows.length)
+  for(let i=0;i<=192;i++){
+    cycle.update(i/8,'sunlight')
+    for(const ray of rays){
+      const end=ray.position.x-ray.scale.y/2
+      near(ray.position.x+ray.scale.y/2,4.29)
+      const dz=ray.position.z-moon.position.z
+      // Some rays end before reaching the Moon, even on its sunward pass.
+      const separation=Math.hypot(Math.max(0,end-moon.position.x),dz)
+      assert.ok(separation>=moon.scale.x-1e-8)
+      if(end>1.47+1e-8)near(separation,moon.scale.x)
+      else near(end,1.47)
+      const arrow=arrows.find(a=>a.position.z===ray.position.z)
+      near(arrow.rotation.z,Math.PI/2)
+      if(arrow.visible)assert.ok(arrow.position.x-arrow.geometry.parameters.height/2>=end-1e-8)
+    }
+  }
   // The same terrain turns from night to day over half an orbit.
   const {position,color}=moon.children[0].geometry.attributes
   cycle.update(9,'phases')
