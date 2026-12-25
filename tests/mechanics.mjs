@@ -169,10 +169,24 @@ await check('waterwheel', ({ buckets, axle }, close, delta) => {
   const { create } = await import('../docs/waterwheel/index.js')
   const wheel = create()
   const rim = wheel.root.getObjectByName('frontRim')
+  const tracker = wheel.root.getObjectByName('trackedBucket')
+  const water = tracker.parent.getObjectByName('bucketWater')
+  const position = new Vector3()
+  for (let step = 0; step <= 8; step++) {
+    wheel.update(step * wheel.interval, 'buckets')
+    tracker.getWorldPosition(position)
+    const angle = step * Math.PI / 4
+    assert.ok(Math.abs(position.x - 1.937 * Math.sin(angle)) < tolerance)
+    assert.ok(Math.abs(position.y - 1.937 * Math.cos(angle)) < tolerance)
+    if (step === 1 || step === 2) assert.equal(water.scale.x, 1)
+    if (step === 3) assert.ok(water.scale.x > 0 && water.scale.x < 1)
+    if (step >= 4) assert.equal(water.visible, false)
+  }
   wheel.update(8 * wheel.interval, 'axle')
   assert.ok(Math.abs(wheel.targets.axle.rotation.z + 2 * Math.PI) < tolerance)
   for (const id of ['buckets', 'axle', 'buckets', 'flume', '']) {
     wheel.update(1.5, id)
     assert.equal(rim.visible, id !== 'buckets')
+    assert.equal(tracker.visible, id === 'buckets')
   }
 }

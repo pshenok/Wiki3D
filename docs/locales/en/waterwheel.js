@@ -13,7 +13,7 @@ export const articles = {
   "buckets": {
     "name": "Buckets",
     "subtitle": "Water on the descending side",
-    "body": "The front rim is cut away so you can see inside the buckets. Follow one pocket under the stream. It fills with water and moves down the right side of the wheel. The extra weight on this side produces a turning effect about the axle.\n\nAs the pocket tips toward the bottom it empties. The rising side carries much less water back up.",
+    "body": "Find the bucket outlined in red. Press Step to follow it around the wheel. Where does it fill with water? Where does it empty?\n\nThe front rim is cut away so you can see inside. The bucket fills under the stream at the top and tips out the water near the bottom. The extra weight on the descending side helps turn the wheel.",
     "source": "Salisbury Historical Society · The Power of Water",
     "url": "https://salisburyhistoricalsociety.org/the-power-of-water/",
     "related": [

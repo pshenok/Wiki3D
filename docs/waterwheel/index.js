@@ -45,10 +45,26 @@ export function create(){
   }
   annulus(rotor,oak,1.63,1.724,1.244)
   const cells=[]
-  circle(20,1.937,(x,y,a)=>{
+  // Outline one open pocket on the cut face. Its two sides follow the
+  // dividers at this bucket angle and the next one, one twentieth turn away.
+  let tracker
+  circle(20,1.937,(x,y,a,i)=>{
     const b=group(rotor,null,x,y,0)
     b.rotation.z=a
     box(b,ash,.535,.087,1.29,0,-.248,0).rotation.z=-.303
+    if(i===5){
+      tracker=group(b,null,0,0,.722)
+      tracker.name='trackedBucket'
+      const red=new T.MeshBasicMaterial({color:0xed2030})
+      const outline=new T.Shape()
+      outline.moveTo(.28,-.397)
+      for(const [u,v] of [[-.303,-.215],[-.303,.42],[.28,.43],[.28,.295],[-.176,.29],[-.176,-.115],[.28,-.26]])
+        outline.lineTo(u,v)
+      outline.closePath()
+      plate(tracker,red,outline,.17,0,0,0,.008)
+      const white=new T.MeshBasicMaterial({color:0xffffff})
+      plate(tracker,white,outline,.045,0,0,.052,.012,.014)
+    }
     const fill=box(b,water,.4,.445,1.19,0,.015,0)
     fill.name='bucketWater'
     cells.push([a,fill])
@@ -68,8 +84,9 @@ export function create(){
   frontRim.name='frontRim'
   function update(t=0,id=''){
     rotor.rotation.z=axle.rotation.z=-t*speed
-    frontRim.visible=id!=='buckets'
-    frontSupport.visible=id!=='axle'
+    tracker.visible=id==='buckets'
+    frontRim.visible=!tracker.visible
+    frontSupport.visible=!tracker.visible&&id!=='axle'
     for(const [a,cell] of cells){
       // Clockwise travel measured from the top. Fill under the lip, then
       // drain over several bucket positions before starting the return.
