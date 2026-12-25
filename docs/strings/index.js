@@ -1,36 +1,23 @@
-import {T,collection,metal,ink,mesh,bead,bar,sky,coral,aqua,grape} from '../lib/forms.js'
+import {collection,metal,ink,bead,bar,sky,coral,aqua,grape} from '../lib/forms.js'
+import {waveTube} from '../lib/wave-tube.js'
 
 const length=2.58,rate=.83
 const modes=[['first',1,sky],['second',2,grape],['third',3,coral],['fourth',4,aqua]]
 
-// Bend a single tube along the standing wave. Each ring stays perpendicular
-// to the local tangent, even on the steep sides of the fourth harmonic.
 function string(parent,n,color){
-  const steps=96,sides=8,r=.032
-  const geometry=new T.CylinderGeometry(r,r,length,sides,steps,true)
-  mesh(parent,metal(color),geometry).name='string'
-  const {position,normal}=geometry.attributes
-  const rings=Array.from({length:steps+1},(_,i)=>{
-    const u=.5-i/steps,angle=n*Math.PI*(u+.5)
-    return {x:length*u,y:Math.sin(angle),slope:n*Math.PI/length*Math.cos(angle)}
+  const steps=96
+  const {tube,rings,bend}=waveTube(parent,metal(color),length,.032,steps,.86)
+  tube.name='string'
+  rings.forEach((ring,i)=>{
+    const angle=n*Math.PI*(1-i/steps)
+    ring.y=Math.sin(angle)
+    ring.slope=n*Math.PI/length*Math.cos(angle)
   })
-  const radial=Array.from({length:sides+1},(_,j)=>[normal.getX(j),normal.getZ(j)])
-  geometry.boundingSphere=new T.Sphere(new T.Vector3(),1.6)
   let last
   return amplitude=>{
     if(amplitude===last)return
     last=amplitude
-    let i=0
-    for(const ring of rings){
-      const y=amplitude*ring.y,m=amplitude*ring.slope,k=1/Math.sqrt(1+m*m)
-      for(const [a,z] of radial){
-        const nx=m*k*a,ny=-k*a
-        normal.setXYZ(i,nx,ny,z)
-        position.setXYZ(i++,ring.x+r*nx,y+r*ny,r*z)
-      }
-    }
-    position.needsUpdate=normal.needsUpdate=true
-    geometry.boundingBox=null
+    bend(amplitude)
   }
 }
 

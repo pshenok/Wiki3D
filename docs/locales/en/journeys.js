@@ -1216,7 +1216,7 @@ export const journeys={
     "title": "What travels with a wave?",
     "description": "Follow individual markers from a pulse to an earthquake and an ocean wave.",
     "prompts": [
-      "Choose one bead and compare its motion with the traveling crest.",
+      "Press Step and compare the white dot on the top line with the traveling crest.",
       "Watch the spacing to either side of the gold column.",
       "Find the direction that the gold blocks move in the middle strip.",
       "Locate the patch of seabed that lifts the water above it.",
@@ -1233,7 +1233,7 @@ export const journeys={
       "hints": [
         "The moving compression brings successive markers closer together.",
         "The middle strip shows transverse shear.",
-        "The crest travels horizontally while the beads move vertically."
+        "The crest travels horizontally while the white dot moves vertically."
       ]
     }
   },

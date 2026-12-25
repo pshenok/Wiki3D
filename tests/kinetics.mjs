@@ -5,11 +5,41 @@ import {pairs} from '../docs/torque/index.js'
 import {centers} from '../docs/collision/index.js'
 import {drop} from '../docs/atwood/index.js'
 import {radius,speed,phase} from '../docs/inertia/index.js'
-import {pulse} from '../docs/pulses/index.js'
+import {pulse,create as pulses} from '../docs/pulses/index.js'
 import {motion} from '../docs/seismic/index.js'
 import {depth} from '../docs/tsunami/index.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
+
+// Compare the actual curves at all 97 horizontal samples, including both
+// exact overlaps and the two passes through the edge of the frame.
+{
+  const waves=pulses(),rows=Object.values(waves.targets)
+  const dots=rows.map(row=>row.getObjectByName('sample'))
+  const curves=rows.map(row=>row.getObjectByName('pulse').geometry)
+  const {heightSegments:steps,radialSegments:sides}=curves[0].parameters
+  for(let i=0;i<=32;i++){
+    const t=i*waves.interval
+    waves.update(t,'sum')
+    for(let j=0;j<=steps;j++){
+      const a=j*(sides+1),b=a+sides/2
+      const [right,left]=pulse(8.68*(.5-j/steps),t+1.5)
+      const values=[right,left,right+left]
+      curves.forEach(({attributes:{position:p}},k)=>{
+        const y=(p.getY(a)+p.getY(b))/2
+        near(y,.803*values[k],1e-6)
+        if(j===steps/2)near(dots[k].position.y,y,1e-6)
+        if(k===2&&i===20)near(y,0)
+      })
+    }
+    if(i===4)near(dots[2].position.y,2*.803)
+  }
+  for(const id of ['left','right','sum']){
+    waves.update(0,id)
+    assert.equal(dots.filter(dot=>dot.visible).length,id==='sum'?3:1)
+    assert.ok(dots.every(dot=>dot.position.x===0))
+  }
+}
 
 // Probe the rendered string at its nodes and antinodes through one cycle.
 {
