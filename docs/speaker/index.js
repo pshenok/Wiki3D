@@ -50,9 +50,15 @@ function hoop(g,x,r,d,m,start=lo,end=hi){
   if(end-start>=tau-.001)p.reverse()
   revolve(g,p,m,start,end)
 }
-function flexible(g,profile,m){
-  const geo=revolve(g,profile,m).geometry
-  return x=>{
+function flexible(g,profile,normal,detail){
+  const mesh=revolve(g,profile,normal)
+  const geo=mesh.geometry
+  let last
+  return (x,highlight)=>{
+    // Changing articles while paused only changes the teaching colors.
+    mesh.material=highlight?detail:normal
+    if(x===last)return
+    last=x
     const p=geo.attributes.position
     for(let i=0;i<p.count;i++){
       const [base,,weight]=profile[i%profile.length]
@@ -178,15 +184,15 @@ export function create(){
     rings.push([.28+.24*sin(PI*u)+.1*u,2.286+.446*u,1-u])
     fabric.push([-1.86+.056*sin(8*PI*u),.535+.885*u,1-u])
   }
-  const surround=flexible(suspension,rings,rubber)
-  const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76))
+  const surround=flexible(suspension,rings,rubber,metal(0x24bab3,.12,.6))
+  const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76),metal(0xaf7df2,.13,.76))
   const wave=airColumn(air)
   // Mark the full excursion in the gap between two rows.
   const guide=flat(0xffc95d)
   const span=add(air,new T.BoxGeometry(2*amplitude,.021,.018),guide,V(airCenter,-.162))
   span.name='travel'
   for(const side of [-1,1])add(span,new T.BoxGeometry(.021,.079,.018),guide,V(side*amplitude,0))
-  let lastFlex,lastWave
+  let lastWave
   function update(t=0,id=''){
     const phase=t*rate,d=amplitude*sin(phase)
     cone.position.x=coil.position.x=d
@@ -196,10 +202,10 @@ export function create(){
     suspension.visible=cone.visible=frame.visible
     magnet.visible=coil.visible=id!=='air'
     // Camera gestures and the motor cutaway need no new suspension normals.
-    if(suspension.visible&&d!==lastFlex){
-      surround(d)
-      spider(d)
-      lastFlex=d
+    if(suspension.visible){
+      const highlight=id==='suspension'
+      surround(d,highlight)
+      spider(d,highlight)
     }
     if(air.visible&&phase!==lastWave){
       wave(phase)
@@ -209,7 +215,7 @@ export function create(){
   function view(id,aspect=1){
     const poses={
       coil:[-2.55,0,3.56,.31,.17],magnet:[-2.64,0,4.12,.62,.29],
-      suspension:[-.78,0,7.3,.33,.22],cone:[-.58,0,7.26,.42,.17],
+      suspension:[-1.21,0,7.12,.20,.075],cone:[-.58,0,7.26,.42,.17],
       air:[airCenter+.14,0,6.02,0,0]
     }
     const [x,y,w,yaw,pitch]=poses[id]||[.84,0,10.49,.56,.18]

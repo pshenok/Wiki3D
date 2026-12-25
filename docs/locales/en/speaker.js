@@ -29,7 +29,7 @@ export const articles={
   suspension:{
     name:'Suspension',
     subtitle:'Flexible connections at both ends',
-    body:'Find the dark rolled edge of the cone. This flexible surround connects its wide rim to the fixed frame. It bends as the cone travels in and out.\n\nThe corrugated disk near the winding is called the spider. It guides the narrow end and keeps the coil centered in its gap. Together these two flexible parts help return the cone to its resting position.',
+    body:'Find the turquoise roll around the wide end of the gold cone. This is the surround. Press Step and compare its two edges. Which one follows the cone? Which one stays attached to the fixed frame?\n\nNow look for the purple folds beside the copper winding. This flexible disk is called the spider. It guides the narrow end and keeps the coil centered in its gap. Together these two flexible parts help return the cone to its resting position.',
     source:'PreSonus · A Brief Tutorial on Loudspeakers',
     url:'https://pae-web.presonusmusic.com/downloads/products/pdf/a-brief-tutorial-on-loudspeakers-2020.pdf#page=3',
     related:['cone','coil']

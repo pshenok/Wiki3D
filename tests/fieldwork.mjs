@@ -138,7 +138,10 @@ for(let step=0;step<=64;step++){
     const [outer]=ray.intersectObject(coil)
     assert.ok(outer.face.normal.y>.9)
   }
-  const flex=w.targets.suspension.children.map(m=>m.geometry.attributes)
+  const suspension=w.targets.suspension.children
+  const palette=()=>suspension.map(m=>m.material.color.getHex())
+  const overview=palette()
+  const flex=suspension.map(m=>m.geometry.attributes)
   const revisions=()=>flex.map(({normal})=>normal.version)
   const initial=revisions()
   const ends=flex.map(({position:p})=>[p.getX(0),p.getX(p.count-1)])
@@ -147,14 +150,22 @@ for(let step=0;step<=64;step++){
   assert.deepEqual(revisions(),initial)
   assert.deepEqual(positions(),start)
   w.update(2*w.interval,'suspension')
+  const highlighted=palette()
+  assert.equal(new Set(highlighted).size,2)
+  assert.ok(highlighted.every((color,i)=>color!==overview[i]))
   const moved=revisions()
   for(const [i,{position:p}] of flex.entries()){
     assert.ok(moved[i]>initial[i])
     close(p.getX(0),ends[i][0]+cone.position.x)
     close(p.getX(p.count-1),ends[i][1])
   }
+  // Switching articles at the same time changes colors without moving either edge.
   w.update(2*w.interval,'cone')
+  assert.deepEqual(palette(),overview)
+  w.update(2*w.interval,'suspension')
+  assert.deepEqual(palette(),highlighted)
   w.update(2*w.interval,'air')
+  assert.deepEqual(palette(),overview)
   assert.deepEqual(revisions(),moved)
   assert.notDeepEqual(positions(),start)
   const radius=c=>{
