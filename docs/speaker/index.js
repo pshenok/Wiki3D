@@ -1,3 +1,4 @@
+import {scene} from '../lib/organics.js'
 import * as T from '../lib/three.module.min.js'
 
 // Revolve a radial profile around +X, leaving a wedge open to the viewer.
@@ -32,6 +33,9 @@ function revolve(g,profile,m,start=lo,end=hi,steps=46){
 }
 function box(g,x,y,r,s,m,start=lo,end=hi,steps=46){
   const profile=[[x,r],[y,r],[y,s],[x,s],[x,r]]
+  // Closed rings show only front faces in the software renderer.
+  // Wind the outer wall outward and the bore toward the axis.
+  if(end-start>=tau-.001)profile.reverse()
   for(let j=0;j<4;j++)revolve(g,profile.slice(j,j+2),m,start,end,steps)
   if(end-start>=tau-.001)return
   for(const a of [start,end]){
@@ -43,11 +47,18 @@ function box(g,x,y,r,s,m,start=lo,end=hi,steps=46){
 function hoop(g,x,r,d,m,start=lo,end=hi){
   const p=[]
   for(let i=0;i<=8;i++)p.push([x+d*cos(tau*i/8),r+d*sin(tau*i/8)])
+  if(end-start>=tau-.001)p.reverse()
   revolve(g,p,m,start,end)
 }
-function flexible(g,profile,m){
-  const geo=revolve(g,profile,m).geometry
-  return x=>{
+function flexible(g,profile,normal,detail){
+  const mesh=revolve(g,profile,normal)
+  const geo=mesh.geometry
+  let last
+  return (x,highlight)=>{
+    // Changing articles while paused only changes the teaching colors.
+    mesh.material=highlight?detail:normal
+    if(x===last)return
+    last=x
     const p=geo.attributes.position
     for(let i=0;i<p.count;i++){
       const [base,,weight]=profile[i%profile.length]
@@ -106,26 +117,38 @@ function diaphragm(g){
   revolve(g,cap,graphite)
   hoop(g,-1.46,.694,.027,steel)
 }
+const amplitude=.16,rate=2.92,wavelength=2.13,airCenter=3.27
 function airColumn(g){
-  const sphere=new T.IcosahedronGeometry(1,1)
+  // The blue dots in one column always move together. Share a single
+  // mesh for each column shape, leaving the gold parcel separate.
+  const {batch,group}=scene()
+  function dots(skipCenter){
+    const row=group(),material=flat(0x57d4ff)
+    for(let j=-5;j<=5;j++){
+      if(skipCenter&&j===0)continue
+      add(row,new T.SphereGeometry(.035,10,5),material,V(0,j*.318))
+    }
+    batch(row)
+    return row.children[0].geometry
+  }
+  const full=dots(false),split=dots(true)
   const bodies=[]
   // A slice through a longitudinal plane wave. Each row stays at a fixed
   // height. Dots oscillate locally, while dense bands move toward +X.
-  for(let i=0;i<35;i++){
-    const x=1.16+.132*i,m=flat(0x57d4ff)
+  for(let i=-10;i<=10;i++){
+    const x=airCenter+wavelength*i/10,m=flat(0x57d4ff)
     const column=new T.Group()
     g.add(column)
-    for(let j=-5;j<=5;j++){
-      const tracked=i===16&&j===0
-      const o=add(column,sphere,tracked?flat(0xffc95d):m,V(0,j*.318))
-      o.scale.setScalar(tracked?.085:.0375)
-    }
+    column.name='airColumn'
+    add(column,i===0?split:full,m)
+    if(i===0)add(column,new T.IcosahedronGeometry(.074,1),flat(0xffc95d)).name='parcel'
     bodies.push({x,m,column})
   }
   return phase=>{
     for(const {x,m,column} of bodies){
-      const arg=phase-(x-.3)*tau/2.13
-      column.position.x=x+.195*sin(arg)
+      const arg=phase-(x-.3)*tau/wavelength
+      column.position.x=x+amplitude*sin(arg)
+      if(x===airCenter)g.userData.anchor[0]=column.position.x
       m.color.setRGB(.108+.075*cos(arg),.61+.31*cos(arg),.86+.14*cos(arg))
     }
   }
@@ -142,8 +165,9 @@ export function create(){
   const coil=group('coil',V(-2.55,.57,1.43))
   const cone=group('cone',V(-.46,1.75,.06))
   const suspension=group('suspension',V(.54,2.48,2.73))
-  const air=group('air',V(3.27,0))
+  const air=group('air',V(airCenter,0))
   const frame=new T.Group()
+  frame.name='frame'
   root.add(frame)
   basket(frame)
   motor(magnet)
@@ -151,33 +175,52 @@ export function create(){
   for(let i=0;i<17;i++)hoop(coil,-3.04+.053*i,.566,.0257,copper,0,tau)
   for(const x of [-2.135,-1.63])hoop(coil,x,.536,.018,ink,0,tau)
   diaphragm(cone)
+  // Combine rigid pieces per material, keeping moving and fixed parts separate.
+  const {batch}=scene()
+  for(const part of [frame,magnet,coil,cone])batch(part)
   const rings=[],fabric=[]
   for(let j=0;j<=42;j++){
     const u=j/42
     rings.push([.28+.24*sin(PI*u)+.1*u,2.286+.446*u,1-u])
     fabric.push([-1.86+.056*sin(8*PI*u),.535+.885*u,1-u])
   }
-  const surround=flexible(suspension,rings,rubber)
-  const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76))
+  const surround=flexible(suspension,rings,rubber,metal(0x24bab3,.12,.6))
+  const spider=flexible(suspension,fabric,metal(0xc88547,.13,.76),metal(0xaf7df2,.13,.76))
   const wave=airColumn(air)
+  // Mark the full excursion in the gap between two rows.
+  const guide=flat(0xffc95d)
+  const span=add(air,new T.BoxGeometry(2*amplitude,.021,.018),guide,V(airCenter,-.162))
+  span.name='travel'
+  for(const side of [-1,1])add(span,new T.BoxGeometry(.021,.079,.018),guide,V(side*amplitude,0))
+  let lastWave
   function update(t=0,id=''){
-    const phase=t*2.92+.83,d=.195*sin(phase)
+    const phase=t*rate,d=amplitude*sin(phase)
     cone.position.x=coil.position.x=d
-    surround(d);spider(d);wave(phase)
     air.visible=!id||id==='air'
+    span.visible=id==='air'
     frame.visible=id!=='coil'&&id!=='magnet'
     suspension.visible=cone.visible=frame.visible
     magnet.visible=coil.visible=id!=='air'
+    // Camera gestures and the motor cutaway need no new suspension normals.
+    if(suspension.visible){
+      const highlight=id==='suspension'
+      surround(d,highlight)
+      spider(d,highlight)
+    }
+    if(air.visible&&phase!==lastWave){
+      wave(phase)
+      lastWave=phase
+    }
   }
   function view(id,aspect=1){
     const poses={
       coil:[-2.55,0,3.56,.31,.17],magnet:[-2.64,0,4.12,.62,.29],
-      suspension:[-.78,0,7.3,.33,.22],cone:[-.58,0,7.26,1.61,.17],
-      air:[3.36,0,5.68,.03,.14]
+      suspension:[-1.21,0,7.12,.20,.075],cone:[-.58,0,7.26,.42,.17],
+      air:[airCenter+.14,0,6.02,0,0]
     }
     const [x,y,w,yaw,pitch]=poses[id]||[.84,0,10.49,.56,.18]
     return {center:[x,y,0],span:w/Math.min(id==='air'?1.36:id?1:1.42,Math.max(1,aspect)),yaw,pitch}
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:tau/(8*rate)}
 }

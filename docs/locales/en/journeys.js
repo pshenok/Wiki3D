@@ -103,12 +103,12 @@ export const journeys={
     "title": "How we hear",
     "description": "Follow a sound wave from a vibrating speaker to the cells that turn motion into a nerve signal.",
     "prompts": [
-      "Watch the cone move forward, then back. Which way does it push the air on each stroke?",
-      "Find the rings spreading out from the speaker. Imagine one of those pressure changes reaching your ear.",
-      "Turn the membrane edge-on. Its center moves more than its rim. Look for the bone attached to it.",
+      "Press Step to move the gold cone. Compare it with the gray frame. Which part stays still?",
+      "Follow the gold dot for eight steps. Does it travel to the right with the crowded bands of blue dots?",
+      "Find the white rim around the blue membrane. Press Step and watch the first bone. Does it move with the rim or with the center?",
       "Follow the chain of three tiny bones. The last one presses against a window in the inner ear.",
       "Inside the spiral, moving fluid bends tiny structures on sensory hair cells. What leaves the spiral?",
-      "Trace the nerve away from the cochlea. The signal traveling along it is now electrical."
+      "Press Step to follow the bright blue ring along the yellow nerve. Is the electrical signal moving toward the spiral or away from it?"
     ],
     "quiz": {
       "ask": "Where do sensory hair cells turn a sound vibration into an electrical signal?",
@@ -1521,7 +1521,7 @@ export const journeys={
       "Follow the widening passage toward the room.",
       "Watch a compression move through the air.",
       "Follow one marked particle through a full cycle.",
-      "Find the membrane that responds to pressure changes."
+      "Press Step to see how the blue membrane passes the vibration to the first bone."
     ],
     "quiz": {
       "ask": "What does the marked particle do as the wave passes?",

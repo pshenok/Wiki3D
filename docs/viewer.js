@@ -228,7 +228,7 @@ export async function mount({$,openPart,icon,setPressed}){
     hovering=false
     focus=next
     wholeModel=!!focus&&$('#article').classList.contains('guided')&&
-      ['prism/spectrum','neuron/axon','eclipse/moon','ear/eardrum','speaker/air'].includes(section+'/'+focus)
+      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+focus)
     updateWholeButton()
     labels.hidden=!show||!!focus
     buttons()
