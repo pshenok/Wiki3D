@@ -130,7 +130,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
-    const levels=rounds[part.key]
+    const levels=rounds({...part,name})
     if(field==='bytes'&&levels){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
       for(let k=0;k<n;k++){
@@ -140,10 +140,11 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         vertices[k*7+6]=raw[k*12+9]/255
       }
-      let mesh={vertices,indices:new Uint16Array(indices.buffer)}
+      let mesh={key:part.key,vertices,indices:new Uint16Array(indices.buffer)}
       for(let level=0;level<levels;level++){
         const original=mesh.vertices.slice()
         const next=subdivide(mesh,level?.000125:.0005)
+        if(name==='brain')assert.ok(next.indices.some(index=>index>65535))
         assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
         assert.ok(next.vertices.every(Number.isFinite),name)
         assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)

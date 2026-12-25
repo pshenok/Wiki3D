@@ -1,32 +1,50 @@
 // Only meshes checked for consistent face winding at each level.
-export const rounds={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,colon:1,small:1}
+const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,colon:1,small:1,brain:1,cerebellum:1,lungs:1}
+
+export function rounds(part){
+  // The brainstem has nearly degenerate faces at the source precision.
+  return part && part.name!=='brainstem' ? levels[part.key] : 0
+}
 
 // Interpolate a display surface for the coarser, rounded organ meshes.
 // All original vertices stay fixed. An edge gets one shared midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
-export function subdivide({vertices:v,indices:ids},limit=.0005){
+export function subdivide({vertices:v,indices:ids,key},limit=.0005){
   const count=v.length/7
-  // A triangle adds at most three vertices. Keep 16-bit element indices.
-  if(count+ids.length>65535)throw new RangeError('Surface exceeds the index budget')
-  const out=new Float32Array((count+ids.length)*7)
+  // At most three new vertices per face. The brain exceeds 16-bit indices.
+  const capacity=count+ids.length
+  const out=new Float32Array(capacity*7)
   out.set(v)
-  const indices=new Uint16Array(ids.length*4)
+  const Index=capacity>65535?Uint32Array:Uint16Array
+  const indices=new Index(ids.length*4)
+  // A short altitude matters more than edge length on narrow triangles in
+  // the folds. Bound displacements on both sides of every shared edge.
+  const guardFolds=key==='brain'||key==='lungs'||key==='cerebellum'
+  const clearance=guardFolds?new Float32Array(count).fill(limit):null
+  if(clearance)for(let i=0;i<ids.length;i+=3){
+    const a=ids[i]*7,b=ids[i+1]*7,c=ids[i+2]*7
+    const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+    const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
+    const longest=Math.max(x*x+y*y+z*z,u*u+t*t+w*w,(x-u)**2+(y-t)**2+(z-w)**2)
+    const altitude=longest?Math.sqrt(((y*w-z*t)**2+(z*u-x*w)**2+(x*t-y*u)**2)/longest):0
+    for(let j=i;j<i+3;j++)clearance[ids[j]]=Math.min(clearance[ids[j]],.16*altitude)
+  }
   const edges=new Map()
   let next=count
   function midpoint(a,b){
-    const key=Math.min(a,b)*65536+Math.max(a,b)
+    const key=Math.min(a,b)*count+Math.max(a,b)
     if(edges.has(key))return edges.get(key)
     const index=next++,k=index*7
     edges.set(key,index)
+    const maxOffset=clearance?Math.min(clearance[a],clearance[b]):limit
     a*=7;b*=7
     const dx=v[b]-v[a],dy=v[b+1]-v[a+1],dz=v[b+2]-v[a+2]
     const x=v[a+3]+v[b+3],y=v[a+4]+v[b+4],z=v[a+5]+v[b+5]
     const norm=Math.hypot(x,y,z)
-    const length=Math.hypot(dx,dy,dz)
     // Approximate a Hermite midpoint along the averaged normal.
     // Limit the bend near folds and on very short edges.
     const bend=(dx*(v[b+3]-v[a+3])+dy*(v[b+4]-v[a+4])+dz*(v[b+5]-v[a+5]))/8
-    const cap=Math.min(limit,.085*length)
+    const cap=Math.min(maxOffset,.085*Math.hypot(dx,dy,dz))
     const offset=Math.max(-cap,Math.min(cap,bend))*Math.max(0,Math.min(1,(norm-1.5)*4))
     for(let i=0;i<3;i++){
       const n=norm>.001?(v[a+3+i]+v[b+3+i])/norm:v[a+3+i]
@@ -41,5 +59,5 @@ export function subdivide({vertices:v,indices:ids},limit=.0005){
     const ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a)
     indices.set([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca],4*i)
   }
-  return {vertices:out.subarray(0,next*7),indices}
+  return {vertices:out.slice(0,next*7),indices}
 }

@@ -69,7 +69,7 @@ function webgl(canvas, gl) {
         const geo=d.displayGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
-        gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
       }
     }
     gl.uniform1i(u.pass,1)
@@ -185,16 +185,19 @@ export async function renderer(canvas,forceCPU=false) {
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
-    const close=rounds[items[0]?.key]&&items.every(d=>d.key===items[0].key)
+    const key=items[0]?.key
+    const dense=key==='brain'||key==='lungs'
+    const close=!(dense&&moving)&&items.some(rounds)&&items.every(d=>d.key===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     engine.draw(items.map(d=>{
       const source=byName.get(d.name)
       let geo=source.preview
       if(close){
+        if(!rounds(d))return d
         geo=surfaces.get(d.name)
         if(!geo){
           geo=subdivide(source)
-          if(rounds[d.key]===2)geo=subdivide(geo,.000125)
+          if(rounds(d)===2)geo=subdivide(geo,.000125)
           surfaces.set(d.name,geo)
         }
       }
