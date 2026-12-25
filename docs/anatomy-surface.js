@@ -1,5 +1,7 @@
 // Only meshes checked for consistent face winding at each level.
-const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,colon:1,small:1,brain:1,cerebellum:1,lungs:1}
+const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
+  colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
+const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus'])
 
 export function rounds(part){
   // The brainstem has nearly degenerate faces at the source precision.
@@ -19,8 +21,7 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
   const indices=new Index(ids.length*4)
   // A short altitude matters more than edge length on narrow triangles in
   // the folds. Bound displacements on both sides of every shared edge.
-  const guardFolds=key==='brain'||key==='lungs'||key==='cerebellum'
-  const clearance=guardFolds?new Float32Array(count).fill(limit):null
+  const clearance=guarded.has(key)?new Float32Array(count).fill(limit):null
   if(clearance)for(let i=0;i<ids.length;i+=3){
     const a=ids[i]*7,b=ids[i+1]*7,c=ids[i+2]*7
     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
@@ -59,5 +60,5 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
     const ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a)
     indices.set([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca],4*i)
   }
-  return {vertices:out.slice(0,next*7),indices}
+  return {key,vertices:out.slice(0,next*7),indices}
 }

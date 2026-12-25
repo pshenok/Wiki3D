@@ -144,6 +144,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       for(let level=0;level<levels;level++){
         const original=mesh.vertices.slice()
         const next=subdivide(mesh,level?.000125:.0005)
+        assert.equal(next.key,part.key,name)
         if(name==='brain')assert.ok(next.indices.some(index=>index>65535))
         assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
         assert.ok(next.vertices.every(Number.isFinite),name)
