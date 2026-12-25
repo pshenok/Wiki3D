@@ -1,8 +1,10 @@
+import {createLocator} from './locator.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
+const locator=createLocator(space)
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
@@ -47,6 +49,7 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
+ locator.select(inBody?A[focus].name:'')
  items=sceneParts(layer,focus,inBody)
  makeTags()
  size()
@@ -113,6 +116,7 @@ function draw(t){
  previous=t
  if(autoplay)cam.yaw+=dt*.00042
  camera()
+ if(inBody)locator.pointAt(...project(spots[focus]||bounds(focus).mid,view,scale,cx,H/2),W,H)
  if(engine){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1

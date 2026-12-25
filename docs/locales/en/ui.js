@@ -22,7 +22,7 @@ export const ui = {
     phases:['Intake', 'Compression', 'Power stroke', 'Exhaust']},
   tips:[
     'Drag the model to turn it. Use the scroll wheel or pinch to zoom. Hold Shift while dragging or use two fingers to move the view.',
-    'Pick an object or label to open its article. Select Overview to return to the model, or Explore to browse all topics. Search works across subjects.',
+    'Pick an object or label to open its article. Choose Whole model to find the part, then Close-up to look closer. Close the article to see all labels.',
     'In Human body, move the model up to see the legs or select Full body. Select In body on an article to see where a structure sits.',
   ],
   keys:'Keyboard', keyboard:'Use the arrow keys to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return.',

@@ -1,3 +1,4 @@
+import {createLocator,locatePart} from './locator.js'
 import {picker} from './lib/picking.js'
 import * as T from './lib/three.module.min.js'
 import { A, current, section } from './sections.js'
@@ -47,6 +48,7 @@ export async function mount({$,openPart,icon,setPressed}){
   }
   let width,height,aspect,playing=!quiet,show=true,focus='',time=0,last=0,frame
   let wholeModel=false
+  const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom
   const ray=new T.Raycaster(),mouse=new T.Vector2()
@@ -99,6 +101,10 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
+    if(wholeModel){
+      locatePart(point,section,world.targets[focus],camera)
+      locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
+    }
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
@@ -235,8 +241,8 @@ export async function mount({$,openPart,icon,setPressed}){
     size()
   }
   function updateWholeButton(){
-    const guided=$('#article').classList.contains('guided')
-    const text=guided?(wholeModel?ui.discover.closeup:ui.discover.whole):ui.home
+    locator.select(wholeModel?A[focus].name:'')
+    const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
   function toggleWhole(){
@@ -272,7 +278,7 @@ export async function mount({$,openPart,icon,setPressed}){
   function constrain(){
     cam.x=clamp(cam.x,-width*.45*cam.zoom,width*.45*cam.zoom)
     cam.y=clamp(cam.y,-height*.45*cam.zoom,height*.45*cam.zoom)
-    const pitch=world.view(focus,aspect).pitch
+    const pitch=world.view(wholeModel?'':focus,aspect).pitch
     cam.pitch=clamp(cam.pitch,-1.54-pitch,1.54-pitch)
     request()
   }
