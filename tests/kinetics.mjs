@@ -86,6 +86,25 @@ import {create as lunarCycle} from '../docs/moon/index.js'
     near(moon.position.x/radius,Math.cos(phase*Math.PI/4))
     near(Math.cos(moon.children[0].rotation.y-yaw),0)
   }
+  // The orange ring follows the previous position even across the phase seam.
+  const trail=cycle.targets.orbit.getObjectByName('lastStep')
+  const [arc,ring]=trail.children
+  const {radius,arc:sweep}=arc.geometry.parameters
+  near(sweep,Math.PI/4)
+  cycle.update(0,'orbit')
+  const prior=moon.position.clone()
+  for(let i=1;i<=16;i++){
+    cycle.update(i*cycle.interval,'orbit')
+    assert.ok(trail.visible)
+    near(ring.getWorldPosition(prior.clone()).distanceTo(prior),0)
+    const end=prior.clone().set(radius*Math.cos(sweep),radius*Math.sin(sweep),0)
+    near(arc.localToWorld(end).distanceTo(moon.position),0)
+    prior.copy(moon.position)
+  }
+  for(const id of ['','sunlight','phases','earth']){
+    cycle.update(0,id)
+    assert.ok(!trail.visible)
+  }
   // At new moon the incoming ray stops on the sunlit side. Check
   // grazing hits and misses as well as the eight paused positions.
   const rays=cycle.targets.sunlight.getObjectsByProperty('name','sunray')
@@ -111,8 +130,12 @@ import {create as lunarCycle} from '../docs/moon/index.js'
   // The same terrain turns from night to day over half an orbit.
   const {position,color}=moon.children[0].geometry.attributes
   cycle.update(9,'phases')
+  const revision=color.version
+  for(const id of ['orbit','sunlight','phases'])cycle.update(9,id)
+  assert.equal(color.version,revision)
   const newMoon=color.array.slice()
   cycle.update(21,'phases')
+  assert.equal(color.version,revision+1)
   for(let i=0;i<position.count;i++){
     const x=position.getX(i)
     if(Math.abs(x)<.2)continue

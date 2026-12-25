@@ -1,4 +1,5 @@
 import * as T from '../lib/three.module.min.js'
+import {scene} from '../lib/organics.js'
 import land from '../solar/land.js'
 
 const {PI,sin,cos,max,min,sqrt}=Math,tau=PI*2
@@ -174,17 +175,27 @@ export function create(){
   const spin=makeMoon(phases)
   phases.scale.setScalar(.605)
   add(orbit,new T.TorusGeometry(radius,.023,8,156),plain(0x6ebbcf,.72)).rotation.x=PI/2
+  const {group,batch}=scene()
+  const stops=group(orbit),ticks=group(orbit)
+  const major=plain(0xd3fbff),minor=plain(0x96d2e4)
   for(let i=0;i<64;i++){
     const angle=tau*i/64
-    add(orbit,new T.SphereGeometry(i%8?.026:.059,9,7),plain(i%8?0x96d2e4:0xd3fbff),V(radius*cos(angle),0,-radius*sin(angle)))
+    add(i%8?ticks:stops,new T.SphereGeometry(i%8?.026:.059,9,7),i%8?minor:major,V(radius*cos(angle),0,-radius*sin(angle)))
   }
+  batch(stops)
+  batch(ticks)
   orbit.userData.anchor=[-2.39,0,-2.39]
-  const sight=new T.Group()
-  orbit.add(sight)
+  const sight=group(orbit),white=plain(0xf1faff)
   for(let i=0;i<11;i++){
-    const line=add(sight,new T.CylinderGeometry(.012,.012,.083,6),plain(0xf1faff),V(1.322+.131*i,0,0))
+    const line=add(sight,new T.CylinderGeometry(.012,.012,.083,6),white,V(1.322+.131*i,0,0))
     line.rotation.z=PI/2
   }
+  batch(sight)
+  // A single step covers one eighth of the simplified orbit.
+  const trail=group(orbit),orange=plain(0xff9452)
+  trail.name='lastStep'
+  add(trail,new T.TorusGeometry(radius,.048,8,32,tau/8),orange).rotation.x=-PI/2
+  add(trail,new T.TorusGeometry(.15,.036,8,24),orange,V(radius,0,0)).rotation.x=-PI/2
   const rays=[],source=4.29,limit=1.47,gap=.89,head=.21
   for(let j=-3;j<=3;j++){
     const z=j*gap,lines=[]
@@ -217,10 +228,16 @@ export function create(){
   }
   let angle
   function update(t=0,id=''){
-    angle=phase(t)*tau/8
+    const next=phase(t)*tau/8
+    // Rotating the camera while paused leaves the lunar lighting unchanged.
+    if(next!==angle)spin(next)
+    angle=next
+    trail.visible=id==='orbit'
+    trail.rotation.y=angle-tau/8
+    ticks.visible=!id
+    stops.visible=id!=='sunlight'
     sight.rotation.y=angle
     phases.position.set(radius*cos(angle),0,-radius*sin(angle))
-    spin(angle)
     // Stop incident rays at the sunward surface. Keep the dotted line
     // of sight distinct when Earth, Moon and Sun line up.
     const travel=(14*t/(8*interval)+.21)%1

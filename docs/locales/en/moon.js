@@ -22,7 +22,7 @@ export const articles={
   orbit:{
     name:'Orbit',
     subtitle:'Two ways to measure a month',
-    body:'One trip around Earth relative to distant stars takes about 27.3 days. But by then Earth has also moved around the Sun. The Moon must travel a little farther to return to the same alignment with the Sun.\n\nThis diagram keeps the sunlight direction fixed. One circuit represents the longer cycle of about 29.5 days from new moon to new moon. The eight large dots mark equal steps around a simplified circular path.',
+    body:'Press Step. The orange ring marks where the Moon was one step ago. Follow the orange arc to the Moon. How many steps bring it back to the same spot?\n\nOne trip around Earth relative to distant stars takes about 27.3 days. But by then Earth has also moved around the Sun. The Moon must travel a little farther to return to the same alignment with the Sun.\n\nThis diagram keeps the sunlight direction fixed. One circuit represents the longer cycle of about 29.5 days from new moon to new moon. The eight dots mark equal steps around a simplified circular path.',
     source,url,related:['phases','earth']
   }
 }
