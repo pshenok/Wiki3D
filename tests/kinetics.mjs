@@ -6,7 +6,7 @@ import {centers} from '../docs/collision/index.js'
 import {drop} from '../docs/atwood/index.js'
 import {radius,speed,phase} from '../docs/inertia/index.js'
 import {pulse,create as pulses} from '../docs/pulses/index.js'
-import {motion} from '../docs/seismic/index.js'
+import {motion,create as seismic} from '../docs/seismic/index.js'
 import {depth} from '../docs/tsunami/index.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
@@ -38,6 +38,44 @@ const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}
     near(bead.position.x,0)
     near(bead.position.y,displacement(0),1e-6)
     near(bead.position.y,-1.19*Math.cos(step*Math.PI/4))
+  }
+}
+
+// Each seismic close-up follows a real block for eight equal time steps.
+{
+  const scene=seismic()
+  const overviewStep=scene.interval
+  for(const [mode,[id,g]] of Object.entries(scene.targets).entries()){
+    const dot=g.getObjectByName('sample')
+    const blocks=g.children.filter(child=>child.isMesh)
+    const levels=mode===2?3:1
+    assert.equal(blocks.length,18*levels)
+    scene.update(0,id)
+    const step=scene.interval
+    const initial=dot.position.clone()
+    for(let i=0;i<=8;i++){
+      const t=step*i
+      scene.update(t,id)
+      assert.deepEqual(Object.values(scene.targets).filter(o=>o.visible),[g])
+      assert.ok(g.getObjectByName('guides').visible)
+      for(let level=0;level<levels;level++){
+        const block=blocks[9*levels+level]
+        const [dx,dy]=motion(mode,.463/2,level*.43,t)
+        near(block.position.x,.463/2+dx)
+        near(block.position.y,2.38*(1-mode)+.43-level*.43+dy)
+        if(level===0){
+          near(dot.position.x,dx)
+          near(dot.position.y,dy)
+          near(g.userData.anchor[0],block.position.x)
+          near(g.userData.anchor[1],block.position.y)
+        }
+      }
+      if(i===4)assert.ok(dot.position.distanceTo(initial)>.2)
+    }
+    near(dot.position.distanceTo(initial),0)
+    scene.update(8*step)
+    near(scene.interval,overviewStep)
+    assert.ok(Object.values(scene.targets).every(o=>o.visible&&!o.getObjectByName('guides').visible))
   }
 }
 

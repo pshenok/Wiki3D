@@ -1217,8 +1217,8 @@ export const journeys={
     "description": "Follow individual markers from a pulse to an earthquake and an ocean wave.",
     "prompts": [
       "Press Step and compare the white dot on the top line with the traveling crest.",
-      "Watch the spacing to either side of the gold column.",
-      "Find the direction that the gold blocks move in the middle strip.",
+      "Press Step. How do the gaps beside the gold column change as the white dot moves?",
+      "Compare the white dot with the arrow. Does the dot move along the arrow or across it?",
       "Locate the patch of seabed that lifts the water above it.",
       "Watch the crest slow over the sloping shelf."
     ],
