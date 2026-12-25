@@ -35,7 +35,9 @@ export function createLocator(space){
       el.style.top=(box.top-parent.top)+'px'
       el.style.width=w+'px'
       el.style.height=h+'px'
-      const left=home.right-box.left+6,right=w-58
+      const tools=stage.querySelector('.tools').getBoundingClientRect()
+      const left=home.right-box.left+6
+      const right=(tools.left>home.right?Math.min(box.right,tools.left):box.right)-box.left-6
       cx=Math.max(w/2,(left+right)/2)
       cy=home.top-box.top+home.height/2
       label.style.left=cx+'px'

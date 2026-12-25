@@ -162,14 +162,12 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
   #topnav a{width:33px;justify-content:center}
   #topnav a .icon{width:21px;height:21px}
   body header #search{width:32vw}
-  #stage .tools{right:10px}
   #stage #topicActions{top:15px;right:calc(var(--g) + 87px);gap:3px}
   #stage #topicActions button{width:36px;height:36px;border:none;background:transparent;color:#d8edf6}
   #stage #topicActions button[aria-pressed=true]{color:var(--cyan)}
   #topicActions .icon{width:18px;height:18px}
   .scene #rail{max-width:none}
   #stage #rail h1{font-size:clamp(18px,4.5vw,26px);max-width:53vw;line-height:36px;white-space:nowrap}
-  #stage.reading .tools{right:10px}
   .shelfTitle{gap:16px}
   .shelfTitle h1{font-size:24px}
 }
