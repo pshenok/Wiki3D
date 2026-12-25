@@ -2,7 +2,7 @@ export const articles = {
   "key": {
     "name": "Key",
     "subtitle": "A lever under the finger",
-    "body": "Look for the round brass balance pin. The white end of the key drops as the wooden end on the other side of this point rises.\n\nSeveral more levers in a real piano relay this small movement to the hammer. The model simplifies those intermediate parts to show the timing.",
+    "body": "Find the brass circle under the key. Step forward and watch both ends at once. The white end goes down under your finger. The wooden end rises on the other side of the circle.\n\nThis is a lever. The short upright rod represents several moving parts that pass the push on to the hammer.",
     "source": "Yamaha · What is a Piano’s Action?",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "hammer": {
     "name": "Hammer",
     "subtitle": "A quick rebound",
-    "body": "Watch the pale felt head sweep up toward the string. It makes a brief impact, then falls away even while the key remains down.\n\nA piano action lets the hammer escape from the lever driving it. Releasing the hammer leaves the string free to vibrate.",
+    "body": "Start at reset and advance three steps. The cream felt head swings up to touch the red string. Take one more step. The hammer is already falling away, even though the key is still down.\n\nThis release is called escapement. It lets the hammer rebound so the string can ring freely.",
     "source": "Yamaha · What is a Piano’s Action?",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html",
     "related": [
@@ -23,8 +23,8 @@ export const articles = {
   },
   "string": {
     "name": "String",
-    "subtitle": "A stretched wire",
-    "body": "The long metal wire above the hammer represents a single piano string. Its ends are held under tension by the instrument’s structure.\n\nWhen the hammer strikes, the wire can vibrate. The actual motions of a piano string are much faster than this mechanical demonstration.",
+    "subtitle": "Why a note keeps ringing",
+    "body": "Both red lines show the same string. The lower one sits above the hammer. The upper one magnifies the motion, with a yellow dot marking the middle.\n\nAdvance three steps from reset to see the hammer strike. Keep stepping. The dot swings above and below the thin line while the ends stay fixed. This slowed view shows the simplest vibration of the wire.",
     "source": "Yamaha · What is a Piano’s Action?",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html",
     "related": [
@@ -35,7 +35,7 @@ export const articles = {
   "damper": {
     "name": "Damper",
     "subtitle": "Bringing vibration to a stop",
-    "body": "Watch the small pad resting on top of the string. Pressing the key lifts the pad clear before the hammer reaches the wire.\n\nWhen the key returns, the felt pad settles against the wire and damps its vibration. The example assumes the sustain pedal is up.",
+    "body": "Look for the brown felt pad on the red string. Step forward from reset and watch the gap open before the hammer strikes from below.\n\nKeep stepping until the key rises. The pad settles back onto the string and stops the vibration. This is what happens with the sustain pedal up.",
     "source": "Yamaha · What is a Piano’s Action?",
     "url": "https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html",
     "related": [

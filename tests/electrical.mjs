@@ -280,3 +280,30 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   harp.update()
   assert.ok(frame.visible&&strings.visible&&traces.every(t=>!t.visible))
 }
+
+{
+  const {create}=await import('../docs/piano/index.js')
+  const piano=create()
+  const {key,hammer,string,damper}=piano.targets
+  const head=hammer.getObjectByName('felt')
+  const trace=string.getObjectByName('trace')
+  const pos=string.getObjectByName('vibration').geometry.attributes.position
+  const rest=pos.getX(0)
+  for(let i=0;i<=12;i++){
+    piano.update(i*piano.interval,'string')
+    piano.root.updateMatrixWorld(true)
+    const gap=2.817-.026-head.matrixWorld.elements[13]-head.scale.y
+    assert.ok(i===3?Math.abs(gap)<.001:gap>.1)
+    if(i>=3&&i<=8)near(key.rotation.z,.129)
+    if(i>0&&i<10)assert.ok(damper.position.y>2.9)
+    else near(damper.position.y,2.841)
+    assert.ok(trace.visible)
+    const phase=i<=3||i>=10?0:Math.sin((i-3)*Math.PI/2)*Math.exp(-.08*(i-3))
+    near(trace.getObjectByName('midpoint').position.x,.54*phase)
+    near(pos.getX(0),rest)
+    near(pos.getX(pos.count-7),rest)
+    near(pos.getX((pos.count-7)/2)-rest,.138*phase)
+  }
+  piano.update(piano.interval*4,'hammer')
+  assert.ok(!trace.visible)
+}

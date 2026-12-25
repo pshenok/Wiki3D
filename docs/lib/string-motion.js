@@ -5,7 +5,7 @@ const highlight=ink(0xde2147),cream=paint(0xfff6df,.04,.38)
 
 // The enlarged trace uses the same phase and fixed ends as the string.
 // Its guide sits behind the red line, so it disappears at rest.
-export function stringMotion(strings,from,to,quarterPeriod,traceX){
+export function stringMotion(strings,from,to,quarterPeriod,traceX,radius=.012,amplitudeScale=1){
   const [x0,bridge,z0]=from,[x1,nut,z1]=to,scale=nut-bridge
   const traceZ=Math.max(z0,z1)+.004
   const trace=group(strings,null,traceX,0,traceZ)
@@ -37,16 +37,16 @@ export function stringMotion(strings,from,to,quarterPeriod,traceX){
       moving.geometry.boundingBox=null
     }
   }
-  const actual=strand(strings,.012,true,.046)
+  const actual=strand(strings,radius,true,.046*amplitudeScale)
   const amplitude=.54
   const enlarged=strand(trace,.044,false,amplitude)
   const midpoint=group(trace,null,0,(nut+bridge)/2,.06)
   midpoint.name='midpoint'
   cyl(midpoint,ink(0x142335),.139,.02,0,0,0,24)
   cyl(midpoint,ink(0xffce44),.105,.03,0,0,0,24)
-  return (t,id)=>{
+  return (t,id,gain=1)=>{
     trace.visible=id==='strings'
-    const phase=Math.sin(Math.PI*t/(2*quarterPeriod))
+    const phase=gain*Math.sin(Math.PI*t/(2*quarterPeriod))
     actual(phase)
     if(trace.visible){
       enlarged(phase)
