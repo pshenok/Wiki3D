@@ -46,6 +46,25 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   const rims=pickups.getObjectsByProperty('name','active')
   const windings=pickups.getObjectsByProperty('name','winding')
   assert.equal(windings.length,3)
+  for(const winding of windings){
+    const poles=winding.parent.getObjectsByProperty('name','pole')
+    assert.equal(poles.length,6)
+    const {path,radius,tubularSegments}=winding.getObjectByName('coil').geometry.parameters
+    // Each turn must pass outside both end poles and clear every pole.
+    let left=0,right=0
+    const points=path.getPoints(tubularSegments)
+    for(const [i,{x,y}] of points.entries()){
+      for(const pole of poles){
+        assert.ok(Math.hypot(x-pole.position.x,y)>radius+pole.geometry.parameters.radiusTop)
+      }
+      if(!i)continue
+      const prev=points[i-1]
+      assert.ok(Math.hypot(x-prev.x,y-prev.y)<.05)
+      if(prev.y<0&&y>=0&&x>poles.at(-1).position.x)right++
+      if(prev.y>0&&y<=0&&x<poles[0].position.x)left++
+    }
+    assert.deepEqual([left,right],[3,3])
+  }
   assert.equal(pickups.getObjectsByProperty('name','pole').length,18)
   assert.equal(strings.getObjectsByProperty('name','fret').length,22)
   const saddles=bridge.getObjectsByProperty('name','saddle')

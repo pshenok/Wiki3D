@@ -12,7 +12,7 @@ export const articles={
   },
   pickups:{
     name:'Magnetic pickups',subtitle:'From motion to voltage',
-    body:'The covers are off in this view. Find the six metal poles in each row, one under each string. Copper wire loops around the entire row. Only a few turns are shown.\n\nThe magnets magnetize part of each steel string. When a string moves, the magnetic field through the coil changes. That creates a changing voltage across the wire. A cable carries the selected signal to an amplifier.',
+    body:'The covers are off in this view. Find the six metal poles in each row, one under each string. Trace the copper wire around all six poles. Can you follow it around the ends of the row? This close-up shows just three turns to make the path easy to see.\n\nThe magnets magnetize part of each steel string. When a string moves, the magnetic field through the coil changes. That creates a changing voltage across the wire. A cable carries the selected signal to an amplifier.',
     source:'Yamaha · What are pickups?',
     url:'https://www.yamaha.com/en/musical_instrument_guide/electric_guitar/mechanism/mechanism002.html',
     related:['controls','strings']

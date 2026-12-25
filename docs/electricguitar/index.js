@@ -4,7 +4,7 @@ import {mesh,group,bar,box,cyl,bead,plate,paint,light,steel} from '../gears/part
 
 const black=paint(0x090b10,.16,.23),ebony=paint(0x191617,.08,.56)
 const maple=paint(0xe5a452,.04,.46),cream=paint(0xfff6df,.04,.38)
-const silver=paint(0xb9c6d4,.74,.28),wire=paint(0xbc5224,.34,.42)
+const silver=paint(0xb9c6d4,.74,.28),wire=paint(0xec7939,.48,.29)
 const blue=ink(0x00bce5),highlight=ink(0xde2147)
 const pearl=paint(0xd1d5d8,.13,.47),nickel=paint(0x78858e,.68,.38)
 const nut=3.14,bridge=-3.34,scale=nut-bridge
@@ -107,6 +107,38 @@ function capsule(parent,material,half,r,z,depth,hole=0){
   return mesh(parent,material,geometry,0,0,z)
 }
 
+// One continuous wire spirals out over the darker winding below.
+// Give each semicircle as many samples as a straight run.
+const turns=3
+class PickupWire extends T.Curve{
+  constructor(half){
+    super()
+    this.half=half
+  }
+  getPoint(t,out=new T.Vector3()){
+    const u=t*turns*4%4,r=.052+.045*t
+    const side=u<2?1:-1
+    const phase=u%2
+    if(phase<1)return out.set(side*(2*phase-1)*this.half,-side*r,.069)
+    const angle=(phase-1.5)*Math.PI
+    return out.set(side*(this.half+r*Math.cos(angle)),side*r*Math.sin(angle),.069)
+  }
+  getPointAt(t,out){return this.getPoint(t,out)}
+}
+function pickupCoil(parent,half){
+  const winding=group(parent)
+  winding.name='winding'
+  capsule(winding,paint(0x672b19,.2,.44),half,.101,.023,.039,.045)
+  const path=new PickupWire(half)
+  mesh(winding,wire,new T.TubeGeometry(path,turns*48,.0065,8),0,0,0).name='coil'
+  for(const t of [0,1]){
+    const {x,y,z}=path.getPoint(t)
+    bar(winding,wire,.0065,[x,y,z],[x,y,.016],8)
+    bead(winding,wire,.0065,x,y,z,8)
+  }
+  return winding
+}
+
 // The selector walks from bridge to neck and back through the two pairs.
 const positions=[0,1,2,3,4,3,2,1]
 const step=2
@@ -122,9 +154,7 @@ function electronics(pickups,controls){
     rim.name='active'
     capsule(p,ebony,half,.102,.01,.012)
     const cover=capsule(p,cream,half,.087,.022,.057)
-    const winding=group(p)
-    winding.name='winding'
-    for(let k=0;k<4;k++)capsule(winding,wire,half,.092,.024+k*.014,.01,.052)
+    const winding=pickupCoil(p,half)
     for(const s of [-1,1])cyl(p,nickel,.022,.013,s*(half+.166),0,.014,12)
     for(let j=0;j<6;j++){
       const x=stringX(j,y)/(1+(j-2.5)*.035*slope/scale)
@@ -262,7 +292,7 @@ export function create(){
     update(t,id)
   }
   const strings=w.detail('strings',[0,.32,.39],stringView)
-  const pickups=w.detail('pickups',[-.25,-2.4,.34],[0,-2.4,.32,1.51,1.71,-.28,.32])
+  const pickups=w.detail('pickups',[-.25,-2.4,.34],[0,-2.4,.32,1.47,1.68,-.08,.32])
   const controls=w.detail('controls',[.91,-3.18,.41],[.48,-3,.31,1.96,2.92,.05,.08])
   const saddles=w.detail('bridge',[0,bridge,.32],[0,bridge,.32,1.38,.98,-.35,.35])
   body(w.root)
