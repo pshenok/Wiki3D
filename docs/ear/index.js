@@ -112,10 +112,11 @@ export function create(){
   const thick=t=>.277-.171*t
   const duct=curve([[1.18,-.13,.09],[1.31,-.40,.08],[1.38,-.78,-.04],...points(99,spiral)])
   tube(cochlea,duct,thick,0x378bd4,194,15)
-  tube(cochlea,points(99,t=>{
+  const ridge=curve(points(99,t=>{
     const [x,y,z]=spiral(t)
     return [x,y,z+.93*thick(t)]
-  }),t=>.021-.011*t,0x90e2fb,145,5)
+  }))
+  tube(cochlea,ridge,t=>.021-.011*t,0x90e2fb,145,5)
   oval(cochlea,[2.62,-.97,-.211],[.969,.938,.474],0x206a9a,30)
   oval(cochlea,[1.18,-.16,.09],[.262,.23,.270],0x367abe,22)
   oval(cochlea,spiral(1),.114,0x77bddd)
@@ -136,6 +137,11 @@ export function create(){
 
   const glow=paint(0xffffbf,{emissive:0xffc649,emissiveIntensity:1.49})
   const pulse=oval(cochlea,[0,0,0],.091,glow)
+  // In the close-up, follow the pale ridge at a steady speed from base to tip.
+  const tracer=group(cochlea)
+  tracer.name='coilGuide'
+  oval(tracer,[0,0,0],.111,ink(0x092748))
+  oval(tracer,[-.025,.025,.078],.079,ink(0xffd54a))
   // Keep the signal marker outside the fibers, even at the wide end.
   const impulse=group(nerve)
   impulse.name='nerveSignal'
@@ -152,6 +158,7 @@ export function create(){
   function update(t=0,id='',aspect=1){
     const middle=id==='eardrum'||id==='ossicles'
     const signal=id==='nerve'
+    const tracing=id==='cochlea'
     show(id,middle?['eardrum','ossicles']:signal?['cochlea']:[])
     const phase=t*frequency
     const motion=cos(TAU*phase)
@@ -163,7 +170,13 @@ export function create(){
       o.scale.setScalar(.33*sin(PI*u)**.37+.040)
     })
     const q=(.24+t*.286)%1.68
-    pulse.visible=!signal&&q<=1
+    tracer.visible=tracing
+    if(tracing){
+      // Leave one step at the tip before returning to the entrance.
+      const step=(phase*8+1e-9)%17
+      ridge.getPointAt(Math.min(1,step/16),tracer.position)
+    }
+    pulse.visible=!signal&&!tracing&&q<=1
     pulse.position.set(...spiral(Math.min(1,q)))
     pulse.position.z+=thick(Math.min(q,1))
     impulse.visible=signal||q>1
@@ -173,7 +186,7 @@ export function create(){
     const radius=bundleRadius(u)+.15
     impulse.scale.set(1,radius,radius)
     // Hold the camera still to compare the membrane and signal across steps.
-    root.rotation.y=middle||signal?0:.072*sin(t*.41)
+    root.rotation.y=middle||signal||tracing?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){

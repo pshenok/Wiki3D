@@ -23,7 +23,7 @@ export const articles={
   },
   cochlea:{
     name:'Cochlea',subtitle:'From vibration to a nerve signal',
-    body:'The blue spiral is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.\n\nDifferent regions respond best to different pitches. High pitches peak near the base and low pitches farther into the spiral. The light traces the coil, with no single pitch selected.',
+    body:'Follow the yellow dot along the pale line. To trace the spiral yourself, pause and press Reset. Press Step 16 times to move from the broad base to the narrow tip. Where does the spiral curl most tightly?\n\nThe dot is a guide. The cochlea is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.\n\nDifferent regions respond best to different pitches. High pitches peak near the base and low pitches farther into the spiral.',
     ...hearing,related:['nerve','ossicles','balance']
   },
   nerve:{

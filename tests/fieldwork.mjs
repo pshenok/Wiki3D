@@ -207,8 +207,22 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
     if(i<8)positions.push(signal.position.clone())
     else close(positions[i%8].distanceTo(signal.position),0)
   }
-  ear.update(0,'cochlea')
-  assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible)
+  // Trace the whole spiral without disappearing into the hidden nerve view.
+  const guide=ear.targets.cochlea.getObjectByName('coilGuide')
+  assert.ok(!guide.visible)
+  const spiral=[]
+  for(let i=0;i<34;i++){
+    ear.update(i*ear.interval,'cochlea')
+    assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible&&guide.visible)
+    close(ear.root.rotation.y,0)
+    if(i<17)spiral.push(guide.position.clone())
+    else close(spiral[i-17].distanceTo(guide.position),0)
+  }
+  const radius=p=>Math.hypot(p.x-2.62,(p.y+.97)/.98)
+  assert.ok(radius(spiral[0])>1.2&&radius(spiral[16])<.024)
+  for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
+  ear.update(0,'')
+  assert.ok(!guide.visible)
   ear.update(0,'canal')
   assert.ok(!ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
 }
