@@ -64,6 +64,7 @@ export function create(){
   const tympanum=group(drum,[-.57,-.38,0])
   tympanum.rotation.z=-.36
   const disc=group(tympanum)
+  disc.name='membrane'
   const radial=(a,r=1)=>[.155*(1-r*r),.594*r*cos(a),.568*r*sin(a)]
   sheet(disc,48,12,(u,v)=>radial(u*TAU,v),paint(0x97cdd9,{roughness:.24}),true)
   rim(tympanum,a=>radial(a),.055,0xdbe4dd)
@@ -73,6 +74,7 @@ export function create(){
   const ivory=0xffe4ad
   const chain=group(bones,[0,.49,0])
   const oss=group(chain,[0,-.49,0])
+  oss.name='boneChain'
   tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory)
   oval(oss,[-.42,-.42,.04],.083,ivory)
   oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory)
@@ -135,13 +137,15 @@ export function create(){
   const impulse=oval(nerve,[0,0,0],[.09,.302,.302],glow)
   const frames={
     pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.9,-.17,.29],
-    eardrum:[-.54,-.37,0,1.73,-.96,.23],ossicles:[.31,.19,.05,2.36,-.14,.18],
+    eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
     balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
     nerve:[4.01,-.57,-.50,3.98,.21,.12]
   }
+  const frequency=.56
   function update(t=0,id='',aspect=1){
-    show(id)
-    const phase=t*.56
+    const middle=id==='eardrum'||id==='ossicles'
+    show(id,middle?['eardrum','ossicles']:[])
+    const phase=t*frequency
     const motion=cos(TAU*phase)
     disc.scale.x=1+.42*motion
     chain.rotation.z=.071*motion
@@ -156,7 +160,8 @@ export function create(){
     pulse.position.z+=thick(Math.min(q,1))
     impulse.visible=id==='nerve'||q>1
     impulse.position.set(...cable(id==='nerve'?(t*.71+.57)%1:Math.max(0,(q-1)/.68)))
-    root.rotation.y=.072*sin(t*.41)
+    // Keep the rim still when comparing individual vibration steps.
+    root.rotation.y=middle?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){
@@ -164,5 +169,5 @@ export function create(){
     return camera(frames[id]||[-.05,.06,.06,aspect<.83?10.86:span,-.17,.15])
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:1/(8*frequency)}
 }

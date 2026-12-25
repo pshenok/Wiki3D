@@ -167,3 +167,30 @@ function gap(t){
 assert.ok(gap(0)>gap(Math.PI/.91))
 close(gap(0),gap(2*Math.PI/.91))
 console.log('Orbital tracks, earth science diagrams, canal gates, air parcels and stomatal motion OK')
+
+// The first bone stays against the moving center while the outer rim is fixed.
+{
+  const {create}=await import('../docs/ear/index.js')
+  const ear=create()
+  const membrane=ear.root.getObjectByName('membrane')
+  const bones=ear.root.getObjectByName('boneChain')
+  const surface=membrane.children[0].geometry.attributes.position
+  const point=i=>membrane.localToWorld(membrane.position.clone().fromBufferAttribute(surface,i))
+  for(const id of ['eardrum','ossicles']){
+    const centers=[],edges=[]
+    for(let i=0;i<=64;i++){
+      ear.update(i*ear.interval/8,id)
+      assert.ok(ear.targets.eardrum.visible&&ear.targets.ossicles.visible)
+      const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
+      const center=point(0)
+      assert.ok(center.distanceTo(tip)<.083)
+      centers.push(center)
+      edges.push(point(12))
+    }
+    assert.ok(edges.every(p=>p.distanceTo(edges[0])<1e-7))
+    assert.ok(centers[0].distanceTo(centers[32])>.12)
+    close(centers[0].distanceTo(centers[64]),0)
+  }
+  ear.update(0,'canal')
+  assert.ok(!ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
+}

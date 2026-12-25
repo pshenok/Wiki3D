@@ -13,7 +13,7 @@ export const articles={
   },
   eardrum:{
     name:'Eardrum',subtitle:'The tympanic membrane',
-    body:'Turn the model until the pale blue membrane is nearly edge-on. Its center moves back and forth while its rim stays in place. The motion is greatly exaggerated.\n\nSound waves make this membrane vibrate. A tiny bone attached to it picks up that movement and passes it along a chain in the middle ear.',
+    body:'Find the blue membrane inside the white rim. Press Step four times. Watch where the first bone touches the membrane. Does the rim move too?\n\nFour more steps bring the center back to its starting point. The rim stays still. This model slows the vibration and makes it much larger so you can see it.\n\nSound waves make this membrane vibrate. A tiny bone attached to it picks up that movement and passes it along a chain in the middle ear.',
     ...hearing,related:['ossicles','canal']
   },
   ossicles:{
