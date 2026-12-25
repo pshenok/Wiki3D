@@ -272,6 +272,16 @@ console.log('Subject and progress filters OK')
     vertices:[-.004,-.003,0,0,0,1,1, .004,-.003,0,0,0,1,1,
               -.004, .003,0,0,0,1,1, .004, .003,0,0,0,1,1]}
   const wide={...tile,min:[-1,-1,-1],max:[1,1,1]}
+  // A smoothed edge can extend beyond the source mesh bounds. When only
+  // this edge remains visible, the visibility test must still admit it.
+  const inset={...tile,min:[-.0036,-.0026,0],max:[.0036,.0026,0]}
+  for(const [x,y] of [[83,0],[-83,0],[0,62],[0,-62]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/10000,y/10000,0],
+      extent:[20000/width,20000/height]}
+    const expected=full([wide],view)
+    assert.ok(expected.some(Boolean))
+    assert.ok(cropped([inset],view).every((v,i)=>v===expected[i]),'smoothed edge clipped')
+  }
   for(const [x,y,scale] of [[0,0,3000],[41,0,2500],[-42,0,3200],[0,32,5000],
                             [0,-31,2500],[0,0,9500],[15,8,3000],[120,0,3000]]){
     const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/scale,y/scale,0],

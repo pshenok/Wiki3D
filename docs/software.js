@@ -150,11 +150,12 @@ function visible(item,view,cache,region) {
     const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
     const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
     const center=(a*x+b*y+c*z)*(i?-1:1)
-    if (Math.abs(center)>1/view.extent[i]+radius) return false
+    // Smoothed display meshes can extend past the source bounds.
+    const padded=radius+.001
+    if (Math.abs(center)>1/view.extent[i]+padded) return false
     if(region){
-      // Include the sub-millimetre displacement of smoothed display meshes.
       const scale=view.extent[i]*region.size[i]*.5,mid=region.size[i]*.5+center*scale
-      const pad=(radius+.001)*scale+6 // room for the 9-sample shadow radius at 2x
+      const pad=padded*scale+6 // room for the 9-sample shadow radius at 2x
       const lo=Math.max(0,Math.floor(mid-pad)),hi=Math.min(region.size[i],Math.ceil(mid+pad))
       if(i===0){left=lo;right=hi}
       else{
@@ -219,6 +220,13 @@ export function software(canvas) {
       const area=w*h
       // Grow in blocks to reuse buffers across small changes of angle.
       const capacity=refine?Math.min(width*height*4,Math.ceil(area/65536)*65536):area
+      // After a large zoom, give back oversized buffers once the view
+      // settles. Keep enough depth storage for the next native preview.
+      if(!moving){
+        const target=Math.max(width*height,capacity)
+        if(depth?.length>3*target)depth=new Float32Array(target)
+        if(!refine||samples?.length>3*capacity*4)samples=null
+      }
       if(!depth||depth.length<area)depth=new Float32Array(capacity)
       if(refine&&(!samples||samples.length<area*4))samples=new Uint8ClampedArray(capacity*4)
       const pixels=refine?samples:image.data
