@@ -128,9 +128,71 @@ function itinerary(r,here=-1){
       '<span>'+image(a.group)+'</span><div><small>'+t.stop+' '+(i+1)+' · '+sections[a.group].title+'</small><b>'+a.name+'</b></div>'+
       (here===i?icon('Focus'):'')+'</a>'
   }).join('')
-  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p><div class="routeStops">'+parts+
+  const copy=ui.discover
+  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p>'+
+    '<div class="routeShare">'+
+    (here>0?'<button data-stop>'+icon('LinkPart')+copy.copyStop+'</button>':'')+
+    '<button>'+icon('LinkPart')+copy.copyJourney+'</button>'+
+    '<span id="shareFeedback" role="status"></span>'+
+    '<div class="copyFallback" hidden><input type="text" aria-labelledby="shareFeedback" readonly></div></div>'+
+    '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
+  if(here<0){
+    const dialog=$('#dialog')
+    const opener=$('[data-toc="'+r.id+'"]')
+    const action=body.querySelector('.checkNav .primary')
+    // Follow progress from another tab without replacing the open dialog.
+    function refreshAction(event){
+      if(event.key!==null&&event.key!==key(r))return
+      const latest=progress(r)
+      action.href=stepURL(r,latest.at)
+      action.textContent=latest.action
+    }
+    window.addEventListener('storage',refreshAction)
+    dialog.addEventListener('close',()=>{
+      window.removeEventListener('storage',refreshAction)
+      if(dialog.open||opener.isConnected)return
+      // The catalog may have been rebuilt or filtered since opening.
+      const button=$('[data-toc="'+r.id+'"]')
+      const target=button||$('#routeStatus')
+      target.focus()
+    },{once:true})
+  }
+  const share=body.querySelector('.routeShare')
+  const buttons=share.querySelectorAll('button')
+  for(const button of buttons)button.onclick=async()=>{
+    if(button.hasAttribute('aria-disabled'))return
+    const current=button.hasAttribute('data-stop')
+    const link=body.querySelector(current?'.routeStop[aria-current]':'.routeStop').href
+    for(const b of buttons)b.setAttribute('aria-disabled','true')
+    const feedback=share.querySelector('[role="status"]')
+    const fallback=share.querySelector('.copyFallback')
+    const initialFocus=document.activeElement
+    feedback.textContent=''
+    fallback.hidden=true
+    try{
+      await navigator.clipboard.writeText(link)
+      feedback.textContent=current?copy.stopCopied:copy.journeyCopied
+    }catch{
+      if(!share.isConnected||!$('#dialog').open)return
+      feedback.textContent=current?copy.selectStop:copy.selectJourney
+      const input=fallback.querySelector('input')
+      input.value=link
+      fallback.hidden=false
+      // Clipboard permission can resolve after the reader has tabbed to a stop.
+      if(document.activeElement===initialFocus){
+        input.focus()
+        input.select()
+      }
+    }finally{
+      for(const b of buttons)b.removeAttribute('aria-disabled')
+      const active=document.activeElement
+      if(share.isConnected&&active!==initialFocus&&body.contains(active)){
+        active.scrollIntoView({block:'nearest'})
+      }
+    }
+  }
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())
 }
 function quiz(r,i){
