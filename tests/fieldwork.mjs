@@ -77,6 +77,23 @@ for(const s of [-1,1]){
   const near=w.root.getObjectByName('nearPipe')
   const rim=w.root.getObjectByName('rim')
   const gate=w.root.getObjectByName('plate')
+  const scale=w.root.getObjectByName('turnScale')
+  const ticks=scale.getObjectsByProperty('name','tick')
+  const pointer=scale.getObjectByName('tipLevel')
+  const stem=w.root.getObjectByName('stem')
+  const thread=w.root.getObjectByName('thread').geometry.parameters.path
+  const threadPitch=thread.getPoint(1/13).y-thread.getPoint(0).y
+  assert.equal(ticks.length,10)
+  for(const [i,tick] of ticks.entries()){
+    close(tick.position.y,i*threadPitch)
+    const phase=Math.acos(1-2*i/9)
+    w.update(phase*w.interval*8/(2*Math.PI),'wheel')
+    w.root.updateMatrixWorld(true)
+    assert.ok(scale.visible)
+    close(pointer.position.y,tick.position.y)
+    close(pointer.getWorldPosition(new Vector3()).y,new Box3().setFromObject(stem).max.y)
+    close(-rim.rotation.z/(2*Math.PI),i)
+  }
   const seats=w.root.getObjectsByProperty('name','seat')
   assert.equal(seats.length,2)
   w.update(0,'gate')
@@ -85,7 +102,7 @@ for(const s of [-1,1]){
   for(let step=0;step<=8;step++){
     w.update(step*w.interval,'passage')
     w.root.updateMatrixWorld(true)
-    assert.ok(near.visible)
+    assert.ok(near.visible&&!scale.visible)
     const panel=new Box3().setFromObject(gate)
     // The panel stays against both seats and stops below the crossbar.
     for(const seat of seats){
@@ -96,7 +113,7 @@ for(const s of [-1,1]){
     assert.ok(panel.max.y<2.649)
     if(step%4===2)close(panel.min.y,0)
     // Each turn of the captive nut translates the stem by one thread pitch.
-    close(-rim.rotation.z/(2*Math.PI)*(2.619/13),w.targets.gate.position.y)
+    close(-rim.rotation.z/(2*Math.PI)*threadPitch,w.targets.gate.position.y)
     const bore=new Raycaster(new Vector3(.132,2.62,0),new Vector3(0,1,0))
     assert.equal(bore.intersectObjects([w.targets.passage,w.targets.wheel]).length,0)
     openings.push([blocked(-.7),blocked(.7)])
