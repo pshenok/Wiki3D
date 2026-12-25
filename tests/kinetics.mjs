@@ -86,5 +86,18 @@ import {create as lunarCycle} from '../docs/moon/index.js'
     near(moon.position.x/radius,Math.cos(phase*Math.PI/4))
     near(Math.cos(moon.children[0].rotation.y-yaw),0)
   }
+  // The same terrain turns from night to day over half an orbit.
+  const {position,color}=moon.children[0].geometry.attributes
+  cycle.update(9,'phases')
+  const newMoon=color.array.slice()
+  cycle.update(21,'phases')
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i)
+    if(Math.abs(x)<.2)continue
+    const [day,night]=x>0?[newMoon[3*i],color.getX(i)]:[color.getX(i),newMoon[3*i]]
+    assert.ok(night>0&&night<.02&&day>8*night,'Sun lights only the facing hemisphere')
+  }
+  cycle.update(33,'phases')
+  assert.deepEqual(color.array,newMoon)
 }
-console.log('Lunar phase order and Earth-facing camera OK')
+console.log('Lunar phase order, Earth-facing camera and sunlight OK')

@@ -65,34 +65,99 @@ export function globe(g,size,light=[1,0,0]){
   add(g,new T.SphereGeometry(1.019,60,30),plain(0x81ccff,.085))
   g.scale.setScalar(size)
 }
-function makeMoon(g){
-  const geo=new T.SphereGeometry(1,100,68)
-  const craters=[]
-  for(let i=1;i<98;i++){
-    const phi=i*2.4,y=1-i/49,r=sqrt(1-y*y)
-    craters.push([r*sin(phi),y,r*cos(phi),.026+.121*(.5+.5*cos(7*i))])
+// A repeatable grayscale map adds fine pits without more triangles.
+// Compress longitude near the poles when measuring each pit in texels.
+function lunarGrain(){
+  const w=1024,h=w/2,values=new Float32Array(w*h)
+  let seed=813
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  for(let i=0;i<values.length;i++)values[i]=.86+.28*(random()-.5)
+  for(let i=0;i<2400;i++){
+    const x=random()*w,y=random()*h,k=sin(PI*y/h)
+    if(k<.15||random()>k)continue
+    const radius=1+5*random()**4
+    const dy=Math.ceil(1.4*radius),dx=Math.ceil(dy/k)
+    for(let v=Math.floor(y)-dy;v<=y+dy;v++)for(let u=Math.floor(x)-dx;u<=x+dx;u++){
+      const d=sqrt(((u-x)*k)**2+(v-y)**2)/radius
+      if(d>1.4)continue
+      const rim=max(0,1-Math.abs(d-1)*3)
+      values[v*w+(u+w)%w]*=1+.27*rim-.28*max(0,1-d*d)
+    }
   }
-  const p=geo.attributes.position,albedo=[]
+  const pixels=new Uint8Array(w*h*4)
+  for(let i=0;i<values.length;i++){
+    const v=255*min(1,values[i])
+    pixels[4*i]=pixels[4*i+1]=pixels[4*i+2]=v
+    pixels[4*i+3]=255
+  }
+  const map=new T.DataTexture(pixels,w,h)
+  map.wrapS=T.RepeatWrapping
+  map.magFilter=T.LinearFilter
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.needsUpdate=true
+  return map
+}
+// Schematic terrain fixed to the rotating sphere. Precompute reflectance
+// and the tilt of the crater walls once. Only the solar angle changes.
+function makeMoon(g){
+  const geo=new T.SphereGeometry(1,160,96)
+  const p=geo.attributes.position
+  const terrain=new Float32Array(p.count*3)
+  // Broad connected plains give children landmarks to follow from phase
+  // to phase. Locations are illustrative, not a geographic lunar map.
+  const basins=[[-.31,.49,.39],[-.54,.15,.31],[-.61,-.16,.22],[-.29,-.27,.18],
+    [.16,.43,.235],[.387,.161,.245],[.57,-.046,.18],[.73,.265,.11],[.34,-.27,.12]]
+  const craters=[]
+  for(let i=1;i<=144;i++){
+    const phi=i*2.4,y=1-(i-.5)/72,r=sqrt(1-y*y)
+    craters.push([r*sin(phi),y,r*cos(phi),.028+.073*(.5+.5*cos(7*i))**3])
+  }
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-    let v=.82+.094*sin(37*y+cos(41*z)+sin(18*x))+.05*sin(73*x+cos(45*y))
-    if(sin(7*x+sin(11*z))+cos(9*y+sin(12*x)*.7)>.97)v*=.46
-    for(const [u,s,w,r] of craters){
-      const d=(x-u)**2+(y-s)**2+(z-w)**2
-      if(d<r*r*1.61)v*=d<r*r?.41:1.27
+    const grain=sin(37*y+cos(41*z)+sin(18*x))+.7*sin(83*x+cos(71*y))+.55*cos(139*z+137*y)
+    let plain=0
+    if(x<0)for(const [u,v,r] of basins){
+      const d=sqrt((z-u)**2+(y-v)**2)
+      plain=max(plain,min(1,(r-d+.029*grain+.028*sin(26*z+12*y))*13))
     }
-    albedo.push(v)
+    let v=(.74+.069*grain)*(1-.61*plain)
+    let nx=x,nz=z
+    for(let j=0;j<craters.length;j++){
+      const crater=craters[j],r=crater[3]
+      const dot=x*crater[0]+y*crater[1]+z*crater[2]
+      if(2-2*dot>1.96*r*r)continue
+      const d=sqrt(max(0,2-2*dot))/r
+      const rim=max(0,1-Math.abs(d-1)*3)
+      const bowl=max(0,1-d*d)
+      v*=1+.29*rim-.25*bowl
+      const slope=d<1?.45*bowl:-.21*rim
+      nx+=slope*(crater[0]-dot*x)/r
+      nz+=slope*(crater[2]-dot*z)/r
+    }
+    terrain[3*i]=v
+    terrain[3*i+1]=nx
+    terrain[3*i+2]=nz
   }
   const col=new T.Float32BufferAttribute(new Float32Array(p.count*3),3)
   geo.setAttribute('color',col)
-  const moon=add(g,geo,lit(0xf3f0e8))
+  // Studio lights would brighten the night side and rotate with the camera.
+  const mat=new T.MeshBasicMaterial({vertexColors:true})
+  mat.userData.literalRGB=true
+  const moon=add(g,geo,mat)
+  // The CPU renderer only needs the per-vertex crater field.
+  moon.onBeforeRender=()=>{
+    if(!mat.map)mat.map=lunarGrain()
+  }
   return a=>{
     moon.rotation.y=a
     const c=cos(a),s=sin(a)
-    for(let i=0;i<p.count;i++){
+    for(let i=0,j=0;i<p.count;i++,j+=3){
       const incidence=p.getX(i)*c+p.getZ(i)*s
-      const v=albedo[i]*(.016+max(0,min(1,incidence*5.7)))
-      col.setXYZ(i,v,v,v)
+      const facing=terrain[j+1]*c+terrain[j+2]*s
+      const direct=min(1,max(0,incidence*14))*sqrt(max(.018,facing))
+      const v=terrain[j]*(.008+direct)
+      col.setXYZ(i,v,v*.975,v*.932+.004)
     }
     col.needsUpdate=true
   }
