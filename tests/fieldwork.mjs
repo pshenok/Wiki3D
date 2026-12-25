@@ -64,6 +64,18 @@ const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 const waterline=b=>b.position.y+b.scale.y/2
+// The visible ripples must meet the moving waterline, even at the V-shaped ends.
+for(const pool of [upper,middle,lower]){
+  const sheet=pool.getObjectByName('ripples')
+  const {position,color}=sheet.geometry.attributes
+  canal.update(0)
+  const first=color.array.slice()
+  canal.update(1)
+  assert.notDeepEqual(color.array,first)
+  canal.update(12)
+  assert.deepEqual(color.array,first)
+  for(let j=0;j<position.count;j++)close(position.getY(j),.5)
+}
 const hull=canal.targets.vessel.children[0]
 // At the lowest water level the near wall must not hide the hull.
 canal.update(0)

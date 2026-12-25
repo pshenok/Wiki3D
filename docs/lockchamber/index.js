@@ -1,8 +1,9 @@
+import {quay,gateDetails,surface,wheelhouse} from './details.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,metal} from '../lib/forms.js'
-import {group,box,plate,cyl,light,dark,teal,steel,brass} from '../gears/parts.js'
-const {PI,cos,abs,min,max}=Math
-const red=metal(0xd6492b),blue=metal(0x1475ba),glass=metal(0x153854),cream=metal(0xffdfa1),ochre=metal(0xec9c27)
+import {group,box,plate,cyl,dark,teal,steel} from '../gears/parts.js'
+const {PI,cos}=Math
+const red=metal(0xd6492b),cream=metal(0xffdfa1),ochre=metal(0xec9c27)
 function hull(p,m,length,beam){
   // Waterline viewed from above. The stem sits at the positive end.
   const l=length/2,h=beam/2
@@ -26,6 +27,7 @@ export function create(){
   const w=exhibit([0,0.106,0,10.28,6.63,0.32,1.02])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
+  w.shadowExtent=4.9
   const a=w.detail('gates',[-2.36,0.522,0.1],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
   const b=w.detail('water',[2.95,-0.091,0.21],[0,0.1,0,9.85,6.4,0.29,1.24])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.12])
@@ -33,15 +35,10 @@ export function create(){
   // The positive X direction runs from the upper pool to the lower pool.
   const nearWall=group(a)
   nearWall.name='nearWall'
-  for(const s of [-1,1]){
-    const wall=s>0?nearWall:a
-    box(wall,steel,8.76,2.36,.483,0,-.057,s*1.541)
-    box(wall,light,8.78,.119,.536,0,1.161,s*1.541)
-    for(let j=-5;j<=5;j++){
-      cyl(wall,dark,.072,.184,j*.793,1.279,s*1.538,16,'y')
-      cyl(wall,brass,.101,.053,j*.793,1.385,s*1.538,16,'y')
-    }
-  }
+  quay(a,-1)
+  quay(nearWall,1)
+  const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
+  blue.userData.literalRGB=true
   const span=2.068,r=1.254,back=.412
   // The three water surfaces meet on the actual V of each gate.
   function reach(i){
@@ -52,8 +49,23 @@ export function create(){
       const ends=[-4.371,-span+dx,span+dx,4.371]
       attr.setX(j,ends[i+Number(attr.getX(j)>0)])
     }
+    // Replace the flat top face with the shared rippled surface at the
+    // exact same height. Both renderers consume the index buffer.
+    const top=geo.groups[2]
+    const indices=Array.from(geo.index.array)
+    indices.splice(top.start,top.count)
+    geo.clearGroups()
+    geo.setIndex(indices)
+    const depth=new T.BufferAttribute(new Float32Array(attr.count*3),3)
+    for(let j=0;j<attr.count;j++){
+      const value=attr.getY(j)>0?1:.09
+      depth.setXYZ(j,.008*value,.195*value,.317*value+.016)
+    }
+    geo.setAttribute('color',depth)
     geo.computeVertexNormals()
     const block=new T.Mesh(geo,blue)
+    const ends=[-4.371,-span,span,4.371]
+    w.motion.push(surface(block,i,ends[i],ends[i+1],back))
     b.add(block)
     return block
   }
@@ -67,6 +79,7 @@ export function create(){
       const g=group(s>0?nearWall:a,null,end*span,0,s*r)
       g.name='gate'
       const d=Math.hypot(r,back)
+      gateDetails(g,d)
       box(g,teal,d,2.268,.08,d/2,-.024,0)
       box(g,ochre,d,.087,.129,d/2,1.138,0)
       cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
@@ -89,9 +102,7 @@ export function create(){
   // The lower edge of the stripe sits at the surface throughout the lift.
   const stripe=box(boat,cream,.53,.086,.022,0,.043-lift/boat.scale.y,.586)
   stripe.name='waterline'
-  box(boat,cream,1.133,.755,.864,-.214,.593,0)
-  box(boat,light,1.228,.138,.957,-.214,1.032,0)
-  for(const s of [-1,1])for(const x of [-.553,-.177,.192])box(boat,glass,.275,.351,.02,x,.672,s*.439)
+  wheelhouse(boat)
   w.motion.push((t,id)=>{
     nearWall.visible=id!=='vessel'
     stripe.visible=id==='vessel'
