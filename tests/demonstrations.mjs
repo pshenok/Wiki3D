@@ -127,6 +127,25 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   // between Step positions. Undo the small lift above the land layer.
   const ring=earth.getObjectByName('totality').geometry
   const edge=ring.attributes.position
+  // Changing the viewing angle or article while paused reuses the shadow.
+  const revisions=()=>[edge.version,...earth.children.filter(o=>o.geometry?.attributes.color)
+    .map(o=>o.geometry.attributes.color.version)]
+  update(0,'umbra')
+  const initial=revisions()
+  for(const id of ['','penumbra','earth']){
+    update(0,id)
+    assert.deepEqual(revisions(),initial)
+  }
+  assert.ok(track.visible&&!track.children[2].visible)
+  // Time advances with Earth hidden. The outline and all layers must catch up.
+  update(2*interval,'moon')
+  assert.deepEqual(revisions(),initial)
+  update(2*interval,'penumbra')
+  const advanced=revisions()
+  assert.ok(advanced.every((v,i)=>v>initial[i]))
+  update(2*interval,'earth')
+  assert.deepEqual(revisions(),advanced)
+  assert.ok(track.visible&&track.children[2].visible&&!track.children[4].visible)
   const radius=earth.children[0].geometry.parameters.radius
   const cone=umbra.children[0]
   const {height,radiusBottom}=cone.geometry.parameters

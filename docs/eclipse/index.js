@@ -3,7 +3,7 @@ import land from '../solar/land.js'
 
 // Scaled geometry for a central eclipse. All three spheres share the
 // same unit. The shadow boundaries are common tangents to Sun and Moon.
-const {sin,cos,sqrt,hypot,min,max,PI}=Math,tau=2*PI
+const {sin,cos,sqrt,min,max,PI}=Math,tau=2*PI
 const sunX=-4,earthX=4.1,distance=4.9,rs=1.7,rm=.56,re=1.6
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 const flat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1})
@@ -117,7 +117,11 @@ function planet(g){
   function layer(geo,color){
     shades(geo,(x,y,z)=>(.06+.94*max(0,min(1,-x*2.7)))*(.92+.07*sin(15*y+sin(23*z)+cos(x*17))))
     mesh(g,geo,matte(color))
-    pieces.push([geo.attributes.position,geo.attributes.color,geo.attributes.color.array.slice()])
+    // Each layer has one brightness value per vertex, shared by R, G and B.
+    const light=geo.attributes.color
+    const base=new Float32Array(light.count)
+    for(let i=0;i<base.length;i++)base[i]=light.getX(i)
+    pieces.push([geo.attributes.position,light,base])
   }
   // Concentrate the existing ocean grid under the moving umbra on the
   // Atlantic side. Keep the poles and the shared longitude seam fixed.
@@ -247,6 +251,7 @@ export function create(){
     const latitude=Math.asin((earthX-sunX)*sin(angle)/re)-angle
     mesh(track,marker,gold).position.set(-re*cos(latitude),re*sin(latitude),0)
   }
+  let shadedAngle
   function update(t=0,id=''){
     const angle=tilt(t),s=sin(angle),c=cos(angle)
     for(const o of [moon,umbra,penumbra]){
@@ -262,18 +267,23 @@ export function create(){
     umbra.visible=!id||id==='umbra'||id==='penumbra'
     track.visible=id==='earth'
     if(!earth.visible)return
-    outline(c,s)
     if(track.visible)for(const dot of track.children){
       const x=earthX-sunX+dot.position.x,y=dot.position.y
       dot.visible=Math.abs(c*y-s*x)>inner(c*x+s*y-distance)
     }
+    // The shadow is fixed to the globe during a paused camera move.
+    // Only cache angles actually drawn, since Moon and Sun hide Earth.
+    if(angle===shadedAngle)return
+    shadedAngle=angle
+    outline(c,s)
     for(const [pos,color,base] of pieces){
       for(let i=0;i<pos.count;i++){
         const x=earthX-sunX+pos.getX(i),y=pos.getY(i)
-        const u=c*x+s*y-distance,r=hypot(c*y-s*x,pos.getZ(i))
+        const u=c*x+s*y-distance,vAxis=c*y-s*x,z=pos.getZ(i)
+        const r=sqrt(vAxis*vAxis+z*z)
         const a=max(0,inner(u)),b=outer(u)
         const f=min(1,max(0,(r-a)/(b-a)))
-        const v=base[3*i]*(.009+.991*sqrt(f))
+        const v=base[i]*(.009+.991*sqrt(f))
         color.setXYZ(i,v,v,v)
       }
       color.needsUpdate=true
