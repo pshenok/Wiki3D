@@ -81,6 +81,18 @@ export function create(){
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
   blue.userData.literalRGB=true
   const surfaces=[]
+  const leafLength=Math.hypot(r,back)
+  const upper=new T.Vector2(),lower=new T.Vector2()
+  // Project each water sample onto the nearest gate leaf. The two leaves
+  // mirror each other until the vessel cutaway hides the front pair.
+  function gateLight(x,z){
+    const axis=x<0?upper:lower
+    const dx=x-(x<0?-span:span)
+    const dz=r+(nearWall.visible?-Math.abs(z):z)
+    const along=Math.max(0,Math.min(leafLength,dx*axis.x+dz*axis.y))
+    const distance2=(dx-along*axis.x)**2+(dz-along*axis.y)**2
+    return 1-.56/(1+22*distance2)**2
+  }
   const line=new T.MeshBasicMaterial({color:0x91ffff})
   // The three water surfaces meet on the actual V of each gate.
   function reach(i){
@@ -107,7 +119,7 @@ export function create(){
     geo.computeVertexNormals()
     const block=new T.Mesh(geo,blue)
     const ends=[-4.371,-span,span,4.371]
-    surfaces.push(surface(block,i,ends[i],ends[i+1],back))
+    surfaces.push(surface(block,i,ends[i],ends[i+1],back,gateLight))
     const width=ends[i+1]-ends[i]
     const mark=box(block,line,width,.044,.012,ends[i]+width/2,.5,1.378)
     mark.name='level'
@@ -120,6 +132,7 @@ export function create(){
   }
   for(const end of [-1,1]){
     const high=end<0
+    const axis=high?upper:lower
     const level=high?.763:-.721
     const block=reach(high?0:2)
     block.scale.y=1.235+level
@@ -127,11 +140,10 @@ export function create(){
     for(const s of [-1,1]){
       const g=group(s>0?nearWall:a,null,end*span,0,s*r)
       g.name='gate'
-      const d=Math.hypot(r,back)
-      gateDetails(g,d)
+      gateDetails(g,leafLength)
       // Bevel the meeting ends so the two leaves share one closing plane.
       function beam(material,height,depth,y){
-        const part=box(g,material,d,height,depth,d/2,y,0)
+        const part=box(g,material,leafLength,height,depth,leafLength/2,y,0)
         const {position}=part.geometry.attributes
         for(let j=0;j<position.count;j++){
           const x=position.getX(j)
@@ -149,6 +161,7 @@ export function create(){
         const delta=high?6-state.distance:state.distance
         const open=1-ease(progress(delta,hold,closed))
         g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
+        if(s<0)axis.set(cos(g.rotation.y),-Math.sin(g.rotation.y))
       })
     }
   }

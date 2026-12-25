@@ -165,6 +165,25 @@ for(const pool of [upper,middle,lower]){
   assert.deepEqual(normal.array,tilt)
   for(let j=0;j<position.count;j++)close(position.getY(j),.5)
 }
+// Once the leaves fold back, the V-shaped shadow must clear the channel.
+// Both meshes sample the same waves where the two pools meet.
+for(const [pool,openTime] of [[upper,6],[lower,0]]){
+  const outside=pool.getObjectByName('ripples').geometry
+  const inside=middle.getObjectByName('ripples').geometry
+  const edge=(geo,right)=>{
+    const {widthSegments:n,heightSegments:m}=geo.parameters
+    return Array.from({length:m+1},(_,j)=>j*(n+1)+(right?n:0))
+  }
+  const a=edge(outside,pool===upper),b=edge(inside,pool===lower)
+  const light=()=>outside.attributes.color.getY(a[(a.length-1)/2])
+  canal.update(openTime,'gates')
+  const clear=light()
+  for(let j=0;j<a.length;j++){
+    close(outside.attributes.color.getY(a[j]),inside.attributes.color.getY(b[j]))
+  }
+  canal.update(openTime+canal.interval,'gates')
+  assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
+}
 const hull=canal.targets.vessel.children[0]
 // At the lowest water level the near wall must not hide the hull.
 canal.update(0)

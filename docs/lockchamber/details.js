@@ -150,7 +150,7 @@ export function gateDetails(parent,d){
 
 // The water grid follows the exact V profile of the pool below it.
 // A fixed pattern of short waves and contact shading avoids texture downloads.
-export function surface(block,i,x0,x1,back){
+export function surface(block,i,x0,x1,back,gateLight){
   const nx=i===1?88:48,nz=56
   const geo=new T.PlaneGeometry(1,1,nx,nz)
   geo.rotateX(-PI/2)
@@ -166,8 +166,7 @@ export function surface(block,i,x0,x1,back){
     const x=left+(right-left)*u
     p.setXYZ(j,x,.5,z)
     const shore=1.298-abs(z)
-    const hull=i===1?max(0,Math.hypot(max(0,abs(x+.08)-.56),z)-.54):10
-    const gate=min(i===0?10:x-left,i===2?10:right-x)
+    const hull=max(0,Math.hypot(max(0,abs(x+.08)-.56),z)-.54)
     const angle=z*43+1.8*sin(x*10+z*5)+x*3
     const cross=z*27-x*9+.8*sin(x*16+z*7)
     const k=j*5
@@ -176,7 +175,7 @@ export function surface(block,i,x0,x1,back){
     waves[k+2]=sin(cross)
     waves[k+3]=cos(cross)
     waves[k+4]=(.84+.11*cos(x*3+z*6))*(1-.65*exp(-shore*4))*
-      (1-.82*exp(-hull*4))*(1-.53*exp(-gate*4))
+      (1-.82*exp(-hull*4))
   }
   geo.setAttribute('color',colors)
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.18})
@@ -196,8 +195,9 @@ export function surface(block,i,x0,x1,back){
       const slope=waves[k+1]*c-waves[k]*s
       const chop=waves[k+3]*u+waves[k+2]*v
       normal.setXYZ(j,.035*slope-.041*chop,block.scale.y,.093*slope+.062*chop)
-      const foam=max(0,wave-1.24)**2*waves[k+4]
-      const value=(1+.15*wave)*waves[k+4]
+      const light=waves[k+4]*gateLight(p.getX(j),p.getZ(j))
+      const foam=max(0,wave-1.24)**2*light
+      const value=(1+.15*wave)*light
       colors.setXYZ(j,.006*value+.69*foam,.221*value+.65*foam,.304*value+.74*foam)
     }
     normal.needsUpdate=true
