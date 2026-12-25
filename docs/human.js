@@ -325,6 +325,12 @@ function select(key){
  }
  spin(false);highlight('');sync()
 }
+function pan(dx,dy){
+ spin(false)
+ cam.dx+=dx
+ cam.dy+=dy
+ limit()
+}
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
@@ -350,5 +356,5 @@ $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, size}
+return {select, keyboard, pan, size}
 }

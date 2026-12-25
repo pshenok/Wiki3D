@@ -366,7 +366,12 @@ export async function mount({$,openPart,icon,setPressed}){
   document.addEventListener('visibilitychange',()=>{last=0;request()})
   new ResizeObserver(size).observe(space)
   document.fonts.ready.then(size)
-  return {select,keyboard,size,toggleWhole}
+  function pan(dx,dy){
+    cam.x+=dx
+    cam.y+=dy
+    constrain()
+  }
+  return {select,keyboard,pan,size,toggleWhole}
 }
 
 function stars(canvas){

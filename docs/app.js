@@ -204,6 +204,13 @@ $('#space').addEventListener('pointerdown',e=>{
 })
 window.addEventListener('keydown',e=>{
   if(pop.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.shiftKey&&e.target===$('#model')&&e.key.startsWith('Arrow')){
+    e.preventDefault()
+    const dx=e.key==='ArrowRight'?24:e.key==='ArrowLeft'?-24:0
+    const dy=e.key==='ArrowDown'?24:e.key==='ArrowUp'?-24:0
+    player?.pan(dx,dy)
+    return
+  }
   if(!e.shiftKey&&e.target===$('#model')){
     const control=e.key===' '?$('#spin'):e.key==='.'?$('#step'):null
     if(control){
@@ -223,7 +230,8 @@ if(section)try{
   const api=anatomy?await import('./human.js'):await import('./viewer.js')
   player=await api.mount({$, $$, openPart, icon, notice, setPressed})
   if($('#step')){
-    $('#model').setAttribute('aria-keyshortcuts','Space .')
+    const canvas=$('#model')
+    canvas.setAttribute('aria-keyshortcuts',canvas.getAttribute('aria-keyshortcuts')+' .')
     $('#model').setAttribute('aria-label',ui.canvas+' '+ui.stepKey)
   }
   player.select(focus)
