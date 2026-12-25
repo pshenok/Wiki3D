@@ -149,6 +149,32 @@ await check('liftspan', ({ lift, weights }, close, delta) => {
   }
 }
 
+{
+  const { Box3 } = await import('../docs/lib/three.module.min.js')
+  const { create } = await import('../docs/towerbridge/index.js')
+  const scene = create()
+  const { towers, bascules, chains } = scene.targets
+  const leaves = bascules.getObjectsByProperty('name', 'leaf')
+  const ferry = scene.root.getObjectByName('ferry')
+  const bounds = part => new Box3().setFromObject(part)
+  scene.root.updateMatrixWorld(true)
+  const fixed = [towers, chains].map(bounds)
+  assert.equal(leaves.length, 2)
+  for (let i = 0; i <= 120; i++) {
+    scene.update(i * scene.interval / 10, 'bascules')
+    scene.root.updateMatrixWorld(true)
+    assert.equal(leaves[0].rotation.z, -leaves[1].rotation.z)
+    const boat = bounds(ferry)
+    assert.ok(boat.max.y < 2.431 - .188 / 2, 'mast passes below walkways')
+    for (const leaf of leaves) {
+      const block = bounds(leaf.getObjectByName('balance'))
+      assert.ok(block.min.y > .125 && block.max.y < .583, 'counterweight stays inside chamber')
+      assert.ok(!boat.intersectsBox(bounds(leaf)), 'ferry clears the moving road')
+    }
+    assert.ok(bounds(towers).equals(fixed[0]) && bounds(chains).equals(fixed[1]))
+  }
+}
+
 await check('jack', ({ screw, saddle }, close, delta) => {
   const halfWidth = screw.position.x
   const halfHeight = (saddle.position.y - .48) / 2

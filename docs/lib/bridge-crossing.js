@@ -3,7 +3,7 @@ import {group,box,cyl,light,dark,brass} from '../gears/parts.js'
 export const interval=.68
 const ease=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2
 
-// All three bridges open over four steps, hold for four and close over four.
+// These bridges open over four steps, hold for four and close over four.
 export function crossing(t,ferry){
   const time=t/interval,step=time%12
   ferry.position.z=(time%24<12?1:-1)*2.92*(1-2*ease((step-4)/4))
