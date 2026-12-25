@@ -8,7 +8,7 @@ export const articles={
   },
   canal:{
     name:'Ear canal',subtitle:'Sound traveling through air',
-    body:'One side of this curved passage has been removed to show the route from the outer ear to the eardrum. The moving rings represent a sound wave in the air.\n\nEach ring marks a passing change in pressure. The animation slows the wave so you can follow it toward the membrane at the far end.',
+    body:'Find the yellow ring in the open side of the ear canal. Press Step a few times. Is the ring getting closer to the blue eardrum or farther away?\n\nEach ring marks a passing change in air pressure. The wave travels toward the eardrum and makes it vibrate. The air itself moves back and forth over short distances. The model slows this motion down.',
     ...hearing,related:['pinna','eardrum']
   },
   eardrum:{

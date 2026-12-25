@@ -61,6 +61,8 @@ export function create(){
   batch(canal)
   const air=paint(0xa9fbff,{emissive:0x35e6fc,emissiveIntensity:.66})
   const waves=Array.from({length:4},()=>rim(canal,a=>[0,cos(a),sin(a)],.067,air,26,5))
+  const gold=ink(0xffd441)
+  waves[0].name='pressureGuide'
   // Dome with a fixed rim. The middle moves farther than the edges.
   const tympanum=group(drum,[-.57,-.38,0])
   tympanum.rotation.z=-.36
@@ -70,6 +72,8 @@ export function create(){
   sheet(disc,48,12,(u,v)=>radial(u*TAU,v),paint(0x97cdd9,{roughness:.24}),true)
   rim(tympanum,a=>radial(a),.055,0xdbe4dd)
   for(let j=0;j<18;j++)tube(disc,points(9,v=>radial(TAU*j/18,.157+.79*v)),.009,0xd1e8e2,9,5)
+
+  batch(disc)
 
   // Hammer, anvil, stirrup, joined near the top of the middle ear.
   const ivory=0xffe4ad
@@ -149,25 +153,31 @@ export function create(){
   for(const x of [-.063,.063])rim(impulse,a=>[x,cos(a),sin(a)],.044,border,36)
   rim(impulse,a=>[0,cos(a),sin(a)],.068,ink(0x4dfbff),36)
   const frames={
-    pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.9,-.17,.29],
+    pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.45,-.38,.24],
     eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
     balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
     nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
   const frequency=.56
   function update(t=0,id='',aspect=1){
+    const passage=id==='canal'
     const middle=id==='eardrum'||id==='ossicles'
     const signal=id==='nerve'
     const tracing=id==='cochlea'
-    show(id,middle?['eardrum','ossicles']:signal?['cochlea']:[])
+    show(id,middle?['eardrum','ossicles']:signal?['cochlea']:passage?['eardrum']:[])
     const phase=t*frequency
     const motion=cos(TAU*phase)
     disc.scale.x=1+.42*motion
     chain.rotation.z=.071*motion
+    // Offset the close-up by half a step so no step lands on the wrap.
+    const offset=passage?4.5/8:0
     waves.forEach((o,i)=>{
-      const u=(phase+i)%4/4
+      const u=(phase+i+offset)%4/4
+      o.material=passage&&i===0?gold:air
+      o.rotation.z=passage?tympanum.rotation.z*u**4:0
       o.position.set(-3.86+3.29*u,y(u),.13-.13*u)
-      o.scale.setScalar(.33*sin(PI*u)**.37+.040)
+      const envelope=sin(PI*u)**.37
+      o.scale.setScalar(passage?.21+.16*envelope:.040+.33*envelope)
     })
     const q=(.24+t*.286)%1.68
     tracer.visible=tracing
@@ -186,7 +196,7 @@ export function create(){
     const radius=bundleRadius(u)+.15
     impulse.scale.set(1,radius,radius)
     // Hold the camera still to compare the membrane and signal across steps.
-    root.rotation.y=middle||signal||tracing?0:.072*sin(t*.41)
+    root.rotation.y=middle||signal||tracing||passage?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){

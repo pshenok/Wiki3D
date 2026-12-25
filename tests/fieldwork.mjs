@@ -223,6 +223,27 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
   ear.update(0,'')
   assert.ok(!guide.visible)
-  ear.update(0,'canal')
-  assert.ok(!ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
+  // Follow one pressure change until it reaches the moving membrane.
+  const ring=ear.targets.canal.getObjectByName('pressureGuide')
+  const normal=ring.material
+  let distance=Infinity
+  const start=ring.position.clone()
+  for(let i=0;i<=32;i++){
+    ear.update(i*ear.interval,'canal')
+    assert.ok(ear.targets.canal.visible&&ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
+    close(ear.root.rotation.y,0)
+    assert.notEqual(ring.material,normal)
+    assert.ok(ring.scale.x>.2)
+    const gap=membrane.parent.position.x-ring.position.x
+    assert.ok(gap>0)
+    if(i===0)start.copy(ring.position)
+    if(i===27)assert.ok(gap<.06)
+    if(i===28)assert.ok(gap>3)
+    else assert.ok(gap<distance)
+    distance=gap
+  }
+  close(start.distanceTo(ring.position),0)
+  ear.update(0,'')
+  assert.equal(ring.material,normal)
+  close(ring.rotation.z,0)
 }
