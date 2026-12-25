@@ -1,7 +1,7 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
-import {rearLabels} from './anatomy-rear.js'
+import {frontPoints as spots,frontLabels,rearLabels} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
@@ -9,19 +9,6 @@ const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
-const spots={
- brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
- skull:[-.048,1.651,.053],mandible:[.042,1.529,.048],clavicle:[-.093,1.426,.027],humerus:[.194,1.264,-.023],spine:[-.003,1.118,-.037],ribs:[-.111,1.31,.052],pelvis:[.111,.977,-.013],forearm:[-.25,1.008,.001],hands:[.284,.826,.034],femur:[-.093,.663,.013],shin:[-.076,.315,.01],feet:[.106,.049,.075],
- deltoid:[-.195,1.371,.005],chest:[.094,1.318,.084],upperarm:[-.184,1.208,.006],abs:[.035,1.103,.104],thigh:[-.101,.716,.076],calf:[.112,.352,-.064],back:[-.054,1.28,-.113],
- arteries:[-.19,1.248,-.003],veins:[.213,1.152,.012],aorta:[.012,1.38,.016],esophagus:[.008,1.278,-.018],kidneys:[.064,1.118,-.023],cerebellum:[.035,1.589,-.075]
-}
-const layouts={
- all:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- organs:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- skeleton:[['skull',-1,-.03],['mandible',1,-.043],['clavicle',-1,-.046],['ribs',1,-.049],['spine',-1,-.04],['humerus',1,.073],['pelvis',1,.04],['forearm',-1,.058],['femur',-1,.06],['shin',-1,.05],['feet',1,-.05]],
- muscles:[['deltoid',-1,-.065],['chest',1,-.045],['upperarm',-1,.053],['abs',1,.064],['thigh',-1,.05],['calf',1,-.05]],
- vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
-}
 const tagCache=new Map()
 let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
@@ -139,7 +126,7 @@ let rear=false,rows
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
  if(focus)return
- rows=(rear?rearLabels:layouts)[layer]
+ rows=(rear?rearLabels:frontLabels)[layer]
  for(const [key,side] of rows){
    const el=document.createElement('button')
    el.className='call'+(side===-1?' is-left':'')
@@ -175,7 +162,7 @@ function placeTags(){
  for(const el of labels.children)if(!tagCache.has(el.dataset.key))el.style.display=''
  const all=[...labels.children].map((el,i)=>{
    const [key,side,bend,landmark]=rows[i]
-   const spot=landmark||(key==='ribs'?[.11,1.306,.05]:spots[key])
+   const spot=landmark||spots[key]
    let [x,y]=project(spot,view,scale,cx,H/2)
    if(!tagCache.has(key))tagCache.set(key,el.getBoundingClientRect().width)
    return {el,key,side,bend,x,y}

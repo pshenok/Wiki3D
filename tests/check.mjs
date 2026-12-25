@@ -98,17 +98,19 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 await MeshoptDecoder.ready
-const {rearLabels}=await import('../docs/anatomy-rear.js')
+const {frontPoints,frontLabels,rearLabels}=await import('../docs/anatomy-labels.js')
 const landmarks=new Set()
-for(const [layer,rows] of Object.entries(rearLabels)){
+for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.entries(labels)){
   const visible=sceneParts(layer,'')
   for(const row of rows){
     const [key,side]=row
     assert.ok(articles.human[key]&&visible.some(m=>m.key===key),key)
     assert.ok(side===1||side===-1)
-    landmarks.add(row)
+    if(labels===frontLabels)assert.ok(frontPoints[key],key)
+    else landmarks.add([key,row[3]])
   }
 }
+for(const [key,point] of Object.entries(frontPoints))landmarks.add([key,point])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
   for(const [name,part] of Object.entries(meshes)){
@@ -118,10 +120,10 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const raw=new Uint8Array(n*12)
     MeshoptDecoder.decodeVertexBuffer(raw,n,12,buffer.subarray(start,start+v))
     if(field==='bytes'){
-      // Each rear marker must be within 0.1 mm of its own mesh.
+      // Each label marker must be within 0.1 mm of its own mesh.
       const data=new DataView(raw.buffer)
       for(const row of landmarks){
-        const [key,,,[x,y,z]]=row
+        const [key,[x,y,z]]=row
         if(key!==part.key)continue
         for(let j=0;j<raw.length;j+=12){
           const dx=data.getInt16(j,true)/36000-x
@@ -151,7 +153,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
-assert.deepEqual([...landmarks],[],'Unmatched rear anatomy labels')
+assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
 for(const [group,data] of Object.entries(sections)){
   if(!data.load)continue
   const scene=(await data.load()).create()
