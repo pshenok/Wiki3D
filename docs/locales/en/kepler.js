@@ -24,7 +24,7 @@ export const articles = {
   "areas": {
     "name": "Equal areas",
     "subtitle": "Two windows of equal duration",
-    "body": "Start at the edge of either colored fan and press Step four times. Watch the gold line cross one slice at a time. Both fans take four steps to cross, even though the turquoise arc is much longer.\n\nThe radius from the Sun is short along the wide fan and long along the narrow fan. The moving line sweeps out equal areas in equal times. This is Kepler’s second law.",
+    "body": "Press Step and watch the gold slice behind the planet. It shows the area swept out in one step. Near the Sun the slice is short and wide. Farther away it stretches into a long, thin wedge.\n\nCount the slices in each colored fan. Both fans take four steps to cross, even though the turquoise arc is much longer.\n\nThe radius from the Sun is short along the wide fan and long along the narrow fan. The moving line sweeps out equal areas in equal times. This is Kepler’s second law.",
     "source": "NASA Science · Orbits and Kepler’s laws",
     "url": "https://science.nasa.gov/resource/orbits-and-keplers-laws/",
     "related": [

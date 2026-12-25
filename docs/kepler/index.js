@@ -33,6 +33,17 @@ export function create(){
     for(const u of [.25,.75])bar(fans,ink(0xd5f7ff,.6),.011,sun,f(u))
     for(const u of [0,1])bar(fans,ink(0xeff8ff),.012,sun,f(u))
   }
+  // The moving slice always covers one step of orbital time. Sample the
+  // curved rim in mean anomaly so it follows the orbit at both extremes.
+  const samples=32
+  const slice=surface(swept,ink(0xffbd48,.67),(u,v)=>v?position((u-1)*increment):sun,samples,1)
+  slice.name='lastArea'
+  slice.geometry.boundingSphere=new T.Sphere(new T.Vector3(),a)
+  slice.renderOrder=1
+  slice.visible=false
+  const rim=slice.geometry.attributes.position
+  const trailing=bar(swept,ink(0xffb64d),.012,[0,0,0],[0,1,0])
+  trailing.visible=false
   // Trace one time interval, including the part before the first dot.
   const trail=group(orbit),highlight=ink(0xff8650)
   const previous=trim(trail,highlight,.11,.035,0,0,0)
@@ -66,6 +77,16 @@ export function create(){
   }
   w.motion.push((t,id)=>{
     planet.position.set(...position(rate*t))
+    slice.visible=trailing.visible=id==='areas'
+    if(slice.visible){
+      for(let i=0;i<=samples;i++){
+        const p=position(rate*t+(i/samples-1)*increment)
+        rim.setXYZ(samples+1+i,...p)
+        if(i===0)connect(trailing,primary,start.set(...p))
+      }
+      rim.needsUpdate=true
+      slice.geometry.boundingBox=null
+    }
     measure.visible=id==='focus'
     trail.visible=id==='ellipse'
     fans.visible=!measure.visible&&!trail.visible

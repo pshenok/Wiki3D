@@ -13,6 +13,7 @@ function near(value,expected,label,tolerance=1e-6){
 {
   const w=orbit(),sun=w.targets.focus.children[0].position
   const planet=w.targets.ellipse.getObjectByName('planet')
+  const slice=w.targets.areas.getObjectByName('lastArea')
   const ring=w.targets.ellipse.getObjectByName('previousPosition')
   const trail=ring.parent.children.filter(o=>o!==ring)
   const marks=w.targets.ellipse.children.filter(o=>o.name==='timeMark')
@@ -22,7 +23,7 @@ function near(value,expected,label,tolerance=1e-6){
   assert.equal(marks.length,36)
   for(let step=0;step<=marks.length;step++){
     w.update(step*w.interval,'ellipse')
-    assert.ok(ring.parent.visible)
+    assert.ok(ring.parent.visible&&!slice.visible)
     const prior=marks[(step+marks.length-1)%marks.length].position
     near(ring.position.distanceTo(prior),0,'Ring at previous time mark')
     let edge=prior
@@ -35,7 +36,7 @@ function near(value,expected,label,tolerance=1e-6){
     near(edge.distanceTo(planet.position),0,'Trail reaches planet')
     w.update(step*w.interval,'focus')
     assert.ok(!ring.parent.visible)
-    assert.ok(left.parent.visible)
+    assert.ok(left.parent.visible&&!slice.visible)
     near(left.scale.x,planet.position.distanceTo(sun),'Distance to Sun')
     near(right.scale.x,planet.position.distanceTo(other),'Distance to empty focus')
     near(left.position.x-left.scale.x/2,-4,'Left tick')
@@ -60,6 +61,24 @@ function near(value,expected,label,tolerance=1e-6){
     previous=p
   }
   const total=Math.PI*16*Math.sqrt(1-.58**2)
+  // Measure the displayed triangles, including the step across the orbit seam.
+  const {index,attributes:{position}}=slice.geometry
+  const vertex=i=>sun.clone().fromBufferAttribute(position,i)
+  for(let step=0;step<=36;step++){
+    w.update(step*w.interval,'areas')
+    assert.ok(slice.visible)
+    const prior=marks[(step+35)%36].position
+    near(vertex(position.count/2).distanceTo(prior),0,'Slice starts at previous dot')
+    near(vertex(position.count-1).distanceTo(planet.position),0,'Slice ends at planet')
+    let shown=0
+    for(let i=0;i<index.count;i+=3){
+      const origin=vertex(index.getX(i))
+      const u=vertex(index.getX(i+1)).sub(origin)
+      const v=vertex(index.getX(i+2)).sub(origin)
+      shown+=u.cross(v).length()/2
+    }
+    near(shown,total/36,'Gold slice area',.0001)
+  }
   for(const wedge of area)near(wedge,total/36,'Area swept in one step',.00004)
   for(const start of [34,16]){
     const fan=[0,1,2,3].reduce((sum,i)=>sum+area[(start+i)%36],0)
