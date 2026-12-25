@@ -309,3 +309,31 @@ await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
     }
   }
 }
+
+// Each tracer travels with a tooth gap along the casing, away from the mesh.
+{
+  const { create } = await import('../docs/gearpump/index.js')
+  const pump = create()
+  const { wheels, pockets } = pump.targets
+  const upper = wheels.getObjectByName('upper')
+  const lower = wheels.getObjectByName('lower')
+  const pitch = Math.PI / 8
+  for (let i = 0; i <= 128; i++) {
+    pump.update(i * pump.interval / 8, 'pockets')
+    assert.ok(Math.abs(upper.rotation.z + i * pitch / 8) < tolerance)
+    assert.ok(Math.abs(upper.rotation.z + lower.rotation.z - pitch / 2) < tolerance)
+    for (const gear of [upper, lower]) {
+      const marker = pockets.getObjectByName(gear.name + 'Path')
+      const { x, y } = marker.position
+      assert.ok(y * gear.position.y > 0)
+      if (Math.abs(x) < .97) {
+        const dy = y - gear.position.y
+        assert.ok(Math.abs(Math.hypot(x, dy) - 1.06) < tolerance)
+        const angle = Math.atan2(dy, x) - gear.rotation.z
+        assert.ok(Math.abs(Math.cos(16 * angle) + 1) < tolerance)
+      }
+      if (i === 0) assert.ok(x < -1)
+      if (i === 64) assert.ok(x > 1)
+    }
+  }
+}
