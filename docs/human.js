@@ -51,6 +51,7 @@ function sync(){
  makeTags()
  size()
 }
+let articleSize
 function size(){
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
@@ -61,6 +62,7 @@ function size(){
  if(focus){
    const {mid,size}=bounds(focus)
    const [sx,sy,sz]=size
+   articleSize=size
    const span=Math.max(sx,sz)
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
@@ -82,7 +84,7 @@ function size(){
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
  tagCache.clear()
- request()
+ limit();request()
 }
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
@@ -211,18 +213,37 @@ function spin(on){
  request()
 }
 function zoomBy(f,x=cx,y=cy){
+ applyZoom(f,x,y)
+ limit();request()
+}
+function applyZoom(f,x,y){
  let old=cam.zoom
  cam.zoom=clamp(cam.zoom*f,.5,6)
+ if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+(x-cx)*(1-mul)
  cam.dy=cam.dy*mul+(y-cy)*(1-mul)
- limit();request()
 }
 function limit(){
  const z=cam.zoom
- cam.dx=clamp(cam.dx,-W*.37*Math.max(1,z*.68),W*.37*Math.max(1,z*.68))
- cam.dy=clamp(cam.dy,-H*(focus||full?.42:.36)*z,(focus||full?.48:1.22)*baseScale*z)
  cam.pitch=clamp(cam.pitch,-1.48,1.48)
+ if(focus){
+   // At the opening scale keep the organ centre above the playback bar.
+   // At higher zoom, allow travel along its projected width and height.
+   const rot=transform(cam.yaw,cam.pitch)
+   const extra=axis=>Math.max(0,z-1)*baseScale*.5*articleSize.reduce(
+     (span,length,i)=>span+length*Math.abs(rot[axis+i]),0)
+   const x=W*.34+extra(0),y=extra(3)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,.25*H-cy-y,.61*H-cy+y)
+ }else{
+   // Keep the head reachable and let a vertical swipe reveal the feet,
+   // even when the overview starts at torso height.
+   const mid=full?.86:1.28,vertical=baseScale*z*Math.cos(cam.pitch)
+   const x=W*.37*Math.max(1,z*.68)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,Math.min(-.15*H,.68*H-cy-mid*vertical),.60*H-cy+(1.72-mid)*vertical)
+ }
 }
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
@@ -241,7 +262,7 @@ $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);la
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
-let dragged=false,initial=null,moveTime=0,moveRAF=0
+let tapLabel,dragged=false,initial=null,moveTime=0,moveRAF=0
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
  if(focus||!engine||!view)return ''
@@ -258,10 +279,14 @@ function hoverAt(pt){
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
 }
 space.addEventListener('pointerdown',e=>{
- if(e.target.closest('.call')||e.button===2)return
+ const label=e.target.closest('.call')
+ if(e.button===2||(label&&e.pointerType!=='touch'))return
  e.preventDefault()
- cancelAnimationFrame(moveRAF)
+ // A touch on a label may start a pinch. Only activate it after a single tap.
  space.setPointerCapture(e.pointerId)
+ if(points.size>=2)return
+ tapLabel=label
+ cancelAnimationFrame(moveRAF)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
  space.classList.add('drag')
@@ -278,13 +303,14 @@ space.addEventListener('pointermove',e=>{
  }
  const prev=points.get(e.pointerId)
  const dx=pt[0]-prev[0],dy=pt[1]-prev[1]
- if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<4)return
+ if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<(tapLabel?8:4))return
  dragged=true
  points.set(e.pointerId,pt)
  if(points.size>=2){
    const other=[...points.entries()].find(([id])=>id!==e.pointerId)[1]
    const dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1])
-   zoomBy(dist(pt)/Math.max(5,dist(prev)),(prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
+   applyZoom(Math.max(5,dist(pt))/Math.max(5,dist(prev)),
+     (prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
    cam.dx+=dx*.5;cam.dy+=dy*.5
  }else if(e.shiftKey||e.buttons===4){cam.dx+=dx;cam.dy+=dy}
  else{
@@ -300,6 +326,7 @@ function release(e){
  if(!points.size){
     space.classList.remove('drag');request()
     if(!dragged&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const key=hit(local(e))
       if(key)openPart(key)
     }

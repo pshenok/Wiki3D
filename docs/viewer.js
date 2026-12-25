@@ -261,11 +261,11 @@ export async function mount({$,openPart,icon,setPressed}){
     setPressed($('#spin'),playing)
     request()
   }
-  function zoomBy(factor,x=0,y=0){
+  function zoomBy(factor,x=0,y=0,panX=0,panY=0){
     const old=cam.zoom
     cam.zoom=clamp(cam.zoom*factor,.5,6)
-    cam.x=(cam.x-x)*cam.zoom/old+x
-    cam.y=(cam.y-y)*cam.zoom/old+y
+    cam.x=(cam.x-x)*cam.zoom/old+x+panX
+    cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
   }
@@ -277,11 +277,15 @@ export async function mount({$,openPart,icon,setPressed}){
     request()
   }
   const points=new Map()
-  let start,drag=false
+  let start,tapLabel,drag=false
   space.addEventListener('pointerdown',e=>{
-    if(e.button===2||e.target.closest('.marker'))return
+    const label=e.target.closest('.marker')
+    if(e.button===2||(label&&e.pointerType!=='touch'))return
     e.preventDefault()
+    // A touch on a label may start a pinch. Only activate it after a single tap.
     space.setPointerCapture(e.pointerId)
+    if(points.size>=2)return
+    tapLabel=label
     points.set(e.pointerId,e)
     start=e;drag=points.size>1;space.classList.add('drag')
   })
@@ -294,15 +298,19 @@ export async function mount({$,openPart,icon,setPressed}){
       }
       return
     }
-    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<4)return
+    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<(tapLabel?8:4))return
     drag=true
     const old=points.get(e.pointerId),dx=e.clientX-old.clientX,dy=e.clientY-old.clientY
     points.set(e.pointerId,e)
     if(points.size>1){
       const other=[...points.values()].find(p=>p.pointerId!==e.pointerId)
       const dist=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
-      zoomBy(dist(e)/Math.max(4,dist(old)))
-      cam.x+=dx/2;cam.y+=dy/2
+      // Anchor the previous midpoint in viewer coordinates, then follow both fingers.
+      const box=space.getBoundingClientRect()
+      const x=(old.clientX+other.clientX-width)/2-box.left
+      const y=(old.clientY+other.clientY-height)/2-box.top
+      zoomBy(Math.max(4,dist(e))/Math.max(4,dist(old)),x,y,dx/2,dy/2)
+      return
     }else if(e.shiftKey||e.buttons===4){cam.x+=dx;cam.y+=dy}
     else{cam.yaw-=dx*.009;cam.pitch+=dy*.008}
     constrain()
@@ -311,6 +319,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(!points.delete(e.pointerId)||points.size)return
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const id=pick(e)
       if(id)openPart(id)
     }
