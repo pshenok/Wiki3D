@@ -318,3 +318,9 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
   .wideTitle{display:none}
   #random,#sort{width:31px}
 }
+
+.creator{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 24px;margin-top:32px;padding-top:18px;border-top:1px solid #d0e7ff24;color:var(--cloud);font-size:14px;line-height:1.6}
+.creator strong{color:#e2ebf6;font-weight:650}
+.creator .profiles{display:flex;gap:22px}
+.creator a{display:inline-flex;align-items:center;min-height:44px;color:var(--cyan);text-decoration:none}
+.creator a:hover,.creator a:focus-visible{text-decoration:underline;text-underline-offset:4px}
