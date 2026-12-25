@@ -7,7 +7,8 @@ const {cos,sqrt,PI}=Math
 export function flange(parent,x,r,mat){
   const side=group(parent,null,x,0,0)
   side.rotation.y=PI/2
-  annulus(side,mat,r,r+.39,.205)
+  // Only the steel liner forms the bore. Overlapping inner faces flicker.
+  annulus(side,mat,r+.093,r+.39,.205)
   annulus(side,steel,r,r+.093,.32)
   circle(8,r+.238,(a,b)=>{
     cyl(side,steel,.081,.298,a,b,0,6)

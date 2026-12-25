@@ -53,10 +53,31 @@ for(const s of [-1,1]){
     origin.y+=y
     return new Raycaster(origin,eye.clone().negate()).intersectObject(w.root).length>0
   }
+  const near=w.root.getObjectByName('nearPipe')
+  const rim=w.root.getObjectByName('rim')
+  const gate=w.root.getObjectByName('plate')
+  const seats=w.root.getObjectsByProperty('name','seat')
+  assert.equal(seats.length,2)
+  w.update(0,'gate')
+  assert.equal(near.visible,false)
   const openings=[]
   for(let step=0;step<=8;step++){
     w.update(step*w.interval,'passage')
     w.root.updateMatrixWorld(true)
+    assert.ok(near.visible)
+    const panel=new Box3().setFromObject(gate)
+    // The panel stays against both seats and stops below the crossbar.
+    for(const seat of seats){
+      const bounds=new Box3().setFromObject(seat)
+      if(bounds.min.x>0)close(bounds.min.x,panel.max.x)
+      else close(bounds.max.x,panel.min.x)
+    }
+    assert.ok(panel.max.y<2.649)
+    if(step%4===2)close(panel.min.y,0)
+    // Each turn of the captive nut translates the stem by one thread pitch.
+    close(-rim.rotation.z/(2*Math.PI)*(2.619/13),w.targets.gate.position.y)
+    const bore=new Raycaster(new Vector3(.132,2.62,0),new Vector3(0,1,0))
+    assert.equal(bore.intersectObjects([w.targets.passage,w.targets.wheel]).length,0)
     openings.push([blocked(-.7),blocked(.7)])
   }
   assert.deepEqual(openings[0],[true,true])

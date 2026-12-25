@@ -1,6 +1,6 @@
 import {exhibit} from '../lib/exhibit.js'
-import {paint,group,box,cyl,bar,trim,annulus,circle,tau,steel,dark,charcoal,teal,brass,copper} from '../gears/parts.js'
-import {path} from '../lib/forms.js'
+import {paint,group,box,cyl,bar,trim,plate,annulus,circle,tau,steel,dark,charcoal,teal,brass,copper} from '../gears/parts.js'
+import {T,path} from '../lib/forms.js'
 import {flange} from '../ballvalve/index.js'
 const {sin,cos,PI}=Math
 
@@ -13,28 +13,54 @@ export function create(){
   const slide=w.detail('gate',[.096,.08,.521],[0,.849,0,3.46,4.32,1.15,.136])
   const wheel=w.detail('wheel',[.45,3.44,.45],[0,3.35,0,3.62,3.89,.474,.524])
   const blue=paint(0x2773a1)
+  // Cut away the near pipe in the sliding gate view. Keep the seat
+  // in place as a reference for the opening and the lower edge.
+  const near=group(body)
+  near.name='nearPipe'
   for(const s of [-1,1]){
-    flange(body,s*1.49,.789,blue)
-    const pipe=group(body,null,s*.91,0,0)
+    const half=s>0?near:body
+    flange(half,s*1.49,.789,blue)
+    const pipe=group(half,null,s*.86,0,0)
     pipe.rotation.y=PI/2
-    annulus(pipe,blue,.792,.907,.995)
-    annulus(pipe,charcoal,.785,.915,.224,-.569*s)
-    box(body,teal,.468,3.858,.18,0,.946,s*.972)
-    bar(body,steel,.082,[0,2.755,s*.972],[0,3.188,s*.148])
+    annulus(pipe,blue,.792,.907,.94)
+    const seat=group(body,null,s*.28,0,0)
+    seat.rotation.y=PI/2
+    annulus(seat,charcoal,.785,.915,.22).name='seat'
+    box(body,teal,.468,3.593,.18,0,.853,s*1.007)
+    bar(body,steel,.071,[0,2.755,s*1.007],[0,3.132,s*.235])
   }
-  box(body,blue,.69,.215,2.311,0,2.757,0)
-  box(slide,brass,.341,1.868,1.829,0,.061,0)
-  cyl(slide,steel,.108,2.762,0,2.251,0,22,'y')
-  path(slide,copper,u=>[.105*cos(u*tau*13),1.027+2.619*u,.105*sin(u*tau*13)],.026,397)
+  // Leave a bore for the rising stem through the stationary crossbar.
+  const crossbar=new T.Shape()
+  crossbar.moveTo(-.345,-1.155)
+  crossbar.lineTo(.345,-1.155)
+  crossbar.lineTo(.345,1.155)
+  crossbar.lineTo(-.345,1.155)
+  crossbar.closePath()
+  const hole=new T.Path()
+  hole.absarc(0,0,.164,0,tau,true)
+  crossbar.holes.push(hole)
+  plate(body,blue,crossbar,.215,0,2.757,0).rotation.x=PI/2
+  const bearing=group(body,null,0,3.136,0)
+  bearing.rotation.x=PI/2
+  annulus(bearing,steel,.16,.291,.128)
+  // Symmetric travel about the centre of the port.
+  box(slide,brass,.34,1.72,1.829,0,-.037,0).name='plate'
+  cyl(slide,steel,.108,2.863,0,2.2275,0,22,'y')
+  const turns=13,length=2.619
+  path(slide,copper,u=>[.105*cos(u*tau*turns),1.027+length*u,.105*sin(u*tau*turns)],.026,397)
   const rim=group(wheel,null,0,3.39,0)
+  rim.name='rim'
   rim.rotation.x=PI/2
   trim(rim,copper,1.17,.115)
-  circle(5,1.126,(a,b)=>bar(rim,copper,.067,[0,0,0],[a,b,0]))
-  annulus(rim,dark,.14,.283,.38)
-  w.motion.push(t=>{
+  circle(5,1.126,(a,b,angle,i)=>bar(rim,i===0?brass:copper,.067,
+    [.25*cos(angle),.25*sin(angle),0],[a,b,0]))
+  annulus(rim,dark,.15,.283,.38)
+  w.motion.push((t,id)=>{
+    near.visible=id!=='gate'
     const d=(1-cos(t*rate))*.897
     slide.position.y=d
-    rim.rotation.z=tau*d/(2.619/13)
+    // At the fixed hub height the helix phase decreases as the stem rises.
+    rim.rotation.z=-tau*d/(length/turns)
   })
   return w
 }
