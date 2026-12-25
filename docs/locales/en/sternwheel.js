@@ -2,7 +2,7 @@ export const articles = {
   "paddles": {
     "name": "Stern wheel",
     "subtitle": "Paddles behind the hull",
-    "body": "Look from the side and follow a red paddle through the bottom of the wheel. At the low point its motion is toward the stern. In water that motion pushes a mass of water backward.\n\nThe arms transfer torque from the transverse shaft to several boards across the width of the wheel. Each board enters and leaves the water in turn.",
+    "body": "Press Step to follow the yellow paddle. Watch it cross the white waterline. Which way does the paddle move at the bottom of the wheel?\n\nThe shaft turns the arms and their wide boards. Each board pushes water backward, along the white arrow. The water pushes the boat forward, along the yellow arrow.",
     "source": "National Park Service · Charles H. Spencer",
     "url": "https://www.nps.gov/parkhistory/online_books/glca/spencer.pdf#page=148",
     "related": [

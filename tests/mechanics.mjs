@@ -220,3 +220,30 @@ await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
     assert.equal(wheel.root.getObjectByName('runner').visible, !detail.visible)
   }
 }
+
+// One step advances the marked board by one paddle spacing.
+{
+  const { create } = await import('../docs/sternwheel/index.js')
+  const boat = create()
+  const wheel = boat.root.getObjectByName('wheel')
+  const blade = wheel.getObjectByName('markedPaddle')
+  const water = boat.root.getObjectByName('water')
+  const surface = water.position.y + water.geometry.parameters.height / 2
+  const directions = boat.root.getObjectByName('directions')
+  const start = new Vector3()
+  const point = new Vector3()
+  for (let step = 0; step <= 12; step++) {
+    boat.update(step * boat.interval, 'paddles')
+    assert.ok(directions.visible)
+    blade.getWorldPosition(point)
+    if (!step) start.copy(point)
+    assert.equal(point.y < surface, step < 2 || step > 10)
+    if (step === 1) assert.ok(point.x < start.x, 'submerged paddle moves aft')
+    if (step === 11) assert.ok(point.x > start.x, 'paddle enters ahead of axle')
+  }
+  assert.ok(point.distanceTo(start) < tolerance)
+  for (const id of ['decks', 'pilot', '']) {
+    boat.update(0, id)
+    assert.equal(directions.visible, false)
+  }
+}
