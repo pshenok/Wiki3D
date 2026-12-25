@@ -13,6 +13,13 @@ function near(value,expected,label,tolerance=1e-6){
 {
   const w=orbit(),sun=w.targets.focus.children[0].position
   const planet=w.targets.ellipse.children.at(-1)
+  const marks=w.targets.ellipse.children.filter(o=>o.name==='timeMark')
+  assert.equal(marks.length,36)
+  for(let step=0;step<=marks.length;step++){
+    w.update(step*w.interval)
+    near(planet.position.distanceTo(marks[step%marks.length].position),0,'Planet on time mark')
+  }
+  assert.ok(marks[0].position.distanceTo(marks[1].position)>marks[18].position.distanceTo(marks[19].position))
   const area=[]
   let previous
   for(let i=0;i<=2880;i++){
@@ -21,12 +28,17 @@ function near(value,expected,label,tolerance=1e-6){
     // Sum of distances to the foci equals the major axis length.
     near(p.length()+Math.hypot(p.x+2*sun.x,p.z),8,'Ellipse')
     if(i){
-      const bin=Math.floor((i-1)/320)
+      const bin=Math.floor((i-1)/80)
       area[bin]=(area[bin]||0)+previous.cross(p).length()/2
     }
     previous=p
   }
-  for(const wedge of area)near(wedge,Math.PI*16*Math.sqrt(1-.58**2)/9,'Area swept in 1/9 period',.00004)
+  const total=Math.PI*16*Math.sqrt(1-.58**2)
+  for(const wedge of area)near(wedge,total/36,'Area swept in one step',.00004)
+  for(const start of [34,16]){
+    const fan=[0,1,2,3].reduce((sum,i)=>sum+area[(start+i)%36],0)
+    near(fan,total/9,'Area swept across a colored fan',.00004)
+  }
 }
 {
   const w=disk(),dot=w.targets.curve.children.at(-1)
