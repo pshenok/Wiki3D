@@ -11,6 +11,36 @@ import {depth} from '../docs/tsunami/index.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
 
+// Each step moves the traveling wave one ruler division. The bead
+// stays at x=0 and both ends of the bracket sit over actual crests.
+{
+  const {create}=await import('../docs/waves/index.js')
+  const scene=create()
+  const {wave,amplitude,wavelength,particle}=scene.targets
+  const bead=particle.getObjectByName('bead')
+  const geometry=wave.getObjectByName('string').geometry
+  const {heightSegments:segments,radialSegments:sides,height:length}=geometry.parameters
+  const p=geometry.attributes.position
+  function displacement(x){
+    const i=Math.round((.5-x/length)*segments)*(sides+1)
+    return (p.getY(i)+p.getY(i+sides/2))/2
+  }
+  for(let step=0;step<=8;step++){
+    scene.update(step*scene.interval,'wavelength')
+    const x=wavelength.position.x
+    near(amplitude.position.x,x)
+    near(displacement(x),1.19,1e-6)
+    near(displacement(x+3.6),1.19,1e-6)
+    near(displacement(-1.8+step*.45),1.19,1e-6)
+    assert.ok(wavelength.visible&&!amplitude.visible&&!particle.visible)
+    scene.update(step*scene.interval,'particle')
+    assert.ok(!wavelength.visible&&!amplitude.visible&&particle.visible)
+    near(bead.position.x,0)
+    near(bead.position.y,displacement(0),1e-6)
+    near(bead.position.y,-1.19*Math.cos(step*Math.PI/4))
+  }
+}
+
 // Compare the actual curves at all 97 horizontal samples, including both
 // exact overlaps and the two passes through the edge of the frame.
 {
