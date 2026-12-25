@@ -56,11 +56,21 @@ for(const s of [-1,1]){
     }
   }
   // Each article marks only its own block, one dot per underwater quarter.
-  for(const focus of ['',...Object.keys(w.targets)]){
+  const visibleForces={'':[true,true,true],light:[true,false,false],half:[false,false,false],dense:[true,false,true]}
+  for(const focus of ['',...Object.keys(w.targets),'']){
     for(const step of [2,6]){
       w.update(step*w.interval,focus)
       w.root.updateMatrixWorld(true)
       for(const [i,g] of Object.values(w.targets).entries()){
+        const forces=g.getObjectByName('forces')
+        assert.equal(forces.visible,visibleForces[focus][i])
+        const [up,down]=forces.children.map(o=>new Box3().setFromObject(o))
+        close(up.max.y-up.min.y,.427*(i+1))
+        close(down.max.y-down.min.y,up.max.y-up.min.y)
+        if(focus&&forces.visible){
+          close(g.position.y-up.max.y,.18)
+          close(down.min.y-g.position.y,.18)
+        }
         const dots=g.getObjectByName('quarters')
         assert.equal(dots.visible,g===w.targets[focus])
         const marks=dots.getObjectsByProperty('name','quarter')

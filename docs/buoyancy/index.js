@@ -32,6 +32,7 @@ export function create(){
   // Leave space for the reset control beside the longest force arrows.
   const groups=ids.map(id=>w.detail(id,[0,0,0],[.56,0,0,8.92,5.05,0,0]))
   const dot=ink(0xffffff),outline=ink(0x12364f)
+  const up=ink(0x53fff0),down=ink(0xff7957)
   groups.forEach((g,i)=>{
     const x=(i-1)*2.63,f=(i+1)/4,h=2.36
     // A fixed scale lets readers compare water height with the marks on the block.
@@ -57,15 +58,26 @@ export function create(){
       cyl(counters,outline,.117,.012,0,y,.784,20)
       cyl(counters,dot,.077,.012,0,y,.792,20).name='quarter'
     }
+    const forces=group(g)
+    forces.name='forces'
+    const length=.427*(i+1)
+    const lift=arrow(forces,cyan,length,.053)
+    const weight=arrow(forces,red,length,.053)
+    weight.rotation.z=PI
+    let lastFocus
     w.motion.push((t,id)=>{
+      if(lastFocus===id)return
+      lastFocus=id
       reading.visible=!!id
       counters.visible=id===ids[i]
+      // Isolate one pair, clear the scales, then compare the two extremes.
+      forces.visible=!id||(id==='light'&&i===0)||(id==='dense'&&i!==1)
+      const offset=id?length+.18:1.64
+      lift.position.set(1.02,-offset,1.04)
+      weight.position.set(1.02,offset,1.04)
+      for(const m of lift.children)m.material=id?up:cyan
+      for(const m of weight.children)m.material=id?down:red
     })
-    const b=arrow(g,cyan,.427*(i+1),.053)
-    b.position.set(1.02,-1.64,1.04)
-    const weight=arrow(g,red,.427*(i+1),.053)
-    weight.position.set(1.02,1.64,1.04)
-    weight.rotation.z=PI
   })
   // Only the posts and ticks stay fixed. The readings travel with the water.
   batch(gauges)
