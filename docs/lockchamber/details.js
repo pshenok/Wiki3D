@@ -183,7 +183,11 @@ export function surface(block,i,x0,x1,back,gateLight){
   const sheet=new T.Mesh(geo,mat)
   sheet.name='ripples'
   block.add(sheet)
-  return t=>{
+  // The gate shadow stays in place while water rises and falls.
+  const lighting=new Float64Array(p.count)
+  return (t,relight)=>{
+    if(relight)for(let j=0;j<p.count;j++)
+      lighting[j]=waves[j*5+4]*gateLight(p.getX(j),p.getZ(j))
     // Step advances just past a boundary. Keep the first frame identical on replay.
     const phase=t%12
     const a=phase<1e-6?0:PI*phase/6
@@ -195,7 +199,7 @@ export function surface(block,i,x0,x1,back,gateLight){
       const slope=waves[k+1]*c-waves[k]*s
       const chop=waves[k+3]*u+waves[k+2]*v
       normal.setXYZ(j,.035*slope-.041*chop,block.scale.y,.093*slope+.062*chop)
-      const light=waves[k+4]*gateLight(p.getX(j),p.getZ(j))
+      const light=lighting[j]
       const foam=max(0,wave-1.24)**2*light
       const value=(1+.15*wave)*light
       colors.setXYZ(j,.006*value+.69*foam,.221*value+.65*foam,.304*value+.74*foam)

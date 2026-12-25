@@ -217,6 +217,23 @@ for(const pool of [upper,middle,lower]){
   assert.deepEqual(normal.array,tilt)
   for(let j=0;j<position.count;j++)close(position.getY(j),.5)
 }
+// Camera-only redraws reuse the water buffers. Switching to a cutaway
+// at the same instant removes the front leaves and their contact shadows.
+{
+  const {color,normal}=middle.getObjectByName('ripples').geometry.attributes
+  canal.update(3,'water')
+  const frame=color.array.slice(),versions=[color.version,normal.version]
+  canal.update(3,'water')
+  assert.deepEqual([color.version,normal.version],versions)
+  canal.update(3,'vessel')
+  assert.notDeepEqual(color.array,frame)
+  canal.update(3,'water')
+  assert.deepEqual(color.array,frame)
+  canal.update(3.5,'water')
+  assert.notDeepEqual(color.array,frame)
+  canal.update(3,'water')
+  assert.deepEqual(color.array,frame)
+}
 // Once the leaves fold back, the V-shaped shadow must clear the channel.
 // Both meshes sample the same waves where the two pools meet.
 for(const [pool,openTime] of [[upper,6],[lower,0]]){

@@ -230,6 +230,17 @@ export function create(){
     boat.position.y=y+lift
     c.userData.anchor=[0,y+.354,.384]
   })
-  w.motion.push(...surfaces)
+  // A paused camera move needs neither a ripple update nor a GPU upload.
+  // The cutaway removes two leaves even when the playhead stays put.
+  let lastTime,lastWall,lastUpper,lastLower
+  w.motion.push(t=>{
+    if(t===lastTime&&lastWall===nearWall.visible)return
+    const relight=lastWall!==nearWall.visible||lastUpper!==upper.x||lastLower!==lower.x
+    for(const update of surfaces)update(t,relight)
+    lastTime=t
+    lastWall=nearWall.visible
+    lastUpper=upper.x
+    lastLower=lower.x
+  })
   return w
 }
