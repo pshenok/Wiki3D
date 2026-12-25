@@ -29,14 +29,16 @@ function webgl(canvas, gl) {
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    d.vertexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,d.vertexBuffer)
     gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    d.indexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
   for(const d of data)upload(d)
@@ -155,7 +157,20 @@ const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
   if(!data[0].vertices)await load()
   let engine
+  // Keep both sides of a paired organ, but never accumulate a whole tour
+  // of subdivided meshes. Rotation and in-body toggles reuse the last set.
   const surfaces=new Map()
+  let surfaceKey
+  function selectSurface(key){
+    if(key===surfaceKey)return
+    if(gpu)for(const geo of surfaces.values()){
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+    }
+    surfaces.clear()
+    surfaceKey=key
+  }
   const gl=!forceCPU?canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true}):null
   const info=gl?.getExtension('WEBGL_debug_renderer_info')
   const emulated=info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
@@ -189,6 +204,7 @@ export async function renderer(canvas,forceCPU=false) {
     const dense=key==='brain'||key==='lungs'
     const close=!(dense&&moving)&&items.some(rounds)&&items.every(d=>d.key===key)
     if(!light&&!close)return engine.draw(items,view,moving)
+    if(close)selectSurface(key)
     engine.draw(items.map(d=>{
       const source=byName.get(d.name)
       let geo=source.preview
