@@ -68,7 +68,7 @@ export function create(){
   let state
   w.motion.push(t=>{state=cycle(t)})
   w.shadowExtent=4.9
-  const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.36,0.522,0.1,4.1,3.403,0.71,0.688])
+  const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.47,.52,0,4.15,3.63,PI/2,1.06])
   const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.065])
 
@@ -129,10 +129,22 @@ export function create(){
       g.name='gate'
       const d=Math.hypot(r,back)
       gateDetails(g,d)
-      box(g,teal,d,2.268,.08,d/2,-.024,0)
-      box(g,ochre,d,.087,.129,d/2,1.138,0)
+      // Bevel the meeting ends so the two leaves share one closing plane.
+      function beam(material,height,depth,y){
+        const part=box(g,material,d,height,depth,d/2,y,0)
+        const {position}=part.geometry.attributes
+        for(let j=0;j<position.count;j++){
+          const x=position.getX(j)
+          if(x>0)position.setX(j,x-s*back/r*position.getZ(j))
+        }
+        part.geometry.computeVertexNormals()
+        return part
+      }
+      // The open leaf must clear the pool face behind the glass.
+      beam(teal,2.268,.108,-.024).name='leaf'
+      beam(ochre,.087,.129,1.138)
       cyl(g,dark,.058,2.49,0,-.018,0,16,'y')
-      for(const y of [-.942,-.472,0,.472,.942])box(g,dark,d,.068,.144,d/2,y,0)
+      for(const y of [-.942,-.472,0,.472,.942])beam(dark,.068,.144,y)
       w.motion.push(()=>{
         const delta=high?6-state.distance:state.distance
         const open=1-ease(progress(delta,hold,closed))

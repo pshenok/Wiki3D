@@ -179,6 +179,21 @@ for(let step=0;step<=8;step++){
   for(const gate of gates){
     const open=gate.position.x<0?step===4:step%8===0
     close(Math.abs(gate.rotation.y),open?Math.PI:Math.PI-Math.atan2(1.254,.412))
+    const leaf=gate.getObjectByName('leaf')
+    if(!open){
+      // Both corners of the beveled end meet on the center plane.
+      const p=leaf.geometry.attributes.position
+      for(let j=0;j<p.count;j++)if(p.getX(j)>0){
+        close(leaf.localToWorld(new Vector3().fromBufferAttribute(p,j)).z,0)
+      }
+    }else if(gate.parent===nearWall){
+      // Looking through the glass, the folded panel must cover the pool face.
+      const eye=new Vector3(gate.position.x-.62,-.84,3)
+      const ray=new Raycaster(eye,new Vector3(0,0,-1))
+      const hits=ray.intersectObjects([leaf,upper,middle,lower],false)
+      assert.ok(hits.length>=2)
+      assert.ok(hits[0].object===leaf)
+    }
   }
 }
 for(let i=0;i<=240;i++){
