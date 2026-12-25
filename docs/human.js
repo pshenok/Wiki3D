@@ -32,7 +32,7 @@ function init(){
 
 }
 function setLayer(id){
- layer=id;cam=pose();full=false
+ layer=id;cam=pose()
  spin(false);highlight('')
  sync()
 }
@@ -157,35 +157,42 @@ function placeTags(){
  const edgeR=tiny?W-13:W-dock.width-(W-dock.right)-20
  const edgeL=tiny?13:rail.right+15
  const taken=[0,0]
- let visible=0
+ const area=space.getBoundingClientRect()
+ const barTop=$('#bar').offsetTop-space.offsetTop
+ const dockLeft=dock.left-area.left,dockTop=dock.top-area.top
+ const dockBottom=dock.bottom-area.top
+ // Measure before writing transforms to avoid relayout for each label.
+ for(const el of labels.children)if(!tagCache.has(el.dataset.key))el.style.display=''
  const all=[...labels.children].map((el,i)=>{
    let [key,side,bend]=layouts[layer][i]
    let spot=spots[key]
    if(key==='ribs'&&layer==='skeleton')spot=[.11,1.306,.05]
    let [x,y]=project(spot,view,scale,cx,H/2)
+   if(!tagCache.has(key))tagCache.set(key,el.getBoundingClientRect().width)
    return {el,key,side,bend,x,y}
  }).sort((a,b)=>a.y-b.y)
  for(const {el,key,side,bend,x,y} of all){
-   if(!tagCache.get(key))el.style.display=''
-   const width=tagCache.get(key)||el.getBoundingClientRect().width
-   tagCache.set(key,width)
+   const width=tagCache.get(key)
    const s=side===1?1:0
    const lean=key==='brain'||key==='skull'||key==='trachea'||key==='mandible'
    const distance=Math.min(W*(tiny?.38:.255),Math.max(lean?136:175,baseScale*(lean?.315:.392)))
    let X=side===1?Math.min(cx+distance,edgeR-width):Math.max(cx-distance,edgeL+width)
    if(tiny){X=side===1?Math.min(W-width-14,cx+distance):Math.max(14+width,cx-distance)}
-   const top=tiny?24:26,bot=H-(tiny?60:38)
-   if(mini&&key==='stomach'&&!full)X=Math.min(X,W-width-59)
+   const top=tiny?24:26,bot=tiny?Math.min(H-60,barTop-25):H-38
    let Y=clamp(y+bend*baseScale*(full?.78:1),top,bot)
-   const barTop=$('#bar').offsetTop-space.offsetTop
-   Y=Math.max(Y,taken[s]+(mini?43:48))
-   const obscured=tiny&&side===1&&Y>dock.top-space.getBoundingClientRect().top-20&&X+width>W-58
+   Y=Math.max(Y,taken[s]+(mini?45:48))
+   // Keep the entire touch target beside the zoom controls. If the
+   // connector would be too short, try a free slot just above them.
+   if(tiny&&side===1&&Y+22>dockTop&&Y-22<dockBottom&&X+width>dockLeft-8){
+     const inset=dockLeft-8-width
+     if(inset-x<14&&dockTop-25>=taken[s]+48&&Y-dockTop<45)Y=dockTop-25
+     else X=inset
+   }
    const len=(X-x)*side
-   const hide=(mini&&['forearm','mandible'].includes(key)&&!full)||(full&&['trachea','colon','small','mandible','forearm'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||obscured||(Y>barTop-16&&Math.abs(X-cx)<170)
+   const hide=(full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''
    if(hide)continue
    taken[s]=Y
-   visible++
    let l=side===1?X:X-width
    el.style.transform='translate('+l+'px,'+(Y-22)+'px)'
    const ax=x-l,ay=y-Y+22,from=(side===1?0:width)-side*(mini?6:11)
