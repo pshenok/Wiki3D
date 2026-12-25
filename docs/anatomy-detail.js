@@ -15,7 +15,27 @@ const lobes={
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
+// Study selected branches without cutting vessels at a screen boundary.
+// Keep the cross-region pulmonary and carotid meshes in All.
+export const vesselRegions={
+  arteries:{
+    head:['arteries_head'],
+    chest:['arteries_thorax','coronary_arteries'],
+    abdomen:['arteries_abdomen'],pelvis:['arteries_pelvis'],
+    arms:['arteries_arm_l','arteries_arm_r'],legs:['arteries_leg_l','arteries_leg_r']
+  },
+  veins:{
+    chest:['veins_thorax','vena_cava_superior'],
+    abdomen:['veins_abdomen','vena_cava_inferior'],pelvis:['veins_pelvis'],
+    arms:['veins_arm_l','veins_arm_r'],legs:['veins_leg_l','veins_leg_r']
+  }
+}
+
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&Object.hasOwn(vesselRegions,key)&&Object.hasOwn(vesselRegions[key],selection)){
+    const names=vesselRegions[key][selection]
+    return {selection,parts:items.filter(d=>names.includes(d.name))}
+  }
   if(key==='skull'&&!inBody){
     const part=selection==='teeth'||selection==='jaws'?selection:''
     // The dental mesh contains both rows and their supporting sockets.

@@ -5,7 +5,7 @@ import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pairedArticles,detailView,spineRegions} from '../docs/anatomy-detail.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions} from '../docs/anatomy-detail.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -129,6 +129,23 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.equal(body.selection,'')
   }
   assert.deepEqual(source.map(d=>d.style),original)
+}
+for(const [key,regions] of Object.entries(vesselRegions)){
+  const source=sceneParts('vessels',key)
+  const context=sceneParts('vessels',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const [region,names] of Object.entries(regions)){
+    assert.ok(ui.vesselParts[region])
+    const {parts,selection}=detailView(source,key,region,false)
+    assert.equal(selection,region)
+    assert.deepEqual(parts.map(d=>d.name).sort(),names.slice().sort())
+    assert.ok(parts.every(d=>source.includes(d)))
+    assert.ok(bounds(key,parts).size[1]<bounds(key).size[1]*.6)
+    const body=detailView(context,key,region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.equal(detailView(source,key,'unknown',false).parts,source)
 }
 for(const [key,initial] of pairedArticles){
   const layer=articleLayer(key)

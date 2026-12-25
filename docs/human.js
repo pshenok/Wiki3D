@@ -1,6 +1,6 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
-import {pairedArticles,detailView,spineRegions} from './anatomy-detail.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions} from './anatomy-detail.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
@@ -40,20 +40,32 @@ function setLayer(id){
 let selection='',frame
 function detailControls(){
  article.querySelector('.anatomy-detail')?.remove()
- article.querySelector('.artery-note')?.remove()
+ article.querySelector('.vessel-note')?.remove()
  selection=pairedArticles.get(focus)??''
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
- if(!heart&&!spine&&!skull&&!pairedArticles.has(focus))return
+ const regions=vesselRegions[focus]
  const group=document.createElement('div')
  group.className='anatomy-detail'
  group.setAttribute('role','group')
- group.ariaLabel=skull?ui.skullView:heart?ui.heartView:spine?ui.spineRegion:ui.bodySide
- const lungs=focus==='lungs'
- const options=skull?
-   [['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]:heart?
-   [['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]:spine?
-   [['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]:
-   [['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
+ let options
+ if(regions){
+   group.classList.add('vessel-regions')
+   group.ariaLabel=ui.vesselRegion
+   options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(skull){
+   group.ariaLabel=ui.skullView
+   options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
+ }else if(heart){
+   group.ariaLabel=ui.heartView
+   options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
+ }else if(spine){
+   group.ariaLabel=ui.spineRegion
+   options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
+ }else if(pairedArticles.has(focus)){
+   group.ariaLabel=ui.bodySide
+   const lungs=focus==='lungs'
+   options=[['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
+ }else return
  for(const [value,label,caption] of options){
    const button=document.createElement('button')
    button.dataset.detail=value
@@ -75,10 +87,10 @@ function detailControls(){
    group.append(button)
  }
  article.querySelector('.latin').after(group)
- if(heart){
+ if(heart||regions){
    const note=document.createElement('p')
-   note.className='artery-note'
-   note.textContent=ui.coronaryNote
+   note.className='vessel-note'
+   note.textContent=heart?ui.coronaryNote:ui.vesselNote
    group.after(note)
  }
 }
@@ -97,7 +109,7 @@ function sync(){
  makeTags()
  const visible=detailView(items,focus,selection,inBody)
  items=visible.parts
- const note=article.querySelector('.artery-note')
+ const note=article.querySelector('.vessel-note')
  if(note)note.hidden=!visible.selection
  frame=focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)

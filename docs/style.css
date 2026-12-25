@@ -107,6 +107,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .eyebrow{color:var(--cyan);letter-spacing:.1em;line-height:1.7}
 .anatomy-detail{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:14px;margin:16px 0}
 .anatomy-detail button{flex:1;flex-direction:column;gap:0;min-height:40px;font-size:14px;border-radius:10px}
+.vessel-regions{flex-wrap:wrap}
+.vessel-regions button{flex-basis:22%;min-width:max-content;padding:0 5px}
+.vessel-regions:has(>:nth-child(6):last-child) button{flex-basis:29%}
 .anatomy-detail small{font-size:12px;font-weight:400}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 #article h2{font-size:clamp(30px,3vw,54px);letter-spacing:-.045em;font-weight:600;line-height:1.12;margin:12px 0 8px;overflow-wrap:anywhere}
