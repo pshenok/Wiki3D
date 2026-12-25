@@ -1,4 +1,4 @@
-import {tissue} from './anatomy-light.js'
+import {tissue,grainVolume} from './anatomy-light.js'
 // Orthographic software fallback for devices where WebGL is unavailable.
 // Project into a reusable buffer, then interpolate premultiplied vertex colours.
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
@@ -198,7 +198,11 @@ export function software(canvas) {
       }
       if(!moving)shadeCreases(depth,pixels,w,h,w*view.extent[0]*.5)
       // Canvas ImageData expects straight alpha.
-      if(refine)resolve(samples,image.data,width)
+      if(refine){
+        resolve(samples,image.data,width)
+        if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
+          textureSurface(image,depth,view,tissue(items[0]))
+      }
       else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
         if (!a || a===255) continue
@@ -225,5 +229,54 @@ function shadeCreases(depth,pixels,w,h,scale){
     pixels[4*i]*=dim
     pixels[4*i+1]*=dim
     pixels[4*i+2]*=dim
+  }
+}
+
+// Sample the same repeating volume as WebGL, with linear filtering on each axis.
+let grain
+function sample(x,y,z){
+  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z)
+  x-=i;y-=j;z-=k
+  const a=i&63,b=(i+1)&63,c=(j&63)<<6,d=((j+1)&63)<<6
+  const e=(k&63)<<12,f=((k+1)&63)<<12
+  const lo=(grain[e+c+a]*(1-x)+grain[e+c+b]*x)*(1-y)+(grain[e+d+a]*(1-x)+grain[e+d+b]*x)*y
+  const hi=(grain[f+c+a]*(1-x)+grain[f+c+b]*x)*(1-y)+(grain[f+d+a]*(1-x)+grain[f+d+b]*x)*y
+  return (lo+(hi-lo)*z)/255-.5
+}
+
+// Recover model coordinates from depth once per fully covered output pixel.
+// Keep silhouettes and narrow vessels untouched. Fade out subpixel frequencies.
+function textureSurface(image,depth,view,type){
+  const {width:w,height:h,data:pixels}=image
+  const sx=2/(w*view.extent[0]),sy=-2/(h*view.extent[1])
+  const scale=1/Math.max(sx,-sy)
+  if(scale<300||type===5||type===6)return
+  grain??=grainVolume()
+  const m=view.rot,o=view.center,stride=2*w
+  // Convert normalized shader frequencies to the 64-voxel texture grid.
+  const low=3.8*64,mid=12*64,high=34*64
+  const coarse=.14*step(300,700,scale)
+  const fine=(type===3?.25:.11)*step(900,1900,scale)
+  const pores=(type===3?.295:.095)*step(2400,4900,scale)
+  for(let y=0;y<h;y++){
+    const v=(y-(h-1)*.5)*sy
+    for(let x=0,i=y*w*4,j=y*stride*2;x<w;x++,i+=4,j+=2){
+      if(pixels[i+3]!==255)continue
+      const z=(depth[j]+depth[j+1]+depth[j+stride]+depth[j+stride+1])*.25
+      if(!Number.isFinite(z))continue
+      const u=(x-(w-1)*.5)*sx
+      const a=o[0]+u*m[0]+v*m[3]+z*m[6]
+      const b=o[1]+u*m[1]+v*m[4]+z*m[7]
+      const c=o[2]+u*m[2]+v*m[5]+z*m[8]
+      const broad=sample(a*low-.5,b*low-.5,c*low-.5)
+      const offset=64*.32*broad-.5
+      let variation=coarse*broad
+      if(fine)variation+=fine*sample(a*mid+offset,b*mid+offset,c*mid+offset)
+      if(pores)variation+=pores*sample(a*high-.5,b*high-.5,c*high-.5)
+      const light=1+variation*(type===1?.64:1)
+      pixels[i]*=light
+      pixels[i+1]*=light
+      pixels[i+2]*=light
+    }
   }
 }

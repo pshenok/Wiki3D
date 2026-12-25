@@ -232,3 +232,24 @@ console.log('Subject and progress filters OK')
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }
+
+// Panning one pixel must carry the fine tissue pattern along with the mesh.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:32,height:16,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[256,512]}
+  const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
+    vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
+  engine.draw([plane],view)
+  const first=frame
+  assert.ok(new Set(first.filter((_,i)=>i%4===0)).size>4)
+  view.center[0]=1/4096
+  engine.draw([plane],view)
+  for(let i=0;i<frame.length;i+=128)
+    assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
+}
