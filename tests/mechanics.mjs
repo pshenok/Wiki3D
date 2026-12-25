@@ -98,6 +98,31 @@ await check('liftspan', ({ lift, weights }, close, delta) => {
   return ferry.position.z
 })
 
+{
+  const { create } = await import('../docs/bascule/index.js')
+  const scene = create()
+  const { leaf, counterweight } = scene.targets
+  const tip = scene.root.getObjectByName('tip')
+  const ferry = scene.root.getObjectByName('ferry')
+  for (let i = 0; i <= 240; i++) {
+    const step = i / 10
+    scene.update(step * scene.interval, 'leaf')
+    assert.ok(ferry.visible && !tip.parent.visible)
+    const angle = leaf.rotation.z
+    assert.equal(counterweight.rotation.z, -angle)
+    if (Math.abs(ferry.position.z) < 2.92) assert.equal(angle, 1.142)
+    if (i % 120 === 60) assert.ok(Math.abs(ferry.position.z) < tolerance)
+    if (i % 120 === 0) {
+      assert.equal(angle, 0)
+      assert.equal(ferry.position.z, i === 120 ? -2.92 : 2.92)
+    }
+    scene.update(step * scene.interval, 'pivot')
+    assert.ok(!ferry.visible && tip.parent.visible)
+    assert.ok(Math.abs(Math.hypot(tip.position.x, tip.position.y) - 2.61) < tolerance)
+    assert.ok(Math.abs(Math.atan2(tip.position.y, -tip.position.x) - angle) < tolerance)
+  }
+}
+
 await check('jack', ({ screw, saddle }, close, delta) => {
   const halfWidth = screw.position.x
   const halfHeight = (saddle.position.y - .48) / 2
