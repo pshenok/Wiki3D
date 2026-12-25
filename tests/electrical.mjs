@@ -203,3 +203,38 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     near(guitar.root.rotation.z,0)
   }
 }
+
+// The violin has a hollow body and a curved bridge under all four strings.
+{
+  const {create}=await import('../docs/violin/index.js')
+  const {Raycaster,Vector3,Box3}=await import('../docs/lib/three.module.min.js')
+  const violin=create(),{body,bridge,strings}=violin.targets
+  violin.root.updateMatrixWorld(true)
+  const hit=(part,x)=>new Raycaster(new Vector3(x,-1.05,1),new Vector3(0,0,-1))
+    .intersectObject(part)[0].point.z
+  for(const sign of [-1,1]){
+    assert.ok(hit(body,sign*.55)<0)
+    near(hit(body,sign*.75),.275)
+    for(const x of [.065,.195])near(hit(bridge,sign*x),.674-.64*x*x)
+  }
+  near(new Box3().setFromObject(bridge).min.z,.275)
+  const trace=strings.getObjectByName('trace'),midpoint=trace.getObjectByName('midpoint')
+  const p=strings.getObjectByName('vibration').geometry.attributes.position
+  const rest=p.array.slice()
+  for(const aspect of [.6,1.6]){
+    for(const [i,sign] of [0,1,0,-1,0].entries()){
+      violin.update(i*violin.interval,'strings',aspect)
+      assert.ok(trace.visible)
+      near(violin.root.rotation.z,aspect>1?-Math.PI/2:0)
+      near(midpoint.position.x,.54*sign)
+      for(let j=0;j<p.count;j++){
+        const dx=p.getX(j)-rest[3*j]
+        if(Math.abs(p.getY(j))>2.299)near(dx,0)
+        if(Math.abs(p.getY(j))<1e-6)near(dx,.046*sign)
+      }
+    }
+    violin.update(0,'bridge',aspect)
+    assert.ok(!trace.visible)
+    near(violin.root.rotation.z,0)
+  }
+}
