@@ -190,3 +190,33 @@ await check('waterwheel', ({ buckets, axle }, close, delta) => {
     assert.equal(tracker.visible, id === 'buckets')
   }
 }
+
+await check('pelton', ({ jet, spoons, shaft }, close, delta) => {
+  const runner = spoons.getObjectByName('runner')
+  const drive = shaft.getObjectByName('drive')
+  const turn = delta('runner', runner.rotation.z)
+  close(delta('drive', drive.rotation.z), turn, 'shaft follows runner')
+  const stream = jet.getObjectByName('jet')
+  close(stream.position.x - stream.scale.y / 2, -2.315, 'fixed nozzle')
+  const hit = new Vector3(stream.position.x + stream.scale.y / 2, stream.position.y, 0)
+  assert.ok(runner.getObjectsByProperty('name', 'splitter').some(child => {
+    const local = child.worldToLocal(hit.clone())
+    return Math.abs(local.x) < tolerance && Math.abs(local.y) <= child.geometry.parameters.height / 2
+  }), 'jet ends on a splitter')
+  return turn
+})
+
+{
+  const { create } = await import('../docs/pelton/index.js')
+  const wheel = create()
+  const detail = wheel.root.getObjectByName('splitFlow')
+  const streams = detail.getObjectsByProperty('name', 'returnFlow')
+  assert.equal(streams.length, 2)
+  const ends = streams.map(flow => flow.geometry.parameters.path.getPoint(1))
+  assert.ok(ends[0].z * ends[1].z < 0 && ends.every(point => point.x < -1))
+  for (const id of ['spoons', 'shaft', 'spoons', 'jet', '']) {
+    wheel.update(wheel.interval, id)
+    assert.equal(detail.visible, id === 'spoons')
+    assert.equal(wheel.root.getObjectByName('runner').visible, !detail.visible)
+  }
+}
