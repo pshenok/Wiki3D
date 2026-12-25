@@ -18,7 +18,7 @@
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way connections and 68 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **622 interactive models, 2148 articles, 2030 two-way connections and 68 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
@@ -32,7 +32,7 @@ Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way co
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |
 | Computing | 27 | 87 | RGB pixels, Rule 90, Binary search |
 | Electronics | 16 | 48 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
-| Musical instruments | 26 | 80 | Piano action, Frame harp, Panpipes |
+| Musical instruments | 27 | 84 | Piano action, Frame harp, Panpipes |
 | Inventions | 27 | 84 | Sundial, Laminated padlock, Rotary telephone |
 | Wildlife | 47 | 157 | Tufted owl, Flamingo, American white pelican |
 | Prehistoric life | 12 | 36 | Stegosaurus, Triceratops, Ankylosaurus |

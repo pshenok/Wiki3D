@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-621 models · 2144 articles · 2027 cross-topic connections · 68 journeys
+622 models · 2148 articles · 2030 cross-topic connections · 68 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -575,6 +575,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/bassoon.webp"> | [Bassoon](docs/bassoon/index.js) | Double reeds | [3](docs/locales/en/bassoon.js) |
 | <img width="84" alt="" src="docs/covers/clarinet.webp"> | [Clarinet](docs/clarinet/index.js) | Single reeds | [3](docs/locales/en/clarinet.js) |
 | <img width="84" alt="" src="docs/covers/djembe.webp"> | [Djembe](docs/djembe/index.js) | Hand drums | [3](docs/locales/en/djembe.js) |
+| <img width="84" alt="" src="docs/covers/electricguitar.webp"> | [Electric guitar](docs/electricguitar/index.js) | String instruments | [4](docs/locales/en/electricguitar.js) |
 | <img width="84" alt="" src="docs/covers/erhu.webp"> | [Erhu](docs/erhu/index.js) | Bowed strings | [3](docs/locales/en/erhu.js) |
 | <img width="84" alt="" src="docs/covers/harp.webp"> | [Frame harp](docs/harp/index.js) | Plucked strings | [3](docs/locales/en/harp.js) |
 | <img width="84" alt="" src="docs/covers/horn.webp"> | [French horn](docs/horn/index.js) | Valved brass | [3](docs/locales/en/horn.js) |

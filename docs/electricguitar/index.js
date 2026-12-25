@@ -1,0 +1,215 @@
+import {T,ink} from '../lib/forms.js'
+import {exhibit} from '../lib/exhibit.js'
+import {mesh,group,bar,box,cyl,plate,paint,light,steel} from '../gears/parts.js'
+
+const black=paint(0x090b10,.16,.23),ebony=paint(0x191617,.08,.56)
+const maple=paint(0xe5a452,.04,.46),cream=paint(0xfff6df,.04,.38)
+const silver=paint(0xb9c6d4,.74,.28),wire=paint(0xbc5224,.34,.42)
+const blue=ink(0x00bce5),highlight=ink(0xde2147)
+const pearl=paint(0xd1d5d8,.13,.47),nickel=paint(0x78858e,.68,.38)
+const nut=3.14,bridge=-3.34,scale=nut-bridge
+const spacing=y=>.07+.035*(nut-y)/scale
+const stringX=(i,y)=>(i-2.5)*spacing(y)
+
+function outline(x,y,...curves){
+  const shape=new T.Shape()
+  shape.moveTo(x,y)
+  for(const c of curves)shape.bezierCurveTo(...c)
+  shape.closePath()
+  return shape
+}
+
+function body(parent){
+  const shape=outline(-.27,-1.23,
+    [-.72,-1.55,-.95,-1.26,-.95,-.81],
+    [-.96,-.53,-1.22,-.53,-1.34,-.92],
+    [-1.57,-1.65,-1.02,-1.96,-1.06,-2.52],
+    [-1.1,-2.99,-1.65,-3.24,-1.52,-4.02],
+    [-1.41,-4.65,-.76,-4.85,0,-4.85],
+    [.85,-4.85,1.44,-4.57,1.5,-3.98],
+    [1.59,-3.18,1.05,-2.98,1.06,-2.43],
+    [1.07,-2.07,1.42,-1.74,1.24,-1.23],
+    [1.13,-.96,.92,-1,.88,-1.23],
+    [.8,-1.66,.54,-1.82,.27,-1.57])
+  const shell=new T.ExtrudeGeometry(shape,{depth:.31,curveSegments:16,bevelSegments:5,bevelSize:.064,bevelThickness:.064})
+  mesh(parent,black,shell,0,0,-.155)
+  const guard=outline(-.31,-1.45,
+    [-.85,-1.75,-1.09,-1.36,-1.08,-.91],
+    [-1.12,-1.7,-.54,-2.14,-.56,-2.72],
+    [-.57,-3.07,-.48,-3.35,-.38,-3.36],
+    [-.38,-3.36,-.38,-3.13,-.38,-3.13],
+    [-.38,-3.13,.4,-3.13,.4,-3.13],
+    [.41,-3.83,.55,-4.13,1.02,-4.09],
+    [1.57,-4.04,1.11,-3.28,.97,-2.78],
+    [.78,-2.19,1.17,-1.84,1.04,-1.44],
+    [.89,-1.77,.51,-1.95,.28,-1.69])
+  plate(parent,ebony,guard,.024,0,0,.232,.009)
+  plate(parent,pearl,guard,.018,0,0,.251,.005)
+  for(const [x,y] of [[-.99,-1.43],[-.51,-1.62],[-.63,-2.22],[-.49,-2.97],[.55,-1.86],[.98,-1.72],[.81,-2.3],[.93,-2.96],[1.23,-3.75],[.7,-3.96],[.49,-3.47]]){
+    cyl(parent,silver,.023,.012,x,y,.265,10)
+    box(parent,ebony,.03,.006,.003,x,y,.272).rotation.z=.65
+  }
+  box(parent,cream,1.29,1.57,.026,0,-3.12,-.228)
+  for(let i=0;i<6;i++)box(parent,ebony,.06,.14,.012,(i-2.5)*.105,-3.66,-.245)
+  box(parent,silver,.54,.66,.052,0,-1.94,-.24)
+  for(const x of [-.2,.2])for(const y of [-1.7,-2.18])cyl(parent,ebony,.033,.018,x,y,-.27,10)
+}
+
+function neck(parent){
+  const board=new T.Shape()
+  board.moveTo(-.21,nut)
+  board.lineTo(.21,nut)
+  board.lineTo(.28,-1.61)
+  board.lineTo(-.28,-1.61)
+  plate(parent,maple,board,.227,0,0,.223,.012)
+  const head=outline(-.21,nut,
+    [-.21,3.5,.09,4.36,.17,4.64],
+    [.27,5.02,.76,4.98,.76,4.61],
+    [.76,4.34,.48,4.36,.47,4.16],
+    [.45,3.93,.73,3.85,.46,3.62],
+    [.23,3.43,.21,3.36,.21,nut])
+  plate(parent,maple,head,.16,0,0,.185,.016)
+  box(parent,cream,.438,.045,.055,0,nut,.362)
+  let last=nut
+  for(let n=1;n<=22;n++){
+    const y=bridge+scale*2**(-n/12)
+    bar(parent,silver,.011,[-.21-.014*(nut-y),y,.344],[.21+.014*(nut-y),y,.344],8).name='fret'
+    if([3,5,7,9,12,15,17,19,21].includes(n))
+      for(const x of n===12?[-.118,.118]:[0])cyl(parent,ebony,.033,.01,x,(last+y)/2,.338,12)
+    last=y
+  }
+  for(let i=0;i<6;i++){
+    const y=3.44+i*.226,x=-.066+i*.066
+    cyl(parent,silver,.076,.22,x,y,.202,12)
+    cyl(parent,steel,.042,.107,x,y,.35,12)
+    box(parent,silver,.162,.18,.083,x,y,.081)
+    bar(parent,steel,.023,[x,y,.09],[x-.205,y+.06,.09],8)
+    cyl(parent,silver,.072,.065,x-.207,y+.06,.09,12,'x').scale.z=.52
+    bar(parent,light,.007,[stringX(i,nut),nut,.396],[x-.036,y,.355],6)
+  }
+}
+
+// A single winding surrounds all six pole pieces.
+function capsule(parent,material,half,r,z,depth,hole=0){
+  const shape=new T.Shape()
+  function loop(path,r){
+    path.absarc(half,0,r,-Math.PI/2,Math.PI/2,false)
+    path.absarc(-half,0,r,Math.PI/2,Math.PI*1.5,false)
+    path.closePath()
+  }
+  loop(shape,r)
+  if(hole){
+    const path=new T.Path()
+    loop(path,hole)
+    shape.holes.push(path)
+  }
+  const geometry=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:5})
+  return mesh(parent,material,geometry,0,0,z)
+}
+
+// The selector walks from bridge to neck and back through the two pairs.
+const positions=[0,1,2,3,4,3,2,1]
+function electronics(pickups,controls){
+  const coils=[]
+  for(const [i,y] of [-2.92,-2.4,-1.88].entries()){
+    const p=group(pickups,null,0,y,.262)
+    const slope=i===0?-.29:0
+    p.rotation.z=Math.atan(slope)
+    const half=spacing(y)*2.5/Math.cos(p.rotation.z)
+    const rim=capsule(p,blue,half,.137,0,.009)
+    rim.name='active'
+    capsule(p,ebony,half,.102,.01,.012)
+    const cover=capsule(p,cream,half,.087,.022,.057)
+    const winding=group(p)
+    winding.name='winding'
+    for(let k=0;k<4;k++)capsule(winding,wire,half,.092,.024+k*.014,.01,.052)
+    for(const s of [-1,1])cyl(p,nickel,.022,.013,s*(half+.166),0,.014,12)
+    for(let j=0;j<6;j++){
+      const x=stringX(j,y)/(1+(j-2.5)*.035*slope/scale)
+      cyl(p,silver,.031,.085,x/Math.cos(p.rotation.z),0,.052,12).name='pole'
+    }
+    coils.push({rim,cover,winding})
+  }
+  for(const [x,y] of [[.55,-2.91],[.721,-3.34],[.902,-3.77]]){
+    cyl(controls,ebony,.128,.022,x,y,.273,24)
+    cyl(controls,cream,.121,.11,x,y,.334,24,'z',.088)
+    cyl(controls,pearl,.081,.008,x,y,.393,20)
+    box(controls,ebony,.014,.055,.009,x,y+.064,.398)
+  }
+  const slot=group(controls,null,.915,-3.18,.27)
+  slot.rotation.z=.51
+  box(slot,ebony,.037,.43,.013,0,0,0)
+  const lever=group(slot)
+  lever.name='selector'
+  bar(lever,steel,.016,[0,0,0],[0,0,.215],8)
+  cyl(lever,ebony,.051,.11,0,0,.227,12,'z',.04)
+  cyl(lever,cream,.045,.103,0,0,.25,12,'z',.035)
+  const jack=group(controls,null,.53,-4.208,.22)
+  jack.rotation.z=.6
+  cyl(jack,silver,.141,.038,0,0,0,32).scale.z=2.09
+  cyl(jack,ebony,.095,.04,0,0,.008,24).scale.z=2.13
+  cyl(jack,steel,.078,.041,0,-.073,.024,6)
+  cyl(jack,black,.045,.025,0,-.073,.044,12)
+  return (t,id)=>{
+    const position=positions[Math.floor(t/2)%8]
+    lever.rotation.x=(2-position)*.37
+    coils.forEach(({rim,cover,winding},i)=>{
+      rim.visible=Math.abs(i*2-position)<=1
+      winding.visible=id==='pickups'
+      cover.visible=!winding.visible
+    })
+  }
+}
+
+export function create(){
+  const overview=[0,0,0,3.4,10,.15,.08]
+  const w=exhibit(overview)
+  const update=w.update
+  w.update=(t=0,id='',aspect=1)=>{
+    // Lay the neck along the longer dimension. Close-ups stay upright.
+    const angle=Math.max(0,Math.min(1.29,aspect-.32))
+    w.root.rotation.z=id?0:-angle
+    overview[3]=10*Math.sin(angle)+2.1*Math.cos(angle)
+    overview[4]=10*Math.cos(angle)+2.1*Math.sin(angle)
+    update(t,id)
+  }
+  const strings=w.detail('strings',[0,.32,.39],[0,-.1,.38,1.4,6.84,.35,.05])
+  const pickups=w.detail('pickups',[-.25,-2.4,.34],[0,-2.4,.32,1.51,1.71,-.28,.32])
+  const controls=w.detail('controls',[.91,-3.18,.41],[.48,-3,.31,1.96,2.92,.05,.08])
+  const saddles=w.detail('bridge',[0,bridge,.32],[0,bridge,.32,1.38,.98,-.35,.35])
+  body(w.root)
+  neck(strings)
+  box(saddles,nickel,.737,.492,.055,0,-3.422,.252)
+  for(const x of [-.327,.327])cyl(saddles,steel,.036,.027,x,-3.2,.286,12)
+  // The removable tremolo arm rests below the saddles.
+  bar(saddles,silver,.021,[.318,-3.565,.283],[.414,-3.76,.486])
+  bar(saddles,silver,.021,[.414,-3.76,.486],[.102,-4.15,.542])
+  bar(saddles,cream,.041,[.102,-4.15,.542],[-.062,-4.36,.566])
+  for(let i=0;i<6;i++){
+    const x=stringX(i,bridge)
+    box(saddles,steel,.094,.248,.098,x,bridge-.04,.329)
+    cyl(saddles,ebony,.025,.015,x,bridge-.108,.365,10)
+    bar(saddles,light,.014,[x,bridge,.392],[x,bridge-.114,.37],6).name='saddle'
+    bar(saddles,silver,.017,[x,bridge-.169,.307],[x,bridge-.305,.307],8)
+    if(i!==2)bar(strings,nickel,.010-i*.00072,[x,bridge,.392],[stringX(i,nut),nut,.396],6)
+  }
+  const moving=mesh(strings,highlight,new T.CylinderGeometry(.012,.012,scale,6,48,true))
+  moving.name='vibration'
+  const pos=moving.geometry.attributes.position,rest=pos.array.slice()
+  moving.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,.394),scale/2+.1)
+  w.interval=2
+  w.motion.push(electronics(pickups,controls))
+  w.motion.push(t=>{
+    // One transverse mode with nodes at the nut and saddle.
+    const amplitude=.046*Math.sin(Math.PI*t*.75)
+    for(let i=0;i<pos.count;i++){
+      const u=pos.getY(i)/scale+.5
+      pos.setX(i,rest[i*3]+stringX(2,bridge+scale*u)+amplitude*Math.sin(Math.PI*u))
+      pos.setZ(i,rest[i*3+2]+.392+.004*u)
+    }
+    pos.needsUpdate=true
+    moving.geometry.boundingBox=null
+  })
+  moving.position.y=(nut+bridge)/2
+  return w
+}

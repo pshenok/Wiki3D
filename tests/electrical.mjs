@@ -38,3 +38,36 @@ for(let i=0;i<=360;i++){
   near(drive.targets.wheel.rotation.z*28,-drive.targets.worm.rotation.x)
 }
 console.log('Induction, charging, rectification, bridge balance, junction and two gear ratios OK')
+
+// Each switch detent connects one pickup or two neighbors.
+{
+  const {create}=await import('../docs/electricguitar/index.js')
+  const guitar=create(),{pickups,strings,bridge,controls}=guitar.targets
+  const rims=pickups.getObjectsByProperty('name','active')
+  const windings=pickups.getObjectsByProperty('name','winding')
+  assert.equal(windings.length,3)
+  assert.equal(pickups.getObjectsByProperty('name','pole').length,18)
+  assert.equal(strings.getObjectsByProperty('name','fret').length,22)
+  assert.equal(bridge.getObjectsByProperty('name','saddle').length,6)
+  const angles=new Set()
+  for(const [i,mask] of [1,3,2,6,4,6,2,3,1].entries()){
+    guitar.update(i*guitar.interval,'controls')
+    assert.equal(rims.reduce((bits,r,j)=>bits|(Number(r.visible)<<j),0),mask)
+    angles.add(controls.getObjectByName('selector').rotation.x)
+    assert.ok(windings.every(o=>!o.visible))
+  }
+  assert.equal(angles.size,5)
+  guitar.update(0,'pickups')
+  assert.ok(windings.every(o=>o.visible))
+  const p=strings.getObjectByName('vibration').geometry.attributes.position
+  const start=p.array.slice()
+  guitar.update(2/3,'strings')
+  let peak=0
+  for(let i=0;i<p.count;i++){
+    const dx=Math.abs(p.getX(i)-start[3*i])
+    if(Math.abs(p.getY(i))>3.239)near(dx,0)
+    peak=Math.max(peak,dx)
+  }
+  near(peak,.046)
+  console.log('Electric guitar selector, cutaway and fixed string endpoints OK')
+}
