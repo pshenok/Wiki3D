@@ -155,7 +155,12 @@ function placeTags(){
  const edgeL=tiny?13:rail.right+15
  const taken=[0,0]
  const area=space.getBoundingClientRect()
- const barTop=$('#bar').offsetTop-space.offsetTop
+ const bar=$('#bar').getBoundingClientRect()
+ const barTop=bar.top-area.top
+ // The 40 px marker is also a touch target. Keep it clear of the controls
+ // even when its text label and connector fit beside them.
+ const overlapsMarker=(x,y,box)=>x+20>box.left-area.left&&x-20<box.right-area.left&&
+   y+20>box.top-area.top&&y-20<box.bottom-area.top
  const dockLeft=dock.left-area.left,dockTop=dock.top-area.top
  const dockBottom=dock.bottom-area.top
  // Measure before writing transforms to avoid relayout for each label.
@@ -185,7 +190,8 @@ function placeTags(){
      else X=inset
    }
    const len=(X-x)*side
-   const hide=(full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
+   const hide=overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
+     (full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''
    if(hide)continue
    taken[s]=Y

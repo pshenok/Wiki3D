@@ -39,8 +39,8 @@ export const frontPoints={
 
 export const frontLabels={
  all:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- organs:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- skeleton:[['skull',-1,-.03],['mandible',1,-.043],['clavicle',-1,-.046],['ribs',1,-.049],['spine',-1,-.04],['humerus',1,.073],['pelvis',1,.04],['forearm',-1,.058],['femur',-1,.06],['shin',-1,.05],['feet',1,-.05]],
+ organs:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062],['bladder',-1,.044]],
+ skeleton:[['skull',-1,-.03],['mandible',1,-.043],['clavicle',-1,-.046],['ribs',1,-.049],['spine',-1,-.04],['humerus',1,.073],['pelvis',1,.04],['forearm',-1,.058],['hands',1,.028],['femur',-1,.06],['shin',-1,.05],['feet',1,-.05]],
  muscles:[['deltoid',-1,-.065],['chest',1,-.045],['upperarm',-1,.053],['abs',1,.064],['thigh',-1,.05],['calf',1,-.05]],
  vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
 }
@@ -49,6 +49,7 @@ export const frontLabels={
 // Order each row as article, label side, vertical offset and model point.
 const organs=[
   ['brain',1,-.022,[-.0346,1.6521,-.0982]],
+  ['cerebellum',-1,.022,[.0267,1.5861,-.0849]],
   ['lungs',1,-.048,[-.0981,1.3013,-.0711]],
   ['spleen',-1,-.037,[.0896,1.1543,-.0448]],
   ['liver',1,.021,[-.0928,1.1494,-.0337]],
@@ -65,6 +66,7 @@ export const rearLabels={
     ['spine',1,-.04,[-.0019,1.1113,-.0691]],
     ['forearm',1,.058,[-.252,1.0081,-.0184]],
     ['pelvis',-1,.04,[.0882,.977,-.0348]],
+    ['hands',-1,.028,[.2633,.836,.0176]],
     ['femur',1,.06,[-.0984,.6723,-.0199]],
     ['shin',1,.05,[-.077,.3133,-.0221]],
     ['feet',-1,-.05,[.0995,.0472,-.0234]]
