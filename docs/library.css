@@ -109,6 +109,12 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
 .list .itemLink{display:flex;align-items:center;padding-right:54px}
 .list .art{width:clamp(105px,10vw,169px);align-self:stretch;flex:none}
 .list .tile .pin{top:50%;transform:translateY(-50%);right:19px}
+#undoSave{display:flex;flex:none;align-items:center;gap:8px;padding:8px var(--pad) calc(8px + env(safe-area-inset-bottom));background:#122234;border-top:1px solid #a4c6ff22}
+#undoSave span{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere}
+#undoSave button{min-width:44px;min-height:44px;border-radius:12px}
+#undoSave .undo{background:#143b46;color:var(--cyan);padding:0 16px;font-weight:650}
+#undoSave button:hover{background:#205060}
+
 #nothing{display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;min-height:48vh}
 #nothing .icon{width:40px;height:40px;color:var(--cyan)}
 #nothing h2{font-size:24px;font-weight:620;letter-spacing:-.025em;margin:22px 0 10px}
@@ -318,9 +324,3 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
   .wideTitle{display:none}
   #random,#sort{width:31px}
 }
-
-#undoSave{display:flex;flex:none;align-items:center;gap:8px;padding:8px var(--pad) calc(8px + env(safe-area-inset-bottom));background:#122234;border-top:1px solid #a4c6ff22}
-#undoSave span{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere}
-#undoSave button{min-width:44px;min-height:44px;border-radius:12px}
-#undoSave .undo{background:#143b46;color:var(--cyan);padding:0 16px;font-weight:650}
-#undoSave button:hover{background:#205060}
