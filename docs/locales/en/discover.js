@@ -89,6 +89,7 @@ export const discover = {
   "progress": "Progress",
   "noRoutes": "No journeys match both filters.",
   "resetFilters": "Reset filters",
+  "percentLit": "% lit",
   "advance": "Pause and advance one step"
 }
 
@@ -523,7 +524,7 @@ export const newTopics = {
   butterfly: {"title":"Butterfly anatomy","field":"Zoology","note":"Wingbeats are slowed. The colors and patterns combine features of several butterflies.","keywords":"insect wings antennae pollination animal"},
   knots: {"title":"Torus knots","field":"Topology","note":"A bead traces a closed strand. Each curve sits on the surface of an invisible torus.","keywords":"knot loops trefoil curves topology"},
   hydraulics: {"title":"Hydraulic lift","field":"Mechanics","note":"A cutaway lift with a 4 to 1 piston area ratio. Friction and fluid weight are omitted.","keywords":"car force fluid pressure pascal"},
-  moon: {"title":"Moon phases","field":"Astronomy","note":"Select Moon phases for a view from Earth. The orbit, sizes and timing are simplified.","keywords":"lunar moon new full crescent gibbous earth"},
+  moon: {"title":"Moon phases","field":"Astronomy","note":"Select Moon phases for a view from Earth. The terrain, orbit, sizes and timing are simplified.","keywords":"lunar moon new full crescent gibbous earth waxing waning quarter","phases":["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"]},
   tooth: {"title":"Molar tooth","field":"Anatomy","note":"A two-rooted molar in section. Blood vessels and nerves are enlarged.","keywords":"teeth dental jaw mouth anatomy"},
   net: {"title":"Folding a cube","field":"Geometry","note":"One possible net. Watch the panels fold up, then reopen.","keywords":"math folding box cube paper net"},
   shapes: {"title":"Molecular shapes","field":"Chemistry","note":"Idealized arrangements with no lone pairs on the central atom. Colors identify shapes.","keywords":"molecular geometry valence VSEPR molecule chemistry"},

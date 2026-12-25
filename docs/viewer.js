@@ -102,8 +102,17 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const txt=current.phases[world.status(time)]
-      if($('#status').textContent!==txt)$('#status').textContent=txt
+      const inArticle=focus&&focus===world.statusArticle
+      const label=inArticle?$('#article .latin'):$('#status')
+      let txt=current.phases[world.status(time)]
+      if(inArticle&&!playing&&world.illuminatedFraction){
+        txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
+      }
+      if(world.statusArticle){
+        const live=playing?'off':'polite'
+        if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
+      }
+      if(label.textContent!==txt)label.textContent=txt
     }
     if(playing&&!dialog.open&&!hovering){
       // Keep enough headroom for labels, picking and touch gestures.
@@ -344,7 +353,11 @@ export async function mount({$,openPart,icon,setPressed}){
     labels.hidden=!show
     request()
   }
-  $('#reset').onclick=()=>{cam=initial();time=0;buttons()}
+  $('#reset').onclick=()=>{
+    cam=initial()
+    if(!world.keepTimeOnReset)time=0
+    buttons()
+  }
   function keyboard(e){
     if(e.key==='0')$('#reset').click()
     if(e.key==='Escape'&&playing)$('#spin').click()
