@@ -49,10 +49,13 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   assert.equal(pickups.getObjectsByProperty('name','pole').length,18)
   assert.equal(strings.getObjectsByProperty('name','fret').length,22)
   assert.equal(bridge.getObjectsByProperty('name','saddle').length,6)
+  const trace=strings.getObjectByName('trace')
   const angles=new Set()
   for(const [i,mask] of [1,3,2,6,4,6,2,3,1].entries()){
     guitar.update(i*guitar.interval,'controls')
     assert.equal(rims.reduce((bits,r,j)=>bits|(Number(r.visible)<<j),0),mask)
+    assert.equal(guitar.status(i*guitar.interval),[0,1,2,3,4,3,2,1,0][i])
+    assert.equal(trace.visible,false)
     angles.add(controls.getObjectByName('selector').rotation.x)
     assert.ok(windings.every(o=>!o.visible))
   }
@@ -60,14 +63,25 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   guitar.update(0,'pickups')
   assert.ok(windings.every(o=>o.visible))
   const p=strings.getObjectByName('vibration').geometry.attributes.position
+  const q=trace.getObjectByName('magnified').geometry.attributes.position
   const start=p.array.slice()
-  guitar.update(2/3,'strings')
-  let peak=0
-  for(let i=0;i<p.count;i++){
-    const dx=Math.abs(p.getX(i)-start[3*i])
-    if(Math.abs(p.getY(i))>3.239)near(dx,0)
-    peak=Math.max(peak,dx)
+  guitar.update(0,'strings')
+  const rest=q.array.slice()
+  for(const aspect of [.56,1.9]){
+    for(const [i,sign] of [0,-1,0,1,0].entries()){
+      guitar.update(i*guitar.interval,'strings',aspect)
+      assert.ok(trace.visible)
+      let peak=0
+      for(let j=0;j<p.count;j++){
+        const dx=p.getX(j)-start[3*j]
+        const enlarged=q.getX(j)-rest[3*j]
+        near(enlarged*.046,dx*.54)
+        if(Math.abs(p.getY(j))>3.239)near(enlarged,0)
+        peak=Math.max(peak,Math.abs(dx))
+        if(Math.abs(p.getY(j))<1e-6)near(enlarged,sign*.54)
+      }
+      near(peak,Math.abs(sign)*.046)
+    }
   }
-  near(peak,.046)
   console.log('Electric guitar selector, cutaway and fixed string endpoints OK')
 }

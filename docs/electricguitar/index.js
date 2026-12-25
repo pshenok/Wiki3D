@@ -109,6 +109,8 @@ function capsule(parent,material,half,r,z,depth,hole=0){
 
 // The selector walks from bridge to neck and back through the two pairs.
 const positions=[0,1,2,3,4,3,2,1]
+const step=2
+const selected=t=>positions[Math.floor(t/step)%positions.length]
 function electronics(pickups,controls){
   const coils=[]
   for(const [i,y] of [-2.92,-2.4,-1.88].entries()){
@@ -151,7 +153,7 @@ function electronics(pickups,controls){
   cyl(jack,steel,.078,.041,0,-.073,.024,6)
   cyl(jack,black,.045,.025,0,-.073,.044,12)
   return (t,id)=>{
-    const position=positions[Math.floor(t/2)%8]
+    const position=selected(t)
     lever.rotation.x=(2-position)*.37
     coils.forEach(({rim,cover,winding},i)=>{
       rim.visible=Math.abs(i*2-position)<=1
@@ -161,19 +163,67 @@ function electronics(pickups,controls){
   }
 }
 
+// The enlarged trace uses the same phase and fixed ends as the string.
+// Its guide sits behind the red line, so it disappears at rest.
+function stringMotion(strings){
+  const trace=group(strings,null,-2,0,.4)
+  trace.visible=false
+  trace.name='trace'
+  const guide=ink(0x86a9be)
+  bar(trace,guide,.012,[0,bridge,-.05],[0,nut,-.05],6)
+  for(const y of [bridge,nut]){
+    bar(trace,guide,.01,[0,y,-.05],[2+stringX(2,y),y,.006],6)
+    cyl(trace,cream,.09,.06,0,y,0,16)
+    cyl(trace,highlight,.05,.075,0,y,0,16)
+  }
+  function strand(parent,radius,offset,amplitude){
+    const moving=mesh(parent,highlight,new T.CylinderGeometry(radius,radius,scale,6,48,true))
+    moving.name=offset?'vibration':'magnified'
+    moving.position.y=(nut+bridge)/2
+    const pos=moving.geometry.attributes.position
+    const rest=new Float32Array(pos.count),swing=new Float32Array(pos.count)
+    for(let i=0;i<pos.count;i++){
+      const u=pos.getY(i)/scale+.5
+      rest[i]=pos.getX(i)+(offset?stringX(2,bridge+scale*u):0)
+      swing[i]=amplitude*Math.sin(Math.PI*u)
+      if(offset)pos.setZ(i,pos.getZ(i)+.392+.004*u)
+    }
+    moving.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,offset?.394:0),scale/2+.1)
+    return phase=>{
+      for(let i=0;i<pos.count;i++)pos.setX(i,rest[i]+phase*swing[i])
+      pos.needsUpdate=true
+      moving.geometry.boundingBox=null
+    }
+  }
+  const actual=strand(strings,.012,true,.046)
+  const enlarged=strand(trace,.044,false,.54)
+  return (t,id)=>{
+    trace.visible=id==='strings'
+    const phase=Math.sin(Math.PI*t*.75)
+    actual(phase)
+    if(trace.visible)enlarged(phase)
+  }
+}
+
 export function create(){
   const overview=[0,0,0,3.4,10,.15,.08]
   const w=exhibit(overview)
+  const stringView=[-.52,0,.38,4.55,9.3,0,0]
   const update=w.update
   w.update=(t=0,id='',aspect=1)=>{
-    // Lay the neck along the longer dimension. Close-ups stay upright.
+    // Keep both endpoints in frame on narrow article panels.
+    const wide=aspect>1
+    stringView[0]=wide?0:-.52
+    stringView[1]=wide?.52:0
+    stringView[3]=wide?9.3:4.55
+    stringView[4]=wide?4.55:9.3
     const angle=Math.max(0,Math.min(1.29,aspect-.32))
-    w.root.rotation.z=id?0:-angle
+    w.root.rotation.z=!id?-angle:id==='strings'&&wide?-Math.PI/2:0
     overview[3]=10*Math.sin(angle)+2.1*Math.cos(angle)
     overview[4]=10*Math.cos(angle)+2.1*Math.sin(angle)
     update(t,id)
   }
-  const strings=w.detail('strings',[0,.32,.39],[0,-.1,.38,1.4,6.84,.35,.05])
+  const strings=w.detail('strings',[0,.32,.39],stringView)
   const pickups=w.detail('pickups',[-.25,-2.4,.34],[0,-2.4,.32,1.51,1.71,-.28,.32])
   const controls=w.detail('controls',[.91,-3.18,.41],[.48,-3,.31,1.96,2.92,.05,.08])
   const saddles=w.detail('bridge',[0,bridge,.32],[0,bridge,.32,1.38,.98,-.35,.35])
@@ -193,23 +243,8 @@ export function create(){
     bar(saddles,silver,.017,[x,bridge-.169,.307],[x,bridge-.305,.307],8)
     if(i!==2)bar(strings,nickel,.010-i*.00072,[x,bridge,.392],[stringX(i,nut),nut,.396],6)
   }
-  const moving=mesh(strings,highlight,new T.CylinderGeometry(.012,.012,scale,6,48,true))
-  moving.name='vibration'
-  const pos=moving.geometry.attributes.position,rest=pos.array.slice()
-  moving.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,.394),scale/2+.1)
-  w.interval=2
-  w.motion.push(electronics(pickups,controls))
-  w.motion.push(t=>{
-    // One transverse mode with nodes at the nut and saddle.
-    const amplitude=.046*Math.sin(Math.PI*t*.75)
-    for(let i=0;i<pos.count;i++){
-      const u=pos.getY(i)/scale+.5
-      pos.setX(i,rest[i*3]+stringX(2,bridge+scale*u)+amplitude*Math.sin(Math.PI*u))
-      pos.setZ(i,rest[i*3+2]+.392+.004*u)
-    }
-    pos.needsUpdate=true
-    moving.geometry.boundingBox=null
-  })
-  moving.position.y=(nut+bridge)/2
+  w.interval=step
+  w.status=selected
+  w.motion.push(electronics(pickups,controls),stringMotion(strings))
   return w
 }
