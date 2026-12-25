@@ -1,5 +1,6 @@
 import {T,bar,bead,box,group,tau,path,metal,ink,surface,V} from '../lib/forms.js'
 import {trim,cyl} from '../gears/parts.js'
+import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 const {sin,cos,sqrt,PI}=Math
 export function create(){
@@ -21,9 +22,20 @@ export function create(){
   bead(star,ink(0xffac32),.4,...sun,36)
   for(let i=1;i<=3;i++)bead(star,ink(0xff993c,.13),.4+i*.061,...sun,32)
   bar(orbit,ink(0x718caf),.014,[-a,0,0],[a,0,0])
-  bead(orbit,ink(0xdff5ff),.073,0,0,0)
+  const center=bead(orbit,ink(0xdff5ff),.073,0,0,0)
   path(orbit,ink(0xa9c6f7),u=>point(tau*u),.023,120,true)
-  for(let i=0;i<steps;i++)bead(orbit,ink(0xd5f7ff),.061,...position(i*increment),10).name='timeMark'
+  // Keep the five boundaries of each four-step fan visible on their own.
+  const {batch}=scene()
+  const fanMarks=group(orbit),otherMarks=group(orbit),dot=ink(0xd5f7ff)
+  fanMarks.name='fanMarks'
+  otherMarks.name='otherMarks'
+  for(let i=0;i<steps;i++){
+    const offset=i%(steps/2)
+    const inFan=Math.min(offset,steps/2-offset)<=2
+    bead(inFan?fanMarks:otherMarks,dot,.061,...position(i*increment),10)
+  }
+  batch(fanMarks)
+  batch(otherMarks)
   const fans=group(swept)
   for(const start of [0,PI]){
     const near=start===0
@@ -60,6 +72,7 @@ export function create(){
   // Dashes keep the gold line visible when both distances overlap at an end.
   const second=group(measure)
   for(let i=0;i<14;i++)cyl(second,violet,.036,.62/14,0,(i+.5)/14-.5,0,10,'y')
+  batch(second)
   const rulerZ=b+.62
   const left=box(measure,gold,1,.08,.15,0,0,rulerZ)
   const right=box(measure,violet,1,.08,.15,0,0,rulerZ)
@@ -89,6 +102,9 @@ export function create(){
     }
     measure.visible=id==='focus'
     trail.visible=id==='ellipse'
+    center.visible=!id||measure.visible
+    fanMarks.visible=!measure.visible
+    otherMarks.visible=!id||trail.visible
     fans.visible=!measure.visible&&!trail.visible
     arm.visible=!trail.visible
     // Leave room for the ring even at the two closest time marks.
