@@ -1,0 +1,61 @@
+name: Site
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.repository == 'pshenok/Wiki3D' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
+    env:
+      BUCKET: wiki3d-online-site
+      DISTRIBUTION: E1JZDX8ZPYK3JA
+      ORIGIN: https://do3yoieol4r89.cloudfront.net
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::112815765549:role/wiki3d-site-deploy
+          aws-region: us-east-1
+      - name: Upload docs/
+        run: aws s3 sync docs/ "s3://$BUCKET" --delete --exclude .nojekyll --cache-control "public, max-age=600" --only-show-errors
+      - name: Refresh the CDN
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$id"
+      - name: Compare the live files with this commit
+        run: |
+          for file in index.html app.js topics.js locales/en/index.js model.bin covers/ear.webp; do
+            want=$(sha256sum < "docs/$file")
+            got=$(curl -fsS --retry 5 --retry-all-errors "$ORIGIN/$file" | sha256sum)
+            [ "$want" = "$got" ] || { echo "::error::$file differs from the commit"; exit 1; }
+            echo "$file OK"
+          done
