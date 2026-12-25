@@ -123,6 +123,32 @@ await check('liftspan', ({ lift, weights }, close, delta) => {
   }
 }
 
+{
+  const { create } = await import('../docs/swingingbridge/index.js')
+  const scene = create()
+  const span = scene.root.getObjectByName('turntable')
+  const ferry = scene.root.getObjectByName('ferry')
+  const seats = scene.root.getObjectsByProperty('name', 'seat')
+  assert.equal(seats.length, 2)
+  for (let i = 0; i <= 240; i++) {
+    scene.update(scene.interval * i / 10, 'span')
+    scene.root.updateMatrixWorld(true)
+    const mast = span.worldToLocal(ferry.getWorldPosition(new Vector3()))
+    assert.ok(Math.abs(mast.x) > 3.3 || Math.abs(mast.z) > .83, 'mast clears rotating truss')
+    assert.equal(span.position.y, 0)
+    if (i % 120 === 0) assert.equal(span.rotation.y, 0)
+    if (i % 120 === 60) {
+      assert.equal(span.rotation.y, Math.PI / 2)
+      assert.ok(Math.abs(ferry.position.z) < tolerance)
+    }
+    for (const seat of seats) {
+      const top = seat.position.y + seat.geometry.parameters.height * seat.scale.y / 2
+      if (span.rotation.y === 0) assert.ok(Math.abs(top + .0675) < tolerance)
+      else assert.ok(top < -.0675)
+    }
+  }
+}
+
 await check('jack', ({ screw, saddle }, close, delta) => {
   const halfWidth = screw.position.x
   const halfHeight = (saddle.position.y - .48) / 2
