@@ -37,6 +37,15 @@ export function tipTrail(joint,tip,rotation,t,extra=0){
   const end=rotation(t)
   const sweep=end-rotation(start)
   const span=Math.sign(sweep)*Math.min(Math.abs(sweep),.45)
+  return tipArc(joint,tip,end,span,extra)
+}
+
+export function bendDegrees(angle){
+  return Math.round(Math.abs(angle)*180/Math.PI)+'°'
+}
+
+// Trace the full excursion from rest independently of the direction arrow.
+export function tipArc(joint,tip,end,span=end,extra=0){
   const y=tip[1]-joint[1],z=tip[2]-joint[2]
   const radius=1+extra/Math.hypot(y,z)
   return Array.from({length:13},(_,i)=>{
@@ -55,14 +64,32 @@ export function restGuide(viewer,joint,tip,rotation){
   svg.innerHTML='<path stroke="#ffda87" stroke-dasharray="3 5" stroke-width="1.5"/>'+
     '<circle stroke="#ffda87" stroke-width="2" fill="none" r="7"/>'+
     '<g fill="none" stroke="#83fff5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
-    '<path/><path d="M-4 -4L0 0L-4 4"/></g>'
-  const [line,ring,trail]=svg.children
+    '<path/><path d="M-4 -4L0 0L-4 4"/></g>'+
+    '<g fill="#ffda87"><path fill-opacity=".15"/>'+
+    '<text font-size="15" font-weight="600" dominant-baseline="middle" style="font-variant-numeric:tabular-nums"></text></g>'
+  const [line,ring,trail,gauge]=svg.children
+  const [sector,label]=gauge.children
   const [curve,arrow]=trail.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{rot,progress}){
+    draw(project,scale,{rot,progress,w,h}){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
+      const [jx,jy]=project(joint)
+      const side=Math.sign(rot[6])
+      const tx=jx+side*(12+.05*scale)
+      const fits=side>0?tx+40<w:tx-40>0
+      const visible=fits&&jy>14&&jy<h-14&&Math.abs(rot[6])>.72
+      gauge.setAttribute('display',visible?'inline':'none')
+      if(visible){
+        const radians=rotation(progress)
+        sector.setAttribute('d','M'+[jx,jy]+'L'+tipArc(joint,tip,radians).map(project).join('L')+'Z')
+        label.setAttribute('x',tx)
+        label.setAttribute('y',jy)
+        label.setAttribute('text-anchor',side>0?'start':'end')
+        const degrees=bendDegrees(radians)
+        if(label.textContent!==degrees)label.textContent=degrees
+      }
       const [x,y]=project(tip)
       line.setAttribute('d','M'+project(joint)+'L'+x+','+y)
       ring.setAttribute('cx',x)

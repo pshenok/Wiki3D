@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,wristMotion,wristScene} from '../docs/wrist.js'
-import {tipTrail} from '../docs/hinge.js'
+import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 const {stepTarget,stepIndex,advanceMotion,motionPercent,sharedPosition}=await import('../docs/anatomy-motion.js')
@@ -206,10 +206,15 @@ for(let i=0;i<=100;i++){
   else assert.equal(tip[2]>finger.vertices[2],i<50)
 }
 
+assert.deepEqual(wristMotion.steps.map(({at})=>wristMotion.measure(at)),['0°','30°','0°','30°','0°'])
+assert.deepEqual(ankleMotion.steps.map(({at})=>ankleMotion.measure(at)),['0°','15°','0°','25°','0°'])
 for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,finger,bend]]){
   for(let i=0;i<=100;i++){
     const t=i/100
     scene.move(t)
+    const arc=tipArc(pivot,tip.vertices,rotation(t))
+    assert.ok(distance(arc[0],tip.vertices)<1e-6)
+    assert.ok(distance(arc.at(-1),scene.items[1].vertices)<1e-6)
     const trail=tipTrail(pivot,tip.vertices,rotation,t)
     assert.ok(distance(trail.at(-1),scene.items[1].vertices)<1e-6)
     for(const p of trail)assert.ok(Math.abs(distance(p,pivot)-distance(tip.vertices,pivot))<1e-6)

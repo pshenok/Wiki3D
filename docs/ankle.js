@@ -1,4 +1,4 @@
-import {hingeScene,restGuide} from './hinge.js'
+import {bendDegrees,hingeScene,restGuide} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -14,6 +14,7 @@ export function ankleScene(parts){
 }
 
 export const ankleMotion={
+  measure:t=>bendDegrees(tilt(t)),
   guide:viewer=>restGuide(viewer,ankle,[.117,.013,.135],tilt),name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.33,
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
   keywords:'dorsiflexion plantar flexion toes',

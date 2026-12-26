@@ -1,4 +1,4 @@
-import {hingeScene,restGuide,wrist} from './hinge.js'
+import {bendDegrees,hingeScene,restGuide,wrist} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -12,6 +12,7 @@ export function wristScene(parts){
 }
 
 export const wristMotion={
+  measure:t=>bendDegrees(bend(t)),
   guide:viewer=>restGuide(viewer,wrist,[.278,.733,.093],bend),
   name:'wrist',label:'Bend wrist',mid:[.25,.908,.038],yaw:-1.27,
   scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.4:1.6)),
