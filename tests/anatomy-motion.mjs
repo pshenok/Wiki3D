@@ -168,7 +168,11 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
+const {eggMotion,eggPoint}=await import('../docs/egg-path.js')
+assert.deepEqual(eggPoint(0),eggPoint(.1))
+assert.deepEqual(eggPoint(.9),eggPoint(1))
+for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)
+for(const {steps} of [eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000

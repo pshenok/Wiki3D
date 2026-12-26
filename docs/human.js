@@ -1,3 +1,4 @@
+import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
@@ -39,6 +40,15 @@ airways.onclick=()=>{
 let model=$('#model')
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
+  {...eggMotion,articles:['tubes','ovaries','uterus'],scene:()=>{
+    const marker=document.createElement('i')
+    marker.className='egg-marker'
+    marker.setAttribute('aria-hidden','true')
+    $('#viewer').append(marker)
+    const items=['uterus','ovaries','tubes'].flatMap(key=>sceneParts('organs',key))
+      .filter(d=>!d.name.endsWith('_r'))
+    return {items,marker,move:eggPoint}
+  }},
   {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
     sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
@@ -412,12 +422,13 @@ function sync(){
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  motionScene?.guide?.remove()
+ motionScene?.marker?.remove()
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
  if(demo?.active){
    $('#context').hidden=true
-   if(engine){
+   if(engine&&loadingReference.hidden){
      motionScene=demo.motion.scene()
      guides.hidden=!demo.motion.guide
      setPressed(guides,demo.guided)
@@ -491,6 +502,10 @@ function camera(){
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ if(motionScene?.marker&&motionScene.point){
+   const [x,y]=project(motionScene.point,view,scale,cx,H/2)
+   motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+ }
  motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
@@ -554,10 +569,10 @@ function draw(t){
    const progress=demo.tick(t,running)
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
-     motionScene.move(progress)
+     motionScene.point=motionScene.move(progress)
      motionScene.progress=progress
      for(const item of motionScene.items)if(item.dynamic)item.pose=progress
-     lastDraw=''
+     if(!motionScene.marker)lastDraw=''
    }
    if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
  }

@@ -179,6 +179,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 .bite-stage{margin-top:14px;color:var(--cyan);font-size:16px;line-height:1.4;min-height:2.8em}
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
+.egg-marker{position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 0 0 2px #102030,0 0 10px #fff}
 .anatomy-motion{margin:14px 0}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
 .anatomy-motion>div:last-child{margin-top:6px}
