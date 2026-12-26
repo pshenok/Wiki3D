@@ -16,6 +16,62 @@ function mantleSkin(x,y,z){
   return blend(base,sand,.055+.22*Math.max(0,patches-.66)+.09*fine+.52*Math.max(0,spots-.72)*3)
 }
 
+// Move tube rings and paired cups along one centreline. Turn each short
+// segment without stretching it, then rotate its cross-section and normals
+// together. Always sample the resting mesh so scrubbing never accumulates drift.
+function flexArm(line,limb,cups,rows,phase){
+  function rest(mesh){
+    const {position,normal}=mesh.geometry.attributes
+    return {mesh,position,normal,p:position.array.slice(),n:normal.array.slice()}
+  }
+  const skin=rest(limb),discs=rest(cups.children[0])
+  const {tubularSegments,radialSegments}=limb.geometry.parameters
+  const ring=radialSegments+1,pair=discs.position.count/rows.length
+  const path=rows.map(({v,mark},i)=>({v,mark,data:discs,start:i*pair,count:pair}))
+  for(let i=0;i<=tubularSegments;i++){
+    path.push({v:i/tubularSegments,data:skin,start:i*ring,count:ring})
+  }
+  const anchor=line.getPointAt(.54)
+  path.push({v:.54,mark:anchor})
+  path.sort((a,b)=>a.v-b.v)
+  for(const frame of path){
+    frame.origin=line.getPointAt(frame.v)
+    frame.point=frame.mark?.clone()
+  }
+  let last
+  function bend(t){
+    if(t===last)return
+    last=t
+    let dx=0,dy=0,angle=0,prev=path[0].origin
+    for(const {v,origin,point,mark,data,start,count} of path){
+      const wave=phase-8*v
+      const next=.37*v*v*(sin(wave+1.8*t)-sin(wave))
+      const turn=(angle+next)*.5
+      const x=origin.x-prev.x,y=origin.y-prev.y
+      dx+=(cos(turn)-1)*x-sin(turn)*y
+      dy+=sin(turn)*x+(cos(turn)-1)*y
+      prev=origin
+      angle=next
+      const c=cos(angle),s=sin(angle)
+      const tx=dx+(1-c)*origin.x+s*origin.y,ty=dy-s*origin.x+(1-c)*origin.y
+      if(mark)mark.set(c*point.x-s*point.y+tx,s*point.x+c*point.y+ty,point.z)
+      if(!data)continue
+      const {p,n,position,normal}=data
+      for(let i=start*3,end=i+count*3;i<end;i+=3){
+        position.array[i]=c*p[i]-s*p[i+1]+tx
+        position.array[i+1]=s*p[i]+c*p[i+1]+ty
+        normal.array[i]=c*n[i]-s*n[i+1]
+        normal.array[i+1]=s*n[i]+c*n[i+1]
+      }
+    }
+    for(const {mesh,position,normal} of [skin,discs]){
+      position.needsUpdate=normal.needsUpdate=true
+      mesh.geometry.boundingSphere=null
+    }
+  }
+  return {bend,anchor}
+}
+
 export function create(){
   const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
   const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
@@ -97,8 +153,11 @@ export function create(){
     const limb=tube(arm,line,radius,skin,82,18)
     tint(limb,(x,y,z)=>mantleSkin(x,y,z+j*.79),.58)
     // Orient both cup rows perpendicular to the local arm tangent.
+    const rows=[]
     for(let i=0;i<20;i++){
       const v=.105+.049*i-.00073*i*i,r=radius(v)
+      const row={v}
+      rows.push(row)
       const p=line.getPointAt(v),u=line.getTangentAt(v)
       const n=V([u.y,-u.x,0]).normalize(),across=n.clone().cross(u).normalize()
       for(const side of [1,-1]){
@@ -111,24 +170,25 @@ export function create(){
         },0xffcf9d,true)
         cup.position.copy(c)
         cup.quaternion.setFromUnitVectors(V([0,0,1]),d)
-        if(j===0&&i===8&&side===1)cups.userData.mark=c
+        if(j===0&&i===8&&side===1)cups.userData.mark=row.mark=c
       }
     }
     batch(cups)
     tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
-    swivel.push({a,arm,cups,line})
+    swivel.push({a,arm,cups,...flexArm(line,limb,cups,rows,j*2.22)})
   }
   function update(t=0,id=''){
     show(id,id==='suckers'||id==='arms'?['arms','suckers']:id==='siphon'?['eyes','mantle','arms']:[])
     bridge.visible=id==='eyes'
     const q=(1+sin(t*2.27))*.5
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
-    for(const {a,arm,cups} of swivel){
+    for(const {a,arm,cups,bend} of swivel){
+      if(arms.visible)bend(t)
       for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
     const front=swivel[0].cups,left=swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
-    arms.userData.anchor=left.line.getPointAt(.54).applyQuaternion(left.arm.quaternion).toArray()
+    arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
     const jet=Math.max(0,cos(t*2.27))
     flow.forEach((m,i)=>{
       const u=(t*1.35+i/4)%1

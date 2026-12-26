@@ -37,12 +37,23 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   const limbs=arms.children.filter(g=>g.isGroup)
   assert.equal(limbs.length,8)
   assert.equal(suckers.children.length,8)
+  // Compare local coordinates so rotating a rigid arm cannot pass.
+  const point=(mesh,i)=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
+  const tip=limb=>point(limb.children[0],limb.children[0].geometry.attributes.position.count-1)
+  const rest=limbs.map(tip),travel=limbs.map(()=>0)
+  const pairWidth=cups=>{
+    const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20
+    return point(mesh,8*pair).distanceTo(point(mesh,8.5*pair))
+  }
+  const widths=suckers.children.map(pairWidth)
   const visited=new Set()
   for(let i=0;i<60;i++){
     octopus.update(i/10,'')
     octopus.root.updateMatrixWorld(true)
     limbs.forEach((limb,j)=>{
       const cups=suckers.children[j]
+      travel[j]=Math.max(travel[j],tip(limb).distanceTo(rest[j]))
+      assert.ok(Math.abs(pairWidth(cups)-widths[j])<1e-6)
       assert.ok(cups.matrixWorld.equals(limb.matrixWorld))
       assert.ok(cups.children[0].geometry.attributes.color)
     })
@@ -50,6 +61,9 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(mark.distanceTo(new T.Vector3(...suckers.userData.anchor).applyMatrix4(suckers.matrixWorld))<1e-6)
     visited.add(siphon.children.filter(m=>m.visible).length)
   }
+  assert.ok(travel.every(distance=>distance>.2))
+  octopus.update(0,'')
+  assert.deepEqual(limbs.map(tip),rest)
   assert.ok(visited.size>1)
   // The outflow should read as four distinct points even on a narrow phone.
   const {center,span,pitch,yaw}=octopus.view('siphon',.434)
