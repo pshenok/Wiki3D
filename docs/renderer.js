@@ -26,6 +26,7 @@ function webgl(canvas, gl) {
   texture(gl)
   gl.uniform1i(u.grain,1)
   gl.uniform1i(u.depths,0)
+  const animated=new Map()
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
@@ -55,6 +56,28 @@ function webgl(canvas, gl) {
     gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
     gl.uniform3fv(u.center,v.center)
     gl.uniform2fv(u.extent,v.extent)
+    // A demonstration owns its buffers until the reader leaves it.
+    // Reuse the pose for both passes and while rotating a paused model.
+    for(const [item,geo] of animated){
+      if(items.includes(item))continue
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+      animated.delete(item)
+    }
+    for(const d of items)if(d.dynamic){
+      let geo=animated.get(d)
+      if(!geo){
+        geo={dynamic:true,vertices:d.vertices,indices:d.indices,pose:d.pose}
+        upload(geo)
+        animated.set(d,geo)
+      }else if(geo.pose!==d.pose){
+        gl.bindBuffer(gl.ARRAY_BUFFER,geo.vertexBuffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
+        geo.pose=d.pose
+      }
+      d.previewGeo=geo
+    }
     function drawParts(depthOnly){
       for(const d of items){
         const [id,col,alpha,order]=d.style

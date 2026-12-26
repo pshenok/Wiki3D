@@ -5,6 +5,14 @@ import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePo
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {swallowScene,swallowMotion} from './swallow.js'
+import {jawScene,jawMotion} from './jaw.js'
+import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
+import {kneeMotion,kneeScene} from './knee-motion.js'
+import {hipMotion,hipScene} from './hip.js'
+import {ankleMotion,ankleScene} from './ankle.js'
+import {wristMotion,wristScene} from './wrist.js'
+import {motionControls,sharedPosition} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -28,6 +36,59 @@ airways.onclick=()=>{
  sync()
 }
 let model=$('#model')
+const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
+const demonstrations=[
+  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
+    sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
+  {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
+    leftBones(['humerus','forearm','hands']))},
+  {...hipMotion,articles:['femur','pelvis'],scene:()=>hipScene([
+    ...sceneParts('skeleton','pelvis'),...leftBones(['femur','patella','shin','feet'])])},
+  {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(
+    leftBones(['femur','patella','shin','feet']),sceneParts('muscles','thigh'))},
+  {...ankleMotion,articles:['feet','shin','calf'],scene:()=>ankleScene(
+    leftBones(['femur','patella','shin','feet']),['calf','shin_muscles'].flatMap(key=>sceneParts('muscles',key)))},
+  {...wristMotion,articles:['hands'],scene:()=>wristScene(
+    leftBones(['humerus','forearm','hands']),['forearm_muscles','hand_muscles'].flatMap(key=>sceneParts('muscles',key)))}
+]
+const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
+
+let demo,motionScene,demoTimer
+const guides=document.createElement('button')
+guides.id='motionGuides'
+guides.hidden=true
+guides.title='Show or hide movement arrows and diagrams'
+guides.innerHTML='<span>Guides</span><b class="toggle"></b>'
+const muscles=document.createElement('button')
+muscles.id='motionMuscles'
+muscles.hidden=true
+muscles.textContent='Muscles'
+muscles.title='Show or hide the muscles'
+$('#context').after(guides,muscles)
+muscles.onclick=()=>{
+ if(!motionScene?.bones)return
+ const show=items===motionScene.bones
+ items=show?motionScene.items:motionScene.bones
+ setPressed(muscles,show)
+ lastDraw=''
+ request()
+}
+guides.onclick=()=>{
+ if(!motionScene)return
+ const show=!motionScene.guide
+ motionScene.guide?.remove()
+ motionScene.guide=show?demo.motion.guide($('#viewer')):null
+ setPressed(guides,show)
+ demo.showGuides(show)
+ request()
+}
+const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
+demoPreference.addEventListener('change',event=>{
+ if(!event.matches||!demo?.active)return
+ demo.pause()
+ if(autoplay)spin(false)
+})
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 let heart
@@ -59,7 +120,7 @@ let beatRate=quiet?0:1,pausedByUser=false
 function setRate(rate){
  beatRate=rate
  phaseAt(0,0)
- for(const button of $$('.beat-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ for(const button of $$('.lung-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
  lastDraw=''
  request()
 }
@@ -71,7 +132,7 @@ function showsHeartbeat(){
  return !breath?.active&&!inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
 }
 function detailControls(){
- article.querySelector('.beat-speed')?.remove()
+ article.querySelector('.lung-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
  selection=pairedArticles.get(focus)??''
@@ -152,7 +213,7 @@ function detailControls(){
  article.querySelector('.latin').after(group)
  if(lungs){
    const speed=document.createElement('div')
-   speed.className='beat-speed'
+   speed.className='lung-speed'
    speed.setAttribute('role','group')
    speed.ariaLabel=ui.heartbeat
    const label=document.createElement('span')
@@ -193,6 +254,8 @@ function sync(){
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody)
  anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
+ const details=article.querySelector('.anatomy-detail')
+ if(details)details.hidden=!!(breath?.active||demo?.active)
  const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
  items=visible.parts
  if(visible.selection==='urinary'){
@@ -203,10 +266,26 @@ function sync(){
  }
  const note=article.querySelector('.detail-note')
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
- const speed=article.querySelector('.beat-speed')
+ const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
+ motionScene?.guide?.remove()
+ motionScene=null
+ guides.hidden=true
+ muscles.hidden=true
+ if(demo?.active){
+   $('#context').hidden=true
+   if(engine){
+     motionScene=demo.motion.scene()
+     guides.hidden=!demo.motion.guide
+     setPressed(guides,demo.guided)
+     if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
+     muscles.hidden=!motionScene.bones
+     setPressed(muscles,true)
+     items=motionScene.items
+   }
+ }
  size()
 }
 let articleSize
@@ -248,6 +327,7 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
+ if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -265,7 +345,12 @@ function camera(){
  scale=baseScale*cam.zoom
  const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
+ if(motionScene){
+   const target=demo.motion.mid
+   for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
+ }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
@@ -322,6 +407,19 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>
 })
 function draw(t){
  raf=null
+ clearTimeout(demoTimer)
+ if(motionScene){
+   const running=!document.hidden&&!pop.open
+   const progress=demo.tick(t,running)
+   // Rotating a paused model changes the projection, not the vertices.
+   if(progress!==motionScene.progress){
+     motionScene.move(progress)
+     motionScene.progress=progress
+     for(const item of motionScene.items)if(item.dynamic)item.pose=progress
+     lastDraw=''
+   }
+   if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
+ }
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
  const rotating=autoplay&&!pop.open&&!document.hidden&&!labels.contains(document.activeElement)
@@ -530,7 +628,8 @@ function articlePose(){
 function reset(){
  highlight('')
  spin(false);cam=pose()
- if(focus)articlePose()
+ if(demo?.active)cam.yaw=demo.motion.yaw
+ else if(focus)articlePose()
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
@@ -658,14 +757,31 @@ function select(key){
    }
  }):null
  if(!key){
+   demo=null
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
    focus='';inBody=false;returnState=null
  }else{
+   let saved
+   const motion=motions.get(key)
+   function enterMotion(){
+     saved={cam,inBody}
+     cam={...pose(),yaw:motion.yaw};inBody=false
+   }
+   demo=motion?motionControls(article,icon,motion,reframe=>{
+     if(!reframe){request();return}
+     if(demo.active){
+       enterMotion()
+     }else{
+       cam=saved.cam;inBody=saved.inBody
+     }
+     spin(false);sync()
+   },sharedPosition(location.hash,key)):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
    detailControls();articlePose()
+   if(demo?.active)enterMotion()
  }
  heart?.remove()
  heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
@@ -701,9 +817,19 @@ pop.onclose=()=>{previous=0;if(autoplay||showsHeartbeat()||flow||breath?.playing
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
+pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, pan, size}
+const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
+ label,
+ subject:A[articles[0]].name,
+ terms:[name,keywords,...articles.map(key=>A[key].name)].join(' '),
+ start(){
+   openPart(articles[0])
+   demo.start(demoPreference.matches)
+ }
+}))
+return {select, keyboard, pan, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
 }

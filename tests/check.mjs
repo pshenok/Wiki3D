@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
@@ -8,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {matches} from '../docs/library.js'
+import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
 import {ui,articles} from '../docs/locale.js'
@@ -52,6 +53,12 @@ for(const [query,term] of [
 ]){
   assert.deepEqual(matches(query).map(r=>r.path),matches(term).map(r=>r.path),query)
 }
+const lessons=[{label:'Move jaw',terms:'mouth mandible'},{label:'Bend elbow',terms:'forearm flexion'}]
+assert.deepEqual(motionMatches(' animation ',lessons).map(d=>d.motion),[0,1])
+assert.deepEqual(motionMatches('ELBOW be',lessons).map(d=>d.motion),[1])
+assert.deepEqual(motionMatches('mouth movement',lessons).map(d=>d.motion),[0])
+assert.equal(motionMatches('3D animations',lessons).length,2)
+for(const query of ['','a','an','arm','jaw flexion'])assert.deepEqual(motionMatches(query,lessons),[])
 assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')
@@ -656,6 +663,8 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       }
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
+    if(field==='bytes'&&(name==='mandible'||name==='teeth'))checkJawMesh(name,raw,indices)
+    if(['quadriceps_l','hamstrings_l','calf_l','shin_muscles_l','hand_muscles_l','forearm_muscles_l'].includes(name))checkLimbMuscle(name,raw)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
     const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})

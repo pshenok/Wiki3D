@@ -115,13 +115,14 @@ function openPart(key,push=true){
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
   $('.copyLink').onclick=async()=>{
-    const link=new URL(urlFor(section,key),location.href).href
+    const percent=player?.motionPercent
+    const link=new URL(urlFor(section,key),location.href).href+(percent==null?'':'@'+percent)
     try{
       await navigator.clipboard.writeText(link)
-      notice(ui.discover.copied)
+      notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
       if(a.id!==focus||pop.open)return
-      modal(ui.discover.copy,'<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
+      modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
       input.value=link
       input.focus()
@@ -159,7 +160,8 @@ function home(push=true){
 }
 function route(){
   if(!section)return
-  const id=location.hash.slice(1)
+  const hash=location.hash.slice(1)
+  const id=anatomy?hash.split('@',1)[0]:hash
   if(Object.hasOwn(A,id))openPart(id,false)
   else home(false)
 }
@@ -169,7 +171,7 @@ function modal(title,markup){
   pop.showModal()
 }
 
-function catalog(type){searchDialog(type,visit)}
+function catalog(type){searchDialog(type,visit,type==='section'?player?.shortcuts:undefined)}
 function help(){
   modal(ui.help,'<section class="help">'+ui.tips.map((s,i)=>'<p class="hint">'+icon(['Hand','MousePointerClick','PersonStanding'][i])+s+'</p>').join('')+
     '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+

@@ -419,7 +419,22 @@ export function matches(raw,scope='',kind=''){
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
-export function searchDialog(type='search',visit,initialQuery=''){
+// Keep lesson results in the local catalog so a title search elsewhere
+// still leads to the same article. Match whole word starts, including
+// partial input, without treating "arm" as a match for "forearm".
+export function motionMatches(raw,shortcuts){
+  const query=fold(raw)
+  if(query.length<2)return []
+  const words=query.split(/\s+/)
+  return shortcuts.flatMap(({label,terms,subject},motion)=>{
+    const tags=fold(label+' '+terms+' 3D').split(/\s+/)
+    // Avoid flooding short searches such as "an" with every animation.
+    if(query.length>=4)tags.push('animations','movements')
+    return words.every(word=>tags.some(tag=>tag.startsWith(word)))?[{title:label,subject,motion}]:[]
+  })
+}
+
+export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
   const local=type==='section',related=type==='related'
   const pop=$('#dialog')
   const heading=local?currentName():related?text.nextTopic:ui.search
@@ -438,6 +453,20 @@ export function searchDialog(type='search',visit,initialQuery=''){
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
     (related?'':'<div id="searchStatus" role="status" aria-atomic="true"></div>')+
     '<div id="results"></div>'
+  let bar
+  if(shortcuts.length){
+    bar=document.createElement('div')
+    bar.className='motionShortcuts'
+    bar.setAttribute('role','group')
+    bar.setAttribute('aria-label','Explore movement in 3D')
+    for(const {label,start} of shortcuts){
+      const button=document.createElement('button')
+      button.innerHTML=icon('Play')
+      button.append(label)
+      button.onclick=start
+      bar.append(button)
+    }
+  }
   const input=$('#query'), list=$('#results'), status=$('#searchStatus')
   if(input)input.value=initialQuery
   let pos=-1,filter='',loadMore,resultCount=0
@@ -481,10 +510,19 @@ export function searchDialog(type='search',visit,initialQuery=''){
       items.unshift(...first)
       items.push(...extras.filter(row=>!first.includes(row)))
     }
+    if(bar){
+      const lessons=motionMatches(q,shortcuts)
+      // Keep a matching article title first as the reader types.
+      const first=items[0]?.name.startsWith(fold(q))?1:0
+      items.splice(first,0,...lessons)
+    }
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    function renderRow({a,k,path,title,journey},i){
+    function renderRow({a,k,path,title,journey,motion,subject},i){
+      if(motion!==undefined)return '<button class="result'+(pos===i?' chosen':'')+'" data-motion="'+motion+'">'+
+        '<span class="badge" style="--tint:'+sections[section].tint+'">'+cover(section)+'</span>'+
+        '<span><b>'+title+'</b><small>3D animation · '+subject+'</small></span>'+icon('Play')+'</button>'
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
@@ -493,7 +531,7 @@ export function searchDialog(type='search',visit,initialQuery=''){
     if(!items.length){
       const action=local?'<button class="primary">'+icon('Search')+text.search+'</button>':'<p>'+text.hint+'</p>'
       list.innerHTML='<div class="empty"><h3>'+(local?text.noLocalResult:text.noResult)+'</h3>'+action+'</div>'
-      if(local)list.querySelector('button').onclick=()=>searchDialog('search',visit,q)
+      if(local)list.querySelector('button').onclick=()=>searchDialog('search',visit,[],q)
     }
     if(items.length>show){
       const moreButton=document.createElement('button')
@@ -508,7 +546,7 @@ export function searchDialog(type='search',visit,initialQuery=''){
         moreButton.insertAdjacentHTML('beforebegin',html)
         if(show>=items.length){moreButton.remove();loadMore=null}
         else updateCount()
-        return list.children[start]
+        return list.querySelectorAll('.result')[start]
       }
       moreButton.onclick=()=>{
         const next=loadMore()
@@ -521,12 +559,15 @@ export function searchDialog(type='search',visit,initialQuery=''){
       updateCount()
       list.append(moreButton)
     }
+    if(bar&&!q.trim())list.prepend(bar)
     list.scrollTop=0
     resultCount=items.length
     announce()
   }
   for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;refresh();input.focus()}
   list.onclick=e=>{
+    const lesson=e.target.closest('[data-motion]')
+    if(lesson)return shortcuts[lesson.dataset.motion].start()
     const a=e.target.closest('[data-path]')
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     if(!a){if(e.target.closest('a'))pop.close();return}
