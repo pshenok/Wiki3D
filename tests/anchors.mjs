@@ -96,6 +96,31 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       if(i)assert.ok(x-points[i-1]>.15)
     })
   }
+  // The paused mantle view must show where water enters or exits.
+  const water=octopus.targets.mantle.getObjectByName('mantle-flow')
+  assert.equal(water.children.length,4)
+  for(let step=0;step<8;step++){
+    const t=step*octopus.interval
+    octopus.update(t,'mantle')
+    assert.ok(water.visible&&eyes.visible&&siphon.visible)
+    const positions=water.children.map(m=>m.position.clone())
+    const width=bulb.scale.x
+    const out=octopus.status(t)===0
+    assert.ok(positions.every(p=>out?p.z>.96:p.z<-.67))
+    assert.ok(siphon.children.every(m=>m.geometry.type!=='SphereGeometry'||!m.visible))
+    octopus.update(t+.01,'mantle')
+    assert.equal(bulb.scale.x<width,out)
+    water.children.forEach((marker,i)=>{
+      const direction=new T.Vector3(0,1,0).applyQuaternion(marker.quaternion)
+      const travel=marker.position.clone().sub(positions[i]).normalize()
+      assert.ok(direction.dot(travel)>.999)
+      assert.ok(marker.scale.x>.7)
+    })
+    octopus.update(t,'mantle')
+    water.children.forEach((m,i)=>assert.ok(m.position.equals(positions[i])))
+  }
+  octopus.update(0,'siphon')
+  assert.ok(!water.visible)
   octopus.update(0,'eyes')
   assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
   octopus.update(0,'suckers')

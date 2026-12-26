@@ -1,4 +1,4 @@
-import {Color} from '../lib/three.module.min.js'
+import {Color,ConeGeometry} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
 import {tint,blend} from '../lib/animal-skin.js'
 const {sin,cos,PI}=Math
@@ -79,7 +79,7 @@ const stroke=t=>PI*(t/interval+.2)
 const status=t=>cos(stroke(t))>0?0:1
 
 export function create(){
-  const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
   const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
   const arms=part('arms',[-2.37,-.793,.25]),suckers=part('suckers',[1.59,-1.91,1.65])
   const siphon=part('siphon',[.972,.241,.901])
@@ -144,6 +144,16 @@ export function create(){
     flow.push(marker)
   }
 
+  // In the mantle view mark the refill and jet separately. Water enters
+  // around the head and leaves through the funnel, even when paused mid-stroke.
+  // https://ocean.si.edu/ocean-life/invertebrates/octopus-shows-its-funnel
+  const water=group(mantle)
+  water.name='mantle-flow'
+  const cone=new ConeGeometry(.068,.16,12)
+  const intake=V([.36,.95,-.67]),inward=V([-.1,.36,1]).normalize()
+  const up=V([0,1,0])
+  for(let i=0;i<4;i++)add(water,cone,0x6ce3f4)
+
   const swivel=[]
   const radius=t=>.409*(1-t)**1.32+.012
   for(let j=0;j<8;j++){
@@ -184,9 +194,10 @@ export function create(){
     swivel.push({a,arm,cups,...flexArm(line,limb,cups,rows,j*2.22)})
   }
   function update(t=0,id=''){
-    show(id,id==='suckers'||id==='arms'?['arms','suckers']:id==='siphon'?['eyes','mantle','arms']:[])
+    const pump=id==='mantle'||id==='siphon'
+    show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
-    const angle=stroke(t),q=(1+sin(angle))*.5
+    const angle=stroke(t),q=(1+sin(angle))*.5,rate=cos(angle)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     for(const {a,arm,cups,bend} of swivel){
       if(arms.visible)bend(t)
@@ -195,17 +206,27 @@ export function create(){
     const front=swivel[0].cups,left=swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
     arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
-    const jet=Math.max(0,cos(angle))
+    const jet=Math.max(0,rate)
+    water.visible=id==='mantle'
+    if(water.visible){
+      const out=rate>0,strength=Math.abs(rate)
+      water.children.forEach((marker,i)=>{
+        const u=(t*.75+i/4)%1
+        marker.position.copy(out?outlet:intake).addScaledVector(out?dir:inward,out ? .12+.98*u : -1.15+u)
+        marker.quaternion.setFromUnitVectors(up,out?dir:inward)
+        marker.scale.setScalar(strength)
+      })
+    }
     flow.forEach((m,i)=>{
       const u=(t*.75+i/4)%1
-      m.visible=jet>.01
+      m.visible=!water.visible&&jet>.01
       m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
       const width=(.049-.02*u)*jet
       m.scale.set(width,width,width*1.85)
     })
     root.rotation.y=.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.64,-.27,3.43,.345,.109],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.18,.64,.38,2.44,.54,.127],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.18,.64,.38,2.44,.54,.127],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
