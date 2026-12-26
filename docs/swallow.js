@@ -1,0 +1,145 @@
+// Approximate centreline in model coordinates, sampled from the esophagus
+// and continued through the stomach entrance for the teaching view.
+const path=[
+  [0,1.468,-.007],[0,1.435,-.012],[.001,1.405,-.018],
+  [.001,1.375,-.026],[.001,1.34,-.029],[.001,1.30,-.027],
+  [.002,1.27,-.020],[.006,1.24,-.007],[.009,1.225,.001],
+  [.013,1.21,.011],[.017,1.2,.016],[.029,1.193,.022],[.055,1.18,.035]
+]
+export function centre(y){
+  const i=path.findIndex(p=>p[1]<=y)
+  if(i<=0)return path[i===0?0:path.length-1]
+  const a=path[i-1],b=path[i],t=(a[1]-y)/(a[1]-b[1])
+  return [a[0]+t*(b[0]-a[0]),y,a[2]+t*(b[2]-a[2])]
+}
+export function wave(y,food){
+  // The tube opens around the bite and narrows just behind it.
+  const offset=y-food
+  return 1+.65*Math.exp(-((offset/.017)**2))-.55*Math.exp(-(((offset-.029)/.012)**2))
+}
+
+const biteRadius=.013
+function bite(){
+  const vertices=[],indices=[]
+  for(let j=0;j<=12;j++){
+    const a=Math.PI*j/12
+    for(let k=0;k<20;k++){
+      const b=Math.PI*k/10,x=Math.sin(a)*Math.cos(b),y=Math.cos(a),z=Math.sin(a)*Math.sin(b)
+      const n=Math.hypot(x,y*.7,z)
+      vertices.push(.009*x,biteRadius*y,.009*z,x/n,.7*y/n,z/n,1)
+      const i=j*20+k,h=j*20+(k+1)%20
+      if(j<12)indices.push(i,h,i+20,h,h+20,i+20)
+    }
+  }
+  return {name:'bite',style:[1,'ffdc56',1,0],vertices:new Float32Array(vertices),indices:new Uint16Array(indices),dynamic:true,
+    min:[-.02,1.15,-.05],max:[.08,1.48,.06]}
+}
+
+export function swallowScene(tube,stomach){
+  const food=bite(),offsets=food.vertices.slice()
+  const source=tube.vertices
+  const wall={...tube,vertices:source.slice(),dynamic:true,style:[1,'ffac92',.59,1],
+    min:[-.02,1.19,-.05],max:[.04,1.47,.04]}
+  const axis=[]
+  for(let i=0;i<source.length;i+=7)axis.push(centre(source[i+1]))
+  return {
+    items:[food,{...stomach,style:[1,'ffa389',.51,1]},wall],
+    move(progress){
+      const y=biteHeight(progress),position=centre(y)
+      for(let i=0;i<offsets.length;i+=7){
+        for(let k=0;k<3;k++)food.vertices[i+k]=offsets[i+k]+position[k]
+      }
+      const v=wall.vertices,strength=Math.min(1,(1-progress)*24)
+      for(let i=0;i<v.length;i+=7){
+        const [cx,,cz]=axis[i/7],py=source[i+1]
+        const scale=1+(wave(py,y)-1)*strength,dx=source[i]-cx,dz=source[i+2]-cz
+        v[i]=cx+dx*scale
+        v[i+2]=cz+dz*scale
+        const slope=strength*(wave(py+.0005,y)-wave(py-.0005,y))/.001
+        const nx=source[i+3],nz=source[i+5],ny=source[i+4]*scale-slope*(nx*dx+nz*dz)
+        const length=Math.hypot(nx,ny,nz)||1
+        v[i+3]=nx/length;v[i+4]=ny/length;v[i+5]=nz/length
+      }
+    }
+  }
+}
+
+export const swallowMotion={
+  guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
+  scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  steps:[
+    {from:0,at:0,text:'The yellow bite enters the esophagus.'},
+    {from:0.12,at:.4,text:'Muscles squeeze behind the bite to push it along.'},
+    {from:0.72,at:.8,text:'A ring of muscle relaxes at the stomach entrance.'},
+    {from:0.88,at:.93,text:'The bite slides through the open ring.'},
+    {from:0.97,at:1,text:'The bite enters the stomach. The ring closes again.'}
+  ]
+}
+
+// Schematic cross section through the stomach entrance. Use the same
+// ellipsoid and travel as the 3D bite, including when scrubbing backwards.
+const entrance=centre(biteHeight(.93))
+function biteHeight(progress){return 1.454-.274*progress}
+export function ringSection(progress){
+  const distance=(biteHeight(progress)-entrance[1])/biteRadius
+  const slice=Math.sqrt(Math.max(0,1-distance*distance))
+  const t=Math.max(0,Math.min(1,(progress-.72)/.08,(1-progress)/.03))
+  return {opening:t*t*(3-2*t),slice}
+}
+
+export function swallowGuide(viewer){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('aria-hidden','true')
+  svg.setAttribute('width','100%')
+  svg.setAttribute('height','100%')
+  svg.style.position='absolute'
+  svg.innerHTML=`
+    <defs>
+      <linearGradient id="muscleBand" x2="0" y2="1">
+        <stop stop-color="#ffc6a4"/><stop offset=".55" stop-color="#ec876b"/><stop offset="1" stop-color="#aa5146"/>
+      </linearGradient>
+      <radialGradient id="foodSlice" cx=".36" cy=".28" r=".72">
+        <stop stop-color="#fff4ac"/><stop offset="1" stop-color="#f4b52d"/>
+      </radialGradient>
+    </defs>
+    <path fill="none" stroke="#ffc6a4" stroke-opacity=".8" stroke-dasharray="3 3"/>
+    <circle fill="none" stroke="#ffc6a4" stroke-width="1.5"/>
+    <g>
+      <circle r="40" fill="#102136" stroke="#ffc6a4" stroke-opacity=".5"/>
+      <circle r="33" fill="url(#muscleBand)"/>
+      <g fill="none" stroke="#843932" stroke-opacity=".32">
+        <circle r="30"/><circle r="27"/><circle r="24"/>
+      </g>
+      <path d="M-20 -2 Q-10 -5 0 0 T19 -4 M-12 -15 Q-3 -11 0 0 T11 16 M5 -17 Q7 -8 0 0 T-10 17 M-17 10 Q-6 2 0 0 T18 10"
+        fill="none" stroke="#903f36" stroke-width="2.6" stroke-linecap="round"/>
+      <circle fill="#101b2a" stroke="#9c493f" stroke-width="3"/>
+      <circle fill="url(#foodSlice)"/>
+      <text fill="#ffdfce" font-size="14" text-anchor="middle" y="58">Muscle ring</text>
+    </g>`
+  const [,line,target,inset]=svg.children
+  const [,,,,hole,food]=inset.children
+  viewer.append(svg)
+  return {
+    remove:()=>svg.remove(),
+    draw(project,scale,{progress,w,h,mobile}){
+      const [x,y]=project(entrance)
+      const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
+      // On desktop the zoom controls occupy the left edge of the model.
+      const gutter=mobile?0:w*.0335+56
+      const cx=Math.min(Math.max(w*.21,gutter+47*size),x-78*size),cy=h*.47
+      const radius=Math.max(10,.019*scale)
+      const visible=cx>gutter+45*size&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
+      svg.style.display=visible?'':'none'
+      if(!visible)return
+      const angle=Math.atan2(y-cy,x-cx)
+      const {opening,slice}=ringSection(progress)
+      line.setAttribute('d',`M${cx} ${cy}L${x-radius*Math.cos(angle)} ${y-radius*Math.sin(angle)}`)
+      target.setAttribute('cx',x)
+      target.setAttribute('cy',y)
+      target.setAttribute('r',radius)
+      inset.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
+      hole.setAttribute('r',23*opening)
+      food.setAttribute('r',18*slice)
+    }
+  }
+}

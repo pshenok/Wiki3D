@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {checkJawMesh} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
@@ -122,6 +123,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       }
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
+    if(field==='bytes'&&(name==='mandible'||name==='teeth'))checkJawMesh(name,raw,indices)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')

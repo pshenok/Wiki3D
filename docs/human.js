@@ -1,9 +1,34 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
+import {swallowScene,swallowMotion} from './swallow.js'
+import {jawScene,jawMotion} from './jaw.js'
+import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
+import {ankleMotion,ankleScene} from './ankle.js'
+import {wristMotion,wristScene} from './wrist.js'
+import {motionControls} from './anatomy-motion.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
+const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
+const demonstrations=[
+  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
+    sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
+  {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
+    leftBones(['humerus','forearm','hands']))},
+  {...ankleMotion,articles:['feet','shin'],scene:()=>ankleScene(leftBones(['shin','feet']))},
+  {...wristMotion,articles:['hands'],scene:()=>wristScene(leftBones(['forearm','hands']))}
+]
+const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
+
+let demo,motionScene,demoTimer
+const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
+demoPreference.addEventListener('change',event=>{
+ if(!event.matches||!demo?.active)return
+ demo.pause()
+ if(autoplay)spin(false)
+})
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -49,6 +74,16 @@ function sync(){
  article.hidden=!focus
  items=sceneParts(layer,focus,inBody)
  makeTags()
+ motionScene?.guide?.remove()
+ motionScene=null
+ if(demo?.active){
+   $('#context').hidden=true
+   if(engine){
+     motionScene=demo.motion.scene()
+     motionScene.guide=demo.motion.guide?.($('#viewer'))
+     items=motionScene.items
+   }
+ }
  size()
 }
 function size(){
@@ -72,6 +107,7 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
+ if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -89,7 +125,12 @@ function camera(){
  scale=baseScale*cam.zoom
  const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
+ if(motionScene){
+   const target=demo.motion.mid
+   for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
+ }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false
@@ -105,6 +146,19 @@ async function adaptRenderer(){
 }
 function draw(t){
  raf=null
+ clearTimeout(demoTimer)
+ if(motionScene){
+   const running=!document.hidden&&!pop.open
+   const progress=demo.tick(t,running)
+   // Rotating a paused model changes the projection, not the vertices.
+   if(progress!==motionScene.progress){
+     motionScene.move(progress)
+     motionScene.progress=progress
+     for(const item of motionScene.items)if(item.dynamic)item.pose=progress
+     lastDraw=''
+   }
+   if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
+ }
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
  if(autoplay&&engine?.gpu&&!document.hidden&&gap>275){
@@ -229,7 +283,7 @@ function angles(k){
 }
 function reset(){
  spin(false);cam=pose()
- if(focus)cam.yaw=angles(focus)
+ if(focus)cam.yaw=demo?.active?demo.motion.yaw:angles(focus)
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
@@ -315,10 +369,23 @@ space.addEventListener('wheel',e=>{
 },{passive:false})
 function select(key){
  if(!key){
+   demo=null
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
    focus='';inBody=false;returnState=null
  }else{
+   let saved
+   const motion=motions.get(key)
+   demo=motion?motionControls(article,icon,motion,reframe=>{
+     if(!reframe){request();return}
+     if(demo.active){
+       saved={cam,inBody}
+       cam={...pose(),yaw:motion.yaw};inBody=false
+     }else{
+       cam=saved.cam;inBody=saved.inBody
+     }
+     spin(false);sync()
+   }):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
@@ -342,9 +409,17 @@ pop.onclose=()=>{if(focus==='heart')request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
+pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, size}
+const shortcuts=demonstrations.map(({label,articles})=>({
+ label,
+ start(){
+   openPart(articles[0])
+   demo.start(demoPreference.matches)
+ }
+}))
+return {select, keyboard, size, shortcuts}
 }

@@ -141,7 +141,7 @@ function modal(title,markup){
   pop.showModal()
 }
 
-function catalog(type){searchDialog(type,visit)}
+function catalog(type){searchDialog(type,visit,type==='section'?player?.shortcuts:undefined)}
 function help(){
   modal(ui.help,'<section class="help">'+ui.tips.map((s,i)=>'<p class="hint">'+icon(['Hand','MousePointerClick','PersonStanding'][i])+s+'</p>').join('')+
     '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
