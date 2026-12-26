@@ -245,13 +245,20 @@ console.log('Subject and progress filters OK')
   const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[256,512]}
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
-  engine.draw([plane],view)
-  const first=frame
-  assert.ok(new Set(first.filter((_,i)=>i%4===0)).size>4)
-  view.center[0]=1/4096
-  engine.draw([plane],view)
-  for(let i=0;i<frame.length;i+=128)
-    assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
+  const textures=[]
+  for(const key of ['lungs','thigh','chest']){
+    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+    view.center[0]=0
+    engine.draw([part],view)
+    const first=frame
+    textures.push(first)
+    assert.ok(new Set(first.filter((_,i)=>i%4===0)).size>4)
+    view.center[0]=1/4096
+    engine.draw([part],view)
+    for(let i=0;i<frame.length;i+=128)
+      assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
+  }
+  assert.notDeepEqual(textures[1],textures[2])
 }
 
 // Compare a tightly bounded organ with the same vertices inside a box that

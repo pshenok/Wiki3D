@@ -243,7 +243,7 @@ export function software(canvas) {
       if(refine){
         resolve(samples,image,region)
         if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
-          textureSurface(image,depth,view,tissue(items[0]),region)
+          textureSurface(image,depth,view,items[0],region)
       }
       else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
@@ -288,7 +288,8 @@ function sample(x,y,z){
 
 // Recover model coordinates from depth once per fully covered output pixel.
 // Keep silhouettes and narrow vessels untouched. Fade out subpixel frequencies.
-function textureSurface(image,depth,view,type,region){
+function textureSurface(image,depth,view,item,region){
+  const type=tissue(item),chest=item.key==='chest'
   const {width:w,height:h,data:pixels}=image
   const sx=2/(w*view.extent[0]),sy=-2/(h*view.extent[1])
   const scale=1/Math.max(sx,-sy)
@@ -300,6 +301,9 @@ function textureSurface(image,depth,view,type,region){
   const low=3.8*64,mid=12*64,high=34*64
   const coarse=.14*step(300,700,scale)
   const fine=(type===3?.25:.11)*step(900,1900,scale)
+  // Use the WebGL muscle pattern only when the strands are large enough
+  // to resolve. Choose the direction per article to avoid a visible seam.
+  const strands=type===2?.29*step(1150,2700,scale):0
   const pores=(type===3?.295:.095)*step(2400,4900,scale)
   for(let y=top;y<bottom;y++){
     const v=(y-(h-1)*.5)*sy
@@ -316,6 +320,12 @@ function textureSurface(image,depth,view,type,region){
       let variation=coarse*broad
       if(fine)variation+=fine*sample(a*mid+offset,b*mid+offset,c*mid+offset)
       if(pores)variation+=pores*sample(a*high-.5,b*high-.5,c*high-.5)
+      if(strands){
+        const x=chest?a*2:a*19
+        const y=chest?(b-.27*Math.abs(a))*22:b*1.55
+        const z=chest?c*9:c*18
+        variation+=strands*sample(64*(x+.53*Math.sin(b*37))-.5,64*y-.5,64*(z+.43*Math.cos(b*29))-.5)
+      }
       const light=1+variation*(type===1?.64:1)
       pixels[i]*=light
       pixels[i+1]*=light
