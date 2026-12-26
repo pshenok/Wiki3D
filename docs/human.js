@@ -133,9 +133,9 @@ function makeTags(){
    el.dataset.key=key
    el.innerHTML='<span>'+(names[key]||A[key].name)+'</span><svg width="1" height="1" aria-hidden="true"><path/></svg><b class="orb landmark"><i></i></b>'
    el.onclick=()=>openPart(key)
-   el.onmouseenter=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
+   el.onmouseenter=()=>highlight(key)
    el.onmouseleave=()=>highlight('')
-   el.onfocus=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
+   el.onfocus=()=>highlight(key)
    el.onblur=()=>highlight('')
    labels.append(el)
  }
@@ -210,6 +210,8 @@ function placeTags(){
  }
 }
 function highlight(key){
+ if(moveRAF)cancelAnimationFrame(moveRAF)
+ moveRAF=0
  if(key===hov)return
  hov=key
  // A stationary camera still needs a new frame when the selection changes.
@@ -259,11 +261,21 @@ $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);la
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
-let dragged=false,initial=null,moveTime=0,moveRAF=0
+let dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
  if(focus||!engine||!view)return ''
  return pick(items,view,(pt[0]-cx)/scale,(H/2-pt[1])/scale,layer)
+}
+// Limit mesh picking during motion, but always sample the final pointer position.
+function sampleHover(time){
+ if(time-moveTime<40){
+   moveRAF=requestAnimationFrame(sampleHover)
+   return
+ }
+ moveRAF=0
+ moveTime=time
+ hoverAt(hoverPoint)
 }
 function hoverAt(pt){
  const key=hit(pt)
@@ -278,7 +290,6 @@ function hoverAt(pt){
 space.addEventListener('pointerdown',e=>{
  if(e.target.closest('.call')||e.button===2)return
  e.preventDefault()
- cancelAnimationFrame(moveRAF)
  space.setPointerCapture(e.pointerId)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
@@ -287,10 +298,9 @@ space.addEventListener('pointerdown',e=>{
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
  if(!points.has(e.pointerId)){
-   if(e.pointerType==='mouse'&&!autoplay&&!focus&&!e.target.closest('.call')&&performance.now()-moveTime>40){
-     moveTime=performance.now()
-     cancelAnimationFrame(moveRAF)
-     moveRAF=requestAnimationFrame(()=>hoverAt(pt))
+   if(e.pointerType==='mouse'&&!autoplay&&!focus&&!e.target.closest('.call')){
+     hoverPoint=pt
+     if(!moveRAF)moveRAF=requestAnimationFrame(sampleHover)
    }
    return
  }
@@ -324,7 +334,7 @@ function release(e){
  }
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(event,release)
-space.onpointerleave=()=>{cancelAnimationFrame(moveRAF);highlight('')}
+space.onpointerleave=()=>highlight('')
 space.addEventListener('wheel',e=>{
  e.preventDefault()
  const [x,y]=local(e)
