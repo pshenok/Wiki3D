@@ -868,9 +868,9 @@ function select(key){
      spin(false);sync()
    },sharedPosition(location.hash,key)):null
    if(!focus)returnState={cam:{...cam},layer,full}
+   sex=referenceFor(key)??sex
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
-   sex=referenceFor(key)??sex
    detailControls();articlePose()
    if(demo?.active)enterMotion()
  }
