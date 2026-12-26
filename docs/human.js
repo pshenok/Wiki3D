@@ -1,3 +1,4 @@
+import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
@@ -13,6 +14,17 @@ let anchor
 const locatorHints={
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
  ribs:[-.111,1.31,.052]
+const drawAirflow=airflowMarker(space)
+const airways=document.createElement('button')
+airways.hidden=true
+airways.id='breathAirways'
+airways.title='See the airways through the lungs'
+airways.innerHTML='<span>Airways</span><b class="toggle"></b>'
+$('#context').after(airways)
+airways.onclick=()=>{
+ if(!breath?.active)return
+ breath.toggleBranches()
+ sync()
 }
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
@@ -21,7 +33,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let quiet=reducedMotion.matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const tagCache=new Map()
-let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
+let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
 function init(){
@@ -50,7 +62,7 @@ reducedMotion.addEventListener('change',event=>{
  else if(!pausedByUser&&!beatRate)setRate(1)
 })
 function showsHeartbeat(){
- return !inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
+ return !breath?.active&&!inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
 }
 function detailControls(){
  article.querySelector('.beat-speed')?.remove()
@@ -162,17 +174,19 @@ function sync(){
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
- $('#context').hidden=!focus
+ $('#context').hidden=!focus||!!breath?.active
  setPressed($('#context'),inBody)
  setPressed($('#fit'),full)
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
  locator.select(inBody?A[focus].name:'')
- items=sceneParts(layer,focus,inBody)
+ airways.hidden=!breath?.active
+ setPressed(airways,!!breath?.branches)
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody)
  anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
- const visible=detailView(items,focus,selection,inBody)
+ const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
@@ -184,7 +198,7 @@ function sync(){
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
  const speed=article.querySelector('.beat-speed')
  if(speed)speed.hidden=!showsHeartbeat()
- frame=focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
+ frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  size()
 }
@@ -293,6 +307,12 @@ async function adaptRenderer(){
 }
 // Rotation can move a focused label off screen. Resume after leaving the labels.
 labels.addEventListener('focusout',()=>{previous=0;request()})
+let breathTimer
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
+ if(!event.matches||!breath?.active)return
+ breath.pause()
+ if(autoplay)spin(false)
+})
 function draw(t){
  raf=null
  const gap=t-(previous||t)
@@ -311,6 +331,12 @@ function draw(t){
 function renderFrame(t,autoplay){
  camera()
  if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H)
+ const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
+ const before=breath?.phase
+ breath?.tick(t,breathing)
+ if(before!==breath?.phase)lastDraw=''
+ clearTimeout(breathTimer)
+ if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
  if(engine){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=showsHeartbeat()
@@ -322,11 +348,14 @@ function renderFrame(t,autoplay){
    const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
+   const amount=breath?.active?expansion(breath.phase):0
    for(const d of items){
+     if(breath?.active)d.stretch=breathTransform(d.key,amount)
      d.hover=hov&&d.key===hov?1:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,moving)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true
    // A pulsing frame cannot stand in for a still frame after motion stops.
    if(beat)lastDraw=''
@@ -598,6 +627,24 @@ space.addEventListener('wheel',e=>{
 function select(key){
  flow?.remove()
  flow=null
+ let beforeBreath
+ breath=breathingParts.includes(key)?breathingControls(article,icon,key==='bronchi',reframe=>{
+   if(reframe){
+     if(breath.active){
+       beforeBreath={cam,inBody}
+       inBody=false
+       cam=pose()
+     }else{
+       cam=beforeBreath.cam
+       inBody=beforeBreath.inBody
+     }
+     spin(false)
+     sync()
+   }else{
+     lastDraw=''
+     request()
+   }
+ }):null
  if(!key){
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
@@ -636,7 +683,7 @@ reducedMotion.addEventListener('change',event=>{
  if(quiet)spin(false)
  else if(focus==='heart')request()
 })
-pop.onclose=()=>{previous=0;if(autoplay||showsHeartbeat()||flow)request()}
+pop.onclose=()=>{previous=0;if(autoplay||showsHeartbeat()||flow||breath?.playing)request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)

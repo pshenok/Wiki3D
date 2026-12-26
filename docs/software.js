@@ -14,15 +14,22 @@ function project(item, view, w, h, dst) {
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const hover = item.hover || 0, pulse = item.pulse || 0
-  const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306, oz = o[2]+pulse*.03
+  const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
+  const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
   for (let i=0; i<v.length; i+=7) {
     const px=v[i], py=v[i+1], pz=v[i+2]
-    const x=px*(1+pulse)-ox, y=py*(1+pulse)-oy, z=pz*(1+pulse)-oz
+    const x=px*(wide+pulse)-ox, y=py*(tall+pulse)-oy, z=pz*(wide+pulse)-oz
     const depth=x*m[6]+y*m[7]+z*m[8]
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
     dst[i+2] = depth+(type===5?.0009:0)
-    const u=v[i+3], t=v[i+4], s=v[i+5], ao=v[i+6]
+    let u=v[i+3], t=v[i+4], s=v[i+5]
+    const ao=v[i+6]
+    if(stretch&&tall!==1){
+      t*=wide/tall
+      const length=Math.sqrt(u*u+t*t+s*s)||1
+      u/=length;t/=length;s/=length
+    }
     const nx=m[0]*u+m[1]*t+m[2]*s, ny=m[3]*u+m[4]*t+m[5]*s, nz=m[6]*u+m[7]*t+m[8]*s
     const L=-.494*nx+.723*ny+.485*nz, f=1-Math.abs(nz), rim=f*f
     const side=sat(.882*nx+.195*ny-.427*nz)
@@ -212,11 +219,11 @@ export function software(canvas) {
       // Keep interaction, transparent body layers and the heartbeat at native
       // resolution. Limit scratch storage even on large, high-DPI displays.
       const refine=!moving && width*height<=1650000 && items.every(d=>
-        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse)
+        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse&&!d.stretch)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
       const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
-      const parts=items.filter(d=>d.style&&d.style[2]>0&&visible(d,view,cache,region))
+      const parts=items.filter(d=>d.style&&d.style[2]>0&&(d.stretch||visible(d,view,cache,region)))
       if(!parts.length){
         image.data.fill(0)
         ctx.putImageData(image,0,0)

@@ -336,3 +336,39 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-detail{margin:5px 0}
   #article .urine-flow p{font-size:15px;line-height:1.35}
 }
+.breathing{margin-top:14px}
+.breathing>div{display:flex;gap:6px;flex-wrap:wrap}
+.breathing button{min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
+.breathing .breath-play{color:var(--cyan);flex:1}
+.breathing>div>span{align-self:center;width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.breathing .breath-back,.breathing .breath-end{min-width:44px}
+.breathing>div+div{margin-block:5px}
+.breathing input{flex:1;min-width:0;appearance:auto;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+#article:has(.breathing){container:breath-article / size}
+@container breath-article (max-width:304px){
+  .breathing:has(.breath-once:not([hidden])) button{padding-inline:7px}
+}
+@container breath-article (max-width:268px){
+  .breathing .breath-play svg{display:none}
+  .breathing button{padding-inline:7px}
+  .breathing>div{gap:4px}
+}
+@container breath-article (max-height:315px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2{font-size:24px;margin:3px 0}
+  #article .latin{font-size:14px}
+  .breathing{margin-top:5px}
+}
+.breathing>span{display:block;min-height:3em;font-size:15px;line-height:1.5;color:#cce3ef}
+.breathing strong{color:var(--cyan);font-weight:650}
+.breathing .breath-guides[aria-pressed=true]{background:var(--cyan);color:#071824}
+.windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
+.dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
+.windpipe-guide span,.dome-guide span{position:absolute;right:100%;padding-right:5px;top:-12px;white-space:nowrap;font-size:14px;font-weight:600}
+.windpipe-guide{color:#fff;border-top-width:1px}
+.windpipe-guide span{top:-9px}
+.dome-guide b{display:inline-block;width:13px;font-size:17px}
+.dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}
+.airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
+.airflow svg{display:block;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}

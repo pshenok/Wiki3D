@@ -1,0 +1,292 @@
+// A slow illustrative cycle. Keep the lung apices and the lower muscle
+// attachments fixed while the dome flattens and the lung bases descend.
+export function expansion(phase){
+ return (1-Math.cos(phase*2*Math.PI))/2
+}
+export function breathTransform(key,amount){
+ // Transverse scale, vertical scale and vertical translation in model units.
+ if(key==='lungs')return [1+.075*amount,1+.14*amount,-1.435*.14*amount]
+ if(key==='diaphragm')return [1,1-.20*amount,1.064*.20*amount]
+ return [1,1,0]
+}
+// Each intermediate size occurs twice. Dragging toward a larger size
+// should show air entering, even if the pupil paused during exhalation.
+export function phaseForExpansion(percent,previous){
+ if(percent===0)return 0
+ if(percent===100)return .5
+ const current=Math.round(expansion(previous)*100)
+ if(current===percent)return previous
+ const inhale=Math.acos(1-percent/50)/(2*Math.PI)
+ return percent>current?inhale:1-inhale
+}
+// Hold both turning points in the teaching animation so the caption
+// stays readable and airflow stops before reversing direction.
+const travel=3000,hold=3000,halfCycle=travel+hold
+// Stop as soon as the lungs return to rest, before the final hold.
+export const breathEnd=halfCycle+travel
+export function advanceBreath(elapsed,delta,once){
+ const next=elapsed+Math.min(180,delta)
+ return once?Math.min(next,breathEnd):next
+}
+export function phaseAt(ms){
+ const t=ms%(2*halfCycle)
+ if(t<travel)return t/(2*travel)
+ if(t<halfCycle)return .5
+ if(t<breathEnd)return .5+(t-halfCycle)/(2*travel)
+ return 0
+}
+export function timeAt(phase){
+ return phase*(2*travel)+(phase>=.5?hold:0)
+}
+export function breathStage(phase){
+ return phase===0?4:phase<.5?1:phase===.5?2:3
+}
+export function nextStep(phase){
+ return ((breathStage(phase)+1)%4)/4
+}
+export function previousStep(phase){
+ return (breathStage(phase)-1)/4
+}
+export const breathingParts=['lungs','diaphragm','trachea','bronchi']
+
+// Build fresh teaching styles so switching views never changes a still article.
+export function breathingScene(sceneParts,branches){
+ const items=breathingParts.flatMap(key=>sceneParts('organs',key))
+ for(const d of items){
+   if(d.key==='diaphragm')d.style[1]='49c7c8'
+   if(branches&&d.key==='bronchi')d.style[1]='ffd8a0'
+   if(branches&&d.key==='lungs')d.style=[1,d.style[1],.135,1]
+ }
+ // Draw the solid airways before the translucent lung surfaces.
+ if(branches)items.sort((a,b)=>a.style[3]-b.style[3])
+ return items
+}
+
+export function breathingControls(article,icon,initialBranches,change){
+ let showBranches=initialBranches
+ const box=document.createElement('div')
+ box.className='breathing'
+ box.innerHTML='<div><button class="breath-play"></button>'+
+   '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
+   '<button hidden class="breath-back" aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
+   '<button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
+   '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
+   '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
+ article.querySelector('.latin').after(box)
+ const [play,single,back,step,guides,end]=box.querySelectorAll('button')
+ const count=back.nextElementSibling,caption=box.lastElementChild,bar=box.querySelector('input')
+ let phase=0,elapsed=0,once=false,playing=false,active=false,previous
+ function update(){
+   single.hidden=active
+   const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
+   play.innerHTML=icon(playing?'Pause':'Play')+label
+   back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
+   caption.setAttribute('aria-live',playing?'off':'polite')
+   previous=undefined
+   paint()
+ }
+ function paint(){
+   const percent=Math.round(expansion(phase)*100)
+   if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
+   const stage=breathStage(phase)
+   const position=stage+'/4'
+   if(count.textContent!==position)count.textContent=position
+   const text=once&&elapsed===breathEnd?'One breath complete. Some air stays in the lungs.':
+     phase===0?'Airflow stops. Some air remains in the lungs.':
+     phase===.5?'Full inhale. Airflow stops with the diaphragm low.':
+     showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
+     phase<.5?'Inhale. The diaphragm moves down and air flows in.':
+     'Exhale. The diaphragm rises and air flows out.'
+   const value=percent+'% expansion, step '+stage+' of 4. '+text
+   if(bar.getAttribute('aria-valuetext')!==value)bar.setAttribute('aria-valuetext',value)
+   if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
+ }
+ function setActive(on){
+   const reframe=on!==active
+   active=on
+   update()
+   change(reframe)
+ }
+ function playOnce(){
+   phase=elapsed=0
+   once=playing=true
+   setActive(true)
+   play.focus({preventScroll:true})
+ }
+ single.onclick=playOnce
+ play.onclick=()=>{
+   if(once&&elapsed===breathEnd)return playOnce()
+   playing=!playing
+   setActive(true)
+ }
+ // Preserve the clock on pause. Many elapsed times map to the
+ // same pose during a hold, so rebuilding time on resume skips it.
+ function seek(next,on=true){
+   if(!on)once=false
+   phase=next
+   elapsed=once&&next===0?breathEnd:timeAt(next)
+   playing=false
+   setActive(on)
+ }
+ function pause(){
+   if(!playing)return
+   playing=false
+   setActive(true)
+ }
+ bar.onpointerdown=pause
+ bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
+ back.onclick=()=>seek(previousStep(phase))
+ step.onclick=()=>seek(active?nextStep(phase):.25)
+ guides.onclick=()=>{
+   guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))
+   change(false)
+ }
+ end.onclick=()=>{
+   showBranches=initialBranches
+   guides.setAttribute('aria-pressed','true')
+   seek(0,false)
+   play.focus()
+ }
+ update()
+ return {
+   pause,
+   get branches(){return showBranches},
+   toggleBranches(){
+     showBranches=!showBranches
+     paint()
+   },
+   get guided(){return guides.getAttribute('aria-pressed')==='true'},
+   get active(){return active},
+   get playing(){return playing},
+   get phase(){return phase},
+   tick(time,running){
+     if(!running||!playing){previous=undefined;return}
+     if(previous!==undefined)elapsed=advanceBreath(elapsed,time-previous,once)
+     if(once&&elapsed===breathEnd){
+       phase=0
+       pause()
+       return
+     }
+     previous=time
+     const next=phaseAt(elapsed)
+     if(next===phase)return
+     phase=next
+     paint()
+   }
+ }
+}
+
+// Windpipe centreline sampled from the mesh, from the opening to just
+// above the split. The arrow shows direction, not the speed of a particle.
+export const airway=[[0,1.473,.002],[0,1.386,-.012]]
+export function airflow(phase,[x,y],[endX,endY],minLength=20){
+ const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
+ const flow=Math.sin(2*Math.PI*phase)
+ if(length<minLength||Math.abs(flow)<.05)return null
+ const t=.18+.64*expansion(phase)
+ return {
+   x:x+t*dx,y:y+t*dy,
+   angle:Math.atan2(dy,dx)+(flow<0?Math.PI:0),
+   opacity:Math.min(1,Math.abs(flow)*3),
+   size:Math.max(12,Math.min(28,length*.55))
+ }
+}
+
+// Centres of the main bronchi before the smaller branches fan out.
+export const bronchialTree=[[0,1.365,-.017],[-.036,1.323,-.025],[.053,1.327,-.028]]
+export function branchFlow(phase,[fork,right,left]){
+ const arrows=[right,left].map(end=>airflow(phase,fork,end,13))
+ const [a,b]=arrows
+ // When viewed side-on the arrows can coincide or point across each other.
+ if(!a||!b)return [null,null]
+ const separation=Math.hypot(a.x-b.x,a.y-b.y)/(a.size+b.size)
+ if(separation<=.42)return [null,null]
+ for(const arrow of arrows)arrow.opacity*=Math.min(1,(separation-.42)/.15)
+ return arrows
+}
+
+// Track a point on the front of the dome with the same stretch as the
+// mesh. Keep its starting height in view while the muscle moves.
+export function domeGuide(phase,project,width,height){
+ const [,scale,offset]=breathTransform('diaphragm',expansion(phase))
+ const [x,y]=project([-.005,1.257*scale+offset,.080])
+ const [,rest]=project([-.005,1.257,.080])
+ const left=Math.max(104,project([-.16,1.257,.080])[0])
+ if(x-left<30||x>width-8||rest<55||y>height-54)return null
+ return {x,y,rest,left,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+}
+function diaphragmMarker(space){
+ const guide=document.createElement('div')
+ guide.className='dome-guide'
+ guide.setAttribute('aria-hidden','true')
+ guide.innerHTML='<span>Diaphragm <b></b></span><i></i>'
+ const direction=guide.querySelector('b')
+ space.append(guide)
+ return function draw(point){
+   guide.hidden=!point
+   if(!point)return
+   const {x,y,rest,left}=point
+   guide.style.transform='translate('+left+'px,'+y+'px)'
+   guide.style.width=(x-left)+'px'
+   guide.lastElementChild.style.top=(rest-y-2)+'px'
+   guide.lastElementChild.hidden=y-rest<4
+   if(direction.textContent!==point.direction)direction.textContent=point.direction
+ }
+}
+
+// Hold the caption beside the windpipe while the arrows move. At both
+// turning points lung size is momentarily steady and airflow stops.
+export function flowGuide(phase,project,width,height){
+ const [top,bottom]=airway.map(project)
+ const x=(top[0]+bottom[0])/2,y=Math.max(66,(top[1]+bottom[1])/2)
+ const left=Math.max(104,project([-.16,1.43,0])[0])
+ if(x-left<36||x>width-55||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
+ const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ return {left,y,width:x-left-16,text}
+}
+
+function windpipeMarker(space){
+ const line=document.createElement('div')
+ line.className='windpipe-guide'
+ line.hidden=true
+ line.setAttribute('aria-hidden','true')
+ const label=document.createElement('span')
+ line.append(label)
+ space.append(line)
+ return point=>{
+   line.hidden=!point
+   if(!point)return
+   line.style.transform='translate('+point.left+'px,'+point.y+'px)'
+   line.style.width=point.width+'px'
+   if(label.textContent!==point.text)label.textContent=point.text
+ }
+}
+
+export function airflowMarker(space){
+ const markers=[arrow(space),arrow(space),arrow(space)]
+ const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
+ return function draw(phase,showBranches,project,front,width,height){
+   windpipe(project&&front?flowGuide(phase,project,width,height):null)
+   dome(project&&front?domeGuide(phase,project,width,height):null)
+   markers[0](project?airflow(phase,...airway.map(project)):null)
+   const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
+   markers[1](pair[0])
+   markers[2](pair[1])
+ }
+}
+function arrow(space){
+ const marker=document.createElement('div')
+ marker.className='airflow'
+ marker.setAttribute('aria-hidden','true')
+ marker.hidden=true
+ marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+ space.append(marker)
+ return function drawArrow(point){
+   marker.hidden=!point
+   if(!point)return
+   const {x,y,angle,opacity,size}=point
+   marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+angle+'rad) scale('+size/24+')'
+   marker.style.opacity=opacity
+ }
+}
