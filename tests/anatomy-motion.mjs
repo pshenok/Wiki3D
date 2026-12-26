@@ -168,7 +168,22 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-const {eggMotion,eggPoint}=await import('../docs/egg-path.js')
+const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
+{
+  const {transform,project}=await import('../docs/renderer.js')
+  const rot=transform(eggMotion.yaw,0)
+  for(const [w,h,mobile] of [[320,267,true],[390,360,true],[812,720,false]]){
+    const scale=eggMotion.scale(w,h)
+    const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
+    const names=eggMotion.steps.map(({at:progress})=>{
+      const tag=eggLabel(screen,scale,{progress,w,h,mobile,rot})
+      assert.ok(tag&&tag.ty>60&&tag.ty<h-70)
+      assert.equal(eggLabel(screen,scale,{progress,w,h,mobile,rot:transform(Math.PI/2,0)}),null)
+      return tag.label
+    })
+    assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])
+  }
+}
 assert.deepEqual(eggPoint(0),eggPoint(.1))
 assert.deepEqual(eggPoint(.9),eggPoint(1))
 for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)

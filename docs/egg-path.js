@@ -23,7 +23,7 @@ export function eggPoint(progress){
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 export const eggMotion={
-  name:'egg transport',label:'Follow an egg',keywords:'ovary ovaries fallopian tube uterus',
+  guide:eggGuide,name:'egg transport',label:'Follow an egg',keywords:'ovary ovaries fallopian tube uterus',
   mid:[.012,.931,-.009],yaw:.42,
   scale:(w,h)=>Math.min(w/.148,h/.108),
   steps:[
@@ -32,4 +32,55 @@ export const eggMotion={
     {from:.32,at:.6,text:'The egg travels along the curved fallopian tube.'},
     {from:.9,at:1,text:'The tube opens into the uterus.'}
   ]
+}
+
+// Use one caption at a time so the narrow tube stays visible on phones.
+// The leader follows a landmark on the model as the camera turns.
+const landmarks={
+  ovary:{label:'Left ovary',point:[.04453,.94028,-.00547],color:'#ffe194'},
+  tube:{label:'Fallopian tube',point:[.0361,.9286,-.0035],color:'#99f6f1'},
+  uterus:{label:'Uterus',point:[-.0055,.92756,.00044],color:'#ffafa2'}
+}
+export function eggLabel(project,scale,{progress,w,h,mobile,rot}){
+  // A side view can put the tube in front of the ovary.
+  if(rot[8]<.74||rot[2]<-.15||Math.abs(rot[7])>.45)return null
+  const key=progress<eggMotion.steps[1].from?'ovary':progress<eggMotion.steps[3].from?'tube':'uterus'
+  const {label,point,color}=landmarks[key]
+  const [x,y]=project(point)
+  const left=mobile?12:Math.max(70,w*.035+54),right=w-(mobile?54:12)
+  if(x<left||x>right||y<56||y>h-64)return null
+  const tx=key==='ovary'?x-Math.max(74,.032*scale):x
+  const offset=Math.max(40,.022*scale)
+  const ty=key==='tube'?y+offset:Math.max(68,y-offset)
+  if(Math.abs(ty-y)<22)return null
+  const half=key==='tube'?53:40
+  if(tx-half<left||tx+half>right||ty<67||ty>h-77)return null
+  return {label,color,x,y,tx,ty}
+}
+
+function eggGuide(viewer){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.classList.add('egg-guide')
+  svg.setAttribute('aria-hidden','true')
+  svg.innerHTML='<line stroke="currentColor" stroke-width="1.5"/><text text-anchor="middle" fill="currentColor" dy="5"/>'
+  const [line,text]=svg.children
+  // Put the line behind the mesh so it ends cleanly at the silhouette.
+  viewer.prepend(svg)
+  return {
+    remove(){svg.remove()},
+    draw(project,scale,view){
+      const tag=eggLabel(project,scale,view)
+      svg.setAttribute('display',tag?'inline':'none')
+      if(!tag)return
+      const {label,color,x,y,tx,ty}=tag
+      svg.style.color=color
+      if(text.textContent!==label)text.textContent=label
+      text.setAttribute('x',tx)
+      text.setAttribute('y',ty)
+      line.setAttribute('x1',tx)
+      line.setAttribute('y1',ty+Math.sign(y-ty)*13)
+      line.setAttribute('x2',x)
+      line.setAttribute('y2',y)
+    }
+  }
 }
