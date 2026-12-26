@@ -281,6 +281,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .breathing>div+div{margin-block:5px}
 .breathing input{flex:1;min-width:0;appearance:auto;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 #article:has(.breathing){container:breath-article / size}
+@container breath-article (max-width:304px){
+  .breathing:has(.breath-once:not([hidden])) button{padding-inline:7px}
+}
 @container breath-article (max-width:268px){
   .breathing .breath-play svg{display:none}
   .breathing button{padding-inline:7px}

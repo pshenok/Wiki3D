@@ -22,11 +22,17 @@ export function phaseForExpansion(percent,previous){
 // Hold both turning points in the teaching animation so the caption
 // stays readable and airflow stops before reversing direction.
 const travel=3000,hold=3000,halfCycle=travel+hold
+// Stop as soon as the lungs return to rest, before the final hold.
+export const breathEnd=halfCycle+travel
+export function advanceBreath(elapsed,delta,once){
+ const next=elapsed+Math.min(180,delta)
+ return once?Math.min(next,breathEnd):next
+}
 export function phaseAt(ms){
  const t=ms%(2*halfCycle)
  if(t<travel)return t/(2*travel)
  if(t<halfCycle)return .5
- if(t<halfCycle+travel)return .5+(t-halfCycle)/(2*travel)
+ if(t<breathEnd)return .5+(t-halfCycle)/(2*travel)
  return 0
 }
 export function timeAt(phase){
@@ -61,17 +67,19 @@ export function breathingControls(article,icon,initialBranches,change){
  const box=document.createElement('div')
  box.className='breathing'
  box.innerHTML='<div><button class="breath-play"></button>'+
+   '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
    '<button hidden class="breath-back" aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
    '<button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
    '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
    '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
- const [play,back,step,guides,end]=box.querySelectorAll('button')
+ const [play,single,back,step,guides,end]=box.querySelectorAll('button')
  const count=back.nextElementSibling,caption=box.lastElementChild,bar=box.querySelector('input')
- let phase=0,elapsed=0,playing=false,active=false,previous
+ let phase=0,elapsed=0,once=false,playing=false,active=false,previous
  function update(){
-   const label=!active?'Play breathing':playing?'Pause':'Resume'
+   single.hidden=active
+   const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
    play.innerHTML=icon(playing?'Pause':'Play')+label
    back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
    caption.setAttribute('aria-live',playing?'off':'polite')
@@ -84,7 +92,8 @@ export function breathingControls(article,icon,initialBranches,change){
    const stage=breathStage(phase)
    const position=stage+'/4'
    if(count.textContent!==position)count.textContent=position
-   const text=phase===0?'After exhaling, some air remains in the lungs.':
+   const text=once&&elapsed===breathEnd?'One breath complete. Some air stays in the lungs.':
+     phase===0?'After exhaling, some air remains in the lungs.':
      phase===.5?'Full inhale. The diaphragm is low.':
      showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
@@ -99,12 +108,24 @@ export function breathingControls(article,icon,initialBranches,change){
    update()
    change(reframe)
  }
- play.onclick=()=>{playing=!playing;setActive(true)}
- // Only seeking changes the clock. Many elapsed times map to the
+ function playOnce(){
+   phase=elapsed=0
+   once=playing=true
+   setActive(true)
+   play.focus({preventScroll:true})
+ }
+ single.onclick=playOnce
+ play.onclick=()=>{
+   if(once&&elapsed===breathEnd)return playOnce()
+   playing=!playing
+   setActive(true)
+ }
+ // Preserve the clock on pause. Many elapsed times map to the
  // same pose during a hold, so rebuilding time on resume skips it.
  function seek(next,on=true){
+   if(!on)once=false
    phase=next
-   elapsed=timeAt(next)
+   elapsed=once&&next===0?breathEnd:timeAt(next)
    playing=false
    setActive(on)
  }
@@ -141,7 +162,12 @@ export function breathingControls(article,icon,initialBranches,change){
    get phase(){return phase},
    tick(time,running){
      if(!running||!playing){previous=undefined;return}
-     if(previous!==undefined)elapsed+=Math.min(180,time-previous)
+     if(previous!==undefined)elapsed=advanceBreath(elapsed,time-previous,once)
+     if(once&&elapsed===breathEnd){
+       phase=0
+       pause()
+       return
+     }
      previous=time
      const next=phaseAt(elapsed)
      if(next===phase)return

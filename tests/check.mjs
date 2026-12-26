@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {breathingScene,domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {breathingScene,domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
@@ -95,6 +95,13 @@ for(let ms=0;ms<12000;ms+=17){
   if(ms>=3000&&ms<6000)assert.equal(phase,.5)
   if(ms>=9000)assert.equal(phase,0)
 }
+assert.equal(advanceBreath(breathEnd-10,32,true),breathEnd)
+assert.equal(advanceBreath(breathEnd,32,true),breathEnd)
+assert.equal(advanceBreath(breathEnd-10,32,false),breathEnd+22)
+assert.equal(advanceBreath(0,1000,true),180)
+assert.equal(breathStage(phaseAt(breathEnd-1)),3)
+assert.equal(breathStage(phaseAt(breathEnd)),4)
+assert.equal(expansion(phaseAt(breathEnd)),0)
 assert.deepEqual([1500,3000,7500,9000,12000].map(phaseAt),[.25,.5,.75,0,0])
 for(const start of [3000,9000]){
   const stage=breathStage(phaseAt(start))
