@@ -50,9 +50,10 @@ export function breathingControls(article,icon,showBranches,change){
    '<button hidden class="breath-back" aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
    '<button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
    '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
- const [play,back,step,end]=box.querySelectorAll('button')
+ const [play,back,step,guides,end]=box.querySelectorAll('button')
  const count=back.nextElementSibling,caption=box.lastElementChild,bar=box.querySelector('input')
  let phase=0,elapsed=0,playing=false,active=false,previous
  function update(){
@@ -102,10 +103,15 @@ export function breathingControls(article,icon,showBranches,change){
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
  back.onclick=()=>seek(previousStep(phase))
  step.onclick=()=>seek(active?nextStep(phase):.25)
- end.onclick=()=>{seek(0,false);play.focus()}
+ guides.onclick=()=>{
+   guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))
+   change(false)
+ }
+ end.onclick=()=>{guides.setAttribute('aria-pressed','true');seek(0,false);play.focus()}
  update()
  return {
    pause,
+   get guided(){return guides.getAttribute('aria-pressed')==='true'},
    get active(){return active},
    get playing(){return playing},
    get phase(){return phase},
@@ -150,9 +156,40 @@ export function branchFlow(phase,[fork,right,left]){
  return arrows
 }
 
+// Track a point on the front of the dome with the same stretch as the
+// mesh. Keep its starting height in view while the muscle moves.
+export function domeGuide(phase,project,width,height){
+ const [,scale,offset]=breathTransform('diaphragm',expansion(phase))
+ const [x,y]=project([-.005,1.257*scale+offset,.080])
+ const [,rest]=project([-.005,1.257,.080])
+ const left=Math.max(104,project([-.16,1.257,.080])[0])
+ if(x-left<30||x>width-8||rest<55||y>height-54)return null
+ return {x,y,rest,left,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+}
+function diaphragmMarker(space){
+ const guide=document.createElement('div')
+ guide.className='dome-guide'
+ guide.setAttribute('aria-hidden','true')
+ guide.innerHTML='<span>Diaphragm <b></b></span><i></i>'
+ const direction=guide.querySelector('b')
+ space.append(guide)
+ return function draw(point){
+   guide.hidden=!point
+   if(!point)return
+   const {x,y,rest,left}=point
+   guide.style.transform='translate('+left+'px,'+y+'px)'
+   guide.style.width=(x-left)+'px'
+   guide.lastElementChild.style.top=(rest-y-2)+'px'
+   guide.lastElementChild.hidden=y-rest<4
+   if(direction.textContent!==point.direction)direction.textContent=point.direction
+ }
+}
+
 export function airflowMarker(space){
  const markers=[arrow(space),arrow(space),arrow(space)]
- return function draw(phase,showBranches,project){
+ const dome=diaphragmMarker(space)
+ return function draw(phase,showBranches,project,front,width,height){
+   dome(project&&front?domeGuide(phase,project,width,height):null)
    markers[0](project?airflow(phase,...airway.map(project)):null)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
    markers[1](pair[0])

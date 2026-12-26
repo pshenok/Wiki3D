@@ -151,7 +151,7 @@ function draw(t){
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
-   drawAirflow(breath?.phase,focus==='bronchi',breath?.active?p=>project(p,view,scale,cx,H/2):null)
+   drawAirflow(breath?.phase,focus==='bronchi',breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)

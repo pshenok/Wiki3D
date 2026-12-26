@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
@@ -136,6 +136,27 @@ for(const phase of [.25,.75]){
 }
 assert.deepEqual(branchFlow(.25,[[0,0],[1,24],[2,26]]),[null,null])
 assert.deepEqual(branchFlow(.5,fork),[null,null])
+// Follow the dome through a full breath. At equal lung sizes the
+// position matches but the direction reverses.
+{
+  const front=([x,y])=>[200+500*x,820-500*y]
+  const guide=phase=>domeGuide(phase,front,400,340)
+  const start=guide(0),low=guide(.5)
+  assert.equal(start.rest,start.y)
+  assert.equal(low.rest,start.y)
+  assert.ok(low.y>start.y)
+  assert.equal(low.direction,'')
+  assert.equal(start.direction,'')
+  for(let i=1;i<50;i++){
+    const down=guide(i/100),up=guide(1-i/100)
+    assert.ok(Math.abs(down.y-up.y)<1e-8)
+    assert.ok(down.y>guide((i-1)/100).y)
+    assert.equal(down.direction,'↓')
+    assert.equal(up.direction,'↑')
+  }
+  assert.equal(domeGuide(.25,front,140,340),null)
+  assert.equal(domeGuide(.25,front,400,140),null)
+}
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
 assert.equal(wind(.5),null)
