@@ -4,7 +4,7 @@ import { A, current, section } from './sections.js'
 import { ui } from './locale.js'
 
 const clamp=T.MathUtils.clamp
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const point=new T.Vector3()
 
 // The scene modules supply geometry, article anchors and framing.
@@ -45,7 +45,7 @@ export async function mount({$,openPart,icon,setPressed}){
     const fallback=section==='solar'?await import('./solar/software.js'):await import('./software-scene.js')
     renderer=fallback.software(model,scene,camera)
   }
-  let width,height,aspect,playing=!quiet,show=true,focus='',time=0,last=0,frame
+  let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
   let wholeModel=false
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom
@@ -55,6 +55,7 @@ export async function mount({$,openPart,icon,setPressed}){
   const tags=Object.entries(world.targets).map(([id,target])=>{
     const el=document.createElement('button')
     el.className='marker'
+    el.dataset.key=id
     el.innerHTML='<span>'+A[id].name+'</span><svg width="1" height="1" aria-hidden="true"><line/><circle r="3"/></svg>'
     el.onclick=()=>{hovering=false;openPart(id)}
     el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovering=true})
@@ -78,9 +79,12 @@ export async function mount({$,openPart,icon,setPressed}){
     for(const tag of tags)tag.width=0
     request()
   }
+  // Hold moving labels steady while someone tabs through the model.
+  labels.addEventListener('focusout',()=>{last=0;request()})
   function draw(now){
     frame=0
-    if(playing&&!dialog.open&&!document.hidden&&!hovering)time+=last?Math.min(.125,(now-last)/1000):0
+    const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
+    if(running)time+=last?Math.min(.125,(now-last)/1000):0
     last=now
     const shown=wholeModel?'':focus
     world.update(time,shown,aspect)
@@ -105,7 +109,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const txt=current.phases[world.status(time)]
       if($('#status').textContent!==txt)$('#status').textContent=txt
     }
-    if(playing&&!dialog.open&&!hovering){
+    if(running){
       // Keep enough headroom for labels, picking and touch gestures.
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24
@@ -358,11 +362,19 @@ export async function mount({$,openPart,icon,setPressed}){
       constrain()
     }
   }
+  reducedMotion.addEventListener('change',event=>{
+    if(event.matches&&playing)$('#spin').click()
+  })
   dialog.addEventListener('close',()=>{last=0;request()})
   document.addEventListener('visibilitychange',()=>{last=0;request()})
   new ResizeObserver(size).observe(space)
   document.fonts.ready.then(size)
-  return {select,keyboard,size,toggleWhole}
+  function pan(dx,dy){
+    cam.x+=dx
+    cam.y+=dy
+    constrain()
+  }
+  return {select,keyboard,pan,size,toggleWhole}
 }
 
 function stars(canvas){

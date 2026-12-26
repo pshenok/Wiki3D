@@ -6,9 +6,16 @@ import { A, anatomy, database, section, sections, current, urlFor } from './sect
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const stage=$('#stage'),pop=$('#dialog'),article=$('#article')
-const setPressed=(el,value)=>el.setAttribute('aria-pressed',String(value))
+function setPressed(el,value){
+  el.setAttribute('aria-pressed',String(value))
+  if(el.id==='spin'){
+    const state=$('#playbackState')
+    const text=anatomy?(value?ui.rotating:ui.rotationPaused):(value?ui.playing:ui.paused)
+    if(state.textContent!==text)state.textContent=text
+  }
+}
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
-let player, focus='', toast
+let player, focus='', toast, returnLabel
 function notice(text){
   const m=$('#message')
   m.textContent=text
@@ -77,6 +84,8 @@ function linkGroup(title,items,cross=false){
 function openPart(key,push=true){
   if(!Object.hasOwn(A,key))return
   if(pop.open)pop.close()
+  // Anatomy rebuilds its labels on return. Keep the original part ID.
+  if(!focus)returnLabel=document.activeElement.closest('#labels button')?.dataset.key
   focus=key
   const a=A[key]
   if(push&&location.hash!=='#'+key)history.pushState({key},'',urlFor(section,key))
@@ -120,6 +129,8 @@ function openPart(key,push=true){
 }
 function home(push=true){
   if(pop.open)pop.close()
+  const active=document.activeElement
+  const restore=focus&&(article.contains(active)||active===$('#home')||active===document.body)
   focus=''
   remember(section)
   $('#home').hidden=article.hidden=true
@@ -128,6 +139,12 @@ function home(push=true){
   document.title=current?.title?current.title+' — Wiki3D':ui.site
   if(push&&location.hash)history.pushState(null,'',urlFor(section))
   player?.select('')
+  if(restore){
+    const label=returnLabel&&$$('#labels button').find(el=>el.dataset.key===returnLabel)
+    const target=label&&label.getClientRects().length?label:$('#model')
+    target.focus({preventScroll:true})
+  }
+  returnLabel=undefined
 }
 function route(){
   if(!section)return
@@ -174,8 +191,34 @@ $('[data-close]').onclick=()=>pop.close()
 pop.onclick=e=>{const b=pop.getBoundingClientRect();if(e.target===pop&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))pop.close()}
 window.addEventListener('hashchange',route)
 window.addEventListener('pageshow',e=>{if(e.persisted&&pop.open)pop.close()})
+// Describe the current state on focus and announce changes while operating the model.
+$('#space').addEventListener('focusin',e=>{
+  if(e.target.id==='model')$('#playbackState').setAttribute('aria-live','polite')
+})
+$('#space').addEventListener('focusout',e=>{
+  if(e.target.id==='model')$('#playbackState').setAttribute('aria-live','off')
+})
+// Drag handlers prevent the browser's default focus change.
+$('#space').addEventListener('pointerdown',e=>{
+  if(e.button===0&&e.isPrimary&&!e.target.closest('#labels'))$('#model').focus({preventScroll:true})
+})
 window.addEventListener('keydown',e=>{
-  if(pop.open||e.metaKey||e.ctrlKey||e.altKey)return
+  if(pop.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.shiftKey&&e.target===$('#model')&&e.key.startsWith('Arrow')){
+    e.preventDefault()
+    const dx=e.key==='ArrowRight'?24:e.key==='ArrowLeft'?-24:0
+    const dy=e.key==='ArrowDown'?24:e.key==='ArrowUp'?-24:0
+    player?.pan(dx,dy)
+    return
+  }
+  if(!e.shiftKey&&e.target===$('#model')){
+    const control=e.key===' '?$('#spin'):e.key==='.'?$('#step'):null
+    if(control){
+      e.preventDefault()
+      if(!e.repeat)control.click()
+      return
+    }
+  }
   if(e.key==='Escape'&&document.documentElement.classList.contains('immersive'))$('#expand').click()
   else if(e.key==='Escape'&&focus)home()
   else if(e.key==='/'){e.preventDefault();catalog('search')}
@@ -186,6 +229,13 @@ route()
 if(section)try{
   const api=anatomy?await import('./human.js'):await import('./viewer.js')
   player=await api.mount({$, $$, openPart, icon, notice, setPressed})
+  const canvas=$('#model')
+  const instructions=[ui.canvas,ui.panKey,anatomy?ui.rotateKey:ui.playKey]
+  if($('#step')){
+    canvas.setAttribute('aria-keyshortcuts',canvas.getAttribute('aria-keyshortcuts')+' .')
+    instructions.push(ui.stepKey)
+  }
+  canvas.setAttribute('aria-label',instructions.join(' '))
   player.select(focus)
 }catch(error){
   console.error(error)
