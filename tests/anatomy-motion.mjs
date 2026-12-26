@@ -177,6 +177,8 @@ for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotio
   for(let frame=0;frame<200&&progress<1;frame++){
     visible[stepIndex(steps,progress)]+=100
     const next=advanceMotion(steps,progress,100)
+    const half=advanceMotion(steps,progress,100,1,.5)
+    assert.ok(Math.abs(advanceMotion(steps,half,100,1,.5)-next)<1e-10)
     assert.ok(next>progress&&next<=1)
     progress=next
   }
@@ -193,6 +195,7 @@ for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotio
       const start=steps[i-1].at
       assert.equal(advanceMotion(steps,start,60000,at),at)
       assert.equal(advanceMotion(steps,at-.00001,160,at),at)
+      assert.equal(advanceMotion(steps,at-.00001,160,at,.5),at)
       assert.equal(advanceMotion(steps,at,160,at),at)
     }
     assert.equal(stepIndex(steps,at),i)

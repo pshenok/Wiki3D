@@ -15,7 +15,8 @@ export function stepTarget(steps,progress,direction){
 
 // Keep the slider in model coordinates. Stretch short stages so a child
 // can read the caption while the corresponding movement is still visible.
-export function advanceMotion(steps,progress,ms,stop=1){
+export function advanceMotion(steps,progress,ms,stop=1,speed=1){
+  ms*=speed
   let index=stepIndex(steps,progress)
   while(ms>0&&progress<stop){
     const end=steps[index+1]?.from??1
@@ -44,13 +45,14 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     '<button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress">'+
     '<button aria-pressed="false" title="Pause at each step to read the explanation">Auto-pause</button>'+
+    '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><p></p>'
   article.querySelector('.latin').after(box)
-  const [play,back,step,autoPause,exit]=box.querySelectorAll('button'),note=box.lastElementChild
+  const [play,back,step,autoPause,slow,exit]=box.querySelectorAll('button'),note=box.lastElementChild
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=initialPercent!==null,playing=false,progress=(initialPercent??0)/100,previous
-  let stop=1,guided=true
+  let stop=1,guided=true,speed=1
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
@@ -59,6 +61,10 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
   autoPause.onclick=()=>{
     autoPause.setAttribute('aria-pressed',String(autoPause.getAttribute('aria-pressed')!=='true'))
     updateStop()
+  }
+  slow.onclick=()=>{
+    speed=speed===1 ? .5 : 1
+    slow.setAttribute('aria-pressed',String(speed===.5))
   }
   function paint(){
     const percent=motionPercent(progress)
@@ -79,6 +85,8 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     if(!on){
       guided=true
       autoPause.setAttribute('aria-pressed','false')
+      speed=1
+      slow.setAttribute('aria-pressed','false')
     }
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
@@ -111,7 +119,7 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){
-        progress=advanceMotion(motion.steps,progress,Math.min(160,time-previous),stop)
+        progress=advanceMotion(motion.steps,progress,Math.min(160,time-previous),stop,speed)
         if(progress===stop)set(true,false)
         else paint()
       }
