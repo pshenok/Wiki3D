@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {airway,airflow,expansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
+const {bronchialTree,branchFlow,airway,airflow,expansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.equal(expansion(0),expansion(1))
 assert.equal(expansion(.5),1)
@@ -102,6 +102,16 @@ assert.deepEqual(breathTransform('trachea',1),[1,1,0])
 for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds(key).size[1])
 
 for(const point of airway)point.forEach((n,i)=>assert.ok(n>=meshes.trachea.min[i]&&n<=meshes.trachea.max[i]))
+for(const point of bronchialTree)point.forEach((n,i)=>assert.ok(n>=meshes.bronchi.min[i]&&n<=meshes.bronchi.max[i]))
+const fork=[[0,0],[-13,12],[17,14]]
+for(const phase of [.25,.75]){
+  const [a,b]=branchFlow(phase,fork)
+  const direction=phase===.25?1:-1
+  assert.ok(Math.cos(a.angle)*direction<0&&Math.cos(b.angle)*direction>0)
+  assert.ok(Math.sin(a.angle)*direction>0&&Math.sin(b.angle)*direction>0)
+}
+assert.deepEqual(branchFlow(.25,[[0,0],[1,24],[2,26]]),[null,null])
+assert.deepEqual(branchFlow(.5,fork),[null,null])
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
 assert.equal(wind(.5),null)

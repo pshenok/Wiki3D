@@ -1,4 +1,4 @@
-import {airway,airflow,airflowMarker,breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
+import {airflowMarker,breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
@@ -51,7 +51,15 @@ function sync(){
  article.hidden=!focus
  items=breath?.active?breathingParts.flatMap(key=>sceneParts('organs',key)):sceneParts(layer,focus,inBody)
  // Use a contrasting colour only in the paired teaching view.
- if(breath?.active)for(const d of items)if(d.key==='diaphragm')d.style[1]='49c7c8'
+ if(breath?.active){
+   for(const d of items){
+     if(d.key==='diaphragm')d.style[1]='49c7c8'
+     if(focus==='bronchi'&&d.key==='bronchi')d.style[1]='ffd8a0'
+     if(focus==='bronchi'&&d.key==='lungs')d.style=[1,d.style[1],.135,1]
+   }
+   // Draw the solid airways before the translucent lung surfaces.
+   if(focus==='bronchi')items.sort((a,b)=>a.style[3]-b.style[3])
+ }
  makeTags()
  size()
 }
@@ -133,7 +141,7 @@ function draw(t){
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
-   drawAirflow(breath?.active?airflow(breath.phase,...airway.map(p=>project(p,view,scale,cx,H/2))):null)
+   drawAirflow(breath?.phase,focus==='bronchi',breath?.active?p=>project(p,view,scale,cx,H/2):null)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
    if(breathing&&!autoplay)beatTimer=setTimeout(request,26)
@@ -325,7 +333,7 @@ space.addEventListener('wheel',e=>{
 },{passive:false})
 function select(key){
  let beforeBreath
- breath=['lungs','diaphragm','trachea'].includes(key)?breathingControls(article,icon,reframe=>{
+ breath=breathingParts.includes(key)?breathingControls(article,icon,key==='bronchi',reframe=>{
    if(reframe){
      if(breath.active){
        beforeBreath={cam,inBody}

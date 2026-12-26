@@ -14,7 +14,7 @@ export function nextStep(phase){
 }
 export const breathingParts=['lungs','diaphragm','trachea','bronchi']
 
-export function breathingControls(article,icon,change){
+export function breathingControls(article,icon,showBranches,change){
  const box=document.createElement('div')
  box.className='breathing'
  box.innerHTML='<div><button class="breath-play"></button><button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button><button class="breath-end" aria-label="Return to the isolated organ" title="End demonstration" hidden>'+icon('X')+'</button></div><progress max="1" aria-label="Lung expansion"></progress><span></span>'
@@ -33,6 +33,7 @@ export function breathingControls(article,icon,change){
    bar.value=expansion(phase)
    const text=phase===0?'After exhaling, the diaphragm is high. Some air remains in the lungs.':
      phase===.5?'At full inhale, the diaphragm is low and the lungs are expanded.':
+     showBranches?(phase<.5?'Inhale. Air splits into two paths, one to each lung.':'Exhale. Air from both lungs flows back into the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
      'Exhale. The diaphragm rises and air flows out.'
    if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
@@ -63,20 +64,42 @@ export function breathingControls(article,icon,change){
 // Windpipe centreline sampled from the mesh, from the opening to just
 // above the split. The arrow shows direction, not the speed of a particle.
 export const airway=[[0,1.473,.002],[0,1.386,-.012]]
-export function airflow(phase,[x,y],[endX,endY]){
+export function airflow(phase,[x,y],[endX,endY],minLength=20){
  const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
  const flow=Math.sin(2*Math.PI*phase)
- if(length<20||Math.abs(flow)<.05)return null
+ if(length<minLength||Math.abs(flow)<.05)return null
  const t=.18+.64*expansion(phase)
  return {
    x:x+t*dx,y:y+t*dy,
    angle:Math.atan2(dy,dx)+(flow<0?Math.PI:0),
    opacity:Math.min(1,Math.abs(flow)*3),
-   size:Math.min(28,length*.55)
+   size:Math.max(12,Math.min(28,length*.55))
  }
 }
 
+// Centres of the main bronchi before the smaller branches fan out.
+export const bronchialTree=[[0,1.365,-.017],[-.036,1.323,-.025],[.053,1.327,-.028]]
+export function branchFlow(phase,[fork,right,left]){
+ const arrows=[right,left].map(end=>airflow(phase,fork,end,13))
+ const [a,b]=arrows
+ // When viewed side-on the arrows can coincide or point across each other.
+ if(!a||!b)return [null,null]
+ const separation=Math.hypot(a.x-b.x,a.y-b.y)/(a.size+b.size)
+ if(separation<=.42)return [null,null]
+ for(const arrow of arrows)arrow.opacity*=Math.min(1,(separation-.42)/.15)
+ return arrows
+}
+
 export function airflowMarker(space){
+ const markers=[arrow(space),arrow(space),arrow(space)]
+ return function draw(phase,showBranches,project){
+   markers[0](project?airflow(phase,...airway.map(project)):null)
+   const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
+   markers[1](pair[0])
+   markers[2](pair[1])
+ }
+}
+function arrow(space){
  const marker=document.createElement('div')
  marker.className='airflow'
  marker.setAttribute('aria-hidden','true')
