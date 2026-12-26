@@ -55,7 +55,7 @@ function sync(){
  if(swallow?.active){
    $('#context').hidden=true
    if(engine){
-     passage=swallowScene(items[0],sceneParts('organs','stomach')[0])
+     passage=swallowScene(sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])
      items=passage.items
    }
  }
@@ -343,7 +343,7 @@ function select(key){
    focus='';inBody=false;returnState=null
  }else{
    let saved
-   swallow=key==='esophagus'?swallowControls(article,icon,reframe=>{
+   swallow=['esophagus','stomach'].includes(key)?swallowControls(article,icon,reframe=>{
      if(!reframe){request();return}
      if(swallow.active){
        saved={cam,inBody}

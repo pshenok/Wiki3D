@@ -97,7 +97,8 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
-const {centre,wave,swallowScene}=await import('../docs/swallow.js')
+const {centre,wave,swallowScene,nextSwallowStep}=await import('../docs/swallow.js')
+assert.deepEqual([0,.39,.4,.8,.93,1].map(nextSwallowStep),[.4,.4,.8,.93,1,0])
 assert.deepEqual(centre(1.18),[.055,1.18,.035])
 assert.deepEqual(centre(1.34),[.001,1.34,-.029])
 for(let k=1;k<=274;k++){
@@ -122,6 +123,12 @@ for(let step=0;step<=100;step++){
 }
 assert.deepEqual(wall.vertices,originalWall)
 assert.deepEqual(wallPoint,originalWall)
+demo.move(.4)
+const pausedBite=bite.vertices.slice(),pausedWall=wall.vertices.slice()
+demo.move(.93)
+demo.move(.4)
+assert.deepEqual(bite.vertices,pausedBite)
+assert.deepEqual(wall.vertices,pausedWall)
 
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
