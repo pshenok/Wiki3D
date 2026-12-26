@@ -260,7 +260,7 @@ for(const gate of gates){
   }
 }
 // In close-up, each arrow must point along the actual path of its leaf.
-for(const id of ['','water','vessel'])assert.equal(canal.nextStep(3,id),undefined)
+for(const id of ['','water'])assert.equal(canal.nextStep(3,id),undefined)
 const arrows=canal.root.getObjectsByProperty('name','swing')
 assert.equal(arrows.length,2)
 for(const start of [0,12]){
@@ -410,20 +410,39 @@ canal.update(0)
 canal.root.updateMatrixWorld(true)
 const draft=waterline(middle)-new Box3().setFromObject(hull).min.y
 assert.ok(draft>0)
+const guide=canal.targets.vessel.getObjectByName('draftGuide')
+const white=guide.getObjectByName('draft'),yellow=guide.getObjectByName('clearance')
+assert.ok(!guide.visible)
+for(let i=0;i<240;i++){
+  const t=i/10,next=canal.nextStep(t,'vessel')
+  assert.ok(t<next&&next<=t+6)
+  assert.equal(next%3,0)
+  canal.update(t,'vessel')
+  const before=waterline(middle)
+  canal.update(next,'vessel')
+  assert.ok(Math.abs(before-waterline(middle))>1e-7)
+}
 for(let step=0;step<=8;step++){
   canal.update(step*canal.interval,'vessel')
   canal.root.updateMatrixWorld(true)
   const h=waterline(middle)
-  assert.ok(!nearWall.visible&&stripe.visible&&!direction.visible)
+  assert.ok(!nearWall.visible&&stripe.visible&&guide.visible)
+  assert.equal(direction.visible,step===2||step===6)
+  if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
   close(new Box3().setFromObject(stripe).min.y,h)
   assert.ok(floor.visible&&wet.every(m=>m.transparent&&m.opacity>0&&m.opacity<1))
   const bottom=new Box3().setFromObject(hull).min.y
   close(h-bottom,draft)
+  const line=new Box3().setFromObject(white),gap=new Box3().setFromObject(yellow)
+  close(line.max.y,h)
+  close(line.min.y,bottom)
+  close(gap.max.y,bottom)
+  close(gap.min.y,new Box3().setFromObject(floor).max.y)
   assert.ok(bottom>new Box3().setFromObject(floor).max.y)
   // The same halfway level occurs twice. The direction must distinguish
   // the ascent from the descent, including when playback is paused.
   canal.update((step+1e-7)*canal.interval,'water')
-  assert.ok(!floor.visible&&wet.every(m=>!m.transparent&&m.opacity===1&&m.depthWrite))
+  assert.ok(!guide.visible&&!floor.visible&&wet.every(m=>!m.transparent&&m.opacity===1&&m.depthWrite))
   const phase=[4,0,1,2,7,2,3,0,4][step]
   assert.equal(canal.status(step*canal.interval),phase)
   assert.equal(direction.visible,step===2||step===6)

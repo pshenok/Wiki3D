@@ -291,3 +291,29 @@ export function windowWall(parent,span,high,low){
   })
   return (show,y)=>{for(const update of gaps)update(show,y)}
 }
+
+// In the side cutaway the two brackets meet at the keel. Only the
+// clearance changes as the boat follows the surface.
+export function draftGuide(parent,floorY){
+  const marks=group(parent,null,-1.41,0,1.34)
+  marks.name='draftGuide'
+  const white=new T.MeshBasicMaterial({color:0xfff7e6})
+  const amber=new T.MeshBasicMaterial({color:0xffc342})
+  const draft=box(marks,white,.036,1,.014,0,0,0)
+  const clearance=box(marks,amber,.036,1,.014,0,0,0)
+  const top=box(marks,white,.25,.029,.016,.04,0,0)
+  const seam=box(marks,white,.62,.029,.018,.225,0,0)
+  box(marks,amber,.25,.029,.016,.04,floorY,0)
+  draft.name='draft'
+  clearance.name='clearance'
+  return (show,level,bottom)=>{
+    marks.visible=show
+    if(!show)return
+    top.position.y=level
+    seam.position.y=bottom
+    draft.position.y=(level+bottom)/2
+    draft.scale.y=level-bottom
+    clearance.position.y=(bottom+floorY)/2
+    clearance.scale.y=bottom-floorY
+  }
+}

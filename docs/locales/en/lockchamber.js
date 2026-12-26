@@ -24,7 +24,7 @@ export const articles = {
   "vessel": {
     "name": "Floating vessel",
     "subtitle": "A lift without a platform",
-    "body": "Find the short cream stripe on the red hull. Its lower edge marks the waterline. Press Step until the boat rises. Does more of the hull slip underwater?\n\nThe clear water lets you see the bottom of the boat. The distance from the stripe to that bottom stays the same. The gap between the boat and the floor of the lock grows.\n\nA vessel arriving from the lower reach can float into a lowered chamber, rise with the water and leave through the upper gates. The boat stays inside during this demonstration so the reverse process is also visible.",
+    "body": "Press Step to lift the boat. Watch the white and yellow bars beside it. Which one gets longer?\n\nThe white bar measures the draft, the distance from the waterline to the bottom of the hull. It stays the same. The yellow bar measures the space under the boat. It grows as the water lifts the boat away from the floor.\n\nA vessel arriving from the lower reach can float into a lowered chamber, rise with the water and leave through the upper gates. The boat stays inside during this demonstration so the reverse process is also visible.",
     "source": "US Army Corps of Engineers · Chittenden Locks",
     "url": "https://www.nws.usace.army.mil/Media/News-Releases/Article/3683813/army-corps-modernizing-chittenden-locks-aging-equipment/",
     "related": [

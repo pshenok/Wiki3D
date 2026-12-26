@@ -1,4 +1,4 @@
-import {quay,windowWall,gateDetails,surface,wheelhouse} from './details.js'
+import {quay,windowWall,gateDetails,surface,wheelhouse,draftGuide} from './details.js'
 import {scene} from '../lib/organics.js'
 import {exhibit} from '../lib/exhibit.js'
 import {T,metal} from '../lib/forms.js'
@@ -70,8 +70,16 @@ export function create(){
   const midSwing=(hold+closed)/2
   const stops=[3,4.5,6-midSwing,6,6+midSwing,7.5,9,12]
   w.nextStep=(t,id)=>{
-    if(id!=='gates')return
     const elapsed=t%12
+    // The hull stays at the same height throughout each gate swing.
+    // In the draft comparison, skip those holds and show the next lift stage.
+    if(id==='vessel'){
+      const {phase}=cycle(t)
+      if(phase===0)return t-elapsed+(elapsed>6?15:3)
+      if(phase===2)return t-elapsed+9
+      return (Math.floor(t/3)+1)*3
+    }
+    if(id!=='gates')return
     return t-elapsed+(stops.find(stop=>stop>elapsed+1e-6)??12)
   }
   // A level match is necessary for opening, but the gates may still be shut.
@@ -90,7 +98,7 @@ export function create(){
   w.shadowExtent=4.9
   const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.47,.52,0,4.15,3.63,PI/2,1.06])
   const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
-  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,.065])
+  const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,0])
 
   // The positive X direction runs from the upper pool to the lower pool.
   const nearWall=group(a)
@@ -216,6 +224,8 @@ export function create(){
   // The lower edge of the stripe sits at the surface throughout the lift.
   const stripe=box(boat,cream,.53,.086,.022,0,.043-lift/boat.scale.y,.586)
   stripe.name='waterline'
+  const keel=new T.Box3().setFromObject(boat).min.y
+  const measure=draftGuide(c,new T.Box3().setFromObject(floor).max.y)
   wheelhouse(boat)
   w.motion.push((t,id)=>{
     const cutaway=id==='vessel'
@@ -231,12 +241,13 @@ export function create(){
     }
     const y=lowLevel+(highLevel-lowLevel)*state.fraction
     gauges(id==='water',y)
-    direction.visible=(!id||id==='water')&&(state.phase===1||state.phase===3)
+    direction.visible=(!id||id==='water'||cutaway)&&(state.phase===1||state.phase===3)
     direction.position.y=y
     direction.rotation.z=state.phase===3?PI:0
     middle.position.y=(y-1.235)/2
     middle.scale.y=y+1.235
     boat.position.y=y+lift
+    measure(cutaway,y,boat.position.y+keel)
     c.userData.anchor=[0,y+.354,.384]
   })
   // A paused camera move needs neither a ripple update nor a GPU upload.
