@@ -98,6 +98,48 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 await MeshoptDecoder.ready
+const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/anatomy-labels.js')
+// A nearby heart target must not intercept a tap on the aorta.
+{
+  const aorta={x:156,y:92},heart={x:158,y:110},other={x:130,y:95}
+  const markers=[aorta,heart,other]
+  assert.deepEqual(markerInsets(aorta,markers),[0,0,11,7])
+  assert.deepEqual(markerInsets(heart,markers),[11,0,0,6])
+  assert.deepEqual(markerInsets(other,markers),[0,7,0,0])
+  assert.deepEqual(markerInsets(aorta,[aorta,{x:196,y:92}]),[0,0,0,0])
+}
+// A translucent rib must not intercept a visible vessel, but the rib is
+// still selectable in the gap beside the vessel.
+{
+  const {pick}=await import('../docs/renderer.js')
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  function triangle(key,z,r){
+    const part=sceneParts('vessels','').find(d=>d.key===key)
+    return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
+      vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
+  }
+  const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
+  const branch=triangle('arteries',.08,.03)
+  for(const parts of [[ribs,branch,heart],[heart,branch,ribs]]){
+    assert.equal(pick(parts,view,0,0,'vessels'),'arteries')
+    assert.equal(pick(parts,view,0,.06,'vessels'),'heart')
+    assert.equal(pick(parts,view,0,.12,'vessels'),'ribs')
+    assert.equal(pick(parts,view,0,.25,'vessels'),'')
+    assert.equal(pick(parts,view,0,0,'skeleton'),'ribs')
+  }
+}
+const landmarks=new Set()
+for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.entries(labels)){
+  const visible=sceneParts(layer,'')
+  for(const row of rows){
+    const [key,side]=row
+    assert.ok(articles.human[key]&&visible.some(m=>m.key===key),key)
+    assert.ok(side===1||side===-1)
+    if(labels===frontLabels)assert.ok(frontPoints[key],key)
+    else landmarks.add([key,row[3]])
+  }
+}
+for(const [key,point] of Object.entries(frontPoints))landmarks.add([key,point])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
   for(const [name,part] of Object.entries(meshes)){
@@ -106,6 +148,20 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const indices=new Uint8Array(m*2)
     const raw=new Uint8Array(n*12)
     MeshoptDecoder.decodeVertexBuffer(raw,n,12,buffer.subarray(start,start+v))
+    if(field==='bytes'){
+      // Each label marker must be within 0.1 mm of its own mesh.
+      const data=new DataView(raw.buffer)
+      for(const row of landmarks){
+        const [key,[x,y,z]]=row
+        if(key!==part.key)continue
+        for(let j=0;j<raw.length;j+=12){
+          const dx=data.getInt16(j,true)/36000-x
+          const dy=data.getInt16(j+2,true)/36000+.86-y
+          const dz=data.getInt16(j+4,true)/36000-z
+          if(dx*dx+dy*dy+dz*dz<1e-8){landmarks.delete(row);break}
+        }
+      }
+    }
     if(name==='arch'){
       const src=new DataView(raw.buffer),points=new Float32Array(n*7)
       for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
@@ -126,6 +182,31 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
+assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
+// Highlighting a label must leave the neighbouring tissue unchanged.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const engine=software({width:8,height:4,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })})
+  const tile=x=>({style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[x-2,-2,0,0,0,1,1, x+2,-2,0,0,0,1,1,
+              x-2, 2,0,0,0,1,1, x+2, 2,0,0,0,1,1]})
+  const parts=[tile(-2),tile(2)]
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[.25,.5]}
+  engine.draw(parts,view)
+  const original=frame
+  parts[0].hover=1
+  engine.draw(parts,view)
+  assert.ok(frame[2]>original[2]&&frame[1]>original[1])
+  for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
+  parts[0].hover=0
+  engine.draw(parts,view)
+  assert.deepEqual(frame,original)
+}
+
 for(const [group,data] of Object.entries(sections)){
   if(!data.load)continue
   const scene=(await data.load()).create()

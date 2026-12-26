@@ -187,9 +187,16 @@ export async function renderer(canvas,forceCPU=false) {
 // Orthographic ray test in object space. Only candidate bounds need triangle tests.
 export function pick(items,v,x,y,layer) {
   const r=v.rot,o=v.center.map((val,k)=>val+x*r[k]+y*r[k+3]),dir=r.slice(6)
+  // In the vessels layer, bones are translucent landmarks. Let a visible
+  // vessel or the heart win first, then pick a bone in the gaps.
+  return nearest(items,o,dir,layer,false)||
+    (layer==='vessels'?nearest(items,o,dir,layer,true):'')
+}
+function nearest(items,o,dir,layer,background) {
   let best=-Infinity,winner=''
   outer:for(const part of items) {
     if(!articles[part.key])continue
+    if(layer==='vessels'&&(part.group==='skeleton')!==background)continue
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2
     for(let k=0;k<3;k++){

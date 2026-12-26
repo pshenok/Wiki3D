@@ -85,10 +85,17 @@ function project(item, view, w, h, dst) {
       const dx=px/.156,dy=(py-1.295)/.207
       a*=1-.84*(1-step(.64,1.13,Math.sqrt(dx*dx+dy*dy)))*step(-.012,.053,pz)
     }
-    const hi=hover*(1+f), alpha=255*sat(a)
-    dst[i+3]=sat(r+.12*hi)*alpha
-    dst[i+4]=sat(g+.24*hi)*alpha
-    dst[i+5]=sat(b+.29*hi)*alpha
+    if(hover){
+      const light=.36+.62*Math.max(r,g,b)+.32*rim, hi=.68+.24*rim
+      r+=(.09*light-r)*hi
+      g+=(.94*light-g)*hi
+      b+=(light-b)*hi
+      a=Math.max(a,.70)
+    }
+    const alpha=255*sat(a)
+    dst[i+3]=sat(r)*alpha
+    dst[i+4]=sat(g)*alpha
+    dst[i+5]=sat(b)*alpha
     dst[i+6]=alpha
   }
 }

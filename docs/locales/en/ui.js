@@ -12,7 +12,7 @@ export const ui = {
   empty:'No bookmarks yet', emptyHint:'Open an article and select the bookmark next to its title. Bookmarks stay in this browser.',
   none:'No matches', noneHint:'Try “heart”, “Saturn” or “water”.', error:'Could not load the model. Reload the page to try again.',
   layersList:{all:'Overview',organs:'Organs',skeleton:'Skeleton',muscles:'Muscles',vessels:'Blood vessels'},
-  short:{brain:'Brain', small:'Small intestine', colon:'Large intestine',mandible:'Jaw', deltoid:'Deltoid', upperarm:'Upper arm',
+  short:{brain:'Brain', bladder:'Bladder', small:'Small intestine', colon:'Large intestine',mandible:'Jaw', deltoid:'Deltoid', upperarm:'Upper arm',
     chest:'Pectorals',abs:'Abs',forearm:'Forearm',hands:'Hand', feet:'Foot',calf:'Calf',shin:'Shin',femur:'Femur', thigh:'Thigh',back:'Back'},
   human:{tab:'Human body',compact:'Body',title:'Human body',field:'Anatomy'},
   solar:{tab:'Solar System',compact:'Space',title:'Solar System',field:'Astronomy',note:'Sizes and distances are illustrative. One Earth year takes 96 seconds.'},
