@@ -1,3 +1,4 @@
+import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
@@ -28,14 +29,16 @@ function webgl(canvas, gl) {
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
+    d.vertexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,d.vertexBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    d.indexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
   for(const d of data)upload(d)
@@ -68,7 +71,7 @@ function webgl(canvas, gl) {
         const geo=d.previewGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
-        gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
       }
     }
     gl.uniform1i(u.pass,1)
@@ -131,7 +134,7 @@ export function sceneParts(layer,key,inBody=false) {
   for (const d of data) {
     let style=d.styles[layer]
     if(key==='heart'&&d.styles.heart&&!inBody){
-      q.push({...d,style:d.styles.heart,hover:0,pulse:0})
+      q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
     const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
@@ -154,6 +157,20 @@ const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
   if(!data[0].vertices)await load()
   let engine
+  // Keep both sides of a paired organ, but never accumulate a whole tour
+  // of subdivided meshes. Rotation and in-body toggles reuse the last set.
+  const surfaces=new Map()
+  let surfaceKey
+  function selectSurface(key){
+    if(key===surfaceKey)return
+    if(gpu)for(const geo of surfaces.values()){
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+    }
+    surfaces.clear()
+    surfaceKey=key
+  }
   const gl=!forceCPU?canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true}):null
   const info=gl?.getExtension('WEBGL_debug_renderer_info')
   const emulated=info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
@@ -173,13 +190,42 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
-  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
-  canvas.addEventListener('webglcontextrestored',()=>{for(const d of data)if(d.preview)d.preview.vao=null;engine=webgl(canvas,gl);window.dispatchEvent(new Event('resize'))})
-  return {gpu,canvas,draw(items,view,moving){
+  function restore(){
+    surfaces.clear()
+    for(const d of data)if(d.preview)d.preview.vao=null
+    engine=webgl(canvas,gl)
+  }
+  return {gpu,canvas,restore,draw(items,view,moving){
+    if(gpu&&gl.isContextLost())return
+    // A moving surface owns its vertex positions and may have no static
+    // counterpart. Retire the close-up before drawing the demonstration.
+    if(items.some(d=>d.dynamic)){
+      selectSurface(null)
+      return engine.draw(items,view,moving)
+    }
     const light=moving&&preview&&items.length>10
-    if(!light)return engine.draw(items,view,moving)
+    // Only isolated articles use the extra surface. Picking, overview,
+    // in-body context and the source data retain their original geometry.
+    const key=items[0]?.surfaceKey??items[0]?.key
+    const dense=key==='brain'||key==='lungs'||key==='liver'
+    // Keep the original airway and aorta meshes during software rotation.
+    // Thin tubes cover few pixels but need many triangles at full detail.
+    const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')
+    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
+    if(!light&&!close)return engine.draw(items,view,moving)
+    if(close)selectSurface(key)
     engine.draw(items.map(d=>{
-      const geo=byName.get(d.name).preview
+      const source=byName.get(d.name)
+      let geo=source.preview
+      if(close){
+        if(!rounds(d))return d
+        geo=surfaces.get(d.name)
+        if(!geo){
+          geo=subdivide(source)
+          if(rounds(d)===2)geo=subdivide(geo,.000125)
+          surfaces.set(d.name,geo)
+        }
+      }
       return gpu?{...d,previewGeo:geo}:{...d,...geo}
     }),view,moving)
   }}

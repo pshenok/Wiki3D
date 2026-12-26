@@ -97,6 +97,25 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
+const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
+assert.deepEqual(Object.fromEntries(heartParts.map(d=>[d.name,rounds(d)])),{
+  heart:1,coronary_arteries:0,arch:2,vena_cava_superior:2
+})
+assert.ok(!sceneParts('vessels','veins').some(rounds))
+assert.ok(!sceneParts('organs','heart',true).some(d=>d.surfaceKey))
+// A 3 mm square has only one edge long enough to split. Neighbouring
+// faces traverse the diagonal in opposite directions and share its midpoint.
+const patch=subdivide({key:'heart',indices:new Uint16Array([0,1,2,2,3,0]),
+  vertices:new Float32Array([[0,0],[.003,0],[.003,.003],[0,.003]].flatMap(([x,y])=>[x,y,0,0,0,1,1]))})
+assert.equal(patch.vertices.length,5*7)
+assert.equal(patch.indices.length,12)
+assert.equal(patch.indices.filter(i=>i===4).length,4)
+function faceNormal({vertices:v,indices:f},i){
+  const a=f[i]*7,b=f[i+1]*7,c=f[i+2]*7
+  const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+  const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
+  return [y*w-z*t,z*u-x*w,x*t-y*u]
+}
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
@@ -123,6 +142,56 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
+    const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
+    if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
+    const limb=['hands','feet','forearm','shin'].includes(part.key)
+    if(limb)assert.equal(levels,1,name)
+    if(field==='bytes'&&levels){
+      const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
+      for(let k=0;k<n;k++){
+        for(let j=0;j<3;j++){
+          vertices[k*7+j]=src.getInt16(k*12+j*2,true)/36000+(j===1?.86:0)
+          vertices[k*7+3+j]=src.getInt8(k*12+6+j)/127
+        }
+        vertices[k*7+6]=raw[k*12+9]/255
+      }
+      if(name==='arch')smoothArch(vertices)
+      let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
+      for(let level=0;level<levels;level++){
+        const original=mesh.vertices.slice()
+        const next=subdivide(mesh,level?.000125:.0005)
+        assert.equal(next.key,part.key,name)
+        assert.equal(next.name,name)
+        if(name==='brain')assert.ok(next.indices.some(index=>index>65535))
+        assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
+        assert.ok(next.vertices.every(Number.isFinite),name)
+        assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
+        let offset=0
+        const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
+        if(adaptive){
+          assert.ok(next.indices.length>mesh.indices.length)
+          assert.ok(next.indices.length<mesh.indices.length*4)
+        }else assert.equal(next.indices.length,mesh.indices.length*4)
+        for(let j=0;j<mesh.indices.length;j+=3){
+          const normal=faceNormal(mesh,j)
+          const [a,b,c]=mesh.indices.subarray(j,j+3)
+          if(limb)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
+            const mid=next.indices[offset+i]*7
+            const delta=[0,1,2].map(k=>next.vertices[mid+k]-(original[7*u+k]+original[7*v+k])/2)
+            assert.ok(Math.hypot(...delta)<=.0002501,name+' excessive bend')
+          }
+          const children=1+splitEdge(name,original,a,b)+splitEdge(name,original,b,c)+splitEdge(name,original,c,a)
+          for(let t=0;t<children;t++,offset+=3){
+            const child=faceNormal(next,offset)
+            const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
+            assert.ok(alignment>=0,name+' reversed face')
+            if((adaptive||limb)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
+          }
+        }
+        assert.equal(offset,next.indices.length)
+        mesh=next
+      }
+    }
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }

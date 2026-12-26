@@ -93,15 +93,38 @@ function camera(){
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false
+function replaceEngine(next){
+  const focused=document.activeElement===model
+  model.replaceWith(next.canvas)
+  model=next.canvas;engine=next;slowFrames=0;size()
+  if(focused)model.focus({preventScroll:true})
+}
+// Keep the original canvas alive until the browser can rebuild its GPU resources.
+let lostEngine
+model.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  if(!engine?.gpu||model!==event.target)return
+  lostEngine=engine
+  adaptRenderer()
+})
+model.addEventListener('webglcontextrestored',()=>{
+  if(!lostEngine)return
+  const restored=lostEngine
+  lostEngine=null
+  try{restored.restore()}catch(error){console.warn(error);return}
+  pendingCPU=false // Ignore a late software import after a quick recovery.
+  if(engine===restored)size()
+  else replaceEngine(restored)
+})
 async function adaptRenderer(){
   if(pendingCPU||!engine?.gpu)return
-  pendingCPU=true
+  const task=renderer(model.cloneNode(),true)
+  pendingCPU=task
   try{
-    const alt=model.cloneNode()
-    const fallback=await renderer(alt,true)
-    model.replaceWith(alt)
-    model=alt;engine=fallback;size()
-  }catch{pendingCPU=false}
+    const fallback=await task
+    if(pendingCPU===task)replaceEngine(fallback)
+  }catch(error){console.warn(error)}
+  finally{if(pendingCPU===task)pendingCPU=false}
 }
 function draw(t){
  raf=null
