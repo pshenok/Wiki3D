@@ -1,12 +1,14 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
@@ -36,6 +38,120 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
+let selection='',frame
+const phaseAt=heartbeat()
+let beatRate=quiet?0:1,pausedByUser=false
+function setRate(rate){
+ beatRate=rate
+ phaseAt(0,0)
+ for(const button of $$('.beat-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ lastDraw=''
+ request()
+}
+reducedMotion.addEventListener('change',event=>{
+ if(event.matches)setRate(0)
+ else if(!pausedByUser&&!beatRate)setRate(1)
+})
+function detailControls(){
+ article.querySelector('.beat-speed')?.remove()
+ article.querySelector('.anatomy-detail')?.remove()
+ article.querySelector('.detail-note')?.remove()
+ selection=pairedArticles.get(focus)??''
+ const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ const intestine=focus==='small'||focus==='colon'
+ const airway=focus==='trachea'||focus==='bronchi'
+ const regions=vesselRegions[focus]
+ const group=document.createElement('div')
+ group.className='anatomy-detail'
+ group.setAttribute('role','group')
+ let options
+ if(regions){
+   group.classList.add('vessel-regions')
+   group.ariaLabel=ui.vesselRegion
+   options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(focus==='kidneys'||focus==='bladder'){
+   group.ariaLabel=ui.urinaryView
+   if(focus==='kidneys'){
+     group.classList.add('kidney-parts')
+     options=[['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]
+   }else options=[['',A.bladder.name]]
+   options.push(['urinary',ui.withUreters])
+ }else if(focus==='brain'){
+   group.classList.add('brain-parts')
+   group.ariaLabel=ui.brainView
+   options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
+ }else if(intestine){
+   group.ariaLabel=ui.intestineView
+   options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
+ }else if(airway){
+   group.ariaLabel=ui.airwayView
+   options=[['',A[focus].name],['airways',ui.airways],['lungs',ui.withLungs]]
+ }else if(skull){
+   group.ariaLabel=ui.skullView
+   options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
+ }else if(heart){
+   group.ariaLabel=ui.heartView
+   options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
+ }else if(spine){
+   group.ariaLabel=ui.spineRegion
+   options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
+ }else if(pairedArticles.has(focus)){
+   group.ariaLabel=ui.bodySide
+   const lungs=focus==='lungs'
+   options=[['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
+ }else return
+ for(const [value,label,caption] of options){
+   const button=document.createElement('button')
+   button.dataset.detail=value
+   button.textContent=label
+   if(caption){
+     const note=document.createElement('small')
+     note.textContent=caption
+     if(spine)note.style.color='#'+spineRegions[value]
+     button.append(note)
+   }
+   button.onclick=()=>{
+     // Keep the same close-up while switching layers of the same model.
+     const samePair=intestine&&selection!==''&&value!==''
+     const keepPose=!inBody&&(heart||samePair)
+     const keepAngle=!inBody&&(airway||intestine)
+     selection=value
+     inBody=false
+     // Fit the new extent without losing the viewing angle.
+     if(!keepPose&&keepAngle){
+       spin(false)
+       cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+     }else if(!keepPose)reset()
+     sync()
+   }
+   group.append(button)
+ }
+ article.querySelector('.latin').after(group)
+ if(heart){
+   const speed=document.createElement('div')
+   speed.className='beat-speed'
+   speed.setAttribute('role','group')
+   speed.ariaLabel=ui.heartbeat
+   const label=document.createElement('span')
+   label.textContent=ui.heartbeat
+   speed.append(label)
+   for(const [rate,text] of [[0,ui.pause],[.25,'¼×'],[1,'1×']]){
+     const button=document.createElement('button')
+     button.textContent=text
+     button.dataset.rate=rate
+     setPressed(button,beatRate===rate)
+     button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
+     speed.append(button)
+   }
+   group.after(speed)
+ }
+ if(heart||regions||intestine){
+   const note=document.createElement('p')
+   note.className='detail-note'
+   note.textContent=intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   group.after(note)
+ }
+}
 function sync(){
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
@@ -49,6 +165,14 @@ function sync(){
  article.hidden=!focus
  items=sceneParts(layer,focus,inBody)
  makeTags()
+ const visible=detailView(items,focus,selection,inBody)
+ items=visible.parts
+ const note=article.querySelector('.detail-note')
+ if(note)note.hidden=!visible.selection
+ const speed=article.querySelector('.beat-speed')
+ if(speed)speed.hidden=inBody||!!visible.selection
+ frame=focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
+ for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  size()
 }
 function size(){
@@ -59,12 +183,26 @@ function size(){
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
-   const {mid,size}=bounds(focus)
+   const {size}=frame
    const [sx,sy,sz]=size
    const span=Math.max(sx,sz)
-   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
-   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
+   const height=focus==='feet'&&!inBody?sz:sy
    cy=H*(mobile.matches?.437:.46)
+   let room=H*(mobile.matches?.59:.655)
+   const urinary=selection==='urinary'&&!inBody
+   if(urinary)room=H*(mobile.matches?.67:.76)
+   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
+     const top=space.getBoundingClientRect().top
+     const bottom=$('#bar').getBoundingClientRect().top-top-6
+     // The tall combined view fits beside Overview. The pair can overlap it.
+     const start=urinary?6:$('#home').getBoundingClientRect().bottom-top+6
+     if(bottom>start){
+       room=Math.min(room,bottom-start)
+       cy=clamp(cy,start+room/2,bottom-room/2)
+     }
+   }
+   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
+   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
    cy=H*.449
@@ -87,7 +225,7 @@ function size(){
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
+ const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
 }
@@ -114,8 +252,10 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
-   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
-   const phase=t*.00118%1
+   const wholeHeart=focus==='heart'&&!selection&&!inBody
+   const running=wholeHeart&&beatRate>0&&!document.hidden&&!pop.open
+   const phase=phaseAt(t,running?beatRate:0)
+   const beat=wholeHeart&&phase!==null
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
@@ -127,7 +267,7 @@ function draw(t){
    engine.draw(items,view,autoplay||dragged&&points.size>0)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
-   if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
+   if(running&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
@@ -227,9 +367,17 @@ function limit(){
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
+function articlePose(){
+ cam.yaw=angles(focus)
+ if(focus==='lungs'&&selection&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
+ if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
+ if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
+}
 function reset(){
  spin(false);cam=pose()
- if(focus)cam.yaw=angles(focus)
+ if(focus)articlePose()
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
@@ -320,8 +468,9 @@ function select(key){
    focus='';inBody=false;returnState=null
  }else{
    if(!focus)returnState={cam:{...cam},layer,full}
-   focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
+   focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
+   detailControls();articlePose()
  }
  spin(false);highlight('');sync()
 }

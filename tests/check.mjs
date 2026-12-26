@@ -5,6 +5,7 @@ import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -90,6 +91,179 @@ const skullBounds=bounds('skull')
 for(const part of skullParts)for(let i=0;i<3;i++){
   const extent=skullBounds.size[i]/2+1e-6
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
+}
+{
+  const original=skullParts.map(d=>d.style.slice())
+  const whole=detailView(skullParts,'skull','',false)
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  const context=sceneParts('skeleton','skull',true)
+  for(const name of ['jaws','teeth']){
+    const {parts}=detailView(skullParts,'skull',name,false)
+    assert.deepEqual(parts.map(d=>d.name).sort(),name==='jaws'?['mandible','teeth']:['teeth'])
+    for(const part of parts)assert.deepEqual(part.style,whole.parts.find(d=>d.name===part.name).style)
+    assert.ok(bounds('skull',parts).size[1]<skullBounds.size[1]/2)
+    const body=detailView(context,'skull',name,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(skullParts.map(d=>d.style),original)
+}
+{
+  const source=sceneParts('skeleton','spine')
+  const original=source.map(d=>d.style.slice())
+  const context=sceneParts('skeleton','spine',true)
+  const whole=detailView(source,'spine','',false)
+  assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  let previous=Infinity
+  for(const region of ['cervical','thoracic','lumbar']){
+    const {parts}=detailView(source,'spine',region,false)
+    assert.deepEqual(parts.map(d=>d.name),['spine_'+region])
+    assert.equal(parts[0].style[1],spineRegions[region])
+    assert.deepEqual(parts[0].style,whole.parts.find(d=>d.name===parts[0].name).style)
+    const frame=bounds('spine',parts)
+    assert.ok(frame.mid[1]<previous && frame.size[1]<bounds('spine').size[1])
+    previous=frame.mid[1]
+    const body=detailView(context,'spine',region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(source.map(d=>d.style),original)
+}
+{
+  const phase=heartbeat()
+  assert.equal(phase(0,0),null)
+  assert.equal(phase(100,1),0)
+  const full=phase(300,1)
+  assert.equal(phase(450,0),full)
+  assert.equal(phase(9000,0),full)
+  assert.equal(phase(9100,.25),full)
+  assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
+  assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
+}
+{
+  const source=sceneParts('organs','brain')
+  const whole=detailView(source,'brain','',false).parts
+  assert.deepEqual(whole.map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  for(const name of ['brainstem','cerebellum']){
+    const {parts}=detailView(source,'brain',name,false)
+    assert.deepEqual(parts.map(d=>d.name),[name])
+    assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
+    assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
+  }
+  const skull=detailView(source,'brain','skull',false).parts
+  assert.deepEqual(skull.slice(0,3),whole)
+  assert.deepEqual(skull.slice(3).map(d=>d.name).sort(),['mandible','skull','teeth'])
+  assert.ok(skull.slice(3).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  const context=sceneParts('organs','brain',true)
+  const body=detailView(context,'brain','skull',true)
+  assert.equal(body.selection,'')
+  assert.equal(body.parts.filter(d=>d.name==='cerebellum').length,1)
+  assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
+  assert.equal(source.length,2)
+}
+for(const key of ['small','colon']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  const styles=source.map(d=>d.style.slice())
+  const pair=detailView(source,key,'together',false).parts
+  const cut=detailView(source,key,'inside',false).parts
+  assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
+  assert.notEqual(pair[0].style[1],pair[1].style[1])
+  assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  assert.deepEqual(cut[0].style,pair[0].style)
+  assert.ok(cut[1].style[2]>0&&cut[1].style[2]<.5)
+  assert.deepEqual(bounds(key,pair),bounds(key,cut))
+  assert.equal(detailView(context,key,'inside',true).parts,context)
+  assert.deepEqual(source.map(d=>d.style),styles)
+}
+for(const key of ['kidneys','bladder']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  const {parts,selection}=detailView(source,key,'urinary',false)
+  assert.equal(selection,'urinary')
+  assert.deepEqual(parts.map(d=>d.name).sort(),['bladder','kidney_l','kidney_r','ureter_l','ureter_r'])
+  const frame=bounds(key,parts)
+  assert.ok(frame.size[1]>bounds(key).size[1]*3)
+  for(const side of ['l','r']){
+    const kidney=parts.find(d=>d.name==='kidney_'+side)
+    const tube=parts.find(d=>d.name==='ureter_'+side)
+    assert.ok(tube.max[1]>=kidney.min[1]&&tube.min[1]<=bounds('bladder').mid[1]+bounds('bladder').size[1]/2)
+    assert.notEqual(tube.style[1],kidney.style[1])
+  }
+  assert.equal(detailView(context,key,'urinary',true).parts,context)
+}
+for(const key of ['trachea','bronchi']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const mode of ['airways','lungs']){
+    const {parts}=detailView(source,key,mode,false)
+    assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
+    assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
+    assert.equal(parts.length,mode==='airways'?2:7)
+    assert.ok(parts.slice(2).every(d=>d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+    const {size,mid}=bounds(key,parts)
+    for(const d of parts)for(let i=0;i<3;i++){
+      assert.ok(d.min[i]>=mid[i]-size[i]/2-1e-6&&d.max[i]<=mid[i]+size[i]/2+1e-6)
+    }
+    assert.equal(detailView(context,key,mode,true).parts,context)
+  }
+}
+for(const [key,regions] of Object.entries(vesselRegions)){
+  const source=sceneParts('vessels',key)
+  const context=sceneParts('vessels',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const [region,names] of Object.entries(regions)){
+    assert.ok(ui.vesselParts[region])
+    const {parts,selection}=detailView(source,key,region,false)
+    assert.equal(selection,region)
+    assert.deepEqual(parts.map(d=>d.name).sort(),names.slice().sort())
+    assert.ok(parts.every(d=>source.includes(d)))
+    assert.ok(bounds(key,parts).size[1]<bounds(key).size[1]*.6)
+    const body=detailView(context,key,region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.equal(detailView(source,key,'unknown',false).parts,source)
+}
+for(const [key,initial] of pairedArticles){
+  const layer=articleLayer(key)
+  const both=sceneParts(layer,key)
+  assert.ok(['l','r',''].includes(initial))
+  const context=sceneParts(layer,key,true)
+  const original=both.map(d=>d.style.slice())
+  const split=['l','r'].flatMap(side=>{
+    const {parts}=detailView(both,key,side,false)
+    if(key==='lungs'){
+      const lobes=parts.filter(d=>d.name.startsWith('lobe'))
+      assert.equal(lobes.length,side==='l'?2:3)
+      assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      assert.ok(parts.some(d=>d.name==='lung_'+side))
+      assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
+      assert.deepEqual(both.map(d=>d.style),original)
+    }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
+    assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
+    assert.equal(detailView(context,key,side,true).parts,context,key)
+    assert.equal(detailView(context,'',side,false).parts,context,key)
+    return parts
+  })
+  assert.deepEqual(split.map(d=>d.name).sort(),both.map(d=>d.name).sort(),key)
+}
+{
+  const original=sceneParts('organs','heart')
+  const styles=original.map(d=>d.style.slice())
+  const trace=detailView(original,'heart','trace',false)
+  const isolated=detailView(original,'heart','isolated',false)
+  assert.deepEqual(isolated.parts.map(d=>d.name),['coronary_arteries'])
+  assert.equal(trace.parts[0],isolated.parts[0])
+  assert.deepEqual(trace.parts[0].style.slice(2),[1,0])
+  assert.equal(trace.parts.length,original.length)
+  assert.ok(trace.parts.slice(1).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.deepEqual(original.map(d=>d.style),styles)
+  const body=sceneParts('organs','heart',true)
+  assert.equal(detailView(body,'heart','trace',true).parts,body)
+  assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
 const heartParts=sceneParts('organs','heart')
