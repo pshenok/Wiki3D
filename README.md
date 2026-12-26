@@ -4,17 +4,17 @@
 
 [**Open Wiki3D**](https://wiki3d.online/) · [Follow sound from a record to your ear](https://wiki3d.online/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://wiki3d.online/?section=roottip&journey=leafwater#hairs)
 
-[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](demo.gif)](https://wiki3d.online/?section=lockchamber#water)
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](https://raw.githubusercontent.com/pshenok/Wiki3D/main/demo.gif)](https://wiki3d.online/?section=lockchamber#water)
 
 **When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://wiki3d.online/?section=lockchamber#water) to pause the cycle and rotate the lock.
 
 ## Explore the collection
 
 <p>
-  <img src="docs/covers/ear.webp" width="29%" alt="Ear cutaway">
-  <img src="docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
-  <img src="docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
-  <img src="docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/ear.webp" width="29%" alt="Ear cutaway">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
 </p>
 
 <!-- catalog:start -->
