@@ -43,13 +43,13 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex}=await import('../docs/octopus/index.js')
   const octopus=create()
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
-  for(const id of ['','siphon','mantle','suckers']){
-    const stage=id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
-    const count=id==='suckers'?4:2
+  for(const id of ['','siphon','mantle','suckers','arms']){
+    const stage=id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+    const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
       assert.ok(next>t&&next<=t+2*octopus.interval)

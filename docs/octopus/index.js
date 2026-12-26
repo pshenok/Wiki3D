@@ -87,8 +87,30 @@ const status=t=>pumpFrame(t).rate>0?0:1
 // reached that caption, advance to the following pose on the first press.
 function nextStep(time,id){
   const next=(Math.floor(time/interval)+1)*interval
+  if(id==='arms')return next
   const stage=id==='suckers'?t=>grip(t/interval).index:status
   return stage(time)===stage(next)?next+interval:next
+}
+
+export function armIndex(t){
+  return Math.floor(t/interval)%8
+}
+
+// Preserve the mottling and restore the exact original colors on exit.
+function armHighlight(limb){
+  const geometry=limb.geometry,skin=geometry.attributes.color
+  let highlight
+  return on=>{
+    if(on&&!highlight){
+      highlight=skin.clone()
+      for(let i=0;i<skin.count;i++){
+        const light=.35+.65*skin.getX(i)
+        highlight.setXYZ(i,.035*light,.94*light,light)
+      }
+    }
+    const color=on?highlight:skin
+    if(geometry.attributes.color!==color)geometry.setAttribute('color',color)
+  }
 }
 
 export function create(){
@@ -204,15 +226,19 @@ export function create(){
     }
     batch(cups)
     tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
-    swivel.push({a,arm,cups,...flexArm(line,limb,cups,rows,j*2.22)})
+    swivel.push({a,arm,cups,highlight:armHighlight(limb),...flexArm(line,limb,cups,rows,j*2.22)})
   }
+  let counting=false
   function update(t=0,id=''){
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
-    for(const {a,arm,cups,bend} of swivel){
+    const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
+    for(const limb of swivel){
+      const {a,arm,cups,bend}=limb
+      limb.highlight(limb===selected)
       if(arms.visible)bend(t)
       for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
@@ -243,7 +269,26 @@ export function create(){
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
-  function articleDiagram(article,id){
+  function articleDiagram(article,id,refresh){
+    counting=false
+    if(id==='arms'){
+      const row=document.createElement('div')
+      row.className='arm-count'
+      row.innerHTML='<button aria-pressed="false">Count arms</button><span aria-live="polite"></span><span hidden>Step or Play</span>'
+      article.querySelector('.latin').after(row)
+      const [toggle,number,hint]=row.children
+      toggle.onclick=()=>{
+        counting=!counting
+        toggle.setAttribute('aria-pressed',String(counting))
+        hint.hidden=!counting
+        refresh(counting)
+      }
+      return (t,shown)=>{
+        row.hidden=shown!=='arms'
+        const text=counting?'Arm '+(armIndex(t)+1)+' of 8':''
+        if(number.textContent!==text)number.textContent=text
+      }
+    }
     if(id==='mantle'||id==='siphon'){
       const draw=jetDiagram(article)
       return t=>draw(pumpFrame(t))
