@@ -1,4 +1,4 @@
-import {male,female} from './reference-data.js'
+import {male,female,prostateBytes} from './reference-data.js'
 import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
@@ -261,10 +261,8 @@ export function sceneParts(layer,key,inBody=false,sex='male') {
 }
 const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
-  await Promise.all([
-    data[0].vertices||load(),
-    prostate[0].vertices||load(false,'prostate',prostate)
-  ])
+  if(!data[0].vertices)await load()
+  if(!prostate[0].vertices)decodeParts(prostate,prostateBytes.buffer)
   let engine
   // Keep both sides of a paired organ, but never accumulate a whole tour
   // of subdivided meshes. Rotation and in-body toggles reuse the last set.
@@ -309,9 +307,12 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
-    if(items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
+    // In body views put the active organ first. Detect the female scene
+    // by its motion records even when the selected organ has no preview.
+    const largeReference=items.length>10&&items.some(d=>d.motion)
+    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
       selectSurface(null)
-      if(!gpu&&moving&&items.length>10&&items[0]?.referenceGeo)items=movingReference(items)
+      if(!gpu&&moving&&largeReference)items=movingReference(items)
       return engine.draw(items,view,moving)
     }
     const light=moving&&preview&&items.length>10

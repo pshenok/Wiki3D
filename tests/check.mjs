@@ -4,7 +4,7 @@ import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
-import {male,female} from '../docs/reference-data.js'
+import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
@@ -586,6 +586,7 @@ function faceNormal({vertices:v,indices:f},i){
 await MeshoptDecoder.ready
 for(const [file,records] of [['prostate',male],['female',female]]){
   const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
+  if(file==='prostate')assert.deepEqual(Buffer.from(prostateBytes),bytes)
   const parts=Object.entries(records).map(([name,d])=>({...d,name}))
   decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
   let offset=0

@@ -138,8 +138,13 @@ for(const sex of ['male','female']){
   offset+=vert.length+ind.length
  }
  console.log(sex,total,offset)
- const file=sex==='male'?'prostate':'female'
- fs.writeFileSync('docs/'+file+'.bin',Buffer.concat(chunks))
+ const bytes=Buffer.concat(chunks)
+ // Keep the small addition to the default body with its metadata. A second
+ // network round trip should never block the entire anatomy viewer.
+ if(sex==='male'){
+   fs.writeFileSync('docs/prostate.bin',bytes) // Standalone download in the credits.
+   code+="export const prostateBytes=Uint8Array.from(atob('"+bytes.toString('base64')+"'),c=>c.charCodeAt(0))\n"
+ }else fs.writeFileSync('docs/female.bin',bytes)
  code+='export const '+sex+'='+JSON.stringify(records)+'\n'
 }
 fs.writeFileSync('docs/female-lite.bin',Buffer.concat(previews))
