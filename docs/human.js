@@ -18,6 +18,12 @@ const demonstrations=[
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
 let demo,motionScene,demoTimer
+const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
+demoPreference.addEventListener('change',event=>{
+ if(!event.matches||!demo?.active)return
+ demo.pause()
+ if(autoplay)spin(false)
+})
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -407,7 +413,7 @@ const shortcuts=demonstrations.map(({label,articles})=>({
  label,
  start(){
    openPart(articles[0])
-   demo.start(quiet)
+   demo.start(demoPreference.matches)
  }
 }))
 return {select, keyboard, size, shortcuts}

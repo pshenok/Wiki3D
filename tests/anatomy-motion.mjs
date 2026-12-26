@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 
-const {stepTarget,stepIndex,advanceMotion}=await import('../docs/anatomy-motion.js')
+const {stepTarget,stepIndex,advanceMotion,motionPercent}=await import('../docs/anatomy-motion.js')
+for(let i=0;i<=100;i++)assert.equal(motionPercent(i/100),i)
+assert.equal(motionPercent(1-Number.EPSILON),99)
 const {centre,wave,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
@@ -101,6 +103,10 @@ for(let i=0;i<=100;i++){
 }
 for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
   let progress=0
+  for(let i=0;i<=1000;i++){
+    const t=i/1000
+    assert.equal(stepIndex(steps,motionPercent(t)/100),stepIndex(steps,t))
+  }
   const visible=steps.map(()=>0)
   for(let frame=0;frame<200&&progress<1;frame++){
     visible[stepIndex(steps,progress)]+=100

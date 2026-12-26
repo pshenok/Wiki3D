@@ -22,6 +22,13 @@ export function advanceMotion(steps,progress,ms){
   return progress
 }
 
+// Match the slider to the current stage. A rounded-up percentage can
+// announce the next stage early, especially during the slow final close.
+export function motionPercent(progress){
+  const nearest=Math.round(progress*100)
+  return nearest/100>progress?nearest-1:nearest
+}
+
 export function motionControls(article,icon,motion,change){
   const box=document.createElement('section')
   box.className='anatomy-motion'
@@ -36,7 +43,7 @@ export function motionControls(article,icon,motion,change){
   const slider=box.querySelector('input')
   let active=false,playing=false,progress=0,previous
   function paint(){
-    const percent=Math.round(progress*100)
+    const percent=motionPercent(progress)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
     const index=stepIndex(motion.steps,progress)
     const position=(index+1)+'/'+motion.steps.length
@@ -72,6 +79,7 @@ export function motionControls(article,icon,motion,change){
   set(false,false)
   return {
     motion,
+    pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
     get active(){return active},
     tick(time,running){
