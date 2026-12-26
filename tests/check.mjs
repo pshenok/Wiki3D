@@ -97,12 +97,19 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
-const {rounds,subdivide}=await import('../docs/anatomy-surface.js')
+const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
 assert.deepEqual(Object.fromEntries(heartParts.map(d=>[d.name,rounds(d)])),{
-  heart:0,coronary_arteries:0,arch:2,vena_cava_superior:2
+  heart:1,coronary_arteries:0,arch:2,vena_cava_superior:2
 })
 assert.ok(!sceneParts('vessels','veins').some(rounds))
 assert.ok(!sceneParts('organs','heart',true).some(d=>d.surfaceKey))
+// A 3 mm square has only one edge long enough to split. Neighbouring
+// faces traverse the diagonal in opposite directions and share its midpoint.
+const patch=subdivide({key:'heart',indices:new Uint16Array([0,1,2,2,3,0]),
+  vertices:new Float32Array([[0,0],[.003,0],[.003,.003],[0,.003]].flatMap(([x,y])=>[x,y,0,0,0,1,1]))})
+assert.equal(patch.vertices.length,5*7)
+assert.equal(patch.indices.length,12)
+assert.equal(patch.indices.filter(i=>i===4).length,4)
 function faceNormal({vertices:v,indices:f},i){
   const a=f[i]*7,b=f[i+1]*7,c=f[i+2]*7
   const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
@@ -155,14 +162,23 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
         assert.ok(next.vertices.every(Number.isFinite),name)
         assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
-        assert.equal(next.indices.length,mesh.indices.length*4)
+        let offset=0
+        if(name==='heart'){
+          assert.ok(next.indices.length>mesh.indices.length)
+          assert.ok(next.indices.length<mesh.indices.length*4)
+        }else assert.equal(next.indices.length,mesh.indices.length*4)
         for(let j=0;j<mesh.indices.length;j+=3){
           const normal=faceNormal(mesh,j)
-          for(let t=0;t<12;t+=3){
-            const child=faceNormal(next,j*4+t)
-            assert.ok(normal.reduce((sum,x,k)=>sum+x*child[k],0)>=0,name+' reversed face')
+          const [a,b,c]=mesh.indices.subarray(j,j+3)
+          const children=1+splitEdge(mesh.key,original,a,b)+splitEdge(mesh.key,original,b,c)+splitEdge(mesh.key,original,c,a)
+          for(let t=0;t<children;t++,offset+=3){
+            const child=faceNormal(next,offset)
+            const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
+            assert.ok(alignment>=0,name+' reversed face')
+            if(name==='heart'&&normal.some(x=>x!==0))assert.ok(alignment>0,'collapsed heart face')
           }
         }
+        assert.equal(offset,next.indices.length)
         mesh=next
       }
     }

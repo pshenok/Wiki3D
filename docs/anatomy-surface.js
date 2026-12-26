@@ -2,21 +2,30 @@
 const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins'])
+const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart'])
 
 export function rounds(part){
-  // Refine the large vessels only in the isolated heart. Keep the fine
+  // Refine the wall and large vessels in the isolated heart. Keep the
   // coronary branches at source resolution to preserve their separation.
   if(part?.surfaceKey==='heart'){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
-    return 0
+    return part.name==='heart'?1:0
   }
   // The brainstem has nearly degenerate faces at the source precision.
   return part && part.name!=='brainstem' ? levels[part.key] : 0
 }
 
+// Keep the tiny folds of the heart wall intact. Some original edges
+// are so short that rounding their midpoint can invert a triangle.
+// Both incident faces must make the same decision for every edge.
+export function splitEdge(key,v,a,b){
+  if(key!=='heart')return true
+  a*=7;b*=7
+  return Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2])>.004
+}
+
 // Interpolate a display surface for the coarser, rounded organ meshes.
-// All original vertices stay fixed. An edge gets one shared midpoint, so
+// All original vertices stay fixed. Each split edge gets one midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
 export function subdivide({vertices:v,indices:ids,key},limit=.0005){
   const count=v.length/7
@@ -40,10 +49,11 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
   const edges=new Map()
   let next=count
   function midpoint(a,b){
-    const key=Math.min(a,b)*count+Math.max(a,b)
-    if(edges.has(key))return edges.get(key)
+    if(!splitEdge(key,v,a,b))return -1
+    const edge=Math.min(a,b)*count+Math.max(a,b)
+    if(edges.has(edge))return edges.get(edge)
     const index=next++,k=index*7
-    edges.set(key,index)
+    edges.set(edge,index)
     const maxOffset=clearance?Math.min(clearance[a],clearance[b]):limit
     a*=7;b*=7
     const dx=v[b]-v[a],dy=v[b+1]-v[a+1],dz=v[b+2]-v[a+2]
@@ -62,10 +72,25 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
     out[k+6]=(v[a+6]+v[b+6])*.5
     return index
   }
+  let write=0
+  function emit(face){
+    indices.set(face,write)
+    write+=face.length
+  }
+  // Rotate the triangle so the unsplit edge runs from a to b.
+  function partial(a,b,c,bc,ca){
+    if(bc<0&&ca<0)emit([a,b,c])
+    else if(ca<0)emit([a,b,bc,a,bc,c])
+    else if(bc<0)emit([b,c,ca,b,ca,a])
+    else emit([bc,c,ca,a,b,bc,a,bc,ca])
+  }
   for(let i=0;i<ids.length;i+=3){
     const a=ids[i],b=ids[i+1],c=ids[i+2]
     const ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a)
-    indices.set([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca],4*i)
+    if(ab<0)partial(a,b,c,bc,ca)
+    else if(bc<0)partial(b,c,a,ca,ab)
+    else if(ca<0)partial(c,a,b,ab,bc)
+    else emit([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca])
   }
-  return {key,vertices:out.slice(0,next*7),indices}
+  return {key,vertices:out.slice(0,next*7),indices:write===indices.length?indices:indices.slice(0,write)}
 }
