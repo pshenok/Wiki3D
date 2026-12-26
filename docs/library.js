@@ -319,7 +319,7 @@ export function matches(raw,scope='',kind=''){
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
-export function searchDialog(type='search',visit){
+export function searchDialog(type='search',visit,initialQuery=''){
   const local=type==='section',related=type==='related'
   const pop=$('#dialog')
   const heading=local?currentName():related?text.nextTopic:ui.search
@@ -336,10 +336,38 @@ export function searchDialog(type='search',visit){
   $('#modalContent').innerHTML=(related?'':'<label class="inputBox">'+icon('Search')+
     '<input id="query" autocomplete="off" spellcheck="false" aria-label="'+ui.search+'" placeholder="'+(local?ui.search:text.searchHint)+'"><button id="clearSearch" hidden aria-label="'+text.clearSearch+'">'+icon('X')+'</button></label>')+
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
+    (related?'':'<div id="searchStatus" role="status" aria-atomic="true"></div>')+
     '<div id="results"></div>'
-  const input=$('#query'), list=$('#results')
-  let pos=-1,filter='',show=24
-  function refresh(more=false){
+  const input=$('#query'), list=$('#results'), status=$('#searchStatus')
+  if(input)input.value=initialQuery
+  let pos=-1,filter='',loadMore,resultCount=0
+  // Rotation can rewrap every row above the keyboard selection. Leave a
+  // manually scrolled list alone until the next arrow key.
+  let navigating=false
+  for(const event of ['wheel','pointerdown'])list.addEventListener(event,()=>{navigating=false},{passive:true})
+  const resize=new ResizeObserver(()=>{
+    if(!list.isConnected||!pop.open)return
+    const selecting=navigating&&document.activeElement===input
+    const row=list.querySelector(selecting?'.chosen':':focus')
+    row?.scrollIntoView({block:'nearest'})
+  })
+  resize.observe(list)
+  pop.addEventListener('close',()=>resize.disconnect(),{once:true})
+  // Arrow keys keep focus in the input. Include the subject to distinguish identical titles.
+  function announce(){
+    if(!status)return
+    const row=list.querySelector('.chosen')
+    const message=row
+      ? [row.querySelector('b').textContent,row.querySelector('small').textContent,
+         (pos+1)+' '+ui.journeys.of+' '+resultCount].join(', ')
+      : resultCount?text.matches+' '+resultCount
+      : local?text.noLocalResult+'. '+text.searchAllHint:text.noResult
+    if(status.textContent!==message)status.textContent=message
+  }
+  function refresh(){
+    navigating=false
+    let show=24
+    loadMore=null
     const q=input?.value||''
     const items=related?recommended.map(id=>getIndex().find(i=>i.path===id)):filter==='journeys'?[]:matches(q,local?section:'',filter)
     if(!local&&!related&&(filter==='journeys'||(!filter&&q.trim()))){
@@ -355,22 +383,48 @@ export function searchDialog(type='search',visit){
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    const y=more?list.scrollTop:0
-    list.innerHTML=items.slice(0,show).map(({a,k,path,title,journey},i)=>{
+    function renderRow({a,k,path,title,journey},i){
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
-    }).join('')||'<div class="empty"><h3>'+text.noResult+'</h3><p>'+(local?ui.search:text.hint)+'</p></div>'
+    }
+    list.innerHTML=items.slice(0,show).map(renderRow).join('')
+    if(!items.length){
+      const action=local?'<button class="primary">'+icon('Search')+text.search+'</button>':'<p>'+text.hint+'</p>'
+      list.innerHTML='<div class="empty"><h3>'+(local?text.noLocalResult:text.noResult)+'</h3>'+action+'</div>'
+      if(local)list.querySelector('button').onclick=()=>searchDialog('search',visit,q)
+    }
     if(items.length>show){
       const moreButton=document.createElement('button')
       moreButton.className='moreMatches'
-      moreButton.textContent=text.more+' ('+(items.length-show)+')'
-      moreButton.onclick=()=>{show+=24;refresh(true)}
+      function updateCount(){
+        moreButton.textContent=text.more+' ('+(items.length-show)+')'
+      }
+      loadMore=()=>{
+        const start=show
+        show+=24
+        const html=items.slice(start,show).map((item,i)=>renderRow(item,start+i)).join('')
+        moreButton.insertAdjacentHTML('beforebegin',html)
+        if(show>=items.length){moreButton.remove();loadMore=null}
+        else updateCount()
+        return list.children[start]
+      }
+      moreButton.onclick=()=>{
+        const next=loadMore()
+        list.querySelector('.chosen')?.classList.remove('chosen')
+        pos=-1
+        if(status)status.textContent=''
+        next.focus({preventScroll:true})
+        next.scrollIntoView({block:'nearest'})
+      }
+      updateCount()
       list.append(moreButton)
     }
-    list.scrollTop=y
+    list.scrollTop=0
+    resultCount=items.length
+    announce()
   }
-  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;show=24;refresh();input.focus()}
+  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;refresh();input.focus()}
   list.onclick=e=>{
     const a=e.target.closest('[data-path]')
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -380,19 +434,27 @@ export function searchDialog(type='search',visit){
     else pop.close()
   }
   refresh()
-  pop.showModal()
+  if(!pop.open)pop.showModal()
   if(!input)return
   input.focus()
   $('#clearSearch').onclick=()=>{input.value='';refresh();input.focus()}
-  input.oninput=()=>{show=24;refresh()}
+  input.oninput=()=>{refresh()}
   input.onkeydown=e=>{
-    if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
+    if(e.isComposing||!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
     e.preventDefault()
-    const rows=[...list.querySelectorAll('.result')]
-    if(!rows.length)return
+    if(e.key==='Enter'&&e.repeat)return
+    const rows=list.getElementsByClassName('result')
+    if(e.key==='ArrowDown'&&pos===rows.length-1)loadMore?.()
+    if(!rows.length){
+      if(local&&e.key==='Enter')list.querySelector('.empty button').click()
+      return
+    }
     if(e.key==='Enter'){rows[Math.max(0,pos)].click();return}
     pos=Math.max(0,Math.min(rows.length-1,pos+(e.key==='ArrowDown'?1:-1)))
-    rows.forEach((b,i)=>b.classList.toggle('chosen',pos===i))
+    list.querySelector('.chosen')?.classList.remove('chosen')
+    rows[pos].classList.add('chosen')
+    navigating=true
     rows[pos].scrollIntoView({block:'nearest'})
+    announce()
   }
 }

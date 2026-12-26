@@ -67,6 +67,8 @@ export const discover = {
   "model": "3D topic",
   "subjects": "Subjects",
   "jump": "Browse by subject",
+  "noLocalResult": "No matches in this model",
+  "searchAllHint": "Press Enter to search all of Wiki3D.",
   "noResult": "Nothing found",
   "hint": "Try a broader term, like “cell”, “planet” or “engine”.",
   "subjectsLink": "All subjects",

@@ -318,3 +318,11 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
   .wideTitle{display:none}
   #random,#sort{width:31px}
 }
+
+/* Leave room for a full keyboard selection on short landscape screens. */
+@media(max-height:420px){
+  #dialog:has(.kinds){max-height:96dvh}
+  #dialog:has(.kinds) .dialog-head{padding:3px 12px 3px 16px}
+  #modalContent:has(.kinds) .inputBox{height:40px;margin:0 12px 4px}
+  #modalContent .kinds{margin:0 12px 4px;overflow-x:auto;flex:none}
+}
