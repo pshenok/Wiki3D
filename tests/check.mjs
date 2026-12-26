@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {breathingScene,domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
@@ -158,6 +158,14 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
 // position matches but the direction reverses.
 {
   const front=([x,y])=>[200+500*x,820-500*y]
+  const windpipe=phase=>flowGuide(phase,front,400,340)
+  assert.deepEqual([.25,.5,.75,0].map(t=>windpipe(t).text),['Air in','No airflow','Air out','No airflow'])
+  assert.deepEqual({...windpipe(.25),text:'Air out'},windpipe(.75))
+  const small=([x,y])=>[160+400*x,630-400*y]
+  assert.equal(flowGuide(.25,small,320,267).y,66)
+  assert.equal(flowGuide(.25,small,190,267),null)
+  assert.equal(flowGuide(.25,small,320,110),null)
+  assert.equal(flowGuide(.25,()=>[160,100],320,267),null)
   const guide=phase=>domeGuide(phase,front,400,340)
   const start=guide(0),low=guide(.5)
   assert.equal(start.rest,start.y)

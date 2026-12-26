@@ -299,9 +299,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .breathing>span{display:block;min-height:3em;font-size:15px;line-height:1.5;color:#cce3ef}
 .breathing strong{color:var(--cyan);font-weight:650}
 .breathing .breath-guides[aria-pressed=true]{background:var(--cyan);color:#071824}
-.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
+.windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
 .dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
-.dome-guide span{position:absolute;right:100%;padding-right:5px;top:-12px;white-space:nowrap;font-size:14px;font-weight:600}
+.windpipe-guide span,.dome-guide span{position:absolute;right:100%;padding-right:5px;top:-12px;white-space:nowrap;font-size:14px;font-weight:600}
+.windpipe-guide{color:#fff;border-top-width:1px}
+.windpipe-guide span{top:-9px}
 .dome-guide b{display:inline-block;width:13px;font-size:17px}
 .dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}

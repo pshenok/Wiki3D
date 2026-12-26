@@ -93,8 +93,8 @@ export function breathingControls(article,icon,initialBranches,change){
    const position=stage+'/4'
    if(count.textContent!==position)count.textContent=position
    const text=once&&elapsed===breathEnd?'One breath complete. Some air stays in the lungs.':
-     phase===0?'After exhaling, some air remains in the lungs.':
-     phase===.5?'Full inhale. The diaphragm is low.':
+     phase===0?'Airflow stops. Some air remains in the lungs.':
+     phase===.5?'Full inhale. Airflow stops with the diaphragm low.':
      showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
      'Exhale. The diaphragm rises and air flows out.'
@@ -235,10 +235,39 @@ function diaphragmMarker(space){
  }
 }
 
+// Hold the caption beside the windpipe while the arrows move. At both
+// turning points lung size is momentarily steady and airflow stops.
+export function flowGuide(phase,project,width,height){
+ const [top,bottom]=airway.map(project)
+ const x=(top[0]+bottom[0])/2,y=Math.max(66,(top[1]+bottom[1])/2)
+ const left=Math.max(104,project([-.16,1.43,0])[0])
+ if(x-left<36||x>width-55||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
+ const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ return {left,y,width:x-left-16,text}
+}
+
+function windpipeMarker(space){
+ const line=document.createElement('div')
+ line.className='windpipe-guide'
+ line.hidden=true
+ line.setAttribute('aria-hidden','true')
+ const label=document.createElement('span')
+ line.append(label)
+ space.append(line)
+ return point=>{
+   line.hidden=!point
+   if(!point)return
+   line.style.transform='translate('+point.left+'px,'+point.y+'px)'
+   line.style.width=point.width+'px'
+   if(label.textContent!==point.text)label.textContent=point.text
+ }
+}
+
 export function airflowMarker(space){
  const markers=[arrow(space),arrow(space),arrow(space)]
- const dome=diaphragmMarker(space)
+ const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
  return function draw(phase,showBranches,project,front,width,height){
+   windpipe(project&&front?flowGuide(phase,project,width,height):null)
    dome(project&&front?domeGuide(phase,project,width,height):null)
    markers[0](project?airflow(phase,...airway.map(project)):null)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
