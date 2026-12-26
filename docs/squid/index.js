@@ -11,6 +11,17 @@ function pigment(x,y,z){
   return blend(base,pearl,.15-.43*y+.13*specks+.46*Math.max(0,patches-1))
 }
 
+// Step lands halfway through each teaching stage. Hold both ends of
+// the reach so readers can compare the clubs with the shorter arms.
+const interval=3
+const status=t=>Math.floor(t/interval+.5)%4
+function tentacleReach(t){
+  const stroke=t/interval%4
+  const distance=Math.min(stroke,4-stroke)
+  const u=Math.max(0,Math.min(1,distance-.5))
+  return 1-.125*cos(PI*u)
+}
+
 export function create(){
   const {root,targets,part,camera,batch,oval,tube,sheet,group,show,paint}=scene()
   const mantle=part('mantle',[1.51,.58,.38])
@@ -60,12 +71,15 @@ export function create(){
     const stalk=group(clubs,[-.95,0,s*.23]),tip=group(clubs)
     stalk.name='stalk';tip.name='club'
     tint(tube(stalk,[[0,0,0],[-.78,-.085,s*.18],[-1.72,-.06,s*.37],[-2.52,.12,s*.5]],
-      u=>.06+.023*cos(PI*u)**4,skin,36,12),(x,y,z)=>blend(pigment(x,y,z),pearl,.33))
+      u=>.06+.023*cos(PI*u)**4-.043*u**20,skin,36,12),(x,y,z)=>blend(pigment(x,y,z),pearl,.33))
     tip.rotation.x=-s*.58
     const width=u=>.018+.176*sin(PI*u)**.73+.053*(1-u)**6
     tint(sheet(tip,24,32,(u,v)=>{
-      const r=width(v)
-      return [-1.06*v,.084*v+.6*r*cos(TAU*u),r*sin(TAU*u)]
+      // Nest the base inside the tapered stalk. The overlap ends before
+      // the first sucker, leaving every cup on its original surface.
+      const overlap=Math.max(0,1-v/.125)**3
+      const r=width(v)-.042*overlap
+      return [-1.06*v+.055*overlap,.084*v+.6*r*cos(TAU*u),r*sin(TAU*u)]
     },skin,true),(x,y,z)=>blend(pigment(x,y,z),pearl,.24))
     const pads=group(tip)
     for(let i=0;i<10;i++)for(const row of [-1,0,1]){
@@ -97,7 +111,7 @@ export function create(){
     root.rotation.set(0,id?0:.08*sin(.58*t),!id&&aspect<.82?1.08:0)
     const breath=1-.047*sin(t*2.2)
     body.scale.set(1,breath,breath)
-    const reach=1+.125*sin(t*2.5)
+    const reach=tentacleReach(t)
     for(const {s,stalk,tip} of ends){
       stalk.scale.x=reach
       tip.position.set(-.95-2.52*reach,.12,s*.73)
@@ -112,5 +126,5 @@ export function create(){
     return camera([-.29,0,0,Math.max(9.91/aspect,4.71)*Math.min(1,aspect),-.44,.51])
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval,status}
 }

@@ -13,8 +13,15 @@ import assert from 'node:assert/strict'
   assert.equal(tips.length,2)
   assert.equal(stalks.length,2)
   const reach=[]
-  for(const aspect of [.434,1.8])for(let i=0;i<30;i++){
-    squid.update(i*.1,'',aspect)
+  for(const aspect of [.434,1.8])for(let i=0;i<=120;i++){
+    const time=i*squid.interval/30
+    squid.update(time,'',aspect)
+    assert.equal(squid.status(time),Math.floor((i+15)/30)%4)
+    const scale=stalks[0].scale.x
+    assert.equal(scale,stalks[1].scale.x)
+    if(i<=15||i>=105)assert.equal(scale,.875)
+    else if(i>=45&&i<=75)assert.equal(scale,1.125)
+    else assert.ok(i<45?tips[0].position.x<reach.at(-1):tips[0].position.x>reach.at(-1))
     squid.root.updateMatrixWorld(true)
     reach.push(tips[0].position.x)
     tips.forEach((tip,j)=>{
