@@ -11,18 +11,55 @@ export function beatFrame(phase){
 // Let readers follow one circuit without stopping the other side.
 export function flowNote(side,out,fast){
   if(side==='Right'){
-    if(fast)return 'The right side sends oxygen-poor blood to the lungs.'
-    return out?'The right ventricle pumps blood to the lungs.':'Oxygen-poor blood returns from the body.'
+    if(fast)return 'The vena cava brings oxygen-poor blood to the heart.'
+    return out?'The right ventricle pumps blood to the lungs.':'The vena cava brings oxygen-poor blood from the body.'
   }
   if(side==='Left'){
-    if(fast)return 'The left side sends oxygen-rich blood to the body.'
+    if(fast)return 'The aorta carries oxygen-rich blood to the body.'
     return out?'The left ventricle pumps blood into the aorta.':'Oxygen-rich blood returns from the lungs.'
   }
   if(fast)return 'Both sides pump together. Select a path to follow it.'
   return out?'Both ventricles squeeze and push blood out.':'Both ventricles relax and fill with blood.'
 }
 
-export function heartbeat(article,icon,quiet,redraw){
+// Short segments of the superior vena cava and ascending aorta. Match
+// the pulse centre used by both renderers before projecting the arrow.
+const vessels={
+  Right:[[-.015,1.387,.021],[-.016,1.354,.020]],
+  Left:[[.006,1.348,.024],[.006,1.369,.022],[.012,1.379,.016]]
+}
+export function vesselArrow(side,{out,travel,pulse},fast,project,rot){
+  // The arch can obscure the vein in profile. Limit arrows to front views.
+  if(!side||rot[8]<.78)return null
+  const points=vessels[side].map(([x,y,z])=>project([
+    x+(x-.024)*pulse,y+(y-1.306)*pulse,z+(z-.03)*pulse
+  ]))
+  const active=out===(side==='Left')
+  const t=(fast||!active) ? .5 : .3+.36*travel
+  const [a,b,c]=points
+  const centre=[],tangent=[]
+  for(let i=0;i<2;i++){
+    if(c){
+      centre.push((1-t)**2*a[i]+2*t*(1-t)*b[i]+t*t*c[i])
+      tangent.push((1-t)*(b[i]-a[i])+t*(c[i]-b[i]))
+    }else{
+      centre.push(a[i]+t*(b[i]-a[i]))
+      tangent.push(b[i]-a[i])
+    }
+  }
+  const end=c||b,length=Math.hypot(end[0]-a[0],end[1]-a[1])
+  if(length<14)return null
+  return {centre,angle:Math.atan2(tangent[1],tangent[0]),size:Math.min(32,length*.57),
+    opacity:(fast||active?1:.32)*Math.min(1,(rot[8]-.78)*10)}
+}
+
+export function heartbeat(article,icon,quiet,redraw,viewer){
+  const marker=document.createElement('div')
+  marker.className='beat-arrow'
+  marker.hidden=true
+  marker.setAttribute('aria-hidden','true')
+  marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+  viewer.append(marker)
   const panel=document.createElement('section')
   panel.className='heartbeat'
   panel.setAttribute('aria-label','Follow one heartbeat')
@@ -42,6 +79,7 @@ export function heartbeat(article,icon,quiet,redraw){
     selected=selected===route.dataset.side?'':route.dataset.side
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
     describe(beatFrame(phase).out)
+    redraw()
   }
   function describe(out){
     const text=flowNote(selected,out,playing&&!slow)
@@ -64,11 +102,20 @@ export function heartbeat(article,icon,quiet,redraw){
   update()
   return {
     get playing(){return playing},
-    setContext(inBody){panel.hidden=inBody;previous=undefined},
-    tick(time,running){
+    remove:()=>marker.remove(),
+    setContext(inBody){panel.hidden=inBody;marker.hidden=true;previous=undefined},
+    tick(time,running,project,rot){
       if(running&&previous!==undefined)phase=(phase+Math.min(160,time-previous)/(slow?5000:850))%1
       previous=running?time:undefined
-      const {out,travel,pulse}=beatFrame(phase)
+      const frame=beatFrame(phase)
+      const {out,travel,pulse}=frame
+      const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
+      marker.hidden=!point
+      if(point){
+        const {centre:[x,y],angle,size,opacity}=point
+        marker.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${size/24})`
+        marker.style.opacity=opacity
+      }
       panel.classList.toggle('pumping',out)
       panel.style.setProperty('--travel',travel)
       describe(out)

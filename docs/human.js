@@ -118,7 +118,7 @@ function draw(t){
  camera()
  if(engine){
    const beat=heart?.playing&&!inBody&&!document.hidden&&!pop.open
-   const pulse=heart&&!inBody?heart.tick(t,beat):0
+   const pulse=heart&&!inBody?heart.tick(t,beat,p=>project(p,view,scale,cx,H/2),view.rot):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
@@ -325,7 +325,8 @@ function select(key){
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
  }
- heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()}):null
+ heart?.remove()
+ heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer')):null
  spin(false);highlight('');sync()
 }
 function keyboard(e){
