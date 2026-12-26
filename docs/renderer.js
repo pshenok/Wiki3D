@@ -29,16 +29,16 @@ function webgl(canvas, gl) {
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
-    const buffer=gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    d.vertexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,d.vertexBuffer)
     gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
-    if(d.dynamic)animated.set(d.name,{buffer,vao:d.vao,indices:d.indices,pose:d.pose})
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    d.indexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
   for(const d of data)upload(d)
@@ -55,16 +55,27 @@ function webgl(canvas, gl) {
     gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
     gl.uniform3fv(u.center,v.center)
     gl.uniform2fv(u.extent,v.extent)
-    // Both passes share one upload per moving surface.
+    // A demonstration owns its buffers until the reader leaves it.
+    // Reuse the pose for both passes and while rotating a paused model.
+    for(const [item,geo] of animated){
+      if(items.includes(item))continue
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+      animated.delete(item)
+    }
     for(const d of items)if(d.dynamic){
-      const geometry=animated.get(d.name)
-      if(!geometry)upload(d)
-      else if(d.previewGeo!==geometry||geometry.pose!==d.pose){
-        gl.bindBuffer(gl.ARRAY_BUFFER,geometry.buffer)
+      let geo=animated.get(d)
+      if(!geo){
+        geo={dynamic:true,vertices:d.vertices,indices:d.indices,pose:d.pose}
+        upload(geo)
+        animated.set(d,geo)
+      }else if(geo.pose!==d.pose){
+        gl.bindBuffer(gl.ARRAY_BUFFER,geo.vertexBuffer)
         gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
-        geometry.pose=d.pose
+        geo.pose=d.pose
       }
-      d.previewGeo=animated.get(d.name)
+      d.previewGeo=geo
     }
     function drawParts(depthOnly){
       for(const d of items){

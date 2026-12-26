@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict'
+import {meshes} from '../docs/model.js'
+
+const {stepTarget,stepIndex}=await import('../docs/anatomy-motion.js')
+const {centre,wave,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
+assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
+assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
+  {opening:0,slice:0},{opening:0,slice:0},{opening:1,slice:0},
+  {opening:1,slice:1},{opening:0,slice:0}
+])
+for(let i=0;i<=1000;i++){
+  const {opening,slice}=ringSection(i/1000)
+  assert.ok(opening>=0&&opening<=1&&slice>=0&&slice<=opening)
+}
+assert.deepEqual(centre(1.18),[.055,1.18,.035])
+assert.deepEqual(centre(1.34),[.001,1.34,-.029])
+for(let k=1;k<=274;k++){
+  const point=centre(1.454-k*.001),previous=centre(1.454-(k-1)*.001)
+  assert.ok(Math.hypot(...point.map((n,i)=>n-previous[i]))<.003)
+}
+assert.ok(wave(1.32,1.32)>1)
+assert.ok(wave(1.349,1.32)<.5)
+assert.ok(Math.abs(wave(1.25,1.32)-1)<.001)
+const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
+const originalWall=wallPoint.slice()
+const demo=swallowScene({vertices:wallPoint},{})
+const [bite,,wall]=demo.items
+assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
+for(let step=0;step<=100;step++){
+  const t=step/100
+  demo.move(t)
+  assert.ok(wall.vertices.every(Number.isFinite)&&bite.vertices.every(Number.isFinite))
+  const point=centre(1.454-.274*t)
+  const organ=t<.9?meshes.esophagus:meshes.stomach
+  point.forEach((n,k)=>assert.ok(n>=organ.min[k]&&n<=organ.max[k]))
+}
+assert.deepEqual(wall.vertices,originalWall)
+assert.deepEqual(wallPoint,originalWall)
+demo.move(.4)
+const pausedBite=bite.vertices.slice(),pausedWall=wall.vertices.slice()
+demo.move(.93)
+demo.move(.4)
+assert.deepEqual(bite.vertices,pausedBite)
+assert.deepEqual(wall.vertices,pausedWall)
+
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail}=await import('../docs/elbow.js')
+assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
+const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
+const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
+const arm=elbowScene([upper,lower,hand])
+const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
+const reach=distance(lower.vertices,hand.vertices)
+for(let i=0;i<=40;i++){
+  const t=i/40
+  arm.move(t)
+  const [fixed,forearm,palm]=arm.items.map(d=>d.vertices)
+  const trail=wristTrail(t)
+  assert.ok(distance(trail.at(-1),forearm)<1e-6)
+  for(let j=1;j<trail.length;j++){
+    const rise=trail[j][1]-trail[j-1][1]
+    assert.ok(t<=.5?rise>=0:rise<=0)
+    assert.ok(Math.abs(distance(elbow,trail[j])-distance(elbow,wrist))<1e-6)
+  }
+  assert.deepEqual(fixed,upper.vertices)
+  assert.ok(Math.abs(distance(elbow,forearm)-distance(elbow,wrist))<1e-6)
+  assert.ok(Math.abs(distance(forearm,palm)-reach)<1e-6)
+  assert.ok(distance(forearm,wristAt(.91*(1-Math.cos(2*Math.PI*t))))<1e-6)
+  assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
+  if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
+}
+assert.ok(distance(wristTrail(.25).at(-1),wristTrail(.75).at(-1))<1e-6)
+assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
+assert.deepEqual(arm.items[1].vertices,lower.vertices)
+assert.deepEqual(arm.items[2].vertices,hand.vertices)
+
+const {jawMotion,jawScene,jawMask,jawPose}=await import('../docs/jaw.js')
+assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+// A point on the joint axis translates without swinging around it.
+const restPose=jawPose(0),widePose=jawPose(.5)
+assert.deepEqual(jawPose(1),restPose)
+assert.ok(widePose.z>restPose.z&&widePose.y<restPose.y)
+const joints=jawScene([{
+  name:'mandible',indices:new Uint16Array(),
+  vertices:new Float32Array([-.045,restPose.y,restPose.z,1,0,0,1,.045,restPose.y,restPose.z,1,0,0,1])
+}])
+for(let i=0;i<=100;i++){
+  const t=i/100,{y,z}=jawPose(t)
+  joints.move(t)
+  for(const offset of [0,7]){
+    assert.ok(Math.abs(joints.items[0].vertices[offset+1]-y)<1e-6)
+    assert.ok(Math.abs(joints.items[0].vertices[offset+2]-z)<1e-6)
+  }
+}
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
+  assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
+  for(const [i,{at,from}] of steps.entries()){
+    assert.equal(stepIndex(steps,at),i)
+    assert.equal(stepIndex(steps,from),i)
+    assert.equal(stepTarget(steps,stepTarget(steps,at,1),-1),at)
+    assert.equal(stepTarget(steps,from,1),steps[(i+1)%steps.length].at)
+  }
+}
+
+export function checkJawMesh(name,raw,indices){
+  const n=raw.byteLength/12,m=indices.byteLength/2
+  const source=new DataView(raw.buffer),vertices=new Float32Array(n*7)
+  for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
+    vertices[k*7+axis]=source.getInt16(k*12+axis*2,true)/36000+(axis===1?.86:0)
+  }
+  const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
+  const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+  assert.ok(mask.includes(0)&&mask.includes(1))
+  scene.move(.5)
+  for(let k=0;k<n;k++){
+    const j=k*7
+    if(!mask[k])assert.equal(moved[j+1],original[j+1])
+    if(name==='teeth'&&vertices[j+1]<1.527)assert.ok(moved[j+1]<original[j+1])
+    if(name==='teeth'&&vertices[j+1]>1.55)assert.equal(mask[k],0)
+  }
+  for(let k=0;k<m;k+=3){
+    const [a,b,c]=part.indices.subarray(k,k+3)
+    assert.equal(mask[a],mask[b])
+    assert.equal(mask[b],mask[c])
+  }
+  scene.move(1)
+  assert.deepEqual(moved,original)
+  assert.deepEqual(vertices,original)
+}
