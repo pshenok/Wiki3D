@@ -23,6 +23,9 @@ export function beatFrame(phase){
   const out=phase>0&&phase<=squeezed
   const t=out?phase/squeezed:(phase===0?1:(phase-squeezed)/(1-squeezed))
   const travel=(1-Math.cos(Math.PI*t))/2
+  return flowFrame(out,travel)
+}
+function flowFrame(out,travel){
   return {out,travel,pulse:-.057*(out?travel:1-travel)}
 }
 
@@ -84,7 +87,19 @@ export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile}){
   return {tx,ty}
 }
 
-export function heartbeat(article,icon,quiet,redraw,viewer){
+// Keep a close-up if the label and arrow fit throughout the beat.
+// Test both ends of the arrow's travel and its inactive position.
+export function vesselInView(side,project,rot,viewport){
+  if(rot[8]<.88)return false
+  const anchor=project([.024,1.365,.03])
+  for(const out of [true,false])for(const travel of [0,1]){
+    const point=vesselArrow(side,flowFrame(out,travel),false,project,rot)
+    if(!point||!vesselLabel(side,point.centre,anchor,viewport))return false
+  }
+  return true
+}
+
+export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   const marker=document.createElement('div')
   marker.className='beat-arrow'
   marker.hidden=true
@@ -120,6 +135,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   const routes=panel.querySelectorAll('.beat-route')
   for(const route of routes)route.onclick=()=>{
     selected=selected===route.dataset.side?'':route.dataset.side
+    if(selected)locate(selected)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
     describe(beatFrame(phase).out)
     redraw()

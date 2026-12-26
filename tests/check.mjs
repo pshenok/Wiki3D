@@ -92,7 +92,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -156,6 +156,12 @@ for(const [side,x] of [['Right',119],['Left',146]]){
 }
 assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
 assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
+for(const side of ['Right','Left']){
+  const centered=([x,y])=>[160+1000*(x-.024),90-1000*(y-1.365)]
+  assert.ok(vesselInView(side,centered,front,beatPhone))
+  assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))
+  assert.ok(!vesselInView(side,face,front,beatPhone))
+}
 assert.equal(vesselArrow('',fullBeat,false,face,front),null)
 for(const side of ['Left','Right']){
   const left=side==='Left',vessel=meshes[left?'arch':'vena_cava_superior']

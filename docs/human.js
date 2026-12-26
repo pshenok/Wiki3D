@@ -1,5 +1,5 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
-import {heartbeat} from './heartbeat.js'
+import {heartbeat,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -320,6 +320,11 @@ space.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
 },{passive:false})
+function locateVessel(side){
+ camera()
+ if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}))reset()
+ else if(autoplay)spin(false)
+}
 function select(key){
  if(!key){
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
@@ -331,7 +336,7 @@ function select(key){
    inBody=false;full=false
  }
  heart?.remove()
- heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer')):null
+ heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
 }
 function keyboard(e){
