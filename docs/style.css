@@ -111,6 +111,19 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}
 #article p:not(.lead),.help p,.empty p{font-size:16px;color:#bdcbdc;line-height:1.66}
 #article .fact{padding:0 0 0 18px;border-left:2px solid #50dce2;margin:24px 0 30px}
+#article:has(.grip){container:grip-article / size}
+.grip{margin:12px 0 0;color:#d7e9fa;font-size:15px;line-height:1.35}
+.grip strong{color:var(--cyan);margin-right:.25em}
+.grip figcaption{min-height:2.7em}
+.grip svg{display:block;width:100%;max-width:340px;margin:0 auto}
+@container grip-article (max-height:340px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2{font-size:24px;margin:3px 0}
+  #article .latin{font-size:14px}
+  .grip{margin-top:6px}
+  .grip svg{max-height:94px}
+}
 #article .fact p{color:#d3e3f2}
 #article .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .links button{color:#89ecef;border-radius:12px;background:#55dfe510;padding:9px 14px;font-size:14px;border:1px solid #55dfe525;text-align:left}

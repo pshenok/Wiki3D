@@ -51,6 +51,7 @@ export async function mount({$,openPart,icon,setPressed}){
   let cam=initial(),before,zoom
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
+  let diagram
   let hovering=false
   const tags=Object.entries(world.targets).map(([id,target])=>{
     const el=document.createElement('button')
@@ -84,6 +85,7 @@ export async function mount({$,openPart,icon,setPressed}){
     last=now
     const shown=wholeModel?'':focus
     world.update(time,shown,aspect)
+    diagram?.(time)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(pose.center)
@@ -225,6 +227,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    diagram=next?world.articleDiagram?.($('#article'),next):null
     hovering=false
     focus=next
     wholeModel=!!focus&&$('#article').classList.contains('guided')&&

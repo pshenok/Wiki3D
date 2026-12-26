@@ -1,3 +1,4 @@
+import {gripDiagram} from './grip.js'
 import {Color,ConeGeometry} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
 import {tint,blend} from '../lib/animal-skin.js'
@@ -230,5 +231,10 @@ export function create(){
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
-  return {root,targets,update,view,interval,status}
+  function articleDiagram(article,id){
+    if(id!=='suckers')return
+    const draw=gripDiagram(article)
+    return t=>draw(t/interval)
+  }
+  return {root,targets,update,view,interval,status,articleDiagram}
 }

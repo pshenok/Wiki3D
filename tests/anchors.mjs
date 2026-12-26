@@ -1,4 +1,5 @@
 import * as T from '../docs/lib/three.module.min.js'
+import {grip} from '../docs/octopus/grip.js'
 import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Recreate the initial camera for each aspect ratio. Verify the point of
@@ -32,6 +33,16 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each arm and its two rows of cups must move together. The overview
 // labels should track those structures through the entire motion.
 {
+  // Contact precedes suction. Pressure equalizes before the rim lifts.
+  for(let i=0;i<400;i++){
+    const {index,lift,pressure}=grip(i/100)
+    assert.ok(index>=0&&index<4&&lift>=0&&lift<=1&&pressure>=0&&pressure<=1)
+    if(lift>0)assert.equal(pressure,0)
+  }
+  assert.deepEqual([0,1,2,3,4].map(grip),[
+    {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
+    {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
+  ])
   const octopus=(await import('../docs/octopus/index.js')).create()
   const {arms,suckers,eyes,siphon}=octopus.targets
   const limbs=arms.children.filter(g=>g.isGroup)
