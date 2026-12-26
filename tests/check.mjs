@@ -139,7 +139,7 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
@@ -150,6 +150,13 @@ for(let i=0;i<=40;i++){
   const t=i/40
   arm.move(t)
   const [fixed,forearm,palm]=arm.items.map(d=>d.vertices)
+  const trail=wristTrail(t)
+  assert.ok(distance(trail.at(-1),forearm)<1e-6)
+  for(let j=1;j<trail.length;j++){
+    const rise=trail[j][1]-trail[j-1][1]
+    assert.ok(t<=.5?rise>=0:rise<=0)
+    assert.ok(Math.abs(distance(elbow,trail[j])-distance(elbow,wrist))<1e-6)
+  }
   assert.deepEqual(fixed,upper.vertices)
   assert.ok(Math.abs(distance(elbow,forearm)-distance(elbow,wrist))<1e-6)
   assert.ok(Math.abs(distance(forearm,palm)-reach)<1e-6)
@@ -157,6 +164,8 @@ for(let i=0;i<=40;i++){
   assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
   if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
 }
+assert.ok(distance(wristTrail(.25).at(-1),wristTrail(.75).at(-1))<1e-6)
+assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 

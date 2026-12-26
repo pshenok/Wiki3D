@@ -2,6 +2,9 @@
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
 const maxBend=1.82
+function bendAngle(progress){
+  return maxBend/2*(1-Math.cos(2*Math.PI*progress))
+}
 export function elbowScene(parts){
   const groups=[]
   const items=parts.map(part=>{
@@ -14,7 +17,7 @@ export function elbowScene(parts){
   return {
     items,
     move(progress){
-      const angle=maxBend/2*(1-Math.cos(2*Math.PI*progress))
+      const angle=bendAngle(progress)
       const c=Math.cos(angle),s=Math.sin(angle)
       for(const {vertices,source} of groups){
         if(!angle){vertices.set(source);continue}
@@ -37,7 +40,7 @@ export const elbowMotion={
   steps:[
     {from:0,at:0,text:'The gold ring marks the elbow. Watch the wrist.'},
     {from:0.01,at:.25,text:'The biceps and brachialis bend the elbow (flexion).'},
-    {from:0.45,at:.5,text:'The wrist follows the dotted arc toward the shoulder.'},
+    {from:0.45,at:.5,text:'The wrist follows the arc toward the shoulder.'},
     {from:0.56,at:.75,text:'The triceps straightens the elbow (extension).'},
     {from:1,at:1,text:'The arm is straight again. The upper arm stayed still.'}
   ]
@@ -52,22 +55,48 @@ export function wristAt(angle){
     elbow[2]-Math.sin(angle)*y+Math.cos(angle)*z]
 }
 const path=Array.from({length:41},(_,i)=>wristAt(maxBend*i/40))
+// The same pose occurs twice. Trace the last part of the wrist's trip
+// so a paused frame still shows which way the forearm was moving.
+export function wristTrail(progress){
+  const angle=bendAngle(progress)
+  const direction=progress<=.5?1:-1
+  const distance=direction===1?angle:maxBend-angle
+  const span=Math.min(distance,.95)
+  return Array.from({length:17},(_,i)=>wristAt(angle-direction*span*(1-i/16)))
+}
+
 export function elbowGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
   svg.setAttribute('height','100%')
-  svg.innerHTML='<path stroke="#82e7e8" stroke-opacity=".65" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/><circle stroke="#ffda87" stroke-width="2" fill="none"/>'
-  const [trace,pivot]=svg.children
+  svg.innerHTML=`
+    <path stroke="#82e7e8" stroke-opacity=".65" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/>
+    <g stroke="#83fff5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <path/><path d="M-6 -5L0 0L-6 5"/>
+    </g>
+    <circle stroke="#ffda87" stroke-width="2" fill="none"/>`
+  const [trace,trail,pivot]=svg.children
+  const [line,arrow]=trail.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale){
+    draw(project,scale,{progress,rot}){
       const [x,y]=project(elbow)
       pivot.setAttribute('cx',x)
       pivot.setAttribute('cy',y)
       pivot.setAttribute('r',Math.max(10,scale*.035))
       trace.setAttribute('d','M'+path.map(project).join('L'))
+      const points=wristTrail(progress).map(project)
+      const [a,b]=points[9],[c,d]=points[11]
+      const length=Math.hypot(c-a,d-b)*8
+      // Fade out when the bend is seen edge-on or the arc is too short.
+      const opacity=Math.min(1,Math.max(0,(length-18)/18),Math.abs(rot[6])*3)
+      trail.setAttribute('opacity',opacity)
+      if(!opacity)return
+      line.setAttribute('d','M'+points.join('L'))
+      const angle=Math.atan2(d-b,c-a)*180/Math.PI
+      arrow.setAttribute('transform',`translate(${points[10]}) rotate(${angle})`)
     }
   }
 }
