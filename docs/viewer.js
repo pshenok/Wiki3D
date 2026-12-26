@@ -280,8 +280,8 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
-    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
-      if(restart){playing=false;last=time=0}
+    diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
+      if(restart){playing=false;last=0;time=position}
       buttons()
     }):null
     hovering=false

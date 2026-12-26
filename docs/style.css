@@ -192,7 +192,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}
 #article p:not(.lead),.help p,.empty p{font-size:16px;color:#bdcbdc;line-height:1.66}
 #article .fact{padding:0 0 0 18px;border-left:2px solid #50dce2;margin:24px 0 30px}
-#article .pupil-phase{color:var(--cyan);line-height:1.45;min-height:2.9em;font-size:16px}
+/* Change exposure only on the eye model, keeping controls and captions legible. */
+#stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
+.pupil-study>div{display:flex;gap:6px;margin-top:14px}
+.pupil-study button{flex:1;min-height:44px;border-radius:12px;font-size:15px;background:#193044}
+.pupil-study button[aria-pressed=true]{background:var(--cyan);color:#071824}
+#article .pupil-study .pupil-phase{margin:7px 0;color:var(--cyan);line-height:1.45;font-size:16px}
 .arm-count{display:flex;align-items:center;gap:12px;margin-top:14px;color:var(--cyan);font-size:14px}
 .arm-count span:last-child{color:var(--muted)}
 .arm-count button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;background:#193044}

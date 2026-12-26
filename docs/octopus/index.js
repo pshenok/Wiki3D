@@ -307,13 +307,25 @@ export function create(){
   function articleDiagram(article,id,refresh){
     counting=false
     if(id==='eyes'){
-      const note=document.createElement('p')
-      note.className='pupil-phase'
-      article.querySelector('.latin').after(note)
+      const panel=document.createElement('div')
+      panel.className='pupil-study'
+      panel.innerHTML='<div role="group" aria-label="Choose a light level and pause">'+
+        '<button>Bright light</button><button>Dim light</button></div><p class="pupil-phase"></p>'
+      article.querySelector('.latin').after(panel)
+      const [bright,dim]=panel.querySelectorAll('button')
+      bright.onclick=()=>refresh(true,0)
+      dim.onclick=()=>refresh(true,interval)
+      const note=panel.lastElementChild
+      let previous
       return (t,shown)=>{
-        note.hidden=shown!=='eyes'
-        const text=pupilFrame(t).dim?'Dim light · The pupil widens to let more light in.':'Bright light · The pupil narrows to let less light in.'
-        if(note.textContent!==text)note.textContent=text
+        panel.hidden=shown!=='eyes'
+        const low=pupilFrame(t).dim
+        if(previous===low)return
+        previous=low
+        panel.classList.toggle('dim',low)
+        bright.setAttribute('aria-pressed',String(!low))
+        dim.setAttribute('aria-pressed',String(low))
+        note.textContent=low?'The pupil widens to let more light in.':'The pupil narrows to let less light in.'
       }
     }
     if(id==='arms'){
