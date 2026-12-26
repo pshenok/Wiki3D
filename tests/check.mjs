@@ -130,6 +130,27 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
+const {elbowMotion,elbowScene,elbow,wrist,wristAt}=await import('../docs/elbow.js')
+assert.deepEqual([0,.25,.5,.75,1].map(elbowMotion.next),[.25,.5,.75,1,0])
+const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
+const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
+const arm=elbowScene([upper,lower,hand])
+const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
+const reach=distance(lower.vertices,hand.vertices)
+for(let i=0;i<=40;i++){
+  const t=i/40
+  arm.move(t)
+  const [fixed,forearm,palm]=arm.items.map(d=>d.vertices)
+  assert.deepEqual(fixed,upper.vertices)
+  assert.ok(Math.abs(distance(elbow,forearm)-distance(elbow,wrist))<1e-6)
+  assert.ok(Math.abs(distance(forearm,palm)-reach)<1e-6)
+  assert.ok(distance(forearm,wristAt(.91*(1-Math.cos(2*Math.PI*t))))<1e-6)
+  assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
+  if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
+}
+assert.deepEqual(arm.items[1].vertices,lower.vertices)
+assert.deepEqual(arm.items[2].vertices,hand.vertices)
+
 const {jawMotion,jawScene,jawMask}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(jawMotion.next),[.25,.5,.75,1,0])
 await MeshoptDecoder.ready

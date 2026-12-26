@@ -2,11 +2,21 @@ import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './
 import { ui } from './locale.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
+import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {motionControls} from './anatomy-motion.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
+const motions=new Map([
+  {...jawMotion,articles:['skull','mandible'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
+    sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
+  {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
+    ['humerus','forearm','hands'].flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l')))}
+].flatMap(motion=>motion.articles.map(key=>[key,motion])))
+
+let demo,motionScene,demoTimer
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -24,7 +34,6 @@ const layouts={
  muscles:[['deltoid',-1,-.065],['chest',1,-.045],['upperarm',-1,.053],['abs',1,.064],['thigh',-1,.05],['calf',1,-.05]],
  vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
 }
-let demo,motionScene,demoTimer
 const tagCache=new Map()
 let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
@@ -53,12 +62,13 @@ function sync(){
  article.hidden=!focus
  items=sceneParts(layer,focus,inBody)
  makeTags()
+ motionScene?.guide?.remove()
  motionScene=null
  if(demo?.active){
    $('#context').hidden=true
    if(engine){
-     motionScene=demo.motion===jawMotion?jawScene(sceneParts('skeleton','skull')):
-       swallowScene(sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])
+     motionScene=demo.motion.scene()
+     motionScene.guide=demo.motion.guide?.($('#viewer'))
      items=motionScene.items
    }
  }
@@ -108,6 +118,7 @@ function camera(){
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale)
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false
@@ -346,7 +357,7 @@ function select(key){
    focus='';inBody=false;returnState=null
  }else{
    let saved
-   const motion={esophagus:swallowMotion,stomach:swallowMotion,skull:jawMotion,mandible:jawMotion}[key]
+   const motion=motions.get(key)
    demo=motion?motionControls(article,icon,motion,reframe=>{
      if(!reframe){request();return}
      if(demo.active){
