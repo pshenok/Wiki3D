@@ -1,3 +1,10 @@
+export function sharedPosition(hash,key){
+  const prefix='#'+key+'@'
+  if(!hash.startsWith(prefix))return null
+  const value=hash.slice(prefix.length)
+  return /^(100|[1-9]?[0-9])$/.test(value)?Number(value):null
+}
+
 export function stepIndex(steps,progress){
   return steps.findLastIndex(step=>progress>=step.from)
 }
@@ -81,6 +88,8 @@ export function motionControls(article,icon,motion,change){
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
+    restore(percent){progress=percent/100;set(true,false)},
+    get percent(){return motionPercent(progress)},
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){

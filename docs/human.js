@@ -5,7 +5,7 @@ import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls} from './anatomy-motion.js'
+import {motionControls,sharedPosition} from './anatomy-motion.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
@@ -390,7 +390,10 @@ function select(key){
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
  }
- spin(false);highlight('');sync()
+ spin(false);highlight('')
+ const percent=demo?sharedPosition(location.hash,key):null
+ if(percent!==null)demo.restore(percent)
+ else sync()
 }
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)
@@ -423,5 +426,5 @@ const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
    demo.start(demoPreference.matches)
  }
 }))
-return {select, keyboard, size, shortcuts}
+return {select, keyboard, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
 }

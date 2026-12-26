@@ -4,8 +4,14 @@ import {bend,wristMotion,wristScene} from '../docs/wrist.js'
 import {tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
-const {stepTarget,stepIndex,advanceMotion,motionPercent}=await import('../docs/anatomy-motion.js')
-for(let i=0;i<=100;i++)assert.equal(motionPercent(i/100),i)
+const {stepTarget,stepIndex,advanceMotion,motionPercent,sharedPosition}=await import('../docs/anatomy-motion.js')
+for(let i=0;i<=100;i++){
+  assert.equal(motionPercent(i/100),i)
+  assert.equal(sharedPosition('#hands@'+i,'hands'),i)
+}
+for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hands@2.5','#hands@25@0','#hands@05','#hands@2x']){
+  assert.equal(sharedPosition(hash,'hands'),null)
+}
 assert.equal(motionPercent(1-Number.EPSILON),99)
 const {centre,wave,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
