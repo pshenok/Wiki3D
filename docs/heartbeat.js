@@ -155,11 +155,14 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
-  single.onclick=()=>{
+  function start(paused){
     phase=0
-    slow=once=playing=true
+    slow=once=true
+    playing=!paused
     update()
+    play.focus({preventScroll:true})
   }
+  single.onclick=()=>start(false)
   play.onclick=()=>{
     if(phase===1)once=false
     playing=!playing
@@ -184,7 +187,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   }
   update()
   return {
-    pause,
+    pause,start,
     get playing(){return playing},
     remove(){marker.remove();label.remove()},
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;label.setAttribute('display','none');previous=undefined},

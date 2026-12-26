@@ -104,6 +104,13 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   }
   controls()
   return {
+    start(paused){
+      elapsed=0
+      active=true
+      playing=!paused
+      controls()
+      play.focus({preventScroll:true})
+    },
     remove(){box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
     draw(time,running,project){

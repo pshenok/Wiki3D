@@ -108,13 +108,15 @@ export function breathingControls(article,icon,initialBranches,change){
    update()
    change(reframe)
  }
- function playOnce(){
-   phase=elapsed=0
-   once=playing=true
+ function playOnce(paused=false){
+   phase=paused ? .25 : 0
+   elapsed=timeAt(phase)
+   once=true
+   playing=!paused
    setActive(true)
    play.focus({preventScroll:true})
  }
- single.onclick=playOnce
+ single.onclick=()=>playOnce()
  play.onclick=()=>{
    if(once&&elapsed===breathEnd)return playOnce()
    playing=!playing
@@ -150,7 +152,7 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  update()
  return {
-   pause,
+   pause,start:playOnce,
    get branches(){return showBranches},
    toggleBranches(){
      showBranches=!showBranches

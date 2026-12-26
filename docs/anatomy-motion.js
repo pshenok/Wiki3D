@@ -1,3 +1,9 @@
+export const organLessons=[
+  {article:'lungs',label:'Breathe',terms:'lungs breathing inhale exhale diaphragm airflow airways bronchi trachea'},
+  {article:'heart',label:'Heartbeat',terms:'heart beat pulse pump blood circulation ventricles aorta'},
+  {article:'kidneys',label:'Trace urine',terms:'kidneys ureters bladder urine urinary flow'}
+]
+
 export function sharedPosition(hash,key){
   const prefix='#'+key+'@'
   if(!hash.startsWith(prefix))return null

@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls,sharedPosition} from './anatomy-motion.js'
+import {motionControls,sharedPosition,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -832,5 +832,17 @@ const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
    demo.start(demoPreference.matches)
  }
 }))
+for(const {article:key,label,terms} of organLessons){
+ shortcuts.push({label,terms,subject:A[key].name,start(){
+   openPart(key)
+   if(key==='kidneys'){
+     selection='urinary'
+     reset()
+     sync()
+   }
+   const lesson={lungs:breath,heart,kidneys:flow}[key]
+   lesson.start(reducedMotion.matches)
+ }})
+}
 return {select, keyboard, pan, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
 }

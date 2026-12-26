@@ -9,6 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
+import {organLessons} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -52,6 +53,12 @@ for(const [query,term] of [
   ['“Moon   phases”', 'moon phases'],['T. rex', 't rex'],['CO₂?', 'CO2'],['p‑n junction', 'p-n junction']
 ]){
   assert.deepEqual(matches(query).map(r=>r.path),matches(term).map(r=>r.path),query)
+}
+for(const [query,key] of [['heartbeat','heart'],['blood circulation','heart'],['diaphragm movement','lungs'],['inhale','lungs'],['ureters','kidneys'],['urine flow','kidneys']]){
+  const results=motionMatches(query,organLessons)
+  assert.equal(results.length,1,query)
+  assert.equal(organLessons[results[0].motion].article,key)
+  assert.ok(articles.human[key])
 }
 const lessons=[{label:'Move jaw',terms:'mouth mandible'},{label:'Bend elbow',terms:'forearm flexion'}]
 assert.deepEqual(motionMatches(' animation ',lessons).map(d=>d.motion),[0,1])
