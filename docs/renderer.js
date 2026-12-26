@@ -134,7 +134,7 @@ export function sceneParts(layer,key,inBody=false) {
   for (const d of data) {
     let style=d.styles[layer]
     if(key==='heart'&&d.styles.heart&&!inBody){
-      q.push({...d,style:d.styles.heart,hover:0,pulse:0})
+      q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
     const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
@@ -206,12 +206,12 @@ export async function renderer(canvas,forceCPU=false) {
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
-    const key=items[0]?.key
+    const key=items[0]?.surfaceKey??items[0]?.key
     const dense=key==='brain'||key==='lungs'
     // Keep the original airway and aorta meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
     const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')
-    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>d.key===key)
+    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{

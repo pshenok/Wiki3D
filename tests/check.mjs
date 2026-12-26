@@ -98,6 +98,11 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 const {rounds,subdivide}=await import('../docs/anatomy-surface.js')
+assert.deepEqual(Object.fromEntries(heartParts.map(d=>[d.name,rounds(d)])),{
+  heart:0,coronary_arteries:0,arch:2,vena_cava_superior:2
+})
+assert.ok(!sceneParts('vessels','veins').some(rounds))
+assert.ok(!sceneParts('organs','heart',true).some(d=>d.surfaceKey))
 function faceNormal({vertices:v,indices:f},i){
   const a=f[i]*7,b=f[i+1]*7,c=f[i+2]*7
   const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
@@ -130,7 +135,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
-    const levels=rounds({...part,name})
+    const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
     if(field==='bytes'&&levels){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
       for(let k=0;k<n;k++){
@@ -140,6 +145,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         vertices[k*7+6]=raw[k*12+9]/255
       }
+      if(name==='arch')smoothArch(vertices)
       let mesh={key:part.key,vertices,indices:new Uint16Array(indices.buffer)}
       for(let level=0;level<levels;level++){
         const original=mesh.vertices.slice()

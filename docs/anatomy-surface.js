@@ -2,9 +2,15 @@
 const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta'])
+const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins'])
 
 export function rounds(part){
+  // Refine the large vessels only in the isolated heart. Keep the fine
+  // coronary branches at source resolution to preserve their separation.
+  if(part?.surfaceKey==='heart'){
+    if(part.name==='arch'||part.name==='vena_cava_superior')return 2
+    return 0
+  }
   // The brainstem has nearly degenerate faces at the source precision.
   return part && part.name!=='brainstem' ? levels[part.key] : 0
 }
