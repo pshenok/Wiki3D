@@ -1,5 +1,6 @@
 import {locatePart} from '../docs/locator.js'
 import * as T from '../docs/lib/three.module.min.js'
+import {grip} from '../docs/octopus/grip.js'
 import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Recreate the initial camera for each aspect ratio. Verify the point of
@@ -34,3 +35,135 @@ for(const key of Object.keys(topics).filter(k=>k!=='human')){
  }
 }
 console.log(n+' camera and label samples across four aspect ratios OK')
+
+// Each arm and its two rows of cups must move together. The overview
+// labels should track those structures through the entire motion.
+{
+  // Contact precedes suction. Pressure equalizes before the rim lifts.
+  for(let i=0;i<400;i++){
+    const {index,lift,pressure}=grip(i/100)
+    assert.ok(index>=0&&index<4&&lift>=0&&lift<=1&&pressure>=0&&pressure<=1)
+    if(lift>0)assert.equal(pressure,0)
+  }
+  assert.deepEqual([0,1,2,3,4].map(grip),[
+    {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
+    {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
+  ])
+  const {create,pumpFrame,armIndex}=await import('../docs/octopus/index.js')
+  const octopus=create()
+  // Step must change the displayed stage even during the transition
+  // before a key pose, including on the last stage of either cycle.
+  for(const id of ['','siphon','mantle','suckers','arms']){
+    const stage=id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+    const count=id==='arms'?8:id==='suckers'?4:2
+    for(let i=0;i<=2400;i++){
+      const t=i/100,next=octopus.nextStep(t,id)
+      assert.ok(next>t&&next<=t+2*octopus.interval)
+      assert.equal(next%octopus.interval,0)
+      assert.equal(stage(next),(stage(t)+1)%count)
+      assert.equal(octopus.nextStep(next,id),next+octopus.interval)
+    }
+  }
+  const {arms,suckers,eyes,siphon}=octopus.targets
+  const limbs=arms.children.filter(g=>g.isGroup)
+  assert.equal(limbs.length,8)
+  assert.equal(suckers.children.length,8)
+  // Compare local coordinates so rotating a rigid arm cannot pass.
+  const point=(mesh,i)=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
+  const tip=limb=>point(limb.children[0],limb.children[0].geometry.attributes.position.count-1)
+  const rest=limbs.map(tip),travel=limbs.map(()=>0)
+  const pairWidth=cups=>{
+    const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20
+    return point(mesh,8*pair).distanceTo(point(mesh,8.5*pair))
+  }
+  const widths=suckers.children.map(pairWidth)
+  const visited=new Set()
+  for(let i=0;i<60;i++){
+    octopus.update(i/10,'')
+    octopus.root.updateMatrixWorld(true)
+    limbs.forEach((limb,j)=>{
+      const cups=suckers.children[j]
+      travel[j]=Math.max(travel[j],tip(limb).distanceTo(rest[j]))
+      assert.ok(Math.abs(pairWidth(cups)-widths[j])<1e-6)
+      assert.ok(cups.matrixWorld.equals(limb.matrixWorld))
+      assert.ok(cups.children[0].geometry.attributes.color)
+    })
+    const mark=suckers.children[0].userData.mark.clone().applyMatrix4(suckers.children[0].matrixWorld)
+    assert.ok(mark.distanceTo(new T.Vector3(...suckers.userData.anchor).applyMatrix4(suckers.matrixWorld))<1e-6)
+    visited.add(siphon.children.filter(m=>m.visible).length)
+  }
+  assert.ok(travel.every(distance=>distance>.2))
+  octopus.update(0,'')
+  assert.deepEqual(limbs.map(tip),rest)
+  assert.ok(visited.size>1)
+  // The outflow should read as four distinct points even on a narrow phone.
+  const {center,span,pitch,yaw}=octopus.view('siphon',.434)
+  const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,300)
+  const target=new T.Vector3(...center)
+  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  const bulb=octopus.targets.mantle.children[0]
+  // The cutaway and the moving mantle must always agree on the stroke.
+  for(let i=0;i<120;i++){
+    const t=octopus.interval*i/60
+    const {q,rate}=pumpFrame(t)
+    octopus.update(t,'mantle')
+    assert.ok(q>=0&&q<=1)
+    assert.equal(bulb.scale.x,1-.074*q)
+    assert.equal(octopus.status(t),rate>0?0:1)
+    if(Math.abs(rate)>.001)assert.equal(pumpFrame(t+.001).q>q,rate>0)
+  }
+  const pumpWidths=[]
+  for(let i=0;i<6;i++){
+    const time=i*octopus.interval
+    octopus.update(time,'siphon')
+    pumpWidths.push(bulb.scale.x)
+    assert.equal(octopus.status(time),i%2)
+    const dots=siphon.children.filter(m=>m.geometry.type==='SphereGeometry'&&m.visible)
+    assert.equal(dots.length,i%2?0:4)
+    octopus.update(time+.01,'siphon')
+    assert.equal(bulb.scale.x<pumpWidths[i],i%2===0)
+    if(i%2)assert.ok(pumpWidths[i]>pumpWidths[i-1])
+  }
+  for(const t of [0,.25,5.5,6,12]){
+    octopus.update(t,'siphon')
+    octopus.root.updateMatrixWorld(true)
+    const points=siphon.children.filter(m=>m.visible&&m.geometry.type==='SphereGeometry')
+      .map(m=>m.getWorldPosition(new T.Vector3()).project(camera).x).sort((a,b)=>a-b)
+    assert.equal(points.length,4)
+    points.forEach((x,i)=>{
+      assert.ok(Math.abs(x)<.95)
+      if(i)assert.ok(x-points[i-1]>.15)
+    })
+  }
+  // The paused mantle view must show where water enters or exits.
+  const water=octopus.targets.mantle.getObjectByName('mantle-flow')
+  assert.equal(water.children.length,4)
+  for(let step=0;step<8;step++){
+    const t=step*octopus.interval
+    octopus.update(t,'mantle')
+    assert.ok(water.visible&&eyes.visible&&siphon.visible)
+    const positions=water.children.map(m=>m.position.clone())
+    const width=bulb.scale.x
+    const out=octopus.status(t)===0
+    assert.ok(positions.every(p=>out?p.z>.96:p.z<-.67))
+    assert.ok(siphon.children.every(m=>m.geometry.type!=='SphereGeometry'||!m.visible))
+    octopus.update(t+.01,'mantle')
+    assert.equal(bulb.scale.x<width,out)
+    water.children.forEach((marker,i)=>{
+      const direction=new T.Vector3(0,1,0).applyQuaternion(marker.quaternion)
+      const travel=marker.position.clone().sub(positions[i]).normalize()
+      assert.ok(direction.dot(travel)>.999)
+      assert.ok(marker.scale.x>.7)
+    })
+    octopus.update(t,'mantle')
+    water.children.forEach((m,i)=>assert.ok(m.position.equals(positions[i])))
+  }
+  octopus.update(0,'siphon')
+  assert.ok(!water.visible)
+  octopus.update(0,'eyes')
+  assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
+  octopus.update(0,'suckers')
+  assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
+}
