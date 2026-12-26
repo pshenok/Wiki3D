@@ -68,6 +68,13 @@ function detailControls(){
    group.classList.add('vessel-regions')
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(focus==='kidneys'||focus==='bladder'){
+   group.ariaLabel=ui.urinaryView
+   if(focus==='kidneys'){
+     group.classList.add('kidney-parts')
+     options=[['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]
+   }else options=[['',A.bladder.name]]
+   options.push(['urinary',ui.withUreters])
  }else if(focus==='brain'){
    group.classList.add('brain-parts')
    group.ariaLabel=ui.brainView
@@ -174,9 +181,22 @@ function size(){
    const [sx,sy,sz]=size
    const span=Math.max(sx,sz)
    const height=focus==='feet'&&!inBody?sz:sy
-   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(height+.008))
-   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
    cy=H*(mobile.matches?.437:.46)
+   let room=H*(mobile.matches?.59:.655)
+   const urinary=selection==='urinary'&&!inBody
+   if(urinary)room=H*(mobile.matches?.67:.76)
+   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
+     const top=space.getBoundingClientRect().top
+     const bottom=$('#bar').getBoundingClientRect().top-top-6
+     // The tall combined view fits beside Overview. The pair can overlap it.
+     const start=urinary?6:$('#home').getBoundingClientRect().bottom-top+6
+     if(bottom>start){
+       room=Math.min(room,bottom-start)
+       cy=clamp(cy,start+room/2,bottom-room/2)
+     }
+   }
+   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
+   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
    cy=H*.449
@@ -344,6 +364,7 @@ function angles(k){
 function articlePose(){
  cam.yaw=angles(focus)
  if(focus==='lungs'&&selection&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
  if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
  if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}

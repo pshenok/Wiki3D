@@ -162,6 +162,22 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
   assert.equal(source.length,2)
 }
+for(const key of ['kidneys','bladder']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  const {parts,selection}=detailView(source,key,'urinary',false)
+  assert.equal(selection,'urinary')
+  assert.deepEqual(parts.map(d=>d.name).sort(),['bladder','kidney_l','kidney_r','ureter_l','ureter_r'])
+  const frame=bounds(key,parts)
+  assert.ok(frame.size[1]>bounds(key).size[1]*3)
+  for(const side of ['l','r']){
+    const kidney=parts.find(d=>d.name==='kidney_'+side)
+    const tube=parts.find(d=>d.name==='ureter_'+side)
+    assert.ok(tube.max[1]>=kidney.min[1]&&tube.min[1]<=bounds('bladder').mid[1]+bounds('bladder').size[1]/2)
+    assert.notEqual(tube.style[1],kidney.style[1])
+  }
+  assert.equal(detailView(context,key,'urinary',true).parts,context)
+}
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)

@@ -34,6 +34,12 @@ export const vesselRegions={
 }
 
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&selection==='urinary'&&(key==='kidneys'||key==='bladder')){
+    // Keep the narrow ureters distinct from the kidneys at phone scale.
+    const tubes=sceneParts('organs','ureter').map(d=>({...d,style:[1,'ffdb73',1,0]}))
+    const parts=[...sceneParts('organs','kidneys'),...tubes,...sceneParts('organs','bladder')]
+    return {selection,parts}
+  }
   if(key==='brain'){
     const [cerebellum]=sceneParts('organs','cerebellum')
     if(inBody){

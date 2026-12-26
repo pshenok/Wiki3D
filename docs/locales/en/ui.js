@@ -4,6 +4,7 @@ export const ui = {
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
+  urinaryView:'Urinary system', withUreters:'With ureters',
   brainView:'Brain structures', inSkull:'In skull', brainstem:'Brainstem',
   airwayView:'Airway view', airways:'Airways', withLungs:'With lungs',
   heartbeat:'Heartbeat',
