@@ -319,12 +319,15 @@ export function pick(items,v,x,y,layer) {
   // In the vessels layer, bones are translucent landmarks. Let a visible
   // vessel or the heart win first, then pick a bone in the gaps.
   return nearest(items,o,dir,layer,false)||
-    (layer==='vessels'?nearest(items,o,dir,layer,true):'')
+    (layer==='vessels'||layer==='pelvic'?nearest(items,o,dir,layer,true):'')
 }
 function nearest(items,o,dir,layer,background) {
   let best=-Infinity,winner=''
   outer:for(const part of items) {
     if(!articles[part.key])continue
+    // In a pelvic comparison the translucent bladder is a landmark.
+    // Reach the solid organs through it and ignore the surrounding bones.
+    if(layer==='pelvic'&&(part.key==='pelvis'||(part.key==='bladder')!==background))continue
     if(layer==='vessels'&&(part.group==='skeleton')!==background)continue
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2

@@ -660,6 +660,12 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
       vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
   }
+  const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
+  for(const parts of [pelvic,pelvic.slice().reverse()]){
+    assert.equal(pick(parts,view,0,0,'pelvic'),'uterus')
+    assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
+    assert.equal(pick(parts,view,0,.12,'pelvic'),'')
+  }
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   const branch=triangle('arteries',.08,.03)
   for(const parts of [[ribs,branch,heart],[heart,branch,ribs]]){

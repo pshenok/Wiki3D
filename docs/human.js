@@ -290,7 +290,11 @@ function detailControls(){
    group.after(note)
  }
 }
+function comparingPelvis(){
+ return focus==='pelvis'&&!!selection&&!inBody&&!demo?.active
+}
 function sync(){
+ if(focus==='pelvis')highlight('')
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
  compare.hidden=!!focus
  loadingReference.hidden=sex!=='female'||femaleReady
@@ -317,7 +321,7 @@ function sync(){
  const details=article.querySelector('.anatomy-detail')
  if(details)details.hidden=!!(breath?.active||demo?.active)
  const visible=breath?.active||inBody&&body==='female'?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
- if(focus==='pelvis'&&selection&&!inBody&&!demo?.active){
+ if(comparingPelvis()){
    visible.selection=selection
    visible.parts=pelvicOrgans(sex)
  }
@@ -338,18 +342,22 @@ function sync(){
      const button=document.createElement('button')
      button.textContent=A[key].name
      button.style.setProperty('--organ','#'+(key==='bladder'?'62bcfa':sceneParts('organs',key)[0].color))
+     button.dataset.organ=key
+     button.onmouseenter=button.onfocus=()=>highlight(key)
+     button.onmouseleave=button.onblur=()=>highlight('')
      button.onclick=()=>openPart(key)
      note.append(button)
    }
    const text=document.createElement('span')
    text.textContent=female?'Find an ovary on each side of the uterus.':'Rotate the model to see the prostate below the bladder.'
+   text.textContent+=' Select an organ on the model or by name.'
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
- if(focus==='pelvis'&&selection&&!inBody&&!demo?.active){
+ if(comparingPelvis()){
    // Keep the small organs at the same scale on both sides of the comparison.
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
  }else if(focus==='pelvis'||inBody&&sex==='female'){
@@ -656,6 +664,7 @@ function highlight(key){
  // A stationary camera still needs a new frame when the selection changes.
  lastDraw=''
  for(const el of labels.children)el.classList.toggle('lit',el.dataset.key===key)
+ for(const button of article.querySelectorAll('[data-organ]'))button.classList.toggle('lit',button.dataset.organ===key)
  space.classList.toggle('hot',!!key)
  $('#hover').hidden=true
  request()
@@ -734,8 +743,8 @@ const points=new Map()
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
- if(focus||!engine||!view||!loadingReference.hidden)return ''
- return pick(items,view,(pt[0]-cx)/scale,(H/2-pt[1])/scale,layer)
+ if((focus&&!comparingPelvis())||!engine||!view||!loadingReference.hidden)return ''
+ return pick(items,view,(pt[0]-cx)/scale,(H/2-pt[1])/scale,comparingPelvis()?'pelvic':layer)
 }
 // Limit mesh picking during motion, but always sample the final pointer position.
 function sampleHover(time){
@@ -773,7 +782,7 @@ space.addEventListener('pointerdown',e=>{
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
  if(!points.has(e.pointerId)){
-   if(e.pointerType==='mouse'&&!autoplay&&!focus&&!e.target.closest('.call')){
+   if(e.pointerType==='mouse'&&!autoplay&&(!focus||comparingPelvis())&&!e.target.closest('.call')){
      hoverPoint=pt
      if(!moveRAF)moveRAF=requestAnimationFrame(sampleHover)
    }
