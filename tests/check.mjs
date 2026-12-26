@@ -6,6 +6,7 @@ import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {urineFrame,urinePoint} from '../docs/urinary-flow.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -176,6 +177,21 @@ for(const key of ['small','colon']){
   assert.deepEqual(bounds(key,pair),bounds(key,cut))
   assert.equal(detailView(context,key,'inside',true).parts,context)
   assert.deepEqual(source.map(d=>d.style),styles)
+}
+// Both paths start at kidney height and finish at the bladder.
+assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
+assert.equal(urineFrame(5500).progress,.5)
+for(const [i,side] of ['l','r'].entries()){
+  const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
+  assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
+  assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
+  let previous=Infinity
+  for(let j=0;j<=100;j++){
+    const point=urinePoint(i,j/100)
+    assert.ok(point[1]<previous)
+    assert.ok(point.every((x,k)=>x>=tube.min[k]&&x<=tube.max[k]))
+    previous=point[1]
+  }
 }
 for(const key of ['kidneys','bladder']){
   const source=sceneParts('organs',key)

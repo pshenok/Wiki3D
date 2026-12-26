@@ -1,3 +1,4 @@
+import {urinaryFlow} from './urinary-flow.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
@@ -38,7 +39,7 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
-let selection='',frame
+let selection='',frame,flow
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
 function setRate(rate){
@@ -49,7 +50,7 @@ function setRate(rate){
  request()
 }
 reducedMotion.addEventListener('change',event=>{
- if(event.matches)setRate(0)
+ if(event.matches){setRate(0);flow?.pause()}
  else if(!pausedByUser&&!beatRate)setRate(1)
 })
 function detailControls(){
@@ -167,6 +168,12 @@ function sync(){
  makeTags()
  const visible=detailView(items,focus,selection,inBody)
  items=visible.parts
+ if(visible.selection==='urinary'){
+   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
+ }else{
+   flow?.remove()
+   flow=null
+ }
  const note=article.querySelector('.detail-note')
  if(note)note.hidden=!visible.selection
  const speed=article.querySelector('.beat-speed')
@@ -252,6 +259,7 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
+   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=focus==='heart'&&!selection&&!inBody
    const running=wholeHeart&&beatRate>0&&!document.hidden&&!pop.open
    const phase=phaseAt(t,running?beatRate:0)
@@ -462,6 +470,8 @@ space.addEventListener('wheel',e=>{
  highlight('')
 },{passive:false})
 function select(key){
+ flow?.remove()
+ flow=null
  if(!key){
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
@@ -487,7 +497,7 @@ function keyboard(e){
    limit();request()
  }
 }
-pop.onclose=()=>{if(focus==='heart')request()}
+pop.onclose=()=>{if(focus==='heart'||flow)request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
