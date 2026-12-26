@@ -62,7 +62,7 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc,musclePair}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
@@ -72,6 +72,15 @@ const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
 const reach=distance(lower.vertices,hand.vertices)
 for(let i=0;i<=40;i++){
   const t=i/40
+  const [biceps,triceps]=musclePair(t)
+  assert.ok(biceps.length>=.64&&biceps.length<=1&&triceps.length>=.64&&triceps.length<=1)
+  assert.equal(biceps.pull>0,t>0&&t<.5)
+  assert.equal(triceps.pull>0,t>.5&&t<1)
+  if(i>0){
+    const [a,b]=musclePair((i-1)/40)
+    assert.equal(biceps.length<a.length,t<=.5)
+    assert.equal(triceps.length>b.length,t<=.5)
+  }
   arm.move(t)
   const [fixed,forearm,palm]=arm.items.map(d=>d.vertices)
   const arc=bendArc(t)
