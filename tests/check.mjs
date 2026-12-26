@@ -5,7 +5,7 @@ import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pairedArticles,detailView,spineRegions,vesselRegions} from '../docs/anatomy-detail.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {matches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -129,6 +129,17 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.equal(body.selection,'')
   }
   assert.deepEqual(source.map(d=>d.style),original)
+}
+{
+  const phase=heartbeat()
+  assert.equal(phase(0,0),null)
+  assert.equal(phase(100,1),0)
+  const full=phase(300,1)
+  assert.equal(phase(450,0),full)
+  assert.equal(phase(9000,0),full)
+  assert.equal(phase(9100,.25),full)
+  assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
+  assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
 }
 for(const [key,regions] of Object.entries(vesselRegions)){
   const source=sceneParts('vessels',key)

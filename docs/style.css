@@ -110,6 +110,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .vessel-regions{flex-wrap:wrap}
 .vessel-regions button{flex-basis:22%;min-width:max-content;padding:0 5px}
 .vessel-regions:has(>:nth-child(6):last-child) button{flex-basis:29%}
+.beat-speed{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
+.beat-speed span{margin-right:auto}
+.beat-speed button{padding:0 10px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
+.beat-speed button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 .anatomy-detail small{font-size:12px;font-weight:400}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 #article h2{font-size:clamp(30px,3vw,54px);letter-spacing:-.045em;font-weight:600;line-height:1.12;margin:12px 0 8px;overflow-wrap:anywhere}

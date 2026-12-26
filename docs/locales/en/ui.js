@@ -4,6 +4,7 @@ export const ui = {
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
+  heartbeat:'Heartbeat',
   heartView:'Heart layers', wholeHeart:'Heart', traceHeart:'See-through heart', coronaryArteries:'Coronary arteries',
   vesselNote:'Only some branches are shown. Choose All to see where this region fits in the body.',
   vesselRegion:'Blood vessels by region',

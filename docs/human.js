@@ -1,13 +1,14 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
-import {pairedArticles,detailView,spineRegions,vesselRegions} from './anatomy-detail.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
@@ -38,7 +39,21 @@ function setLayer(id){
  sync()
 }
 let selection='',frame
+const phaseAt=heartbeat()
+let beatRate=quiet?0:1,pausedByUser=false
+function setRate(rate){
+ beatRate=rate
+ phaseAt(0,0)
+ for(const button of $$('.beat-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ lastDraw=''
+ request()
+}
+reducedMotion.addEventListener('change',event=>{
+ if(event.matches)setRate(0)
+ else if(!pausedByUser&&!beatRate)setRate(1)
+})
 function detailControls(){
+ article.querySelector('.beat-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.vessel-note')?.remove()
  selection=pairedArticles.get(focus)??''
@@ -87,6 +102,24 @@ function detailControls(){
    group.append(button)
  }
  article.querySelector('.latin').after(group)
+ if(heart){
+   const speed=document.createElement('div')
+   speed.className='beat-speed'
+   speed.setAttribute('role','group')
+   speed.ariaLabel=ui.heartbeat
+   const label=document.createElement('span')
+   label.textContent=ui.heartbeat
+   speed.append(label)
+   for(const [rate,text] of [[0,ui.pause],[.25,'¼×'],[1,'1×']]){
+     const button=document.createElement('button')
+     button.textContent=text
+     button.dataset.rate=rate
+     setPressed(button,beatRate===rate)
+     button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
+     speed.append(button)
+   }
+   group.after(speed)
+ }
  if(heart||regions){
    const note=document.createElement('p')
    note.className='vessel-note'
@@ -111,6 +144,8 @@ function sync(){
  items=visible.parts
  const note=article.querySelector('.vessel-note')
  if(note)note.hidden=!visible.selection
+ const speed=article.querySelector('.beat-speed')
+ if(speed)speed.hidden=inBody||!!visible.selection
  frame=focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  size()
@@ -179,8 +214,10 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
-   const beat=focus==='heart'&&!selection&&!quiet&&!inBody&&!document.hidden&&!pop.open
-   const phase=t*.00118%1
+   const wholeHeart=focus==='heart'&&!selection&&!inBody
+   const running=wholeHeart&&beatRate>0&&!document.hidden&&!pop.open
+   const phase=phaseAt(t,running?beatRate:0)
+   const beat=wholeHeart&&phase!==null
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
@@ -192,7 +229,7 @@ function draw(t){
    engine.draw(items,view,autoplay||dragged&&points.size>0)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
-   if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
+   if(running&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
