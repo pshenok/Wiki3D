@@ -83,6 +83,67 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
+// Breathing illustrates a moving dome under both lungs, with a fixed airway.
+const {bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
+assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
+assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
+assert.deepEqual([.05,.42,.5,.51,.99,0].map(nextStep),[.5,.5,.75,0,0,.25])
+for(let ms=0;ms<12000;ms+=17){
+  const phase=phaseAt(ms)
+  assert.ok(Math.abs(phaseAt(timeAt(phase))-phase)<1e-10)
+  if(ms>=3000&&ms<6000)assert.equal(phase,.5)
+  if(ms>=9000)assert.equal(phase,0)
+}
+assert.deepEqual([1500,3000,7500,9000,12000].map(phaseAt),[.25,.5,.75,0,0])
+for(const start of [3000,9000]){
+  const stage=breathStage(phaseAt(start))
+  for(const offset of [1,1500,2999])assert.equal(breathStage(phaseAt(start+offset)),stage)
+  assert.notEqual(breathStage(phaseAt(start+3001)),stage)
+}
+assert.equal(phaseForExpansion(0,.25),0)
+assert.equal(phaseForExpansion(100,.75),.5)
+for(let value=1;value<100;value++){
+  const up=phaseForExpansion(value,0),down=phaseForExpansion(value,.5)
+  assert.ok(up<.5&&down>.5)
+  assert.ok(Math.abs(expansion(up)-value/100)<1e-10)
+  assert.ok(Math.abs(expansion(up)-expansion(down))<1e-10)
+  assert.equal(phaseForExpansion(value,down),down)
+}
+assert.equal(expansion(0),expansion(1))
+assert.equal(expansion(.5),1)
+const height=(key,y,phase)=>{
+  const [,scale,offset]=breathTransform(key,expansion(phase))
+  return y*scale+offset
+}
+for(const [key,fixed,moving] of [['lungs',1.435,1.20],['diaphragm',1.064,1.27]]){
+  assert.ok(Math.abs(height(key,fixed,.5)-fixed)<1e-8)
+  assert.ok(height(key,moving,.5)<height(key,moving,.25))
+  assert.ok(height(key,moving,.25)<height(key,moving,0))
+  assert.ok(Math.abs(height(key,moving,.25)-height(key,moving,.75))<1e-8)
+}
+assert.deepEqual(breathTransform('trachea',1),[1,1,0])
+for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds(key).size[1])
+
+for(const point of airway)point.forEach((n,i)=>assert.ok(n>=meshes.trachea.min[i]&&n<=meshes.trachea.max[i]))
+for(const point of bronchialTree)point.forEach((n,i)=>assert.ok(n>=meshes.bronchi.min[i]&&n<=meshes.bronchi.max[i]))
+const fork=[[0,0],[-13,12],[17,14]]
+for(const phase of [.25,.75]){
+  const [a,b]=branchFlow(phase,fork)
+  const direction=phase===.25?1:-1
+  assert.ok(Math.cos(a.angle)*direction<0&&Math.cos(b.angle)*direction>0)
+  assert.ok(Math.sin(a.angle)*direction>0&&Math.sin(b.angle)*direction>0)
+}
+assert.deepEqual(branchFlow(.25,[[0,0],[1,24],[2,26]]),[null,null])
+assert.deepEqual(branchFlow(.5,fork),[null,null])
+const wind=phase=>airflow(phase,[20,20],[20,100])
+assert.equal(wind(0),null)
+assert.equal(wind(.5),null)
+assert.ok(wind(.125).y<wind(.375).y)
+assert.ok(wind(.625).y>wind(.875).y)
+assert.ok(Math.sin(wind(.25).angle)>0&&Math.sin(wind(.75).angle)<0)
+assert.equal(airflow(.25,[0,0],[0,5]),null)
+
 const skullParts=sceneParts('skeleton','skull')
 assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])
 assert.deepEqual(sceneParts('skeleton','mandible').map(d=>d.name),['mandible'])
