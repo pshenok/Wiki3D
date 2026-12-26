@@ -438,6 +438,96 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
+const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
+for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
+  const filling=flowNote(side,false,false).toLowerCase()
+  assert.ok(filling.includes(oxygen)&&filling.includes(from))
+  assert.ok(flowNote(side,true,false).includes(to))
+  assert.ok(flowNote(side,false,true).includes(oxygen))
+  assert.equal(flowNote(side,true,true),flowNote(side,false,true))
+}
+assert.equal(slowBeatMs*squeezed,3000)
+// One beat ends on the fully refilled pose even if a frame overshoots.
+for(const slow of [true,false]){
+  let phase=0
+  const duration=slow?slowBeatMs:850
+  for(let ms=0;ms<duration;ms+=97){
+    phase=advanceBeat(phase,97,slow,true)
+    assert.ok(Math.abs(phase-Math.min(1,(ms+97)/duration))<1e-12)
+  }
+  assert.equal(phase,1)
+  assert.equal(advanceBeat(phase,97,slow,true),1)
+  assert.ok(advanceBeat(phase,97,slow,false)<.12)
+}
+assert.equal(advanceBeat(0,2000,true,true),160/slowBeatMs)
+assert.ok(slowBeatMs*(1-squeezed)>=3000)
+for(let i=0;i<=100;i++)assert.equal(beatPercent(i/100),i)
+for(let i=0;i<=1000;i++){
+  const phase=i/1000,shown=beatPercent(phase)/100
+  assert.equal(beatFrame(shown).out,beatFrame(phase).out)
+  assert.equal(nextBeatStop(shown),nextBeatStop(phase))
+  assert.ok(Math.abs(phase-shown)<.01)
+}
+assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
+for(let percent=0;percent<=100;percent++){
+  const phase=percent/100
+  assert.notEqual(beatFrame(phase).pulse,beatFrame(nextBeatStop(phase)).pulse)
+}
+const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
+assert.equal(fullBeat.out,false)
+assert.equal(emptyBeat.out,true)
+assert.ok(emptyBeat.pulse<fullBeat.pulse)
+assert.deepEqual(beatFrame(1),fullBeat)
+for(const [start,end] of [[0,squeezed],[squeezed,1]]){
+  let previous=beatFrame(start)
+  for(let i=1;i<=20;i++){
+    const frame=beatFrame(start+(end-start)*i/20)
+    assert.equal(frame.out,start===0)
+    assert.ok(frame.out?frame.pulse<previous.pulse:frame.pulse>previous.pulse)
+    if(i>1)assert.ok(frame.travel>previous.travel)
+    previous=frame
+  }
+}
+const front=[1,0,0,0,1,0,0,0,1]
+const face=([x,y])=>[x*1000,-y*1000]
+// Labels stay still as the flow arrow moves, clear of the camera buttons.
+const beatPhone={w:320,h:267,mobile:true,scale:1000}
+const vesselAnchor=[160,70]
+for(const [side,x] of [['Right',119],['Left',146]]){
+  const tag=vesselLabel(side,[x,65],vesselAnchor,beatPhone)
+  assert.deepEqual(vesselLabel(side,[x+2,78],vesselAnchor,beatPhone),tag)
+  assert.ok(side==='Right'?tag.tx>=80&&tag.tx<x-24:tag.tx<=215&&tag.tx>x+24)
+  assert.equal(vesselLabel(side,[x,-1],vesselAnchor,beatPhone),null)
+  assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
+}
+assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
+for(const side of ['Right','Left']){
+  const centered=([x,y])=>[160+1000*(x-.024),90-1000*(y-1.365)]
+  assert.ok(vesselInView(side,centered,front,beatPhone))
+  assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))
+  assert.ok(!vesselInView(side,face,front,beatPhone))
+}
+assert.equal(vesselArrow('',fullBeat,false,face,front),null)
+for(const side of ['Left','Right']){
+  const left=side==='Left',vessel=meshes[left?'arch':'vena_cava_superior']
+  assert.equal(vesselArrow(side,fullBeat,false,face,[...front.slice(0,8),-1]),null)
+  assert.equal(vesselArrow(side,fullBeat,false,()=>[0,0],front),null)
+  const active=left?emptyBeat:fullBeat,idle=left?fullBeat:emptyBeat
+  const arrow=vesselArrow(side,active,false,face,front)
+  assert.ok(arrow.opacity>vesselArrow(side,idle,false,face,front).opacity)
+  assert.ok(left?arrow.angle<0:arrow.angle>0)
+  let lastY
+  for(let i=1;i<=40;i++){
+    const frame=beatFrame(left?squeezed*i/40:squeezed+(1-squeezed)*i/40)
+    const {centre:[x,y]}=vesselArrow(side,frame,false,face,front)
+    const unpulse=(v,c)=>(v+frame.pulse*c)/(1+frame.pulse)
+    for(const [j,v] of [unpulse(x/1000,.024),unpulse(-y/1000,1.306)].entries())
+      assert.ok(v>=vessel.min[j]&&v<=vessel.max[j])
+    if(lastY!==undefined)assert.ok(left?y<lastY:y>lastY)
+    lastY=y
+  }
+}
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))

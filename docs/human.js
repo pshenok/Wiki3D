@@ -2,6 +2,7 @@ import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
+import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import { A } from './sections.js'
@@ -29,8 +30,13 @@ airways.onclick=()=>{
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
+let heart
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let quiet=reducedMotion.matches
+reducedMotion.addEventListener('change',event=>{
+ quiet=event.matches
+ if(quiet)heart?.pause()
+})
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const tagCache=new Map()
 let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
@@ -144,7 +150,7 @@ function detailControls(){
    group.append(button)
  }
  article.querySelector('.latin').after(group)
- if(heart||lungs){
+ if(lungs){
    const speed=document.createElement('div')
    speed.className='beat-speed'
    speed.setAttribute('role','group')
@@ -170,6 +176,7 @@ function detailControls(){
  }
 }
 function sync(){
+ heart?.setContext(!showsHeartbeat())
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
@@ -340,10 +347,10 @@ function renderFrame(t,autoplay){
  if(engine){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=showsHeartbeat()
-   const running=wholeHeart&&beatRate>0&&!document.hidden&&!pop.open
-   const phase=phaseAt(t,running?beatRate:0)
-   const beat=wholeHeart&&phase!==null
-   const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
+   const phase=phaseAt(t,!heart&&running?beatRate:0)
+   const beat=wholeHeart&&(heart?running:phase!==null)
+   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
    const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
@@ -624,6 +631,11 @@ space.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
 },{passive:false})
+function locateVessel(side){
+ camera()
+ if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}))reset()
+ else if(autoplay)spin(false)
+}
 function select(key){
  flow?.remove()
  flow=null
@@ -655,6 +667,8 @@ function select(key){
    inBody=false;full=false
    detailControls();articlePose()
  }
+ heart?.remove()
+ heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
 }
 function pan(dx,dy){
