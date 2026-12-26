@@ -1,4 +1,5 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
+import {heartbeat} from './heartbeat.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -6,6 +7,7 @@ const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#articl
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
+let heart
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
@@ -37,6 +39,7 @@ function setLayer(id){
  sync()
 }
 function sync(){
+ heart?.setContext(inBody)
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
@@ -114,9 +117,8 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
-   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
-   const phase=t*.00118%1
-   const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const beat=heart?.playing&&!inBody&&!document.hidden&&!pop.open
+   const pulse=heart&&!inBody?heart.tick(t,beat):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
@@ -323,6 +325,7 @@ function select(key){
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
  }
+ heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()}):null
  spin(false);highlight('');sync()
 }
 function keyboard(e){

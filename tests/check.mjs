@@ -92,6 +92,22 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
+const {beatFrame,squeezed}=await import('../docs/heartbeat.js')
+const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
+assert.equal(fullBeat.out,false)
+assert.equal(emptyBeat.out,true)
+assert.ok(emptyBeat.pulse<fullBeat.pulse)
+assert.deepEqual(beatFrame(1),fullBeat)
+for(const [start,end] of [[0,squeezed],[squeezed,1]]){
+  let previous=beatFrame(start)
+  for(let i=1;i<=20;i++){
+    const frame=beatFrame(start+(end-start)*i/20)
+    assert.equal(frame.out,start===0)
+    assert.ok(frame.out?frame.pulse<previous.pulse:frame.pulse>previous.pulse)
+    if(i>1)assert.ok(frame.travel>previous.travel)
+    previous=frame
+  }
+}
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
