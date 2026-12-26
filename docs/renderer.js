@@ -121,6 +121,24 @@ export function bounds(key) {
   }
   return {mid,size}
 }
+// A bounding box can center on empty space between paired structures.
+// Snap the preferred label position to the selected anatomy once per view.
+export function surfacePoint(items,key,preferred=bounds(key).mid){
+  let best=Infinity,vertices,index
+  for(const part of items){
+    if(part.key!==key||!part.vertices)continue
+    const v=part.vertices
+    for(let i=0;i<v.length;i+=7){
+      const d=(v[i]-preferred[0])**2+(v[i+1]-preferred[1])**2+(v[i+2]-preferred[2])**2
+      if(d<best){
+        best=d
+        vertices=v
+        index=i
+      }
+    }
+  }
+  return vertices?.subarray(index,index+3)
+}
 export function articleLayer(key) {
   const group=data.find(x=>x.key===key).group
   if(key==='diaphragm')return 'organs'

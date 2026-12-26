@@ -194,7 +194,7 @@ document.addEventListener('fullscreenchange',screenButton)
 $('#search').onclick=()=>catalog('search')
 $('#catalog').onclick=()=>catalog('section')
 $('#home').onclick=()=>{
-  if(!anatomy&&article.classList.contains('guided'))player?.toggleWhole()
+  if(!anatomy)player?.toggleWhole()
   else home()
 }
 $('#help').onclick=help

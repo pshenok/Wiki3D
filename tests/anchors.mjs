@@ -1,3 +1,4 @@
+import {locatePart} from '../docs/locator.js'
 import * as T from '../docs/lib/three.module.min.js'
 import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
@@ -20,6 +21,11 @@ for(const key of Object.keys(topics).filter(k=>k!=='human')){
   cam.updateMatrixWorld()
   for(let [part,node] of Object.entries(s.targets)){
    if(focus&&part!==focus)continue
+   if(!focus){
+     locatePart(v,key,node,cam)
+     assert.ok(Math.abs(v.x)<=1&&Math.abs(v.y)<=1,[key,part,'locator',t,ratio].join(' '))
+     if(key==='molecules')assert.ok(v.equals(new T.Vector3().setFromMatrixPosition(node.matrixWorld).project(cam)))
+   }
    n++
    v.fromArray(node.userData.anchor||[0,0,0]).applyMatrix4(node.matrixWorld).project(cam)
    const m=Math.max(Math.abs(v.x),Math.abs(v.y))
