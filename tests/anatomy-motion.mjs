@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,wristMotion,wristScene} from '../docs/wrist.js'
+import {hip,heel as hipHeel,swing,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
@@ -138,7 +139,24 @@ for(let i=0;i<=100;i++){
     assert.ok(Math.abs(joints.items[0].vertices[offset+2]-z)<1e-6)
   }
 }
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion]){
+const pelvis=point('pelvis',[.10,.96,-.02])
+const thigh=point('femur',hip),knee=point('patella',[.082,.46,.01]),foot=point('feet',hipHeel)
+const stride=hipScene([pelvis,thigh,knee,foot])
+assert.deepEqual(hipMotion.steps.map(({at})=>hipMotion.measure(at)),['0°','42°','0°','12°','0°'])
+for(let i=0;i<=100;i++){
+  const t=i/100
+  stride.move(t)
+  const [fixed,head,joint,end]=stride.items.map(item=>item.vertices)
+  assert.equal(fixed,pelvis.vertices)
+  assert.ok(distance(head,hip)<1e-6)
+  assert.ok(Math.abs(distance(joint,end)-distance(knee.vertices,hipHeel))<1e-6)
+  assert.ok(Math.abs(distance(head,end)-distance(hip,hipHeel))<1e-6)
+  assert.ok(distance(tipTrail(hip,hipHeel,swing,t).at(-1),end)<1e-6)
+  if(i%50===0)assert.deepEqual(end,foot.vertices)
+  else assert.equal(end[2]>hipHeel[2],i<50)
+}
+
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000

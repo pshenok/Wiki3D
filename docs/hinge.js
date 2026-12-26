@@ -31,7 +31,7 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
 export const wrist=[.256,.886,.017]
 
 // Show the last part of the motion, including when a reader pauses.
-// These two demonstrations reverse at one quarter and three quarters.
+// These demonstrations reverse at one quarter and three quarters.
 export function tipTrail(joint,tip,rotation,t,extra=0){
   const start=t<=.25?0:t<=.75?.25:.75
   const end=rotation(t)
@@ -56,7 +56,7 @@ export function tipArc(joint,tip,end,span=end,extra=0){
 }
 
 // Keep the resting position visible in profile, behind the moving bones.
-export function restGuide(viewer,joint,tip,rotation){
+export function restGuide(viewer,joint,tip,rotation,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
@@ -77,7 +77,7 @@ export function restGuide(viewer,joint,tip,rotation){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
-      const tx=jx+side*(12+.05*scale)
+      const tx=jx+side*(12+labelOffset*scale)
       const fits=side>0?tx+40<w:tx-40>0
       const visible=fits&&jy>14&&jy<h-14&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
