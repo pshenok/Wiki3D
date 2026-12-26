@@ -59,3 +59,35 @@ export function breathingControls(article,icon,change){
    }
  }
 }
+
+// Windpipe centreline sampled from the mesh, from the opening to just
+// above the split. The arrow shows direction, not the speed of a particle.
+export const airway=[[0,1.473,.002],[0,1.386,-.012]]
+export function airflow(phase,[x,y],[endX,endY]){
+ const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
+ const flow=Math.sin(2*Math.PI*phase)
+ if(length<20||Math.abs(flow)<.05)return null
+ const t=.18+.64*expansion(phase)
+ return {
+   x:x+t*dx,y:y+t*dy,
+   angle:Math.atan2(dy,dx)+(flow<0?Math.PI:0),
+   opacity:Math.min(1,Math.abs(flow)*3),
+   size:Math.min(28,length*.55)
+ }
+}
+
+export function airflowMarker(space){
+ const marker=document.createElement('div')
+ marker.className='airflow'
+ marker.setAttribute('aria-hidden','true')
+ marker.hidden=true
+ marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+ space.append(marker)
+ return function drawArrow(point){
+   marker.hidden=!point
+   if(!point)return
+   const {x,y,angle,opacity,size}=point
+   marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+angle+'rad) scale('+size/24+')'
+   marker.style.opacity=opacity
+ }
+}

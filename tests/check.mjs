@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
+const {airway,airflow,expansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.equal(expansion(0),expansion(1))
 assert.equal(expansion(.5),1)
@@ -100,6 +100,15 @@ for(const [key,fixed,moving] of [['lungs',1.435,1.20],['diaphragm',1.064,1.27]])
 }
 assert.deepEqual(breathTransform('trachea',1),[1,1,0])
 for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds(key).size[1])
+
+for(const point of airway)point.forEach((n,i)=>assert.ok(n>=meshes.trachea.min[i]&&n<=meshes.trachea.max[i]))
+const wind=phase=>airflow(phase,[20,20],[20,100])
+assert.equal(wind(0),null)
+assert.equal(wind(.5),null)
+assert.ok(wind(.125).y<wind(.375).y)
+assert.ok(wind(.625).y>wind(.875).y)
+assert.ok(Math.sin(wind(.25).angle)>0&&Math.sin(wind(.75).angle)<0)
+assert.equal(airflow(.25,[0,0],[0,5]),null)
 
 const skullParts=sceneParts('skeleton','skull')
 assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])

@@ -1,9 +1,10 @@
-import {breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
+import {airway,airflow,airflowMarker,breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
+const drawAirflow=airflowMarker(space)
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
@@ -132,6 +133,7 @@ function draw(t){
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
+   drawAirflow(breath?.active?airflow(breath.phase,...airway.map(p=>project(p,view,scale,cx,H/2))):null)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
    if(breathing&&!autoplay)beatTimer=setTimeout(request,26)
@@ -323,7 +325,7 @@ space.addEventListener('wheel',e=>{
 },{passive:false})
 function select(key){
  let beforeBreath
- breath=key==='lungs'||key==='diaphragm'?breathingControls(article,icon,reframe=>{
+ breath=['lungs','diaphragm','trachea'].includes(key)?breathingControls(article,icon,reframe=>{
    if(reframe){
      if(breath.active){
        beforeBreath={cam,inBody}
