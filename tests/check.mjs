@@ -132,13 +132,20 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 for(const key of breathingParts)for(const branches of [false,true]){
   for(let i=0;i<1000;i++){
     const phase=i/1000
     const {percent,suffix}=breathPosition(phase,branches)
+    assert.equal(expansionPercent(phase),percent)
+    if(percent>0&&percent<100){
+      assert.equal(expansionPercent(1-phase),percent)
+      assert.equal(phaseForExpansion(percent,phase),phase)
+      assert.notEqual(breathStage(phase),breathStage(1-phase))
+      assert.ok(Math.abs(expansion(phase)-expansion(1-phase))<1e-12)
+    }
     const saved=sharedLesson('#'+key+'@'+percent+suffix,key)
     assert.equal(saved.branches,branches)
     const restored=phaseForExpansion(saved.percent,saved.exhaling ? .5 : 0)

@@ -14,16 +14,19 @@ export function breathTransform(key,amount){
 export function phaseForExpansion(percent,previous){
  if(percent===0)return 0
  if(percent===100)return .5
- const current=Math.round(expansion(previous)*100)
+ const current=expansionPercent(previous)
  if(current===percent)return previous
  const inhale=Math.acos(1-percent/50)/(2*Math.PI)
  return percent>current?inhale:1-inhale
 }
 // The same lung size occurs on both passes. Keep moving frames away
 // from the two endpoints where the direction arrows disappear.
-export function breathPosition(phase,branches){
+export function expansionPercent(phase){
  const value=Math.round(expansion(phase)*100)
- const percent=phase===0||phase===.5?value:Math.max(1,Math.min(99,value))
+ return phase===0||phase===.5?value:Math.max(1,Math.min(99,value))
+}
+export function breathPosition(phase,branches){
+ const percent=expansionPercent(phase)
  return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')}
 }
 // Hold both turning points in the teaching animation so the caption
@@ -83,6 +86,16 @@ export function breathingControls(article,icon,initialBranches,change){
  article.querySelector('.latin').after(box)
  const [play,single,back,step,guides,end]=box.querySelectorAll('button')
  const count=back.nextElementSibling,caption=box.lastElementChild,bar=box.querySelector('input')
+ // Opposite phases have the same lung geometry but reverse both guides.
+ const compare=document.createElement('div')
+ compare.className='breath-compare'
+ compare.setAttribute('role','group')
+ compare.setAttribute('aria-label','Compare airflow at the same lung size')
+ compare.innerHTML='<small>Same lung size</small><button>Inhale</button><button>Exhale</button>'
+ box.append(compare)
+ const [inhale,exhale]=compare.querySelectorAll('button')
+ inhale.onclick=()=>{if(phase>.5)seek(1-phase)}
+ exhale.onclick=()=>{if(phase<.5)seek(1-phase)}
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
  function update(){
    single.hidden=active
@@ -94,7 +107,12 @@ export function breathingControls(article,icon,initialBranches,change){
    paint()
  }
  function paint(){
-   const percent=Math.round(expansion(phase)*100)
+   const percent=expansionPercent(phase)
+   compare.hidden=!active||playing||Math.abs(Math.sin(2*Math.PI*phase))<.05
+   if(!compare.hidden){
+     inhale.setAttribute('aria-pressed',String(phase<.5))
+     exhale.setAttribute('aria-pressed',String(phase>.5))
+   }
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
    const stage=breathStage(phase)
    const position=stage+'/4'
