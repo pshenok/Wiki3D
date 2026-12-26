@@ -92,7 +92,14 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {beatFrame,squeezed}=await import('../docs/heartbeat.js')
+const {beatFrame,squeezed,flowNote}=await import('../docs/heartbeat.js')
+for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
+  const filling=flowNote(side,false,false).toLowerCase()
+  assert.ok(filling.includes(oxygen)&&filling.includes(from))
+  assert.ok(flowNote(side,true,false).includes(to))
+  assert.ok(flowNote(side,false,true).includes(oxygen))
+  assert.equal(flowNote(side,true,true),flowNote(side,false,true))
+}
 const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
 assert.equal(fullBeat.out,false)
 assert.equal(emptyBeat.out,true)

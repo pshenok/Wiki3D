@@ -111,7 +111,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
 .beat-play{color:var(--cyan)}
 .beat-speed[aria-pressed=true]{background:var(--cyan);color:#071824}
-.beat-route{display:grid;grid-template-columns:44px 1fr 84px 1fr 44px;align-items:center;gap:7px;text-align:center;min-height:33px}
+.beat-route{display:grid;width:100%;font-size:14px;border-radius:9px;grid-template-columns:44px 1fr 84px 1fr 44px;align-items:center;gap:7px;text-align:center;min-height:44px}
+.beat-route[aria-pressed=true]{background:#10313f;box-shadow:inset 0 0 0 1px #62dbea}
+.beat-route+.beat-route[aria-pressed=true]{background:#362532;box-shadow:inset 0 0 0 1px #ff9b88}
+.beat-route+.beat-route:hover{color:#ffb4a4}
 .beat-route strong{color:#e6eef8;font-weight:650;background:#142739;border-radius:7px;padding:4px 0}
 .beat-route i{position:relative;height:2px;background:currentColor;color:#62dbea;opacity:.4}
 .beat-route+.beat-route i{color:#ff9b88}
@@ -121,6 +124,17 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .heartbeat.pumping i:last-of-type b,.heartbeat:not(.pumping) i:first-of-type b{display:block}
 .beat-note{margin-top:7px;min-height:3em;line-height:1.5;color:#cce3ef}
 .latin{color:var(--muted);font-size:16px;font-style:italic}
+#article:has(.heartbeat){container:heart-article / size}
+@container heart-article (max-height:335px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.3}
+  #article h2[tabindex]{display:inline-block;font-size:23px;margin:2px 8px 2px 0}
+  #article .latin{display:inline;font-size:14px}
+  .heartbeat{margin-top:4px}
+  .beat-controls{margin-bottom:3px}
+  .beat-controls button{padding-inline:8px}
+  .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}
+}
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}
 #article p:not(.lead),.help p,.empty p{font-size:16px;color:#bdcbdc;line-height:1.66}
