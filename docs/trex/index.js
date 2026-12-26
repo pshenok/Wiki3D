@@ -62,7 +62,7 @@ export function create(){
     return mesh
   }
   // One continuous surface from the nape through the ribs, hips and tail.
-  loft(root,[[-2.23,3.04,.04,.04,0],[-1.98,3.04,.49,.41,0],[-1.68,2.99,.55,.48,0],
+  const trunk=loft(root,[[-2.23,3.04,.04,.04,0],[-1.98,3.04,.49,.41,0],[-1.68,2.99,.55,.48,0],
     [-1.36,2.8,.64,.54,0],[-1.06,2.53,.79,.62,0],[-.58,2.37,.94,.75,0],
     [.03,2.37,.97,.82,0],[.59,2.43,.8,.75,0],[1.18,2.41,.58,.57,0],
     [1.93,2.32,.43,.4,.02],[2.82,2.2,.29,.27,.12],[3.68,2.03,.19,.17,.34],
@@ -164,12 +164,35 @@ export function create(){
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
     arms:[-1.32,1.795,.736,1.08,-.55,-.28],
-    legs:[.25,.51,0,2.35,-1.61,.27]
+    legs:[.25,1.27,0,3.78,-1.48,.36]
   }
   // Slow the swing for comparison. Keep a gap so both tooth rows are visible.
   const interval=1.8
-  const status=t=>Math.floor(t/interval)%4
+  // Center each Step pose in its caption. Hold the open and narrow
+  // poses while the reader compares the gap between the tooth rows.
+  const stage=t=>Math.floor(t/interval+.5)
+  const status=t=>stage(t)%4
+  function nextStep(t,id){
+    return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
+  }
+  function articleDiagram(article,id){
+    if(id!=='jaws')return
+    const note=document.createElement('div')
+    note.className='bite-stage'
+    article.querySelector('.latin').after(note)
+    const captions=['Open · Compare the two rows of teeth.','Closing · The lower jaw swings up.',
+      'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
+    return (t,shown)=>{
+      note.hidden=!shown
+      const text=captions[status(t)]
+      if(note.textContent!==text)note.textContent=text
+    }
+  }
   function update(t=0,id=''){
+    jaws.visible=id!=='legs'
+    trunk.visible=id!=='legs'
+    arms.visible=id!=='legs'
+
     for(const [part,materials] of Object.entries(digits)){
       materials.forEach((material,i)=>{
         const cycle=materials.length+1,step=id===part?t/interval%cycle:0
@@ -178,7 +201,10 @@ export function create(){
       })
     }
     if(id==='arms'||id==='legs')t=0
-    const angle=.354+.144*cos(Math.PI*t/(2*interval))
+    const phase=status(t)
+    const swing=phase===0?1:phase===2?-1:
+      (phase===1?-1:1)*sin(Math.PI*(t/interval-stage(t)))
+    const angle=.354+.144*swing
     if(lower.rotation.z===angle)return
     lower.rotation.z=angle
     for(const {side,mesh} of folds){
@@ -198,5 +224,5 @@ export function create(){
     return camera(frames[id]||[.58,1.92,0,Math.max(9.91/aspect,5.97)*Math.min(aspect,1),-.35,.148])
   }
   update()
-  return {root,targets,view,update,interval,status}
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram}
 }

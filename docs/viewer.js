@@ -51,6 +51,7 @@ export async function mount({$,openPart,icon,setPressed}){
   let cam=initial(),before,zoom
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
+  let diagram
   let hovering=false
   const tags=Object.entries(world.targets).map(([id,target])=>{
     const el=document.createElement('button')
@@ -84,6 +85,7 @@ export async function mount({$,openPart,icon,setPressed}){
     last=now
     const shown=wholeModel?'':focus
     world.update(time,shown,aspect)
+    diagram?.(time,shown)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(pose.center)
@@ -225,6 +227,10 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
+      if(restart){playing=false;last=time=0}
+      buttons()
+    }):null
     hovering=false
     focus=next
     wholeModel=!!focus&&$('#article').classList.contains('guided')&&
@@ -333,7 +339,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=(Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
+      time=world.nextStep?.(time,focus)??(Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }
   }

@@ -49,7 +49,18 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const t=rex.interval*i/20
     rex.update(t)
     rex.root.updateMatrixWorld(true)
-    assert.equal(rex.status(t),Math.floor(i/20)%4)
+    const stage=rex.status(t)
+    assert.equal(rex.status(rex.nextStep(t,'jaws')),(stage+1)%4)
+    if(i%20===0)assert.equal(stage,i/20%4)
+    if(stage===0)assert.equal(jaw.rotation.z,.354+.144)
+    if(stage===2)assert.equal(jaw.rotation.z,.354-.144)
+    if(i>0&&i<80){
+      const angle=jaw.rotation.z
+      rex.update(t+.001)
+      if(stage===1)assert.ok(jaw.rotation.z<angle)
+      if(stage===3)assert.ok(jaw.rotation.z>angle)
+      rex.update(t)
+    }
     assert.ok(point(upper,10).distanceTo(fixed)<1e-6)
     assert.ok(point(lower,10).distanceTo(jaw.localToWorld(local.clone()))<1e-6)
     if(i===40)assert.ok(point(lower,10).y>tooth.y+.35)
@@ -74,10 +85,14 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     for(let i=0;i<=count+1;i++){
       rex.update(rex.interval*i,id)
       assert.equal(jaw.rotation.z,resting)
+      assert.ok(rex.targets[id].visible)
+      if(id==='legs')assert.ok(!rex.targets.jaws.visible&&!rex.targets.arms.visible)
+      assert.equal(rex.nextStep(rex.interval*i,id),rex.interval*(i+1))
       assert.equal(digits.filter(m=>!m.material.color.equals(original)).length,i%(count+1))
     }
     rex.update(rex.interval,id)
     rex.update(rex.interval,'')
+    assert.ok(Object.values(rex.targets).every(part=>part.visible))
     assert.ok(digits.every(m=>m.material.color.equals(original)))
   }
 }
