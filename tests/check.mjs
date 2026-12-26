@@ -144,6 +144,8 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
+    const limb=['hands','feet','forearm','shin'].includes(part.key)
+    if(limb)assert.equal(levels,1,name)
     if(field==='bytes'&&levels){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
       for(let k=0;k<n;k++){
@@ -173,12 +175,17 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         for(let j=0;j<mesh.indices.length;j+=3){
           const normal=faceNormal(mesh,j)
           const [a,b,c]=mesh.indices.subarray(j,j+3)
+          if(limb)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
+            const mid=next.indices[offset+i]*7
+            const delta=[0,1,2].map(k=>next.vertices[mid+k]-(original[7*u+k]+original[7*v+k])/2)
+            assert.ok(Math.hypot(...delta)<=.0002501,name+' excessive bend')
+          }
           const children=1+splitEdge(name,original,a,b)+splitEdge(name,original,b,c)+splitEdge(name,original,c,a)
           for(let t=0;t<children;t++,offset+=3){
             const child=faceNormal(next,offset)
             const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
             assert.ok(alignment>=0,name+' reversed face')
-            if(adaptive&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
+            if((adaptive||limb)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
           }
         }
         assert.equal(offset,next.indices.length)

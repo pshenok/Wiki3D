@@ -1,8 +1,9 @@
 // Only meshes checked for consistent face winding at each level.
+const limbBones=new Set(['hands','feet','forearm','shin'])
 const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,pancreas:2,liver:1,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
+const guarded=new Set([...limbBones,'brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part){
   // Refine the wall and large vessels in the isolated heart. Keep the
@@ -11,6 +12,7 @@ export function rounds(part){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
     return part.name==='heart'?1:0
   }
+  if(limbBones.has(part?.key))return 1
   return part ? levels[part.key] : 0
 }
 
@@ -29,6 +31,8 @@ export function splitEdge(name,v,a,b){
 // All original vertices stay fixed. Each split edge gets one midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
 export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
+  // Keep the bend small near adjacent finger, toe and wrist bones.
+  if(limbBones.has(key))limit=Math.min(limit,.00025)
   const count=v.length/7
   // At most three new vertices per face. The brain exceeds 16-bit indices.
   const capacity=count+ids.length
