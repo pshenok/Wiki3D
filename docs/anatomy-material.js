@@ -141,7 +141,11 @@ void main(){
    vec3 excess=max(c-.81,vec3(0.));
    c=min(c,vec3(.81))+.19*excess/(.19+excess);
  }
- c+=hover*vec3(.12,.24,.29)*(1.+f);
+ // Match the active label. Concentrate colour near the silhouette so
+ // folds and tissue shading remain visible through the highlight.
+ float light=.36+.62*max(c.r,max(c.g,c.b))+.32*rim;
+ c=mix(c,vec3(.09,.94,1.)*light,hover*(.68+.24*rim));
+ a=max(a,.70*hover);
  frag=vec4(c,sat(a));
 }
 `
