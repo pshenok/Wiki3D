@@ -69,7 +69,7 @@ export const jawMotion={
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   steps:[
     {from:0,at:0,text:'In side view, gold marks the jaw joint.'},
-    {from:0.01,at:.25,text:'The lower jaw pivots. The skull stays still.'},
+    {from:0.15,at:.25,text:'The lower jaw pivots. The skull stays still.'},
     {from:0.38,at:.5,text:'The jaw glides forward from the dotted outline.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower jaw returns to its starting position.'}

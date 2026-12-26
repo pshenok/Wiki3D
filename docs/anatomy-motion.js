@@ -6,6 +6,22 @@ export function stepTarget(steps,progress,direction){
   return steps[(index+direction+steps.length)%steps.length].at
 }
 
+// Keep the slider in model coordinates. Stretch short stages so a child
+// can read the caption while the corresponding movement is still visible.
+export function advanceMotion(steps,progress,ms){
+  let index=stepIndex(steps,progress)
+  while(ms>0&&progress<1){
+    const end=steps[index+1]?.from??1
+    const rate=Math.min(1/6000,(end-steps[index].from)/3000)
+    const remaining=(end-progress)/rate
+    if(ms<remaining)return progress+ms*rate
+    progress=end
+    ms-=remaining
+    index++
+  }
+  return progress
+}
+
 export function motionControls(article,icon,motion,change){
   const box=document.createElement('section')
   box.className='anatomy-motion'
@@ -59,7 +75,7 @@ export function motionControls(article,icon,motion,change){
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){
-        progress=Math.min(1,progress+Math.min(160,time-previous)/6000)
+        progress=advanceMotion(motion.steps,progress,Math.min(160,time-previous))
         if(progress===1)set(true,false)
         else paint()
       }

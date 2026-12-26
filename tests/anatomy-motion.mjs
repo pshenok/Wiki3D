@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 
-const {stepTarget,stepIndex}=await import('../docs/anatomy-motion.js')
+const {stepTarget,stepIndex,advanceMotion}=await import('../docs/anatomy-motion.js')
 const {centre,wave,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
@@ -92,6 +92,18 @@ for(let i=0;i<=100;i++){
   }
 }
 for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
+  let progress=0
+  const visible=steps.map(()=>0)
+  for(let frame=0;frame<200&&progress<1;frame++){
+    visible[stepIndex(steps,progress)]+=100
+    const next=advanceMotion(steps,progress,100)
+    assert.ok(next>progress&&next<=1)
+    progress=next
+  }
+  assert.equal(progress,1)
+  assert.ok(visible.slice(0,-1).every(ms=>ms>=2900))
+  assert.equal(advanceMotion(steps,1,160),1)
+  assert.equal(advanceMotion(steps,.42,0),.42)
   assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
   for(const [i,{at,from}] of steps.entries()){
     assert.equal(stepIndex(steps,at),i)
