@@ -6,7 +6,7 @@ import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {matches} from '../docs/library.js'
+import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
 import {ui,articles} from '../docs/locale.js'
@@ -32,6 +32,12 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+const lessons=[{label:'Move jaw',terms:'mouth mandible'},{label:'Bend elbow',terms:'forearm flexion'}]
+assert.deepEqual(motionMatches(' animation ',lessons).map(d=>d.motion),[0,1])
+assert.deepEqual(motionMatches('ELBOW be',lessons).map(d=>d.motion),[1])
+assert.deepEqual(motionMatches('mouth movement',lessons).map(d=>d.motion),[0])
+assert.equal(motionMatches('3D animations',lessons).length,2)
+for(const query of ['','a','an','arm','jaw flexion'])assert.deepEqual(motionMatches(query,lessons),[])
 assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')

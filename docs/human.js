@@ -414,8 +414,10 @@ $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-const shortcuts=demonstrations.map(({label,articles})=>({
+const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
  label,
+ subject:A[articles[0]].name,
+ terms:[name,keywords,...articles.map(key=>A[key].name)].join(' '),
  start(){
    openPart(articles[0])
    demo.start(demoPreference.matches)

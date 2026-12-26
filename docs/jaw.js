@@ -67,6 +67,7 @@ export function jawScene(parts){
 export const jawMotion={
   guide:jawGuide,name:'jaw',label:'Move jaw',mid:[0,1.595,-.014],yaw:-1.16,
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
+  keywords:'opening closing mouth chewing',
   steps:[
     {from:0,at:0,text:'In side view, gold marks the jaw joint.'},
     {from:0.15,at:.25,text:'The chin drops as the lower jaw pivots.'},

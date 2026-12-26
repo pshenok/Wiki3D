@@ -16,6 +16,7 @@ export function ankleScene(parts){
 export const ankleMotion={
   guide:viewer=>restGuide(viewer,ankle,[.117,.013,.135],tilt),name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.33,
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
+  keywords:'dorsiflexion plantar flexion toes',
   steps:[
     {from:0,at:0,text:'In side view, gold marks where the toes start.'},
     {from:.12,at:.25,text:'The foot lifts toward the shin (dorsiflexion).'},

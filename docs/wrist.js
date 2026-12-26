@@ -15,6 +15,7 @@ export const wristMotion={
   guide:viewer=>restGuide(viewer,wrist,[.278,.733,.093],bend),
   name:'wrist',label:'Bend wrist',mid:[.25,.908,.038],yaw:-1.27,
   scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.4:1.6)),
+  keywords:'flexion extension palm fingers',
   steps:[
     {from:0,at:0,text:'Gold marks where the fingertips start in side view.'},
     {from:.12,at:.25,text:'The palm bends toward the forearm (flexion).'},

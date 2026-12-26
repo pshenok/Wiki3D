@@ -67,6 +67,7 @@ export function swallowScene(tube,stomach){
 export const swallowMotion={
   guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  keywords:'food bite peristalsis oesophagus',
   steps:[
     {from:0,at:0,text:'The yellow bite enters the esophagus.'},
     {from:0.12,at:.4,text:'Muscles squeeze behind the bite to push it along.'},

@@ -14,6 +14,7 @@ export const elbowMotion={
   measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
+  keywords:'flexion extension straightening',
   steps:[
     {from:0,at:0,text:'Start at 0°. Gold shows how far the elbow bends.'},
     {from:0.15,at:.25,text:'The biceps and brachialis bend the elbow (flexion).'},
