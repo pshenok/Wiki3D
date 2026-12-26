@@ -130,6 +130,8 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
+const {jawMotion,jawScene,jawMask}=await import('../docs/jaw.js')
+assert.deepEqual([0,.25,.5,.75,1].map(jawMotion.next),[.25,.5,.75,1,0])
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
@@ -156,6 +158,30 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
+    if(field==='bytes'&&(name==='mandible'||name==='teeth')){
+      const source=new DataView(raw.buffer),vertices=new Float32Array(n*7)
+      for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
+        vertices[k*7+axis]=source.getInt16(k*12+axis*2,true)/36000+(axis===1?.86:0)
+      }
+      const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
+      const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+      assert.ok(mask.includes(0)&&mask.includes(1))
+      scene.move(.5)
+      for(let k=0;k<n;k++){
+        const j=k*7
+        if(!mask[k])assert.equal(moved[j+1],original[j+1])
+        if(name==='teeth'&&vertices[j+1]<1.527)assert.ok(moved[j+1]<original[j+1])
+        if(name==='teeth'&&vertices[j+1]>1.55)assert.equal(mask[k],0)
+      }
+      for(let k=0;k<m;k+=3){
+        const [a,b,c]=part.indices.subarray(k,k+3)
+        assert.equal(mask[a],mask[b])
+        assert.equal(mask[b],mask[c])
+      }
+      scene.move(1)
+      assert.deepEqual(moved,original)
+      assert.deepEqual(vertices,original)
+    }
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }

@@ -67,55 +67,12 @@ export function nextSwallowStep(progress){
   return [.4,.8,.93,1].find(p=>p>progress)??0
 }
 
-export function swallowControls(article,icon,change){
-  const box=document.createElement('section')
-  box.className='swallow'
-  box.innerHTML='<div><button></button><button aria-label="Next swallowing step">'+icon('Step')+'Step</button><button aria-label="End swallowing demonstration">'+icon('X')+'</button></div><input type="range" min="0" max="100" step="1" aria-label="Swallowing progress"><p></p>'
-  article.querySelector('.latin').after(box)
-  const [play,step,exit]=box.querySelectorAll('button'),note=box.lastElementChild
-  const slider=box.querySelector('input')
-  let active=false,playing=false,progress=0,previous
-  function paint(){
-    const percent=Math.round(progress*100)
-    if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-    const text=progress<.12?'The yellow bite enters the esophagus.':
+export const swallowMotion={
+  name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
+  scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  next:nextSwallowStep,
+  caption:progress=>progress<.12?'The yellow bite enters the esophagus.':
       progress<.72?'Muscle squeezes behind the bite, pushing it toward the stomach.':
       progress<.97?'A ring of muscle relaxes to let the bite enter the stomach.':
       'The bite is in the stomach. The ring closes again.'
-    if(note.textContent!==text)note.textContent=text
-  }
-  function set(on,run){
-    const reframe=on!==active
-    active=on;playing=run;previous=undefined
-    play.innerHTML=icon(run?'Pause':'Play')+(!on?'Swallow':run?'Pause':progress===1?'Replay':'Resume')
-    exit.hidden=slider.hidden=note.hidden=!active
-    note.setAttribute('aria-live',run?'off':'polite')
-    paint()
-    change(reframe)
-  }
-  play.onclick=()=>{if(progress===1)progress=0;set(true,!playing)}
-  slider.onpointerdown=()=>{if(playing)set(true,false)}
-  slider.oninput=()=>{
-    progress=slider.valueAsNumber/100
-    set(true,false)
-  }
-  step.onclick=()=>{
-    progress=active?nextSwallowStep(progress):0
-    set(true,false)
-  }
-  exit.onclick=()=>{progress=0;set(false,false);play.focus()}
-  set(false,false)
-  return {
-    get active(){return active},
-    tick(time,running){
-      if(previous!==undefined&&running&&playing){
-        progress=Math.min(1,progress+Math.min(160,time-previous)/6000)
-        if(progress===1)set(true,false)
-        else paint()
-      }
-      previous=running&&playing?time:undefined
-      return progress
-    },
-    get playing(){return playing}
-  }
 }

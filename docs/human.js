@@ -1,6 +1,8 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
-import {swallowScene,swallowControls} from './swallow.js'
+import {swallowScene,swallowMotion} from './swallow.js'
+import {jawScene,jawMotion} from './jaw.js'
+import {motionControls} from './anatomy-motion.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
@@ -22,7 +24,7 @@ const layouts={
  muscles:[['deltoid',-1,-.065],['chest',1,-.045],['upperarm',-1,.053],['abs',1,.064],['thigh',-1,.05],['calf',1,-.05]],
  vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
 }
-let swallow,passage,swallowTimer
+let demo,motionScene,demoTimer
 const tagCache=new Map()
 let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
@@ -51,12 +53,13 @@ function sync(){
  article.hidden=!focus
  items=sceneParts(layer,focus,inBody)
  makeTags()
- passage=null
- if(swallow?.active){
+ motionScene=null
+ if(demo?.active){
    $('#context').hidden=true
    if(engine){
-     passage=swallowScene(sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])
-     items=passage.items
+     motionScene=demo.motion===jawMotion?jawScene(sceneParts('skeleton','skull')):
+       swallowScene(sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])
+     items=motionScene.items
    }
  }
  size()
@@ -82,7 +85,7 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
- if(swallow?.active)baseScale=Math.min(W/.23,H*(mobile.matches?1.72:1.86))
+ if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -100,8 +103,8 @@ function camera(){
  scale=baseScale*cam.zoom
  const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
- if(passage){
-   const target=[.021,1.295,.012]
+ if(motionScene){
+   const target=demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
@@ -120,12 +123,12 @@ async function adaptRenderer(){
 }
 function draw(t){
  raf=null
- clearTimeout(swallowTimer)
- if(passage){
+ clearTimeout(demoTimer)
+ if(motionScene){
    const running=!document.hidden&&!pop.open
-   passage.move(swallow.tick(t,running))
+   motionScene.move(demo.tick(t,running))
    lastDraw=''
-   if(running&&swallow.playing&&!autoplay)swallowTimer=setTimeout(request,26)
+   if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
  }
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
@@ -251,7 +254,7 @@ function angles(k){
 }
 function reset(){
  spin(false);cam=pose()
- if(focus)cam.yaw=angles(focus)
+ if(focus)cam.yaw=demo?.active?demo.motion.yaw:angles(focus)
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
@@ -337,17 +340,18 @@ space.addEventListener('wheel',e=>{
 },{passive:false})
 function select(key){
  if(!key){
-   swallow=null
+   demo=null
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
    focus='';inBody=false;returnState=null
  }else{
    let saved
-   swallow=['esophagus','stomach'].includes(key)?swallowControls(article,icon,reframe=>{
+   const motion={esophagus:swallowMotion,stomach:swallowMotion,skull:jawMotion,mandible:jawMotion}[key]
+   demo=motion?motionControls(article,icon,motion,reframe=>{
      if(!reframe){request();return}
-     if(swallow.active){
+     if(demo.active){
        saved={cam,inBody}
-       cam=pose();inBody=false
+       cam={...pose(),yaw:motion.yaw};inBody=false
      }else{
        cam=saved.cam;inBody=saved.inBody
      }
@@ -376,7 +380,7 @@ pop.onclose=()=>{if(focus==='heart')request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
-pop.addEventListener('close',()=>{if(swallow?.playing)request()})
+pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
