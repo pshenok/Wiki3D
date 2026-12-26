@@ -23,6 +23,7 @@ let anchor
 const locatorHints={
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
  ribs:[-.111,1.31,.052]
+}
 const drawAirflow=airflowMarker(space)
 const airways=document.createElement('button')
 airways.hidden=true

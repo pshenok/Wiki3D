@@ -203,6 +203,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
   octopus.update(0,'suckers')
   assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
+}
 // The T. rex mandible carries the lower crowns while both edges of
 // each mouth fold stay attached through the swing and after a reset.
 {
