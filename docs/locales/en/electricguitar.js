@@ -19,7 +19,7 @@ export const articles={
   },
   controls:{
     name:'Pickup selector',subtitle:'Three pickups, five choices',
-    body:'Find the white switch beside the three round knobs. Follow the blue line to the pickup it selects. Press Step until the line splits in two. Which pickups are working together?\n\nStart at the bridge end. The five choices are bridge, bridge and middle, middle alone, middle and neck, then neck alone. The model steps back through them in reverse. The blue lines are a diagram. The real wires are hidden inside the guitar.\n\nThe knob nearest the strings sets the volume. The other two adjust the tone.',
+    body:'Find the white switch beside the three round knobs. Press Play and follow the yellow dot along the blue line to the selected pickup. When the path splits, look for two dots. Press Step to compare switch positions. Which pickups are working together?\n\nStart at the bridge end. The five choices are bridge, bridge and middle, middle alone, middle and neck, then neck alone. The model steps back through them in reverse. The dots trace connections, not the direction of electric current. The real wires are hidden inside the guitar.\n\nThe knob nearest the strings sets the volume. The other two adjust the tone.',
     ...fender,related:['pickups','bridge']
   },
   bridge:{

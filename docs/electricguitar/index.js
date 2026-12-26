@@ -161,7 +161,41 @@ function guide(parent,name,points){
     bar(line,blue,.015,points[i-1],points[i],8)
     bead(line,blue,.015,...points[i],8)
   }
-  return line
+  return {line,points}
+}
+
+// Read the diagram from the switch toward the selected pickups.
+// A pair shares one travelling marker until the path forks.
+function selectorTrace(controls,coils){
+  const ring=ink(0x102033),gold=ink(0xffcf37)
+  const paths=coils.map(({branch},i)=>{
+    const curve=new T.CurvePath()
+    for(const {points} of [...coils.slice(0,i+1).map(c=>c.trunk),branch]){
+      for(let j=points.length-1;j>0;j--){
+        curve.add(new T.LineCurve3(new T.Vector3(...points[j]),new T.Vector3(...points[j-1])))
+      }
+    }
+    const dot=group(controls)
+    dot.name='selectorTrace'
+    cyl(dot,ring,.044,.013,0,0,.023,18)
+    cyl(dot,gold,.030,.014,0,0,.032,18)
+    return {curve,dot,length:curve.getLength()}
+  })
+  return (position,progress,show)=>{
+    if(!show){
+      for(const {dot} of paths)dot.visible=false
+      return
+    }
+    const first=Math.floor(position/2),last=Math.ceil(position/2)
+    const reach=paths[last].length-.065
+    const distance=.13+(reach-.13)*Math.min(1,progress/.85)
+    paths.forEach(({curve,dot,length},i)=>{
+      dot.visible=i>=first&&i<=last
+      if(!dot.visible)return
+      curve.getPoint(Math.min(length-.065,distance)/length,dot.position)
+      if(i>first&&dot.position.distanceTo(paths[first].dot.position)<.05)dot.visible=false
+    })
+  }
 }
 function electronics(pickups,controls){
   const coils=[]
@@ -209,16 +243,18 @@ function electronics(pickups,controls){
   cyl(jack,ebony,.095,.04,0,0,.008,24).scale.z=2.13
   cyl(jack,steel,.078,.041,0,-.073,.024,6)
   cyl(jack,black,.045,.025,0,-.073,.044,12)
+  const trace=selectorTrace(controls,coils)
   return (t,id)=>{
     const position=id==='strings'?0:selected(t)
     lever.rotation.x=(2-position)*.37
     coils.forEach(({rim,cover,winding,branch,trunk},i)=>{
       rim.visible=id!=='strings'&&Math.abs(i*2-position)<=1
-      branch.visible=id==='controls'&&rim.visible
-      trunk.visible=id==='controls'&&position>=i*2-1
+      branch.line.visible=id==='controls'&&rim.visible
+      trunk.line.visible=id==='controls'&&position>=i*2-1
       winding.visible=id==='pickups'
       cover.visible=!winding.visible
     })
+    trace(position,(t/step)%1,id==='controls')
   }
 }
 

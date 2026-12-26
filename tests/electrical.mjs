@@ -102,6 +102,8 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
   const path=controls.getObjectsByProperty('name','selectorPath')
   assert.equal(branches.length,3)
   assert.equal(path.length,3)
+  const markers=controls.getObjectsByProperty('name','selectorTrace')
+  assert.equal(markers.length,3)
   const angles=new Set()
   for(const [i,mask] of [1,3,2,6,4,6,2,3,1].entries()){
     guitar.update(i*guitar.interval,'controls')
@@ -114,12 +116,23 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     }
     assert.equal(trace.visible,false)
     angles.add(controls.getObjectByName('selector').rotation.x)
+    // A shared route starts with one dot, then forks toward the active coils.
+    assert.equal(markers.filter(m=>m.visible).length,1)
+    const start=markers.find(m=>m.visible).position.clone()
+    guitar.update((i+.93)*guitar.interval,'controls')
+    for(const [j,m] of markers.entries()){
+      assert.equal(m.visible,Boolean(mask&(1<<j)))
+      if(!m.visible)continue
+      assert.ok(m.position.distanceTo(start)>.4)
+      const first=branches[j].children[0]
+      assert.ok(m.position.distanceTo(first.position)<first.geometry.parameters.height/2)
+    }
     assert.ok(windings.every(o=>!o.visible))
   }
   assert.equal(angles.size,5)
   for(const id of ['','bridge','strings','pickups']){
     guitar.update(guitar.interval,id)
-    assert.ok([...branches,...path].every(o=>!o.visible))
+    assert.ok([...branches,...path,...markers].every(o=>!o.visible))
   }
   guitar.update(0,'pickups')
   assert.ok(windings.every(o=>o.visible))
