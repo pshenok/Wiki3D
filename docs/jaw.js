@@ -69,12 +69,22 @@ export const jawMotion={
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   steps:[
     {from:0,at:0,text:'In side view, gold marks the jaw joint.'},
-    {from:0.15,at:.25,text:'The lower jaw pivots. The skull stays still.'},
-    {from:0.38,at:.5,text:'The jaw glides forward from the dotted outline.'},
+    {from:0.15,at:.25,text:'The chin drops as the lower jaw pivots.'},
+    {from:0.38,at:.5,text:'The joint slides forward from the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower jaw returns to its starting position.'}
   ]
 }
+
+// Follow the front of the chin with the same rotation and glide as the
+// lower jaw. The midline landmark is rounded from the two source meshes.
+export function chinAt(progress){
+  const pose=jawPose(progress)
+  const y=1.524-pivotY,z=.073-pivotZ
+  const c=Math.cos(pose.angle),s=Math.sin(pose.angle)
+  return [0,pose.y+y*c-z*s,pose.z+y*s+z*c]
+}
+const chinPath=Array.from({length:21},(_,i)=>chinAt(i/40))
 
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
@@ -89,9 +99,14 @@ function jawGuide(viewer){
       <circle stroke="#132738" stroke-width="2.5" stroke-dasharray="2 4"/>
       <circle stroke="#182633" stroke-width="4"/>
       <circle stroke="#ffda87" stroke-width="2"/>
+      <g stroke="#83fff5" stroke-linejoin="round">
+        <path stroke-width="1.5" stroke-dasharray="2 4" opacity=".6"/>
+        <path d="M-5 -5L0 0L-5 5M-14 0H0" stroke-width="2.5"/>
+      </g>
     </g>`
   const group=svg.firstElementChild
-  const [rest,edge,ring]=group.children
+  const [rest,edge,ring,guide]=group.children
+  const [path,arrow]=guide.children
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -103,6 +118,17 @@ function jawGuide(viewer){
       const x=Math.sign(side)*.045,pose=jawPose(progress)
       const radius=Math.max(9,.012*scale)
       const start=project([x,pivotY,pivotZ]),now=project([x,pose.y,pose.z])
+      // Shift the entire track into clear space in front of the teeth.
+      const shift=-Math.sign(side)*Math.max(34,.045*scale)
+      guide.setAttribute('transform',`translate(${shift} 0)`)
+      path.setAttribute('d','M'+chinPath.map(project).join('L'))
+      const [cx,cy]=project(chinAt(progress))
+      const [ax,ay]=project(chinAt(progress-.015))
+      const [bx,by]=project(chinAt(progress+.015))
+      const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI
+      // At either reversal the chin is stationary.
+      arrow.setAttribute('opacity',Math.min(1,Math.abs(Math.sin(progress*2*Math.PI))*4))
+      arrow.setAttribute('transform',`translate(${cx} ${cy}) rotate(${angle})`)
       for(const circle of [rest,edge,ring]){
         const [cx,cy]=circle===rest?start:now
         circle.setAttribute('cx',cx)
