@@ -92,13 +92,22 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {beatFrame,squeezed,flowNote,vesselArrow,nextBeatStop}=await import('../docs/heartbeat.js')
+const {beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
   assert.ok(flowNote(side,true,false).includes(to))
   assert.ok(flowNote(side,false,true).includes(oxygen))
   assert.equal(flowNote(side,true,true),flowNote(side,false,true))
+}
+assert.equal(slowBeatMs*squeezed,3000)
+assert.ok(slowBeatMs*(1-squeezed)>=3000)
+for(let i=0;i<=100;i++)assert.equal(beatPercent(i/100),i)
+for(let i=0;i<=1000;i++){
+  const phase=i/1000,shown=beatPercent(phase)/100
+  assert.equal(beatFrame(shown).out,beatFrame(phase).out)
+  assert.equal(nextBeatStop(shown),nextBeatStop(phase))
+  assert.ok(Math.abs(phase-shown)<.01)
 }
 assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){

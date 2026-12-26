@@ -1,6 +1,17 @@
 // Two teaching stops in one simplified ventricular cycle. The dots
 // indicate simultaneous flow, not the transit time of a blood cell.
 export const squeezed=.4
+// Give the shorter squeeze caption three seconds in slow motion.
+export const slowBeatMs=3000/squeezed
+// Keep rounded slider values on the same side of each teaching stop.
+// A paused frame just after the squeeze must still read as filling.
+export function beatPercent(phase){
+  const stop=squeezed*100
+  if(phase===0||phase===squeezed||phase===1)return phase*100
+  const percent=Math.round(phase*100)
+  return phase<squeezed?Math.max(1,Math.min(stop-1,percent)):
+    Math.max(stop+1,Math.min(99,percent))
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
@@ -93,7 +104,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   }
   function update(){
     previous=undefined
-    scrub.hidden=playing
+    scrub.hidden=playing&&!slow
     note.setAttribute('aria-live',playing&&slow?'off':'polite')
     play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+'Play'
     speed.setAttribute('aria-pressed',String(slow))
@@ -106,27 +117,33 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
     phase=nextBeatStop(phase)
     update()
   }
+  function pause(){
+    if(playing){playing=false;update()}
+  }
+  slider.onpointerdown=pause
   slider.oninput=()=>{
+    pause()
     phase=slider.valueAsNumber/100
     redraw()
   }
   update()
   return {
-    pause(){if(playing){playing=false;update()}},
+    pause,
     get playing(){return playing},
     remove:()=>marker.remove(),
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;previous=undefined},
     tick(time,running,project,rot){
-      if(running&&previous!==undefined)phase=(phase+Math.min(160,time-previous)/(slow?5000:850))%1
+      if(running&&previous!==undefined)phase=(phase+Math.min(160,time-previous)/(slow?slowBeatMs:850))%1
       previous=running?time:undefined
       const frame=beatFrame(phase)
       const {out,travel,pulse}=frame
-      if(!playing){
-        const percent=Math.round(phase*100)
+      if(!scrub.hidden){
+        const percent=beatPercent(phase)
         const action=phase===0||phase===1?'Filled':phase===squeezed?'Squeezed':out?'Squeezing':'Filling'
-        scrub.firstElementChild.textContent=action
-        slider.valueAsNumber=percent
-        slider.setAttribute('aria-valuetext',action+', '+percent+'% of one beat')
+        const description=action+', '+percent+'% of one beat'
+        if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
+        if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+        if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       }
       const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
       marker.hidden=!point
