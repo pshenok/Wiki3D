@@ -34,6 +34,25 @@ export const vesselRegions={
 }
 
 export function detailView(items,key,selection,inBody){
+  if(key==='brain'){
+    const [cerebellum]=sceneParts('organs','cerebellum')
+    if(inBody){
+      const parts=items.filter(d=>d.key!=='cerebellum')
+      parts.unshift(cerebellum)
+      return {selection:'',parts}
+    }
+    if(selection==='cerebellum')return {selection,parts:[cerebellum]}
+    if(selection==='brainstem')return {selection,parts:items.filter(d=>d.name==='brainstem')}
+    // Group the three original meshes as one article for close-up rendering.
+    const parts=[...items,{...cerebellum,key:'brain'}]
+    if(selection==='skull'){
+      for(const bone of sceneParts('skeleton','skull')){
+        parts.push({...bone,style:[1,'94c6e0',.24,1]})
+      }
+      return {selection,parts}
+    }
+    return {selection:'',parts}
+  }
   if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
     // Use a single copy of each airway at its original body coordinates.
     const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]

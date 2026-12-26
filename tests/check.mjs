@@ -141,6 +141,27 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
   assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
 }
+{
+  const source=sceneParts('organs','brain')
+  const whole=detailView(source,'brain','',false).parts
+  assert.deepEqual(whole.map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  for(const name of ['brainstem','cerebellum']){
+    const {parts}=detailView(source,'brain',name,false)
+    assert.deepEqual(parts.map(d=>d.name),[name])
+    assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
+    assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
+  }
+  const skull=detailView(source,'brain','skull',false).parts
+  assert.deepEqual(skull.slice(0,3),whole)
+  assert.deepEqual(skull.slice(3).map(d=>d.name).sort(),['mandible','skull','teeth'])
+  assert.ok(skull.slice(3).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  const context=sceneParts('organs','brain',true)
+  const body=detailView(context,'brain','skull',true)
+  assert.equal(body.selection,'')
+  assert.equal(body.parts.filter(d=>d.name==='cerebellum').length,1)
+  assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
+  assert.equal(source.length,2)
+}
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)

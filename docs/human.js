@@ -68,6 +68,10 @@ function detailControls(){
    group.classList.add('vessel-regions')
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(focus==='brain'){
+   group.classList.add('brain-parts')
+   group.ariaLabel=ui.brainView
+   options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
  }else if(airway){
    group.ariaLabel=ui.airwayView
    options=[['',A[focus].name],['airways',ui.airways],['lungs',ui.withLungs]]
@@ -340,6 +344,7 @@ function angles(k){
 function articlePose(){
  cam.yaw=angles(focus)
  if(focus==='lungs'&&selection&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
  if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
