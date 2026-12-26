@@ -25,6 +25,15 @@ export function expansionPercent(phase){
  const value=Math.round(expansion(phase)*100)
  return phase===0||phase===.5?value:Math.max(1,Math.min(99,value))
 }
+// At either hold there is no direction to reverse. Start the comparison
+// halfway through the stroke, where the airflow arrows are clearest.
+function hasFlow(phase){
+ return Math.abs(Math.sin(2*Math.PI*phase))>=.05
+}
+export function compareBreath(phase,exhaling){
+ if(!hasFlow(phase))return exhaling ? .75 : .25
+ return (phase>.5)===exhaling?phase:1-phase
+}
 export function breathPosition(phase,branches){
  const percent=expansionPercent(phase)
  return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')}
@@ -91,11 +100,12 @@ export function breathingControls(article,icon,initialBranches,change){
  compare.className='breath-compare'
  compare.setAttribute('role','group')
  compare.setAttribute('aria-label','Compare airflow at the same lung size')
- compare.innerHTML='<small>Same lung size</small><button>Inhale</button><button>Exhale</button>'
+ compare.innerHTML='<small></small><button>Inhale</button><button>Exhale</button>'
  box.append(compare)
  const [inhale,exhale]=compare.querySelectorAll('button')
- inhale.onclick=()=>{if(phase>.5)seek(1-phase)}
- exhale.onclick=()=>{if(phase<.5)seek(1-phase)}
+ inhale.onclick=()=>seek(compareBreath(phase,false))
+ exhale.onclick=()=>seek(compareBreath(phase,true))
+ let comparison
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
  function update(){
    single.hidden=active
@@ -108,10 +118,13 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  function paint(){
    const percent=expansionPercent(phase)
-   compare.hidden=!active||playing||Math.abs(Math.sin(2*Math.PI*phase))<.05
-   if(!compare.hidden){
-     inhale.setAttribute('aria-pressed',String(phase<.5))
-     exhale.setAttribute('aria-pressed',String(phase>.5))
+   compare.hidden=!active
+   const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
+   if(comparison!==direction){
+     comparison=direction
+     compare.firstElementChild.textContent=direction?'Same lung size':'Compare halfway'
+     inhale.setAttribute('aria-pressed',String(direction==='in'))
+     exhale.setAttribute('aria-pressed',String(direction==='out'))
    }
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
    const stage=breathStage(phase)
@@ -215,7 +228,7 @@ export const airway=[[0,1.473,.002],[0,1.386,-.012]]
 export function airflow(phase,[x,y],[endX,endY],minLength=20){
  const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
  const flow=Math.sin(2*Math.PI*phase)
- if(length<minLength||Math.abs(flow)<.05)return null
+ if(length<minLength||!hasFlow(phase))return null
  const t=.18+.64*expansion(phase)
  return {
    x:x+t*dx,y:y+t*dy,

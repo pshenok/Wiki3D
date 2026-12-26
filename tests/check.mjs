@@ -132,9 +132,22 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansionPercent,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
+for(const phase of [0,.001,.499,.5,.501,.999]){
+  assert.equal(compareBreath(phase,false),.25)
+  assert.equal(compareBreath(phase,true),.75)
+}
+for(let i=1;i<50;i++){
+  const phase=i/100
+  for(const start of [phase,1-phase]){
+    const inward=compareBreath(start,false),outward=compareBreath(start,true)
+    assert.ok(inward<.5&&outward>.5)
+    assert.ok(Math.abs(expansion(start)-expansion(inward))<1e-12)
+    assert.ok(Math.abs(expansion(start)-expansion(outward))<1e-12)
+  }
+}
 for(const key of breathingParts)for(const branches of [false,true]){
   for(let i=0;i<1000;i++){
     const phase=i/1000
