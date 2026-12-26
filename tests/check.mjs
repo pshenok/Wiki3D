@@ -98,8 +98,16 @@ assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 const {stepTarget,stepIndex}=await import('../docs/anatomy-motion.js')
-const {centre,wave,swallowScene,swallowMotion}=await import('../docs/swallow.js')
+const {centre,wave,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
+assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
+  {opening:0,slice:0},{opening:0,slice:0},{opening:1,slice:0},
+  {opening:1,slice:1},{opening:0,slice:0}
+])
+for(let i=0;i<=1000;i++){
+  const {opening,slice}=ringSection(i/1000)
+  assert.ok(opening>=0&&opening<=1&&slice>=0&&slice<=opening)
+}
 assert.deepEqual(centre(1.18),[.055,1.18,.035])
 assert.deepEqual(centre(1.34),[.001,1.34,-.029])
 for(let k=1;k<=274;k++){

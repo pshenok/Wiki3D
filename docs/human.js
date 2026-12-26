@@ -109,7 +109,7 @@ function size(){
  tagCache.clear()
  request()
 }
-function camera(){
+function camera(progress){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
  const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
@@ -119,7 +119,7 @@ function camera(){
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale)
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,progress,W,H,mobile.matches)
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false
@@ -136,9 +136,11 @@ async function adaptRenderer(){
 function draw(t){
  raf=null
  clearTimeout(demoTimer)
+ let progress
  if(motionScene){
    const running=!document.hidden&&!pop.open
-   motionScene.move(demo.tick(t,running))
+   progress=demo.tick(t,running)
+   motionScene.move(progress)
    lastDraw=''
    if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
  }
@@ -149,7 +151,7 @@ function draw(t){
  }else slowFrames=0
  previous=t
  if(autoplay)cam.yaw+=dt*.00042
- camera()
+ camera(progress)
  if(engine){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1

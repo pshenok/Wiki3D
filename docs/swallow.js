@@ -18,6 +18,7 @@ export function wave(y,food){
   return 1+.65*Math.exp(-((offset/.017)**2))-.55*Math.exp(-(((offset-.029)/.012)**2))
 }
 
+const biteRadius=.013
 function bite(){
   const vertices=[],indices=[]
   for(let j=0;j<=12;j++){
@@ -25,7 +26,7 @@ function bite(){
     for(let k=0;k<20;k++){
       const b=Math.PI*k/10,x=Math.sin(a)*Math.cos(b),y=Math.cos(a),z=Math.sin(a)*Math.sin(b)
       const n=Math.hypot(x,y*.7,z)
-      vertices.push(.009*x,.013*y,.009*z,x/n,.7*y/n,z/n,1)
+      vertices.push(.009*x,biteRadius*y,.009*z,x/n,.7*y/n,z/n,1)
       const i=j*20+k,h=j*20+(k+1)%20
       if(j<12)indices.push(i,h,i+20,h,h+20,i+20)
     }
@@ -44,7 +45,7 @@ export function swallowScene(tube,stomach){
   return {
     items:[food,{...stomach,style:[1,'ffa389',.51,1]},wall],
     move(progress){
-      const y=1.454-.274*progress,position=centre(y)
+      const y=biteHeight(progress),position=centre(y)
       for(let i=0;i<offsets.length;i+=7){
         for(let k=0;k<3;k++)food.vertices[i+k]=offsets[i+k]+position[k]
       }
@@ -64,7 +65,7 @@ export function swallowScene(tube,stomach){
 }
 
 export const swallowMotion={
-  name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
+  guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
   steps:[
     {from:0,at:0,text:'The yellow bite enters the esophagus.'},
@@ -73,4 +74,72 @@ export const swallowMotion={
     {from:0.88,at:.93,text:'The bite slides through the open ring.'},
     {from:0.97,at:1,text:'The bite enters the stomach. The ring closes again.'}
   ]
+}
+
+// Schematic cross section through the stomach entrance. Use the same
+// ellipsoid and travel as the 3D bite, including when scrubbing backwards.
+const entrance=centre(biteHeight(.93))
+function biteHeight(progress){return 1.454-.274*progress}
+export function ringSection(progress){
+  const distance=(biteHeight(progress)-entrance[1])/biteRadius
+  const slice=Math.sqrt(Math.max(0,1-distance*distance))
+  const t=Math.max(0,Math.min(1,(progress-.72)/.08,(1-progress)/.03))
+  return {opening:t*t*(3-2*t),slice}
+}
+
+export function swallowGuide(viewer){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('aria-hidden','true')
+  svg.setAttribute('width','100%')
+  svg.setAttribute('height','100%')
+  svg.style.position='absolute'
+  svg.innerHTML=`
+    <defs>
+      <linearGradient id="muscleBand" x2="0" y2="1">
+        <stop stop-color="#ffc6a4"/><stop offset=".55" stop-color="#ec876b"/><stop offset="1" stop-color="#aa5146"/>
+      </linearGradient>
+      <radialGradient id="foodSlice" cx=".36" cy=".28" r=".72">
+        <stop stop-color="#fff4ac"/><stop offset="1" stop-color="#f4b52d"/>
+      </radialGradient>
+    </defs>
+    <path fill="none" stroke="#ffc6a4" stroke-opacity=".8" stroke-dasharray="3 3"/>
+    <circle fill="none" stroke="#ffc6a4" stroke-width="1.5"/>
+    <g>
+      <circle r="40" fill="#102136" stroke="#ffc6a4" stroke-opacity=".5"/>
+      <circle r="33" fill="url(#muscleBand)"/>
+      <g fill="none" stroke="#843932" stroke-opacity=".32">
+        <circle r="30"/><circle r="27"/><circle r="24"/>
+      </g>
+      <path d="M-20 -2 Q-10 -5 0 0 T19 -4 M-12 -15 Q-3 -11 0 0 T11 16 M5 -17 Q7 -8 0 0 T-10 17 M-17 10 Q-6 2 0 0 T18 10"
+        fill="none" stroke="#903f36" stroke-width="2.6" stroke-linecap="round"/>
+      <circle fill="#101b2a" stroke="#9c493f" stroke-width="3"/>
+      <circle fill="url(#foodSlice)"/>
+      <text fill="#ffdfce" font-size="14" text-anchor="middle" y="58">Muscle ring</text>
+    </g>`
+  const [,line,target,inset]=svg.children
+  const [,,,,hole,food]=inset.children
+  viewer.append(svg)
+  return {
+    remove:()=>svg.remove(),
+    draw(project,scale,progress,w,h,mobile){
+      const [x,y]=project(entrance)
+      const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
+      // On desktop the zoom controls occupy the left edge of the model.
+      const gutter=mobile?0:w*.0335+56
+      const cx=Math.min(Math.max(w*.21,gutter+47*size),x-78*size),cy=h*.47
+      const radius=Math.max(10,.019*scale)
+      const visible=cx>gutter+45*size&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
+      svg.style.display=visible?'':'none'
+      if(!visible)return
+      const angle=Math.atan2(y-cy,x-cx)
+      const {opening,slice}=ringSection(progress)
+      line.setAttribute('d',`M${cx} ${cy}L${x-radius*Math.cos(angle)} ${y-radius*Math.sin(angle)}`)
+      target.setAttribute('cx',x)
+      target.setAttribute('cy',y)
+      target.setAttribute('r',radius)
+      inset.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
+      hole.setAttribute('r',23*opening)
+      food.setAttribute('r',18*slice)
+    }
+  }
 }
