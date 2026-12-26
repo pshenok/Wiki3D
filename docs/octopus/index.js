@@ -1,4 +1,4 @@
-import {gripDiagram} from './grip.js'
+import {grip,gripDiagram} from './grip.js'
 import {Color,ConeGeometry} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
 import {tint,blend} from '../lib/animal-skin.js'
@@ -78,6 +78,14 @@ function flexArm(line,limb,cups,rows,phase){
 const interval=3
 const stroke=t=>PI*(t/interval+.2)
 const status=t=>cos(stroke(t))>0?0:1
+
+// Captions change before the representative pose. If playback has already
+// reached that caption, advance to the following pose on the first press.
+function nextStep(time,id){
+  const next=(Math.floor(time/interval)+1)*interval
+  const stage=id==='suckers'?t=>grip(t/interval).index:status
+  return stage(time)===stage(next)?next+interval:next
+}
 
 export function create(){
   const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
@@ -236,5 +244,5 @@ export function create(){
     const draw=gripDiagram(article)
     return t=>draw(t/interval)
   }
-  return {root,targets,update,view,interval,status,articleDiagram}
+  return {root,targets,update,view,interval,status,nextStep,articleDiagram}
 }

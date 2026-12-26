@@ -44,6 +44,19 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
   const octopus=(await import('../docs/octopus/index.js')).create()
+  // Step must change the displayed stage even during the transition
+  // before a key pose, including on the last stage of either cycle.
+  for(const id of ['','siphon','mantle','suckers']){
+    const stage=id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+    const count=id==='suckers'?4:2
+    for(let i=0;i<=2400;i++){
+      const t=i/100,next=octopus.nextStep(t,id)
+      assert.ok(next>t&&next<=t+2*octopus.interval)
+      assert.equal(next%octopus.interval,0)
+      assert.equal(stage(next),(stage(t)+1)%count)
+      assert.equal(octopus.nextStep(next,id),next+octopus.interval)
+    }
+  }
   const {arms,suckers,eyes,siphon}=octopus.targets
   const limbs=arms.children.filter(g=>g.isGroup)
   assert.equal(limbs.length,8)

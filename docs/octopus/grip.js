@@ -40,8 +40,7 @@ export function gripDiagram(article){
         <path d="M35 87H105L98 81M105 87L98 93M265 87H195L202 81M195 87L202 93"/>
         <path d="M91 37V70L84 63M91 70L98 63M209 37V70L202 63M209 70L216 63"/>
       </g>
-    </svg>
-    <figcaption></figcaption>`
+    </svg>`
   article.querySelector('.latin').after(figure)
   const [header,svg]=figure.children
   const [title,caption]=header.children
