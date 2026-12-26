@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,wristMotion,wristScene} from '../docs/wrist.js'
-import {hip,heel as hipHeel,swing,hipMotion,hipScene} from '../docs/hip.js'
+import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
@@ -141,11 +141,22 @@ for(let i=0;i<=100;i++){
 }
 const pelvis=point('pelvis',[.10,.96,-.02])
 const thigh=point('femur',hip),knee=point('patella',[.082,.46,.01]),foot=point('feet',hipHeel)
+const profile={w:804,h:724,mobile:false,rot:[0,0,0,0,0,0,1]}
+const socketAt=(progress,side)=>socketView([402+side*120,107],550,
+  {...profile,progress,rot:[0,0,0,0,0,0,side]})
+assert.equal(socketAt(.25,0),null)
+assert.equal(socketView([60,100],550,profile),null)
+assert.equal(socketView([-50,100],550,profile),null)
 const stride=hipScene([pelvis,thigh,knee,foot])
 assert.deepEqual(hipMotion.steps.map(({at})=>hipMotion.measure(at)),['0°','42°','0°','12°','0°'])
 for(let i=0;i<=100;i++){
   const t=i/100
   stride.move(t)
+  const left=socketAt(t,1),right=socketAt(t,-1)
+  assert.equal(left.cx+right.cx,profile.w)
+  assert.equal(left.cy,right.cy)
+  assert.equal(left.angle,-right.angle)
+  assert.ok(Math.abs(left.angle*Math.PI/180-swing(t))<1e-10)
   const [fixed,head,joint,end]=stride.items.map(item=>item.vertices)
   assert.equal(fixed,pelvis.vertices)
   assert.ok(distance(head,hip)<1e-6)

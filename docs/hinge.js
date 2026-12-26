@@ -72,7 +72,7 @@ export function restGuide(viewer,joint,tip,rotation,labelOffset=.05){
   const [curve,arrow]=trail.children
   viewer.prepend(svg)
   return {
-    remove:()=>svg.remove(),
+    svg,remove:()=>svg.remove(),
     draw(project,scale,{rot,progress,w,h}){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
