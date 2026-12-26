@@ -68,6 +68,13 @@ export function detailView(items,key,selection,inBody){
     }
     return {selection:'',parts}
   }
+  if(!inBody&&key==='lungs'&&selection==='withHeart'){
+    const parts=sceneParts('organs','heart')
+    for(const lung of items){
+      if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.34,1]})
+    }
+    return {selection,parts}
+  }
   if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
     // Use a single copy of each airway at its original body coordinates.
     const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]

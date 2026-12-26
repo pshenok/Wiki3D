@@ -210,6 +210,18 @@ for(const key of ['kidneys','bladder']){
   }
   assert.equal(detailView(context,key,'urinary',true).parts,context)
 }
+{
+  const source=sceneParts('organs','lungs')
+  const context=sceneParts('organs','lungs',true)
+  const {parts,selection}=detailView(source,'lungs','withHeart',false)
+  assert.equal(selection,'withHeart')
+  assert.deepEqual(parts.slice(0,4),sceneParts('organs','heart'))
+  assert.equal(parts.length,9)
+  assert.ok(parts.slice(4).every(d=>d.name.startsWith('lobe')&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.ok(source.every(d=>d.style[2]===1))
+  assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
+  assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
+}
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
