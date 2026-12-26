@@ -15,12 +15,12 @@ function section(rows,v){
 
 export function create(){
   const {root,targets,part,camera,batch,oval,tube,sheet,group}=scene()
-  const jaws=part('jaws',[-3.05,3.14,.39])
+  const jaws=part('jaws',[-3.04,3.39,.33])
   const arms=part('arms',[-1.45,1.87,.79])
   const legs=part('legs',[.38,1.06,.73])
   const decorated=new Set()
   function loft(parent,rows,name,vertical=false,e=.88){
-    const sides=name==='skull'?52:32,steps=(name==='skull'?10:6)*(rows.length-1)
+    const sides=name==='skull'?76:32,steps=(name==='skull'?14:6)*(rows.length-1)
     const rings=Array.from({length:steps+1},(_,i)=>section(rows,i/steps))
     const mesh=sheet(parent,sides,steps,(u,v)=>{
       const [x,y,r,w,z=0]=rings[Math.round(v*steps)]
@@ -44,7 +44,8 @@ export function create(){
       if(name==='skull'){
         const socket=Math.exp(-(((x+2.45)/.235)**2+((y-3.41)/.142)**2))
         base.lerp(peat,.94*socket)
-        base.multiplyScalar(1+.11*sin(124*x+53*z)*cos(87*y))
+        const grain=sin(98*x+41*z)*cos(93*y-14*x)
+        base.multiplyScalar(1+.19*grain+.08*cos(66*z+31*y)*sin(86*x))
       }
       return blend(base,peat,(vertical?.22:.09)+.13*mottling+Math.max(0,stripe-.22)*.78*(vertical?.63:Math.max(0,h+.3)))
     })
@@ -67,6 +68,16 @@ export function create(){
     [-.1,.058,.225,.436],[.125,.085,.172,.286],[.21,.087,.01,.01]],'chin',false,.72)
   oval(lower,[-.922,.098,0],[.647,.074,.249],0x973e39,24)
   oval(jaws,[-2.974,2.936,0],[.674,.077,.304],0x773431,24)
+  // Keep the tooth rows in separate batches so the lower crowns move
+  // with the jaw. The broad bases taper gently before the curved tips.
+  const top=group(jaws),bottom=group(lower)
+  function tooth(parent,x,y,z,r,length){
+    sheet(parent,14,10,(u,v)=>{
+      const a=TAU*u
+      const w=r*pow(1-v*v,.64)*(1-.14*v)*(.82+.18*Math.min(1,v*4))
+      return [x+.055*v*v-.016*sin(Math.PI*v)+w*cos(a),y+v*length,z+.88*w*sin(a)]
+    },ivory,true)
+  }
   function hook(parent,at,tip,r,color){
     const mid=at.map((x,i)=>(x+tip[i])*.5)
     mid[0]-=r*.4
@@ -79,15 +90,19 @@ export function create(){
     oval(jaws,[-2.46,3.41,s*.532],[.043,.046,.018],0x171414,16)
     oval(jaws,[-2.476,3.434,s*.545],.01,0xfff9da,8)
     tube(jaws,[[-2.57,3.419,s*.455],[-2.45,3.475,s*.504],[-2.32,3.43,s*.528]],u=>.012+.025*sin(Math.PI*u),shade,14,9)
-    for(let i=0;i<6;i++){
-      const x=-3.44+.11*i
-      oval(jaws,[x,3.04+.009*sin(i),s*(.331+i*.007)],[.012,.011,.013],shade,7)
-    }
+    const upperGum=[],lowerGum=[]
     for(let i=0;i<12;i++){
-      const x=-3.584+i*.102,z=s*(.21+.117*sin(i*.216)),r=.045+.01*sin(i*.32)
-      hook(jaws,[x,3.054,z],[x+.047,2.769-.078*sin(i*.327)+.009*cos(4*i),z],r,ivory)
-      if(i<10)hook(lower,[x+2.073,.015,z*.78],[x+2.102,.224+.04*sin(i*.42),z*.79],.041,ivory)
+      const x=-3.584+i*.102,z=s*(.21+.117*sin(i*.216))
+      const y=2.959+.022*sin(i*.32)-.083*(i/11)**4
+      upperGum.push([x,y,z])
+      tooth(top,x,y+.018,z,.043+.007*sin(i*.32),2.761-.064*sin(i*.327)+.011*cos(4*i)-y)
+      if(i<10){
+        lowerGum.push([x+2.073,.096,z*.78])
+        tooth(bottom,x+2.073,.077,z*.78,.039,.145+.032*sin(i*.42))
+      }
     }
+    tube(jaws,upperGum,.049,0x803c34,36,10)
+    tube(lower,lowerGum,.046,0x9a4940,32,10)
     const k=.626*s,dx=s*.39
     loft(legs,[[.451,2.855,.05,.044,k*.72],[.408,2.54,.473,.349,k*.82],
       [.314,2.14,.602,.44,k],[.167+dx*.4,1.69,.501,.373,k],
@@ -114,17 +129,52 @@ export function create(){
     batch(node)
     for(const surface of surfaces)node.add(surface)
   }
+  const rootShade=new T.Color(0xa66b3b),enamel=new T.Color(ivory)
+  for(const row of [top,bottom]){
+    batch(row)
+    const crowns=row.children[0]
+    crowns.name='crowns'
+    tint(crowns,(x,y,z,i)=>blend(rootShade,enamel,.12+.87*sin((i%11)*.15)),.36)
+  }
+  // Illustrative soft tissue at the mouth corners. Both margins follow
+  // their respective jaws as the folds stretch across the opening.
+  const folds=[]
+  for(const side of [-1,1]){
+    const fold=sheet(jaws,14,12,(u,v)=>[u,v,0],0x5e2b2b)
+    fold.name='jaw fold'
+    fold.position.copy(lower.position)
+    const deep=new T.Color(0x411c23),edge=new T.Color(0xb66547)
+    tint(fold,u=>blend(deep,edge,u*u))
+    folds.push({side,mesh:fold})
+  }
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
     arms:[-1.24,1.8,.19,2.19,-1.085,-.265],
     legs:[.34,1.279,0,3.86,-.685,.198]
   }
+  // Slow the swing for comparison. Keep a gap so both tooth rows are visible.
+  const interval=1.8
+  const status=t=>Math.floor(t/interval)%4
   function update(t=0){
-    lower.rotation.z=.30+.098*cos(t*1.21)
+    const angle=.354+.144*cos(Math.PI*t/(2*interval))
+    if(lower.rotation.z===angle)return
+    lower.rotation.z=angle
+    for(const {side,mesh} of folds){
+      const g=mesh.geometry,p=g.attributes.position
+      for(let i=0;i<p.count;i++){
+        const u=Math.floor(i/13)/14,v=(i%13)/12
+        const x=-.74+.5*u+.066*sin(v*Math.PI),a=v*angle
+        const z=.27+.1*u+.014*sin(17*u)*sin(v*Math.PI)
+        p.setXYZ(i,x*cos(a)-.105*sin(a),x*sin(a)+.105*cos(a),side*z)
+      }
+      p.needsUpdate=true
+      g.computeVertexNormals()
+      g.boundingSphere=null
+    }
   }
   function view(id,aspect=1){
     return camera(frames[id]||[.58,1.92,0,Math.max(9.91/aspect,5.97)*Math.min(aspect,1),-.35,.148])
   }
   update()
-  return {root,targets,view,update}
+  return {root,targets,view,update,interval,status}
 }
