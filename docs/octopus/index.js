@@ -81,6 +81,13 @@ export function pumpFrame(t){
   const angle=PI*(t/interval+.2)
   return {q:(1+sin(angle))*.5,rate:cos(angle)}
 }
+// Hold each light level for reading. The transition is slowed for comparison.
+export function pupilFrame(t){
+  const cycle=t/interval+.5,step=Math.floor(cycle)
+  const u=Math.min(1,(cycle-step)*2)
+  const change=u*u*(3-2*u)
+  return {dim:step%2===1,openness:step%2===1?change:1-change}
+}
 const status=t=>pumpFrame(t).rate>0?0:1
 
 // Captions change before the representative pose. If playback has already
@@ -88,6 +95,7 @@ const status=t=>pumpFrame(t).rate>0?0:1
 function nextStep(time,id){
   const next=(Math.floor(time/interval)+1)*interval
   if(id==='arms')return next
+  if(id==='eyes')return pupilFrame(time).dim===pupilFrame(next).dim?next+interval:next
   const stage=id==='suckers'?t=>grip(t/interval).index:status
   return stage(time)===stage(next)?next+interval:next
 }
@@ -140,19 +148,44 @@ export function create(){
   },skin,true),mantleSkin)
   const bridge=oval(head,[0,.565,0],[.87,.565,.866],skin,38)
   tint(bridge,mantleSkin,.61)
+  const pupils=[]
   for(const s of [-1,1]){
     const g=group(head,[s*.57,.646,.47])
     g.rotation.y=s*.68
     const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,30)
     socket.rotation.z=-s*.26
-    const iris=oval(g,[0,0,.155],[.237,.208,.157],skin,36)
+    // Radial rings keep the amber streaks aligned with the pupil.
+    const iris=sheet(g,128,14,(u,v)=>{
+      const r=sin(v*PI/2)
+      return [.237*r*cos(u*TAU),-.208*r*sin(u*TAU),.155+.157*cos(v*PI/2)]
+    },skin,true)
     const gold=new Color(0xffcc61),bronze=new Color(0x642611)
     tint(iris,(x,y,z)=>{
       const a=Math.atan2(y,x)
-      return blend(bronze,gold,.2+.62*z+.17*sin(31*a)+.11*cos(51*a)-.22*y)
+      const depth=(z-.155)/.157
+      const streaks=.14*sin(31*a)+.11*cos(51*a)+.08*sin(18*a+depth*6)
+      return blend(bronze,gold,.05+.62*depth+streaks-1.1*y)
     },.29)
-    oval(g,[0,0,.276],[.194,.049,.049],paint(ink,{roughness:.22}),26)
-    oval(g,[-.064,.027,.319],.017,0xfffcea,10)
+    // Follow the curved iris instead of projecting a flat slit past the lids.
+    const pupil=sheet(g,48,7,(u,v)=>[v*cos(TAU*u),-v*sin(TAU*u),0],paint(ink,{roughness:.3}),true)
+    pupil.name='pupil'
+    const {position,normal}=pupil.geometry.attributes
+    const disk=position.array.slice()
+    let last
+    pupils.push(openness=>{
+      if(last===openness)return
+      last=openness
+      for(let i=0;i<position.count;i++){
+        const x=disk[3*i]*(.168-.044*openness),y=disk[3*i+1]*(.033+.080*openness)
+        const z=.157*Math.sqrt(1-(x/.237)**2-(y/.208)**2)
+        position.setXYZ(i,x,y,.159+z)
+        normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
+      }
+      pupil.geometry.normalizeNormals()
+      position.needsUpdate=normal.needsUpdate=true
+      pupil.geometry.boundingSphere=null
+    })
+    oval(g,[-.064,.027,.311],.014,0xfffcea,12)
     const lid=rim(g,a=>[.211*cos(a),.145*sin(a),.238-.016*sin(a)],.056,skin,44,9)
     tint(lid,mantleSkin,.54)
     tint(socket,mantleSkin,.63)
@@ -233,6 +266,8 @@ export function create(){
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
+    const openness=id==='eyes'?pupilFrame(t).openness:0
+    for(const pupil of pupils)pupil(openness)
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
@@ -263,14 +298,24 @@ export function create(){
       const width=(.049-.02*u)*jet
       m.scale.set(width,width,width*1.85)
     })
-    root.rotation.y=.078*sin(.641*t)
+    root.rotation.y=id==='eyes'?0:.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.18,.64,.38,2.44,.54,.127],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.70,.64,.64,1.19,.66,.075],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   function articleDiagram(article,id,refresh){
     counting=false
+    if(id==='eyes'){
+      const note=document.createElement('p')
+      note.className='pupil-phase'
+      article.querySelector('.latin').after(note)
+      return (t,shown)=>{
+        note.hidden=shown!=='eyes'
+        const text=pupilFrame(t).dim?'Dim light · The pupil widens to let more light in.':'Bright light · The pupil narrows to let less light in.'
+        if(note.textContent!==text)note.textContent=text
+      }
+    }
     if(id==='arms'){
       const row=document.createElement('div')
       row.className='arm-count'
