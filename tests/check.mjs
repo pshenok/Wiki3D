@@ -97,8 +97,9 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
-const {centre,wave,swallowScene,nextSwallowStep}=await import('../docs/swallow.js')
-assert.deepEqual([0,.39,.4,.8,.93,1].map(nextSwallowStep),[.4,.4,.8,.93,1,0])
+const {stepTarget,stepIndex}=await import('../docs/anatomy-motion.js')
+const {centre,wave,swallowScene,swallowMotion}=await import('../docs/swallow.js')
+assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 assert.deepEqual(centre(1.18),[.055,1.18,.035])
 assert.deepEqual(centre(1.34),[.001,1.34,-.029])
 for(let k=1;k<=274;k++){
@@ -131,7 +132,7 @@ assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
 const {elbowMotion,elbowScene,elbow,wrist,wristAt}=await import('../docs/elbow.js')
-assert.deepEqual([0,.25,.5,.75,1].map(elbowMotion.next),[.25,.5,.75,1,0])
+assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
@@ -152,7 +153,16 @@ assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
 const {jawMotion,jawScene,jawMask}=await import('../docs/jaw.js')
-assert.deepEqual([0,.25,.5,.75,1].map(jawMotion.next),[.25,.5,.75,1,0])
+assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
+  assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
+  for(const [i,{at,from}] of steps.entries()){
+    assert.equal(stepIndex(steps,at),i)
+    assert.equal(stepIndex(steps,from),i)
+    assert.equal(stepTarget(steps,stepTarget(steps,at,1),-1),at)
+    assert.equal(stepTarget(steps,from,1),steps[(i+1)%steps.length].at)
+  }
+}
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))

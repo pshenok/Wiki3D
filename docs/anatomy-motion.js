@@ -1,24 +1,40 @@
+export function stepIndex(steps,progress){
+  return steps.findLastIndex(step=>progress>=step.from)
+}
+export function stepTarget(steps,progress,direction){
+  const index=stepIndex(steps,progress)
+  return steps[(index+direction+steps.length)%steps.length].at
+}
+
 export function motionControls(article,icon,motion,change){
   const box=document.createElement('section')
   box.className='anatomy-motion'
-  box.innerHTML='<div><button></button><button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
+  box.innerHTML='<div><button></button>'+
+    '<button hidden aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
+    '<button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress">'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><p></p>'
   article.querySelector('.latin').after(box)
-  const [play,step,exit]=box.querySelectorAll('button'),note=box.lastElementChild
+  const [play,back,step,exit]=box.querySelectorAll('button'),note=box.lastElementChild
+  const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=false,playing=false,progress=0,previous
   function paint(){
     const percent=Math.round(progress*100)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-    const text=motion.caption(progress)
+    const index=stepIndex(motion.steps,progress)
+    const position=(index+1)+'/'+motion.steps.length
+    if(count.textContent!==position)count.textContent=position
+    const text=motion.steps[index].text
+    const description=percent+'%, step '+(index+1)+' of '+motion.steps.length+'. '+text
+    if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
     if(note.textContent!==text)note.textContent=text
   }
   function set(on,run){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
-    slider.parentElement.hidden=note.hidden=!active
+    back.hidden=count.hidden=slider.parentElement.hidden=note.hidden=!active
     note.setAttribute('aria-live',run?'off':'polite')
     paint()
     change(reframe)
@@ -29,10 +45,12 @@ export function motionControls(article,icon,motion,change){
     progress=slider.valueAsNumber/100
     set(true,false)
   }
-  step.onclick=()=>{
-    progress=active?motion.next(progress):0
+  function jump(direction){
+    progress=active?stepTarget(motion.steps,progress,direction):0
     set(true,false)
   }
+  back.onclick=()=>jump(-1)
+  step.onclick=()=>jump(1)
   exit.onclick=()=>{progress=0;set(false,false);play.focus()}
   set(false,false)
   return {

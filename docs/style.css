@@ -113,6 +113,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-motion>div+div{margin-block:5px}
 .anatomy-motion button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
 .anatomy-motion button:first-child{flex:1;color:var(--cyan)}
+.anatomy-motion>div>span{align-self:center;width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
 .anatomy-motion input{flex:1;min-width:0;appearance:auto;height:44px;cursor:pointer;accent-color:var(--cyan);touch-action:pan-y}
 .anatomy-motion p{margin:0;min-height:3.4em}
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}

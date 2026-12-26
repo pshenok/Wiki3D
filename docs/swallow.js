@@ -63,16 +63,14 @@ export function swallowScene(tube,stomach){
   }
 }
 
-export function nextSwallowStep(progress){
-  return [.4,.8,.93,1].find(p=>p>progress)??0
-}
-
 export const swallowMotion={
   name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
-  next:nextSwallowStep,
-  caption:progress=>progress<.12?'The yellow bite enters the esophagus.':
-      progress<.72?'Muscles squeeze behind the bite to push it along.':
-      progress<.97?'A ring of muscle relaxes to let the bite through.':
-      'The bite enters the stomach. The ring closes again.'
+  steps:[
+    {from:0,at:0,text:'The yellow bite enters the esophagus.'},
+    {from:0.12,at:.4,text:'Muscles squeeze behind the bite to push it along.'},
+    {from:0.72,at:.8,text:'A ring of muscle relaxes at the stomach entrance.'},
+    {from:0.88,at:.93,text:'The bite slides through the open ring.'},
+    {from:0.97,at:1,text:'The bite enters the stomach. The ring closes again.'}
+  ]
 }

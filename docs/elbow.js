@@ -34,12 +34,13 @@ export function elbowScene(parts){
 export const elbowMotion={
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
-  next:progress=>[.25,.5,.75,1].find(p=>p>progress)??0,
-  caption:progress=>progress===0?'The gold ring marks the elbow. Watch the wrist.':
-    progress<.45?'The biceps and brachialis bend the elbow (flexion).':
-    progress<=.55?'The wrist follows the dotted arc toward the shoulder.':
-    progress<1?'The triceps straightens the elbow (extension).':
-    'The arm is straight again. The upper arm stayed still.'
+  steps:[
+    {from:0,at:0,text:'The gold ring marks the elbow. Watch the wrist.'},
+    {from:0.01,at:.25,text:'The biceps and brachialis bend the elbow (flexion).'},
+    {from:0.45,at:.5,text:'The wrist follows the dotted arc toward the shoulder.'},
+    {from:0.56,at:.75,text:'The triceps straightens the elbow (extension).'},
+    {from:1,at:1,text:'The arm is straight again. The upper arm stayed still.'}
+  ]
 }
 
 // Project the same wrist landmark as the bones move. The guide sits
