@@ -116,6 +116,11 @@ async function adaptRenderer(){
   }catch{pendingCPU=false}
 }
 let breathTimer
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
+ if(!event.matches||!breath?.active)return
+ breath.pause()
+ if(autoplay)spin(false)
+})
 function draw(t){
  raf=null
  const gap=t-(previous||t)

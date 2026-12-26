@@ -89,13 +89,18 @@ assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(nextStep),[.5,.5,.75,0,0,.25])
-for(let ms=0;ms<9000;ms+=17){
+for(let ms=0;ms<12000;ms+=17){
   const phase=phaseAt(ms)
   assert.ok(Math.abs(phaseAt(timeAt(phase))-phase)<1e-10)
-  if(ms>=3000&&ms<4500)assert.equal(phase,.5)
-  if(ms>=7500)assert.equal(phase,0)
+  if(ms>=3000&&ms<6000)assert.equal(phase,.5)
+  if(ms>=9000)assert.equal(phase,0)
 }
-assert.deepEqual([1500,3000,6000,7500,9000].map(phaseAt),[.25,.5,.75,0,0])
+assert.deepEqual([1500,3000,7500,9000,12000].map(phaseAt),[.25,.5,.75,0,0])
+for(const start of [3000,9000]){
+  const stage=breathStage(phaseAt(start))
+  for(const offset of [1,1500,2999])assert.equal(breathStage(phaseAt(start+offset)),stage)
+  assert.notEqual(breathStage(phaseAt(start+3001)),stage)
+}
 assert.equal(phaseForExpansion(0,.25),0)
 assert.equal(phaseForExpansion(100,.75),.5)
 for(let value=1;value<100;value++){

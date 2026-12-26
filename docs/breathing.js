@@ -21,7 +21,7 @@ export function phaseForExpansion(percent,previous){
 }
 // Hold both turning points in the teaching animation so the caption
 // stays readable and airflow stops before reversing direction.
-const travel=3000,hold=1500,halfCycle=travel+hold
+const travel=3000,hold=3000,halfCycle=travel+hold
 export function phaseAt(ms){
  const t=ms%(2*halfCycle)
  if(t<travel)return t/(2*travel)
@@ -61,7 +61,6 @@ export function breathingControls(article,icon,showBranches,change){
    back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
    caption.setAttribute('aria-live',playing?'off':'polite')
    previous=undefined
-   elapsed=timeAt(phase)
    paint()
  }
  function paint(){
@@ -86,17 +85,27 @@ export function breathingControls(article,icon,showBranches,change){
    change(reframe)
  }
  play.onclick=()=>{playing=!playing;setActive(true)}
- bar.onpointerdown=()=>{if(playing){playing=false;setActive(true)}}
- bar.oninput=()=>{
-   phase=phaseForExpansion(bar.valueAsNumber,phase)
+ // Only seeking changes the clock. Many elapsed times map to the
+ // same pose during a hold, so rebuilding time on resume skips it.
+ function seek(next,on=true){
+   phase=next
+   elapsed=timeAt(next)
+   playing=false
+   setActive(on)
+ }
+ function pause(){
+   if(!playing)return
    playing=false
    setActive(true)
  }
- back.onclick=()=>{playing=false;phase=previousStep(phase);setActive(true)}
- step.onclick=()=>{playing=false;phase=active?nextStep(phase):.25;setActive(true)}
- end.onclick=()=>{playing=false;phase=0;setActive(false);play.focus()}
+ bar.onpointerdown=pause
+ bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
+ back.onclick=()=>seek(previousStep(phase))
+ step.onclick=()=>seek(active?nextStep(phase):.25)
+ end.onclick=()=>{seek(0,false);play.focus()}
  update()
  return {
+   pause,
    get active(){return active},
    get playing(){return playing},
    get phase(){return phase},
