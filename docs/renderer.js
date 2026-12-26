@@ -25,11 +25,14 @@ function webgl(canvas, gl) {
   texture(gl)
   gl.uniform1i(u.grain,1)
   gl.uniform1i(u.depths,0)
+  const animated=new Map()
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
+    const buffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
+    if(d.dynamic)animated.set(d.name,{buffer,vao:d.vao,indices:d.indices})
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
@@ -52,6 +55,16 @@ function webgl(canvas, gl) {
     gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
     gl.uniform3fv(u.center,v.center)
     gl.uniform2fv(u.extent,v.extent)
+    // Both passes share one upload per moving surface.
+    for(const d of items)if(d.dynamic){
+      const geometry=animated.get(d.name)
+      if(!geometry)upload(d)
+      else{
+        gl.bindBuffer(gl.ARRAY_BUFFER,geometry.buffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
+      }
+      d.previewGeo=animated.get(d.name)
+    }
     function drawParts(depthOnly){
       for(const d of items){
         const [id,col,alpha,order]=d.style

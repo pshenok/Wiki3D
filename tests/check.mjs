@@ -97,6 +97,32 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
+const {centre,wave,swallowScene}=await import('../docs/swallow.js')
+assert.deepEqual(centre(1.18),[.055,1.18,.035])
+assert.deepEqual(centre(1.34),[.001,1.34,-.029])
+for(let k=1;k<=274;k++){
+  const point=centre(1.454-k*.001),previous=centre(1.454-(k-1)*.001)
+  assert.ok(Math.hypot(...point.map((n,i)=>n-previous[i]))<.003)
+}
+assert.ok(wave(1.32,1.32)>1)
+assert.ok(wave(1.349,1.32)<.5)
+assert.ok(Math.abs(wave(1.25,1.32)-1)<.001)
+const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
+const originalWall=wallPoint.slice()
+const demo=swallowScene({vertices:wallPoint},{})
+const [bite,,wall]=demo.items
+assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
+for(let step=0;step<=100;step++){
+  const t=step/100
+  demo.move(t)
+  assert.ok(wall.vertices.every(Number.isFinite)&&bite.vertices.every(Number.isFinite))
+  const point=centre(1.454-.274*t)
+  const organ=t<.9?meshes.esophagus:meshes.stomach
+  point.forEach((n,k)=>assert.ok(n>=organ.min[k]&&n<=organ.max[k]))
+}
+assert.deepEqual(wall.vertices,originalWall)
+assert.deepEqual(wallPoint,originalWall)
+
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
