@@ -32,7 +32,7 @@ function webgl(canvas, gl) {
     const buffer=gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
     gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
-    if(d.dynamic)animated.set(d.name,{buffer,vao:d.vao,indices:d.indices})
+    if(d.dynamic)animated.set(d.name,{buffer,vao:d.vao,indices:d.indices,pose:d.pose})
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
@@ -59,9 +59,10 @@ function webgl(canvas, gl) {
     for(const d of items)if(d.dynamic){
       const geometry=animated.get(d.name)
       if(!geometry)upload(d)
-      else{
+      else if(d.previewGeo!==geometry||geometry.pose!==d.pose){
         gl.bindBuffer(gl.ARRAY_BUFFER,geometry.buffer)
         gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
+        geometry.pose=d.pose
       }
       d.previewGeo=animated.get(d.name)
     }
