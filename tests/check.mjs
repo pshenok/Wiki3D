@@ -141,6 +141,23 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
   assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
 }
+for(const key of ['trachea','bronchi']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const mode of ['airways','lungs']){
+    const {parts}=detailView(source,key,mode,false)
+    assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
+    assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
+    assert.equal(parts.length,mode==='airways'?2:7)
+    assert.ok(parts.slice(2).every(d=>d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+    const {size,mid}=bounds(key,parts)
+    for(const d of parts)for(let i=0;i<3;i++){
+      assert.ok(d.min[i]>=mid[i]-size[i]/2-1e-6&&d.max[i]<=mid[i]+size[i]/2+1e-6)
+    }
+    assert.equal(detailView(context,key,mode,true).parts,context)
+  }
+}
 for(const [key,regions] of Object.entries(vesselRegions)){
   const source=sceneParts('vessels',key)
   const context=sceneParts('vessels',key,true)

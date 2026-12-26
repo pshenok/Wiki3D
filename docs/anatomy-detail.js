@@ -1,3 +1,5 @@
+import {sceneParts} from './renderer.js'
+
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
 export const pairedArticles=new Map([
@@ -32,6 +34,16 @@ export const vesselRegions={
 }
 
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
+    // Use a single copy of each airway at its original body coordinates.
+    const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]
+    if(selection==='lungs'){
+      for(const lung of sceneParts('organs','lungs')){
+        if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.28,1]})
+      }
+    }
+    return {selection,parts}
+  }
   if(!inBody&&Object.hasOwn(vesselRegions,key)&&Object.hasOwn(vesselRegions[key],selection)){
     const names=vesselRegions[key][selection]
     return {selection,parts:items.filter(d=>names.includes(d.name))}

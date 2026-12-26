@@ -58,6 +58,7 @@ function detailControls(){
  article.querySelector('.vessel-note')?.remove()
  selection=pairedArticles.get(focus)??''
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
  const group=document.createElement('div')
  group.className='anatomy-detail'
@@ -67,6 +68,9 @@ function detailControls(){
    group.classList.add('vessel-regions')
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(airway){
+   group.ariaLabel=ui.airwayView
+   options=[['',A[focus].name],['airways',ui.airways],['lungs',ui.withLungs]]
  }else if(skull){
    group.ariaLabel=ui.skullView
    options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
@@ -94,9 +98,13 @@ function detailControls(){
    button.onclick=()=>{
      selection=value
      // Keep the same branch under inspection when changing heart layers.
-     const keepPose=heart&&!inBody
+     const keepPose=heart&&!inBody,keepAngle=airway&&!inBody
      inBody=false
-     if(!keepPose)reset()
+     // Fit the new airway extent without losing the viewing angle.
+     if(keepAngle){
+       spin(false)
+       cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+     }else if(!keepPose)reset()
      sync()
    }
    group.append(button)
