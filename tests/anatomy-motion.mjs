@@ -6,7 +6,7 @@ import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/h
 import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
-const {stepTarget,stepIndex,advanceMotion,motionPercent,sharedPosition}=await import('../docs/anatomy-motion.js')
+const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition}=await import('../docs/anatomy-motion.js')
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)
@@ -185,6 +185,13 @@ for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotio
   }
   assert.equal(progress,1)
   assert.ok(visible.slice(0,-1).every(ms=>ms>=2900))
+  for(const speed of [1,.5]){
+    assert.deepEqual(cycleFrame(steps,.99999,null,160,1,speed,false),{progress:1,held:null})
+    assert.deepEqual(cycleFrame(steps,.99999,null,160,1,speed,true),{progress:1,held:0})
+    assert.deepEqual(cycleFrame(steps,1,2900,99,1,speed,true),{progress:1,held:2900+99*speed})
+    assert.deepEqual(cycleFrame(steps,1,2950,100,1,speed,true),{progress:0,held:null})
+    assert.ok(cycleFrame(steps,0,null,100,1,speed,true).progress>0)
+  }
   assert.equal(advanceMotion(steps,1,160),1)
   assert.equal(advanceMotion(steps,.42,0),.42)
   assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)

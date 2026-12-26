@@ -111,7 +111,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-motion{margin:14px 0}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
 .anatomy-motion>div:last-child{margin-top:6px}
-.anatomy-motion>div:last-child button[aria-pressed]{flex:1}
+.anatomy-motion>div:last-child button[aria-pressed]{flex:1 1 auto;white-space:nowrap;padding-inline:6px}
 .anatomy-motion button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
 .anatomy-motion button[aria-pressed="true"]{background:var(--cyan);color:#0c2030}
 .anatomy-motion>div:first-child button:first-child{flex:1;color:var(--cyan)}
