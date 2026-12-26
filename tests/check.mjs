@@ -84,8 +84,17 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {bronchialTree,branchFlow,airway,airflow,expansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
+const {bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
+assert.equal(phaseForExpansion(0,.25),0)
+assert.equal(phaseForExpansion(100,.75),.5)
+for(let value=1;value<100;value++){
+  const up=phaseForExpansion(value,0),down=phaseForExpansion(value,.5)
+  assert.ok(up<.5&&down>.5)
+  assert.ok(Math.abs(expansion(up)-value/100)<1e-10)
+  assert.ok(Math.abs(expansion(up)-expansion(down))<1e-10)
+  assert.equal(phaseForExpansion(value,down),down)
+}
 assert.equal(expansion(0),expansion(1))
 assert.equal(expansion(.5),1)
 const height=(key,y,phase)=>{

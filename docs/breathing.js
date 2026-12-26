@@ -9,6 +9,16 @@ export function breathTransform(key,amount){
  if(key==='diaphragm')return [1,1-.20*amount,1.064*.20*amount]
  return [1,1,0]
 }
+// Each intermediate size occurs twice. Dragging toward a larger size
+// should show air entering, even if the pupil paused during exhalation.
+export function phaseForExpansion(percent,previous){
+ if(percent===0)return 0
+ if(percent===100)return .5
+ const current=Math.round(expansion(previous)*100)
+ if(current===percent)return previous
+ const inhale=Math.acos(1-percent/50)/(2*Math.PI)
+ return percent>current?inhale:1-inhale
+}
 export function nextStep(phase){
  return ((Math.floor(phase*4)+1)%4)/4
 }
@@ -17,23 +27,27 @@ export const breathingParts=['lungs','diaphragm','trachea','bronchi']
 export function breathingControls(article,icon,showBranches,change){
  const box=document.createElement('div')
  box.className='breathing'
- box.innerHTML='<div><button class="breath-play"></button><button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button><button class="breath-end" aria-label="Return to the isolated organ" title="End demonstration" hidden>'+icon('X')+'</button></div><progress max="1" aria-label="Lung expansion"></progress><span></span>'
+ box.innerHTML='<div><button class="breath-play"></button><button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
+   '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
  const [play,step,end]=box.querySelectorAll('button')
- const caption=box.lastElementChild,bar=box.querySelector('progress')
+ const caption=box.lastElementChild,bar=box.querySelector('input')
  let phase=0,playing=false,active=false,previous
  function update(){
    const label=!active?'Play breathing':playing?'Pause':'Resume'
    play.innerHTML=icon(playing?'Pause':'Play')+label
-   end.hidden=bar.hidden=caption.hidden=!active
+   bar.parentElement.hidden=caption.hidden=!active
+   caption.setAttribute('aria-live',playing?'off':'polite')
    previous=undefined
    paint()
  }
  function paint(){
-   bar.value=expansion(phase)
-   const text=phase===0?'After exhaling, the diaphragm is high. Some air remains in the lungs.':
-     phase===.5?'At full inhale, the diaphragm is low and the lungs are expanded.':
-     showBranches?(phase<.5?'Inhale. Air splits into two paths, one to each lung.':'Exhale. Air from both lungs flows back into the windpipe.'):
+   const percent=Math.round(expansion(phase)*100)
+   if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
+   const text=phase===0?'After exhaling, some air remains in the lungs.':
+     phase===.5?'Full inhale. The diaphragm is low.':
+     showBranches?(phase<.5?'Inhale. Air flows into both lungs.':'Exhale. Air returns to the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
      'Exhale. The diaphragm rises and air flows out.'
    if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
@@ -45,6 +59,12 @@ export function breathingControls(article,icon,showBranches,change){
    change(reframe)
  }
  play.onclick=()=>{playing=!playing;setActive(true)}
+ bar.onpointerdown=()=>{if(playing){playing=false;setActive(true)}}
+ bar.oninput=()=>{
+   phase=phaseForExpansion(bar.valueAsNumber,phase)
+   playing=false
+   setActive(true)
+ }
  step.onclick=()=>{playing=false;phase=nextStep(phase);setActive(true)}
  end.onclick=()=>{playing=false;phase=0;setActive(false);play.focus()}
  update()
