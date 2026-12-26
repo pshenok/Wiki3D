@@ -1,10 +1,21 @@
-import {airflowMarker,breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
+import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 const drawAirflow=airflowMarker(space)
+const airways=document.createElement('button')
+airways.hidden=true
+airways.id='breathAirways'
+airways.title='See the airways through the lungs'
+airways.innerHTML='<span>Airways</span><b class="toggle"></b>'
+$('#context').after(airways)
+airways.onclick=()=>{
+ if(!breath?.active)return
+ breath.toggleBranches()
+ sync()
+}
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
@@ -49,17 +60,9 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- items=breath?.active?breathingParts.flatMap(key=>sceneParts('organs',key)):sceneParts(layer,focus,inBody)
- // Use a contrasting colour only in the paired teaching view.
- if(breath?.active){
-   for(const d of items){
-     if(d.key==='diaphragm')d.style[1]='49c7c8'
-     if(focus==='bronchi'&&d.key==='bronchi')d.style[1]='ffd8a0'
-     if(focus==='bronchi'&&d.key==='lungs')d.style=[1,d.style[1],.135,1]
-   }
-   // Draw the solid airways before the translucent lung surfaces.
-   if(focus==='bronchi')items.sort((a,b)=>a.style[3]-b.style[3])
- }
+ airways.hidden=!breath?.active
+ setPressed(airways,!!breath?.branches)
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody)
  makeTags()
  size()
 }
@@ -151,7 +154,7 @@ function draw(t){
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
-   drawAirflow(breath?.phase,focus==='bronchi',breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)

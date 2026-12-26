@@ -43,7 +43,21 @@ export function previousStep(phase){
 }
 export const breathingParts=['lungs','diaphragm','trachea','bronchi']
 
-export function breathingControls(article,icon,showBranches,change){
+// Build fresh teaching styles so switching views never changes a still article.
+export function breathingScene(sceneParts,branches){
+ const items=breathingParts.flatMap(key=>sceneParts('organs',key))
+ for(const d of items){
+   if(d.key==='diaphragm')d.style[1]='49c7c8'
+   if(branches&&d.key==='bronchi')d.style[1]='ffd8a0'
+   if(branches&&d.key==='lungs')d.style=[1,d.style[1],.135,1]
+ }
+ // Draw the solid airways before the translucent lung surfaces.
+ if(branches)items.sort((a,b)=>a.style[3]-b.style[3])
+ return items
+}
+
+export function breathingControls(article,icon,initialBranches,change){
+ let showBranches=initialBranches
  const box=document.createElement('div')
  box.className='breathing'
  box.innerHTML='<div><button class="breath-play"></button>'+
@@ -72,7 +86,7 @@ export function breathingControls(article,icon,showBranches,change){
    if(count.textContent!==position)count.textContent=position
    const text=phase===0?'After exhaling, some air remains in the lungs.':
      phase===.5?'Full inhale. The diaphragm is low.':
-     showBranches?(phase<.5?'Inhale. Air flows into both lungs.':'Exhale. Air returns to the windpipe.'):
+     showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
      'Exhale. The diaphragm rises and air flows out.'
    const value=percent+'% expansion, step '+stage+' of 4. '+text
@@ -107,10 +121,20 @@ export function breathingControls(article,icon,showBranches,change){
    guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))
    change(false)
  }
- end.onclick=()=>{guides.setAttribute('aria-pressed','true');seek(0,false);play.focus()}
+ end.onclick=()=>{
+   showBranches=initialBranches
+   guides.setAttribute('aria-pressed','true')
+   seek(0,false)
+   play.focus()
+ }
  update()
  return {
    pause,
+   get branches(){return showBranches},
+   toggleBranches(){
+     showBranches=!showBranches
+     paint()
+   },
    get guided(){return guides.getAttribute('aria-pressed')==='true'},
    get active(){return active},
    get playing(){return playing},

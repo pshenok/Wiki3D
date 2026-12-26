@@ -84,7 +84,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {breathingScene,domeGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
@@ -125,6 +125,17 @@ for(const [key,fixed,moving] of [['lungs',1.435,1.20],['diaphragm',1.064,1.27]])
 assert.deepEqual(breathTransform('trachea',1),[1,1,0])
 for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds(key).size[1])
 
+{
+  const solid=breathingScene(sceneParts,false)
+  const inside=breathingScene(sceneParts,true)
+  const order=items=>items.map(d=>d.name).sort()
+  assert.deepEqual(order(solid),order(inside))
+  assert.ok(solid.every(d=>d.style[2]===1))
+  assert.ok(inside.every(d=>d.key==='lungs'?d.style[2]<.2:d.style[2]===1))
+  assert.equal(inside.at(-1).key,'lungs')
+  assert.deepEqual(breathingScene(sceneParts,false),solid)
+  assert.ok(sceneParts('organs','lungs').every(d=>d.style[2]===1))
+}
 for(const point of airway)point.forEach((n,i)=>assert.ok(n>=meshes.trachea.min[i]&&n<=meshes.trachea.max[i]))
 for(const point of bronchialTree)point.forEach((n,i)=>assert.ok(n>=meshes.bronchi.min[i]&&n<=meshes.bronchi.max[i]))
 const fork=[[0,0],[-13,12],[17,14]]
