@@ -160,8 +160,24 @@ for(let i=0;i<=40;i++){
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask}=await import('../docs/jaw.js')
+const {jawMotion,jawScene,jawMask,jawPose}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+// A point on the joint axis translates without swinging around it.
+const restPose=jawPose(0),widePose=jawPose(.5)
+assert.deepEqual(jawPose(1),restPose)
+assert.ok(widePose.z>restPose.z&&widePose.y<restPose.y)
+const joints=jawScene([{
+  name:'mandible',indices:new Uint16Array(),
+  vertices:new Float32Array([-.045,restPose.y,restPose.z,1,0,0,1,.045,restPose.y,restPose.z,1,0,0,1])
+}])
+for(let i=0;i<=100;i++){
+  const t=i/100,{y,z}=jawPose(t)
+  joints.move(t)
+  for(const offset of [0,7]){
+    assert.ok(Math.abs(joints.items[0].vertices[offset+1]-y)<1e-6)
+    assert.ok(Math.abs(joints.items[0].vertices[offset+2]-z)<1e-6)
+  }
+}
 for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
   assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
   for(const [i,{at,from}] of steps.entries()){

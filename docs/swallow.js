@@ -121,7 +121,7 @@ export function swallowGuide(viewer){
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,progress,w,h,mobile){
+    draw(project,scale,{progress,w,h,mobile}){
       const [x,y]=project(entrance)
       const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
       // On desktop the zoom controls occupy the left edge of the model.

@@ -119,7 +119,7 @@ function camera(progress){
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,progress,W,H,mobile.matches)
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false
