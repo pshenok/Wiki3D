@@ -1,3 +1,4 @@
+import {breathingControls,breathingParts,expansion,breathTransform} from './breathing.js'
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
@@ -22,7 +23,7 @@ const layouts={
  vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
 }
 const tagCache=new Map()
-let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
+let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
 function init(){
@@ -41,13 +42,15 @@ function sync(){
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
- $('#context').hidden=!focus
+ $('#context').hidden=!focus||!!breath?.active
  setPressed($('#context'),inBody)
  setPressed($('#fit'),full)
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- items=sceneParts(layer,focus,inBody)
+ items=breath?.active?breathingParts.flatMap(key=>sceneParts('organs',key)):sceneParts(layer,focus,inBody)
+ // Use a contrasting colour only in the paired teaching view.
+ if(breath?.active)for(const d of items)if(d.key==='diaphragm')d.style[1]='49c7c8'
  makeTags()
  size()
 }
@@ -59,7 +62,7 @@ function size(){
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
-   const {mid,size}=bounds(focus)
+   const {size}=bounds(breath?.active?breathingParts:focus)
    const [sx,sy,sz]=size
    const span=Math.max(sx,sz)
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
@@ -87,7 +90,7 @@ function size(){
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
+ const mid=focus?bounds(breath?.active?breathingParts:focus).mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
 }
@@ -114,19 +117,24 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
+   const breathing=breath?.playing&&!document.hidden&&!pop.open
+   breath?.tick(t,breathing)
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
-   if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
+   const next=[focus,breath?.phase,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   if(next===lastDraw&&!beat&&!breathing&&!autoplay){placeTags();return}
    lastDraw=next
+   const amount=breath?.active?expansion(breath.phase):0
    for(const d of items){
+     if(breath?.active)d.stretch=breathTransform(d.key,amount)
      d.hover=0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,autoplay||dragged&&points.size>0)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
+   if(breathing&&!autoplay)beatTimer=setTimeout(request,26)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
@@ -314,6 +322,24 @@ space.addEventListener('wheel',e=>{
  highlight('')
 },{passive:false})
 function select(key){
+ let beforeBreath
+ breath=key==='lungs'||key==='diaphragm'?breathingControls(article,icon,reframe=>{
+   if(reframe){
+     if(breath.active){
+       beforeBreath={cam,inBody}
+       inBody=false
+       cam=pose()
+     }else{
+       cam=beforeBreath.cam
+       inBody=beforeBreath.inBody
+     }
+     spin(false)
+     sync()
+   }else{
+     lastDraw=''
+     request()
+   }
+ }):null
  if(!key){
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
@@ -338,7 +364,7 @@ function keyboard(e){
    limit();request()
  }
 }
-pop.onclose=()=>{if(focus==='heart')request()}
+pop.onclose=()=>{if(focus==='heart'||breath?.playing)request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)

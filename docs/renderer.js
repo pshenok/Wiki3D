@@ -20,7 +20,7 @@ function webgl(canvas, gl) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const name of ['rot','center','extent','alpha','color','style','pulse','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
   const shadows=contacts(gl)
   texture(gl)
   gl.uniform1i(u.grain,1)
@@ -65,6 +65,8 @@ function webgl(canvas, gl) {
           gl.uniform1f(u.hover,d.hover)
         }
         gl.uniform1f(u.pulse,d.pulse)
+        if(d.stretch)gl.uniform3fv(u.stretch,d.stretch)
+        else gl.uniform3f(u.stretch,1,1,0)
         const geo=d.previewGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
@@ -111,7 +113,7 @@ export function project(p,{rot:r,center:q},s,x,y) {
   return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
 }
 export function bounds(key) {
-  const parts=data.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+  const parts=data.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))

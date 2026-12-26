@@ -1,0 +1,61 @@
+// A slow illustrative cycle. Keep the lung apices and the lower muscle
+// attachments fixed while the dome flattens and the lung bases descend.
+export function expansion(phase){
+ return (1-Math.cos(phase*2*Math.PI))/2
+}
+export function breathTransform(key,amount){
+ // Transverse scale, vertical scale and vertical translation in model units.
+ if(key==='lungs')return [1+.075*amount,1+.14*amount,-1.435*.14*amount]
+ if(key==='diaphragm')return [1,1-.20*amount,1.064*.20*amount]
+ return [1,1,0]
+}
+export function nextStep(phase){
+ return ((Math.floor(phase*4)+1)%4)/4
+}
+export const breathingParts=['lungs','diaphragm','trachea','bronchi']
+
+export function breathingControls(article,icon,change){
+ const box=document.createElement('div')
+ box.className='breathing'
+ box.innerHTML='<div><button class="breath-play"></button><button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button><button class="breath-end" aria-label="Return to the isolated organ" title="End demonstration" hidden>'+icon('X')+'</button></div><progress max="1" aria-label="Lung expansion"></progress><span></span>'
+ article.querySelector('.latin').after(box)
+ const [play,step,end]=box.querySelectorAll('button')
+ const caption=box.lastElementChild,bar=box.querySelector('progress')
+ let phase=0,playing=false,active=false,previous
+ function update(){
+   const label=!active?'Play breathing':playing?'Pause':'Resume'
+   play.innerHTML=icon(playing?'Pause':'Play')+label
+   end.hidden=bar.hidden=caption.hidden=!active
+   previous=undefined
+   paint()
+ }
+ function paint(){
+   bar.value=expansion(phase)
+   const text=phase===0?'After exhaling, the diaphragm is high. Some air remains in the lungs.':
+     phase===.5?'At full inhale, the diaphragm is low and the lungs are expanded.':
+     phase<.5?'Inhale. The diaphragm moves down and air flows in.':
+     'Exhale. The diaphragm rises and air flows out.'
+   if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
+ }
+ function setActive(on){
+   const reframe=on!==active
+   active=on
+   update()
+   change(reframe)
+ }
+ play.onclick=()=>{playing=!playing;setActive(true)}
+ step.onclick=()=>{playing=false;phase=nextStep(phase);setActive(true)}
+ end.onclick=()=>{playing=false;phase=0;setActive(false);play.focus()}
+ update()
+ return {
+   get active(){return active},
+   get playing(){return playing},
+   get phase(){return phase},
+   tick(time,running){
+     if(!running||!playing){previous=undefined;return}
+     if(previous!==undefined)phase=(phase+Math.min(180,time-previous)/6000)%1
+     previous=time
+     paint()
+   }
+ }
+}
