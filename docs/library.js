@@ -366,7 +366,6 @@ export function searchDialog(type='search',visit,shortcuts=[]){
       button.onclick=start
       bar.append(button)
     }
-    list.before(bar)
   }
   let pos=-1,filter='',show=24
   function refresh(more=false){
@@ -383,7 +382,6 @@ export function searchDialog(type='search',visit,shortcuts=[]){
       items.push(...extras.filter(row=>!first.includes(row)))
     }
     if(bar){
-      bar.hidden=!!q.trim()
       const lessons=motionMatches(q,shortcuts)
       // Keep a matching article title first as the reader types.
       const first=items[0]?.name.startsWith(fold(q))?1:0
@@ -408,6 +406,7 @@ export function searchDialog(type='search',visit,shortcuts=[]){
       moreButton.onclick=()=>{show+=24;refresh(true)}
       list.append(moreButton)
     }
+    if(bar&&!q.trim())list.prepend(bar)
     list.scrollTop=y
   }
   for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;show=24;refresh();input.focus()}
