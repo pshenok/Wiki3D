@@ -253,9 +253,19 @@ function detailControls(){
        if(history.state?.pelvicView)history.replaceState({...history.state,pelvicView:null},'')
      }
      if(inBody&&pairedArticles.has(focus)&&['','l','r'].includes(value)){
-       selection=value
        spin(false)
+       if(selection===value)return
+       selection=value
+       // Keep the angle. Reapply the close-up around the new side's marker
+       // so that switching hands, for example, doesn't leave it off screen.
+       const zoom=cam.zoom
+       cam.dx=cam.dy=0
+       cam.zoom=Math.min(1,zoom)
        sync()
+       if(value&&zoom>1&&anchor){
+         const rot=transform(cam.yaw,cam.pitch)
+         zoomBy(zoom,...project(anchor,{rot,center:frame.mid},baseScale,cx,cy))
+       }
        return
      }
      const samePair=intestine&&selection!==''&&value!==''
