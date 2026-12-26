@@ -26,6 +26,21 @@ const demonstrations=[
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
 let demo,motionScene,demoTimer
+const guides=document.createElement('button')
+guides.id='motionGuides'
+guides.hidden=true
+guides.title='Show or hide movement arrows and diagrams'
+guides.innerHTML='<span>Guides</span><b class="toggle"></b>'
+$('#context').after(guides)
+guides.onclick=()=>{
+ if(!motionScene)return
+ const show=!motionScene.guide
+ motionScene.guide?.remove()
+ motionScene.guide=show?demo.motion.guide($('#viewer')):null
+ setPressed(guides,show)
+ demo.showGuides(show)
+ request()
+}
 const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
 demoPreference.addEventListener('change',event=>{
  if(!event.matches||!demo?.active)return
@@ -79,11 +94,14 @@ function sync(){
  makeTags()
  motionScene?.guide?.remove()
  motionScene=null
+ guides.hidden=true
  if(demo?.active){
    $('#context').hidden=true
    if(engine){
      motionScene=demo.motion.scene()
-     motionScene.guide=demo.motion.guide?.($('#viewer'))
+     guides.hidden=!demo.motion.guide
+     setPressed(guides,demo.guided)
+     if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
      items=motionScene.items
    }
  }

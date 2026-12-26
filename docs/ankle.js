@@ -19,7 +19,7 @@ export const ankleMotion={
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
   keywords:'dorsiflexion plantar flexion toes',
   steps:[
-    {from:0,at:0,text:'In side view, gold marks where the toes start.'},
+    {from:0,at:0,plain:'Watch the toes while the shin stays still.',text:'In side view, gold marks where the toes start.'},
     {from:.12,at:.25,text:'The foot lifts toward the shin (dorsiflexion).'},
     {from:.30,at:.50,text:'The foot returns. The lower leg stays still.'},
     {from:.51,at:.75,text:'The foot points down (plantar flexion).'},

@@ -267,8 +267,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .article-controls{margin-bottom:0;padding:3px 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.reading #bar:has(#context[hidden]) .divider{display:none}
-.reading #bar:has(#context[hidden]) #spin{width:100%}
+.reading #bar:has(#context[hidden]):not(:has(#motionGuides:not([hidden]))) .divider{display:none}
+.reading #bar:has(#context[hidden]):not(:has(#motionGuides:not([hidden]))) #spin{width:100%}
 
 /* Keep the explanation beside the current pose on short phone screens.
    Reserve the same header space before playback so Step stays under the finger. */
@@ -294,4 +294,14 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
  .reading #bar{width:46%}.reading #bar button{padding:0 6px;font-size:11px}.reading #bar button .icon{display:none}
+}
+
+/* Keep the joint close-up clear of the controls in narrow viewers. */
+@media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+  .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin{width:42px;padding:0}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin .icon{display:block}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin span,#motionGuides .toggle{display:none}
+  .reading #bar #motionGuides{padding:0 9px;font-size:13px}
+  .reading #bar #motionGuides[aria-pressed=true]{background:var(--cyan);color:#0c2030}
 }

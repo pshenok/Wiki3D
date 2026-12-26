@@ -16,7 +16,7 @@ export const elbowMotion={
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
   keywords:'flexion extension straightening biceps triceps brachialis muscles',
   steps:[
-    {from:0,at:0,text:'Start at 0°. Gold shows how far the elbow bends.'},
+    {from:0,at:0,plain:'Start with the arm straight. Watch the forearm.',text:'Start at 0°. Gold shows how far the elbow bends.'},
     {from:0.15,at:.25,text:'The biceps and brachialis shorten to bend the elbow.'},
     {from:0.45,at:.5,text:'At 104° the wrist stops, then changes direction.'},
     {from:0.56,at:.75,text:'The triceps shortens to straighten the elbow.'},

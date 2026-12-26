@@ -69,9 +69,9 @@ export const jawMotion={
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   keywords:'opening closing mouth chewing',
   steps:[
-    {from:0,at:0,text:'In side view, gold marks the jaw joint.'},
+    {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, gold marks the jaw joint.'},
     {from:0.15,at:.25,text:'The chin drops as the lower jaw pivots.'},
-    {from:0.38,at:.5,text:'The joint slides forward from the dotted ring.'},
+    {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'The joint slides forward from the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower jaw returns to its starting position.'}
   ]

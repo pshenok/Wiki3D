@@ -185,7 +185,10 @@ for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotio
   assert.equal(advanceMotion(steps,1,160),1)
   assert.equal(advanceMotion(steps,.42,0),.42)
   assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
-  for(const [i,{at,from}] of steps.entries()){
+  for(const [i,{at,from,text,plain}] of steps.entries()){
+    // Hidden diagrams must not leave instructions pointing at missing marks.
+    assert.doesNotMatch(plain??text,/gold|dotted/i)
+    if(plain)assert.ok(plain.trim().length>0)
     if(i){
       const start=steps[i-1].at
       assert.equal(advanceMotion(steps,start,60000,at),at)

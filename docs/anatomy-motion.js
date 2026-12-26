@@ -50,7 +50,7 @@ export function motionControls(article,icon,motion,change){
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=false,playing=false,progress=0,previous
-  let stop=1
+  let stop=1,guided=true
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
@@ -66,7 +66,8 @@ export function motionControls(article,icon,motion,change){
     const index=stepIndex(motion.steps,progress)
     const position=(index+1)+'/'+motion.steps.length
     if(count.textContent!==position)count.textContent=position
-    const text=motion.steps[index].text
+    const step=motion.steps[index]
+    const text=guided?step.text:step.plain??step.text
     const measurement=motion.measure?', '+motion.measure(progress)+' bend':''
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
@@ -75,7 +76,10 @@ export function motionControls(article,icon,motion,change){
   function set(on,run){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
-    if(!on)autoPause.setAttribute('aria-pressed','false')
+    if(!on){
+      guided=true
+      autoPause.setAttribute('aria-pressed','false')
+    }
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
     back.hidden=count.hidden=slider.parentElement.hidden=note.hidden=!active
@@ -103,6 +107,8 @@ export function motionControls(article,icon,motion,change){
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
     restore(percent){progress=percent/100;set(true,false)},
     get percent(){return motionPercent(progress)},
+    get guided(){return guided},
+    showGuides(show){guided=show;paint()},
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){

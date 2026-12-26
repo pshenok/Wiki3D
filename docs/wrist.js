@@ -18,7 +18,7 @@ export const wristMotion={
   scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.4:1.6)),
   keywords:'flexion extension palm fingers',
   steps:[
-    {from:0,at:0,text:'Gold marks where the fingertips start in side view.'},
+    {from:0,at:0,plain:'Watch the fingertips while the forearm stays still.',text:'Gold marks where the fingertips start in side view.'},
     {from:.12,at:.25,text:'The palm bends toward the forearm (flexion).'},
     {from:.30,at:.50,text:'The hand returns. The forearm stays still.'},
     {from:.51,at:.75,text:'The hand bends back at the wrist (extension).'},
