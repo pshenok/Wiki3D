@@ -72,6 +72,12 @@ function flexArm(line,limb,cups,rows,phase){
   return {bend,anchor}
 }
 
+// Slow the pump for reading. Step samples the latter part of each
+// stroke so the mantle widths differ and the jet is still visible.
+const interval=3
+const stroke=t=>PI*(t/interval+.2)
+const status=t=>cos(stroke(t))>0?0:1
+
 export function create(){
   const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
   const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
@@ -180,7 +186,7 @@ export function create(){
   function update(t=0,id=''){
     show(id,id==='suckers'||id==='arms'?['arms','suckers']:id==='siphon'?['eyes','mantle','arms']:[])
     bridge.visible=id==='eyes'
-    const q=(1+sin(t*2.27))*.5
+    const angle=stroke(t),q=(1+sin(angle))*.5
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     for(const {a,arm,cups,bend} of swivel){
       if(arms.visible)bend(t)
@@ -189,9 +195,9 @@ export function create(){
     const front=swivel[0].cups,left=swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
     arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
-    const jet=Math.max(0,cos(t*2.27))
+    const jet=Math.max(0,cos(angle))
     flow.forEach((m,i)=>{
-      const u=(t*1.35+i/4)%1
+      const u=(t*.75+i/4)%1
       m.visible=jet>.01
       m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
       const width=(.049-.02*u)*jet
@@ -203,5 +209,5 @@ export function create(){
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval,status}
 }

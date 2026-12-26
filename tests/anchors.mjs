@@ -72,7 +72,20 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
   camera.lookAt(target)
   camera.updateMatrixWorld()
-  for(const t of [0,.25,2.7,5.5,8.3]){
+  const bulb=octopus.targets.mantle.children[0]
+  const pumpWidths=[]
+  for(let i=0;i<6;i++){
+    const time=i*octopus.interval
+    octopus.update(time,'siphon')
+    pumpWidths.push(bulb.scale.x)
+    assert.equal(octopus.status(time),i%2)
+    const dots=siphon.children.filter(m=>m.geometry.type==='SphereGeometry'&&m.visible)
+    assert.equal(dots.length,i%2?0:4)
+    octopus.update(time+.01,'siphon')
+    assert.equal(bulb.scale.x<pumpWidths[i],i%2===0)
+    if(i%2)assert.ok(pumpWidths[i]>pumpWidths[i-1])
+  }
+  for(const t of [0,.25,5.5,6,12]){
     octopus.update(t,'siphon')
     octopus.root.updateMatrixWorld(true)
     const points=siphon.children.filter(m=>m.visible&&m.geometry.type==='SphereGeometry')
