@@ -15,6 +15,10 @@ export function beatPercent(phase){
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
+export function advanceBeat(phase,ms,slow,once){
+  const next=phase+Math.min(160,ms)/(slow?slowBeatMs:850)
+  return once?Math.min(1,next):next%1
+}
 export function beatFrame(phase){
   const out=phase>0&&phase<=squeezed
   const t=out?phase/squeezed:(phase===0?1:(phase-squeezed)/(1-squeezed))
@@ -82,15 +86,15 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
     const label=[start,'the '+side.toLowerCase()+' side of the heart',end.toLowerCase()].join(' to ')
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
-  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button></div>'+
+  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
     '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat"></div>'
   article.querySelector('.latin').after(panel)
-  const [play,speed,step]=panel.querySelectorAll('button')
+  const [play,speed,step,single]=panel.querySelectorAll('button')
   const note=panel.querySelector('.beat-note')
   const scrub=panel.lastElementChild,slider=scrub.querySelector('input')
-  let phase=0,playing=!quiet,slow=false,previous,selected=''
+  let phase=0,playing=!quiet,slow=false,once=false,previous,selected=''
   const routes=panel.querySelectorAll('.beat-route')
   for(const route of routes)route.onclick=()=>{
     selected=selected===route.dataset.side?'':route.dataset.side
@@ -99,21 +103,34 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
     redraw()
   }
   function describe(out){
-    const text=flowNote(selected,out,playing&&!slow)
+    const text=once&&phase===1&&!selected
+      ?'One beat complete. Both ventricles have filled again.'
+      :flowNote(selected,out,playing&&!slow)
     if(note.textContent!==text)note.textContent=text
   }
   function update(){
     previous=undefined
+    single.classList.toggle('active',once&&phase<1)
     scrub.hidden=playing&&!slow
     note.setAttribute('aria-live',playing&&slow?'off':'polite')
     play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+'Play'
     speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
-  play.onclick=()=>{playing=!playing;update()}
+  single.onclick=()=>{
+    phase=0
+    slow=once=playing=true
+    update()
+  }
+  play.onclick=()=>{
+    if(phase===1)once=false
+    playing=!playing
+    update()
+  }
   speed.onclick=()=>{slow=!slow;update()}
   step.onclick=()=>{
     playing=false
+    once=false
     phase=nextBeatStop(phase)
     update()
   }
@@ -123,8 +140,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   slider.onpointerdown=pause
   slider.oninput=()=>{
     pause()
+    once=false
     phase=slider.valueAsNumber/100
-    redraw()
+    update()
   }
   update()
   return {
@@ -133,8 +151,11 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
     remove:()=>marker.remove(),
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;previous=undefined},
     tick(time,running,project,rot){
-      if(running&&previous!==undefined)phase=(phase+Math.min(160,time-previous)/(slow?slowBeatMs:850))%1
-      previous=running?time:undefined
+      if(running&&previous!==undefined){
+        phase=advanceBeat(phase,time-previous,slow,once)
+        if(once&&phase===1)pause()
+      }
+      previous=running&&playing?time:undefined
       const frame=beatFrame(phase)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){

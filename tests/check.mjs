@@ -92,7 +92,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -101,6 +101,19 @@ for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Lef
   assert.equal(flowNote(side,true,true),flowNote(side,false,true))
 }
 assert.equal(slowBeatMs*squeezed,3000)
+// One beat ends on the fully refilled pose even if a frame overshoots.
+for(const slow of [true,false]){
+  let phase=0
+  const duration=slow?slowBeatMs:850
+  for(let ms=0;ms<duration;ms+=97){
+    phase=advanceBeat(phase,97,slow,true)
+    assert.ok(Math.abs(phase-Math.min(1,(ms+97)/duration))<1e-12)
+  }
+  assert.equal(phase,1)
+  assert.equal(advanceBeat(phase,97,slow,true),1)
+  assert.ok(advanceBeat(phase,97,slow,false)<.12)
+}
+assert.equal(advanceBeat(0,2000,true,true),160/slowBeatMs)
 assert.ok(slowBeatMs*(1-squeezed)>=3000)
 for(let i=0;i<=100;i++)assert.equal(beatPercent(i/100),i)
 for(let i=0;i<=1000;i++){

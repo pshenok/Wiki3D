@@ -112,6 +112,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-controls{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
 .beat-play{color:var(--cyan)}
+.beat-once.active{box-shadow:inset 0 0 0 1px var(--cyan)}
+@container heart-article (max-width:360px){
+  .beat-controls button{padding-inline:6px}
+  .beat-controls .icon{display:none}
+}
 .beat-speed[aria-pressed=true]{background:var(--cyan);color:#071824}
 .beat-route{display:grid;width:100%;font-size:14px;border-radius:9px;grid-template-columns:44px 1fr 84px 1fr 44px;align-items:center;gap:7px;text-align:center;min-height:44px}
 .beat-route[aria-pressed=true]{background:#10313f;box-shadow:inset 0 0 0 1px #62dbea}
