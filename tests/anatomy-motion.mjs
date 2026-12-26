@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,wristMotion,wristScene} from '../docs/wrist.js'
+import {knee as kneePivot,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -167,7 +168,7 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion]){
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
@@ -286,4 +287,27 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
   const returning=tipTrail(pivot,tip.vertices,rotation,.375)
   assert.ok(distance(outgoing.at(-1),returning.at(-1))<1e-6)
   assert.ok(distance(outgoing[0],returning[0])>.03)
+}
+
+
+// The shin and foot stay together while the kneecap follows a shorter arc.
+{
+  const thigh=point('femur',kneePivot),cap=point('patella',[.082,.46,.012])
+  const parts=[thigh,shin,heel,cap]
+  const originals=parts.map(d=>d.vertices.slice())
+  const scene=kneeScene(parts)
+  assert.deepEqual(kneeMotion.steps.map(s=>kneeMotion.measure(s.at)),['0°','30°','60°','30°','0°'])
+  for(let i=0;i<=100;i++){
+    scene.move(i/100)
+    const [fixed,lower,foot,p]=scene.items.map(d=>d.vertices)
+    assert.deepEqual(fixed,originals[0])
+    assert.ok(Math.abs(distance(lower,foot)-distance(originals[1],originals[2]))<1e-6)
+    assert.ok(Math.abs(distance(foot,kneePivot)-distance(originals[2],kneePivot))<1e-6)
+    if(i===50){
+      assert.ok(foot[2]<-.35)
+      assert.ok(p[1]<originals[3][1]&&p[2]>kneePivot[2])
+    }
+  }
+  assert.deepEqual(parts.map(d=>d.vertices),originals)
+  assert.deepEqual(scene.items.map(d=>d.vertices),originals)
 }

@@ -3,6 +3,7 @@ import { ui } from './locale.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
+import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {wristMotion,wristScene} from './wrist.js'
@@ -20,6 +21,7 @@ const demonstrations=[
     leftBones(['humerus','forearm','hands']))},
   {...hipMotion,articles:['femur','pelvis'],scene:()=>hipScene([
     ...sceneParts('skeleton','pelvis'),...leftBones(['femur','patella','shin','feet'])])},
+  {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(leftBones(['femur','patella','shin','feet']))},
   {...ankleMotion,articles:['feet','shin'],scene:()=>ankleScene(leftBones(['shin','feet']))},
   {...wristMotion,articles:['hands'],scene:()=>wristScene(leftBones(['forearm','hands']))}
 ]
