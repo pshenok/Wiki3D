@@ -1,7 +1,8 @@
 // Only meshes checked for consistent face winding at each level.
 const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
+  trachea:2,bronchi:2,aorta:2,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus'])
+const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta'])
 
 export function rounds(part){
   // The brainstem has nearly degenerate faces at the source precision.

@@ -202,7 +202,10 @@ export async function renderer(canvas,forceCPU=false) {
     // in-body context and the source data retain their original geometry.
     const key=items[0]?.key
     const dense=key==='brain'||key==='lungs'
-    const close=!(dense&&moving)&&items.some(rounds)&&items.every(d=>d.key===key)
+    // Keep the original airway and aorta meshes during software rotation.
+    // Thin tubes cover few pixels but need many triangles at full detail.
+    const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')
+    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>d.key===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{
