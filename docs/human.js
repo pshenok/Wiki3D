@@ -25,7 +25,8 @@ const demonstrations=[
     leftBones(['femur','patella','shin','feet']),sceneParts('muscles','thigh'))},
   {...ankleMotion,articles:['feet','shin','calf'],scene:()=>ankleScene(
     leftBones(['femur','patella','shin','feet']),['calf','shin_muscles'].flatMap(key=>sceneParts('muscles',key)))},
-  {...wristMotion,articles:['hands'],scene:()=>wristScene(leftBones(['forearm','hands']))}
+  {...wristMotion,articles:['hands'],scene:()=>wristScene(
+    leftBones(['humerus','forearm','hands']),['forearm_muscles','hand_muscles'].flatMap(key=>sceneParts('muscles',key)))}
 ]
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 

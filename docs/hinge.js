@@ -129,8 +129,10 @@ export function muscleLayer(part,joint,rotation,{low,span,sign,min,max}){
   return {
     item,
     move(t){
-      const pull=sign*Math.sin(t*2*Math.PI)
-      item.style[1]=pullColors[Math.round(16*Math.min(1,Math.max(0,pull)*2))]
+      if(sign){
+        const pull=sign*Math.sin(t*2*Math.PI)
+        item.style[1]=pullColors[Math.round(16*Math.min(1,Math.max(0,pull)*2))]
+      }
       const bend=rotation(t)
       if(!bend){vertices.set(source);return}
       for(const {i,weight,slope} of weights){
