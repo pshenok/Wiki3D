@@ -1,18 +1,42 @@
 // Illustrative paths sampled from the two ureter meshes, in model mm.
 // The dots show direction only. The two sides share a teaching clock.
+// Follow the center of the connected tube at successive heights, starting
+// below the branching region. Keep extra samples around the pelvic bends.
 const paths=[
-  [[40,1112,-13],[32,1090,-6],[32,1065,2],[30,1035,10],[30,1005,16],
-   [32,975,6],[35,955,-14],[39,935,-34],[41,920,-37],[36,907,-33],[28,898,-28]],
-  [[-36,1096,-8],[-27,1076,-3],[-30,1055,2],[-31,1035,6],[-32,1005,13],
-   [-32,975,4],[-35,955,-25],[-37,935,-37],[-37,920,-36],[-32,906,-31],[-19,895,-27]]
+  [
+    [38.7,1101,-14.6],[37.4,1100,-14.1],[35.6,1095,-11.9],[33.7,1086,-7.9],
+    [32.1,1074,-2.4],[31.3,1062,2.2],[30.1,1032,10.4],[29.8,1009,15.3],
+    [29.8,1002,16.1],[30,995,15.3],[30.3,990,13.5],[30.8,982,9.9],
+    [31.9,972,3.6],[32.3,969,1.2],[32.9,965,-3],[34.9,951,-20.1],
+    [36.2,945,-26.9],[37.9,938,-32.3],[39.6,930,-35.6],[40.5,922,-36.8],
+    [40.4,919,-36.9],[39.7,914,-36.5],[38.1,910,-36],[34.4,905,-34.1],
+    [29.3,900,-28.9],[26.9,898,-25.9]
+  ],
+  [
+    [-33.8,1085,-5.9],[-30.7,1082,-4.5],[-29.5,1079,-3.2],[-28.6,1074,-1.5],
+    [-28.7,1064,0.4],[-31.4,1036,4.1],[-32.1,1025,7.1],[-32.2,1009,12.9],
+    [-32,999,14.6],[-31.9,994,14.7],[-32.2,986,13.2],[-32.6,977,6.5],
+    [-34,964,-10.3],[-35.7,951,-29.4],[-36.4,946,-34.6],[-36.6,943,-36.2],
+    [-37,936,-37.6],[-37.4,927,-37.5],[-36.9,917,-36.1],[-35.5,911,-34.4],
+    [-33.3,907,-33],[-29,902,-30.8],[-24.2,899,-29.1],[-17.1,895,-27.4]
+  ]
 ]
+// Advance by distance along the tube so bends do not speed up the dots.
+const distances=paths.map(path=>{
+  const lengths=[0]
+  for(let i=1;i<path.length;i++){
+    const delta=path[i].map((x,k)=>x-path[i-1][k])
+    lengths.push(lengths[i-1]+Math.hypot(...delta))
+  }
+  return lengths
+})
 export function urinePoint(side,progress){
-  const path=paths[side]
-  const y=path[0][1]*(1-progress)+path.at(-1)[1]*progress
+  const path=paths[side],lengths=distances[side]
+  const distance=lengths.at(-1)*progress
   let i=1
-  while(i<path.length-1&&path[i][1]>y)i++
-  const a=path[i-1],b=path[i],t=(y-a[1])/(b[1]-a[1])
-  return a.map((x,k)=>(x+t*(b[k]-x))/1000)
+  while(i<path.length-1&&lengths[i]<distance)i++
+  const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1])
+  return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 
 const stops=[0,5500,8000]

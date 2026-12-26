@@ -4,6 +4,7 @@ import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
+import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint} from '../docs/urinary-flow.js'
@@ -287,6 +288,29 @@ assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
+// A ray starting inside the closed tube crosses its surface an odd number
+// of times. Check the full route, including bends hidden in a front view.
+function checkUreter(raw,indices,side){
+  const data=new DataView(raw.buffer)
+  const vertices=Array.from({length:raw.length/12},(_,k)=>new Vector3(
+    data.getInt16(k*12,true)/36000,data.getInt16(k*12+2,true)/36000+.86,data.getInt16(k*12+4,true)/36000))
+  const ray=new Ray(new Vector3(),new Vector3(1,.031,.017).normalize()),hit=new Vector3()
+  let previous
+  for(let i=0;i<=500;i++){
+    ray.origin.fromArray(urinePoint(side,i/500))
+    let count=0
+    for(let k=0;k<indices.length;k+=3){
+      if(ray.intersectTriangle(vertices[indices[k]],vertices[indices[k+1]],vertices[indices[k+2]],false,hit))count++
+    }
+    assert.equal(count%2,1,'Flow marker outside ureter '+side+' at sample '+i)
+    if(previous){
+      const step=ray.origin.distanceTo(previous)
+      assert.ok(step>.0004&&step<.0006,'Unexpected change in marker speed')
+    }
+    previous=ray.origin.clone()
+  }
+}
+
 await MeshoptDecoder.ready
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
@@ -313,6 +337,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
+    if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
