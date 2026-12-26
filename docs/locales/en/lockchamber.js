@@ -13,7 +13,7 @@ export const articles = {
   "water": {
     "name": "Water level",
     "subtitle": "When can the gates open?",
-    "body": "The blue lines mark the water levels. Each yellow bar shows the difference across one gate. Press Step and watch the middle waterline rise with the boat. Which bar gets shorter?\n\nWhen a yellow bar disappears, the water is equally high on both sides of that gate. Predict which gate can open, then press Step again to check.\n\nValves control hidden passages. Water flows in from the higher canal to lift the boat, then out to the lower canal to bring it back down.",
+    "body": "The blue lines mark the water levels. Each yellow bar shows the difference across one gate. Press Step and watch the middle waterline rise with the boat. Which bar gets shorter?\n\nWhen a yellow bar disappears, the water is equally high on both sides of that gate. Predict which gate can open, then press Step again to check.\n\nValves control hidden passages. The blue tube shows the path in use. Follow the white arrows as water enters from the higher canal to lift the boat or drains to the lower canal to bring it down.",
     "source": "US Army Corps of Engineers · Hydraulic Design of Navigation Locks",
     "url": "https://www.publications.usace.army.mil/Portals/76/Publications/EngineerManuals/EM_1110-2-1604.pdf#page=132",
     "related": [

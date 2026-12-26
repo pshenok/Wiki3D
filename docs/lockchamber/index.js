@@ -61,6 +61,46 @@ function motionArrow(parent,name,x,y,z){
   return arrow
 }
 
+// A schematic on the front window shows which hidden passage is in use.
+// The upper pool is at negative x. Both flows run toward positive x.
+function passageGuide(parent,span){
+  const guide=group(parent,null,0,0,1.51)
+  guide.name='activePassage'
+  const path=new T.CurvePath()
+  const v=(x,y)=>new T.Vector3(x,y,0)
+  const a=v(-1,-.86),b=v(-1,-1.31),c=v(-.68,-1.63)
+  const d=v(.68,-1.63),e=v(1,-1.31),f=v(1,-.86)
+  path.add(new T.LineCurve3(a,b))
+  path.add(new T.QuadraticBezierCurve3(b,v(-1,-1.63),c))
+  path.add(new T.LineCurve3(c,d))
+  path.add(new T.QuadraticBezierCurve3(d,v(1,-1.63),e))
+  path.add(new T.LineCurve3(e,f))
+  guide.add(new T.Mesh(new T.TubeGeometry(path,48,.154,12,false),
+    new T.MeshStandardMaterial({color:0x12789e,roughness:.65})))
+  const shape=new T.Shape()
+  shape.moveTo(-.1,.104)
+  for(const [x,y] of [[.025,.104],[.13,0],[.025,-.104],[-.1,-.104],[0,0]])shape.lineTo(x,y)
+  shape.closePath()
+  const first=plate(guide,new T.MeshBasicMaterial({color:0xd7ffff}),shape,.012,0,0,0,0)
+  const arrows=[first,first.clone(),first.clone(),first.clone()]
+  guide.add(...arrows.slice(1))
+  return (id,{phase,fraction})=>{
+    guide.visible=id==='water'&&(phase===1||phase===3)
+    if(!guide.visible)return
+    guide.position.x=phase===1?-span:span
+    const progress=phase===1?fraction:1-fraction
+    arrows.forEach((arrow,i)=>{
+      // At the halfway Step, one arrow points down and another points up.
+      const u=(progress+(i+.5)/arrows.length)%1
+      const tangent=path.getTangentAt(u)
+      arrow.position.copy(path.getPointAt(u))
+      arrow.position.z=.16
+      arrow.rotation.z=Math.atan2(tangent.y,tangent.x)
+      arrow.scale.setScalar(Math.min(1,u*16,(1-u)*16))
+    })
+  }
+}
+
 export function create(){
   const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
@@ -216,6 +256,7 @@ export function create(){
   const floor=box(b,dark,8.742,.06,2.596,0,-1.265,0)
   floor.name='chamberFloor'
   floor.visible=false
+  const passage=passageGuide(b,span)
   const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
   hull(boat,red,2.227,1.113)
@@ -241,6 +282,7 @@ export function create(){
     }
     const y=lowLevel+(highLevel-lowLevel)*state.fraction
     gauges(id==='water',y)
+    passage(id,state)
     direction.visible=(!id||id==='water'||cutaway)&&(state.phase===1||state.phase===3)
     direction.position.y=y
     direction.rotation.z=state.phase===3?PI:0

@@ -239,6 +239,25 @@ const [upper,lower,middle]=canal.targets.water.children
 const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
 const direction=canal.targets.water.getObjectByName('levelDirection')
+const passage=canal.targets.water.getObjectByName('activePassage')
+// Filling and draining both move water from the higher side to the lower
+// side. The active connection must switch gates between those strokes.
+for(const t of [3,9]){
+  canal.update(t,'water')
+  const arrows=passage.children.slice(1)
+  assert.ok(passage.visible)
+  close(passage.position.x,t===3?-2.068:2.068)
+  const positions=arrows.map(a=>a.position.clone())
+  const headings=arrows.map(a=>new Vector3(1,0,0).applyQuaternion(a.quaternion))
+  assert.ok(headings.some(v=>v.y<-.95)&&headings.some(v=>v.y>.95))
+  assert.ok(headings.filter(v=>v.x>.95).length>=2)
+  canal.update(t+.001,'water')
+  arrows.forEach((a,i)=>assert.ok(a.position.clone().sub(positions[i]).normalize().dot(headings[i])>.99))
+  for(const id of ['','gates','vessel']){
+    canal.update(t,id)
+    assert.ok(!passage.visible)
+  }
+}
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 // The five horizontal braces swing with each leaf as one rigid frame.
@@ -446,6 +465,7 @@ for(let step=0;step<=8;step++){
   const phase=[4,0,1,2,7,2,3,0,4][step]
   assert.equal(canal.status(step*canal.interval),phase)
   assert.equal(direction.visible,step===2||step===6)
+  assert.equal(passage.visible,direction.visible)
   close(direction.position.y,waterline(middle))
   if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
   else close(h,waterline(phase===0||phase===4?lower:upper))
