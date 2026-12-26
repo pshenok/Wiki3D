@@ -207,7 +207,7 @@ export async function renderer(canvas,forceCPU=false) {
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
     const key=items[0]?.surfaceKey??items[0]?.key
-    const dense=key==='brain'||key==='lungs'
+    const dense=key==='brain'||key==='lungs'||key==='liver'
     // Keep the original airway and aorta meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
     const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')

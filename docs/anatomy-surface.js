@@ -1,8 +1,8 @@
 // Only meshes checked for consistent face winding at each level.
 const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
-  trachea:2,bronchi:2,aorta:2,
+  trachea:2,bronchi:2,aorta:2,pancreas:2,liver:1,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart'])
+const guarded=new Set(['brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part){
   // Refine the wall and large vessels in the isolated heart. Keep the
@@ -11,23 +11,24 @@ export function rounds(part){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
     return part.name==='heart'?1:0
   }
-  // The brainstem has nearly degenerate faces at the source precision.
-  return part && part.name!=='brainstem' ? levels[part.key] : 0
+  return part ? levels[part.key] : 0
 }
 
-// Keep the tiny folds of the heart wall intact. Some original edges
-// are so short that rounding their midpoint can invert a triangle.
-// Both incident faces must make the same decision for every edge.
-export function splitEdge(key,v,a,b){
-  if(key!=='heart')return true
+// Leave short edges intact where midpoint rounding can invert a face.
+// Use the mesh name because the brain and brainstem share one article.
+// Lengths are in model metres. Both faces sharing an edge use the same cut.
+const minLength={heart:.004,liver:.004,pancreas:.001,brainstem:.002}
+export function splitEdge(name,v,a,b){
+  const min=minLength[name]
+  if(!min)return true
   a*=7;b*=7
-  return Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2])>.004
+  return Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2])>min
 }
 
 // Interpolate a display surface for the coarser, rounded organ meshes.
 // All original vertices stay fixed. Each split edge gets one midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
-export function subdivide({vertices:v,indices:ids,key},limit=.0005){
+export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   const count=v.length/7
   // At most three new vertices per face. The brain exceeds 16-bit indices.
   const capacity=count+ids.length
@@ -49,7 +50,7 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
   const edges=new Map()
   let next=count
   function midpoint(a,b){
-    if(!splitEdge(key,v,a,b))return -1
+    if(!splitEdge(name,v,a,b))return -1
     const edge=Math.min(a,b)*count+Math.max(a,b)
     if(edges.has(edge))return edges.get(edge)
     const index=next++,k=index*7
@@ -92,5 +93,5 @@ export function subdivide({vertices:v,indices:ids,key},limit=.0005){
     else if(ca<0)partial(c,a,b,ab,bc)
     else emit([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca])
   }
-  return {key,vertices:out.slice(0,next*7),indices:write===indices.length?indices:indices.slice(0,write)}
+  return {key,name,vertices:out.slice(0,next*7),indices:write===indices.length?indices:indices.slice(0,write)}
 }
