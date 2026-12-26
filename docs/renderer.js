@@ -1,9 +1,30 @@
+import {male,female} from './reference-data.js'
 import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
 import { human as articles } from './locale.js'
 const data = Object.entries(meshes).map(([name,obj])=>({...obj,name}))
+// Keep the full-resolution teaching meshes and their animation coordinates
+// independent of the body used for the overview and In body views.
+function reference(records){
+  return Object.entries(records).map(([name,d])=>{
+    let base=meshes[name]
+    if(!base){
+      const style=d.key==='mammary'?[1,d.color,.28,4]:[1,d.color,1,0]
+      base={group:'organs',styles:{all:style,organs:style}}
+    }
+    return {...base,...d,name,referenceGeo:{}}
+  })
+}
+const prostate=reference(male),femaleParts=reference(female)
+const maleParts=[...data,...prostate]
+const extra=[...prostate,...femaleParts.filter(d=>!meshes[d.name])]
+const catalog=[...data,...extra]
+export function referenceFor(key){
+  if(key==='prostate')return 'male'
+  if(extra.some(d=>d.key===key))return 'female'
+}
 const colors = {}
 function rgb(hex) {
   return colors[hex] ||= [0,2,4].map(i=>parseInt(hex.substring(i,i+2),16)/255)
@@ -93,7 +114,7 @@ function webgl(canvas, gl) {
         gl.uniform1f(u.pulse,d.pulse)
         if(d.stretch)gl.uniform3fv(u.stretch,d.stretch)
         else gl.uniform3f(u.stretch,1,1,0)
-        const geo=d.previewGeo||byName.get(d.name)
+        const geo=d.previewGeo||d.referenceGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
@@ -106,9 +127,19 @@ function webgl(canvas, gl) {
     gl.bindVertexArray(null)
   }}
 }
-async function load(lite=false) {
-  const [file]=await Promise.all([fetch(lite?'./lite.bin':'./model.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),MeshoptDecoder.ready])
-  for (const d of data) {
+let femaleRequest
+export function loadFemale(){
+  return femaleRequest??=load(false,'female',femaleParts).catch(error=>{
+    femaleRequest=null
+    throw error
+  })
+}
+async function load(lite=false,name=lite?'lite':'model',parts=data) {
+  const [file]=await Promise.all([fetch('./'+name+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),MeshoptDecoder.ready])
+  decodeParts(parts,file,lite)
+}
+export function decodeParts(parts,file,lite=false){
+  for (const d of parts) {
     const [start,vsize,isize,n,m]=lite?d.lite:d.bytes
     const block=new Uint8Array(12*n), ids=new Uint8Array(2*m)
     MeshoptDecoder.decodeVertexBuffer(block,n,12,new Uint8Array(file,start,vsize))
@@ -128,6 +159,7 @@ async function load(lite=false) {
     const target=lite?(d.preview={}):d
     target.vertices=out
     target.indices=new Uint16Array(ids.buffer)
+    if(d.referenceGeo)Object.assign(d.referenceGeo,{vertices:target.vertices,indices:target.indices})
   }
 }
 export function transform(yaw,pitch){
@@ -140,7 +172,7 @@ export function project(p,{rot:r,center:q},s,x,y) {
 }
 // Explicit study views may combine structures from several articles.
 export function bounds(key,source) {
-  const parts=source??data.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+  const parts=source??catalog.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
@@ -169,13 +201,14 @@ export function surfacePoint(items,key,preferred=bounds(key).mid){
   return vertices?.subarray(index,index+3)
 }
 export function articleLayer(key) {
-  const group=data.find(x=>x.key===key).group
+  const group=catalog.find(x=>x.key===key).group
   if(key==='diaphragm')return 'organs'
   return group
 }
-export function sceneParts(layer,key,inBody=false) {
+export function sceneParts(layer,key,inBody=false,sex='male') {
   const q=[]
-  for (const d of data) {
+  const reference=referenceFor(key)??sex
+  for (const d of reference==='female'?femaleParts:maleParts) {
     let style=d.styles[layer]
     if(key==='heart'&&d.styles.heart&&!inBody){
       q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
@@ -199,7 +232,10 @@ export function sceneParts(layer,key,inBody=false) {
 }
 const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
-  if(!data[0].vertices)await load()
+  await Promise.all([
+    data[0].vertices||load(),
+    prostate[0].vertices||load(false,'prostate',prostate)
+  ])
   let engine
   // Keep both sides of a paired organ, but never accumulate a whole tour
   // of subdivided meshes. Rotation and in-body toggles reuse the last set.
@@ -236,6 +272,7 @@ export async function renderer(canvas,forceCPU=false) {
   else load(true).then(()=>{preview=true}).catch(()=>{})
   function restore(){
     surfaces.clear()
+    for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
     for(const d of data)if(d.preview)d.preview.vao=null
     engine=webgl(canvas,gl)
   }
@@ -243,7 +280,7 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
-    if(items.some(d=>d.dynamic)){
+    if(items.some(d=>d.dynamic)||items[0]?.referenceGeo){
       selectSurface(null)
       return engine.draw(items,view,moving)
     }
@@ -259,6 +296,7 @@ export async function renderer(canvas,forceCPU=false) {
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{
+      if(d.referenceGeo)return d
       const source=byName.get(d.name)
       let geo=source.preview
       if(close){

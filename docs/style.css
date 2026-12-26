@@ -453,3 +453,30 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
 .airflow svg{display:block;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* Adult anatomy references share the same orbit and layer controls. */
+#bodyReference{display:flex;pointer-events:auto;border:1px solid var(--line);background:#0c1a2a;padding:3px;border-radius:14px;gap:2px;width:max-content;margin-top:16px}
+#bodyReference button{border-radius:10px;color:#cfdeec;min-height:38px;min-width:84px;font-size:14px}
+#bodyReference button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:700}
+#bodyReference[aria-busy=true] button[data-reference=female]{opacity:.65}
+#rail:has(#bodyReference) #layers{margin-top:clamp(12px,2.2vh,36px)}
+#bar #comparePelvis{background:#183548;color:#92eef6;margin-left:4px}
+@media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+  .heading:has(#bodyReference) h1{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #bodyReference{margin-top:-4px}
+  #bodyReference button{min-width:69px;font-size:13px}
+  #bar #comparePelvis{padding:0 10px}
+}
+@media(max-height:660px) and (min-width:761px){
+  #bodyReference{margin-top:6px}
+}
+@media(max-width:360px){
+  #bodyReference button{min-width:60px}
+  #bar:has(#comparePelvis:not([hidden])) button{padding-inline:8px}
+}
+#referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px;z-index:4}
+#article .pelvic-key{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px}
+.pelvic-key button{min-height:40px;padding:0 10px;border-radius:12px;font-size:14px;gap:7px;color:#e5f2fd;background:#142739}
+.pelvic-key button::before{content:"";background:var(--organ);width:10px;height:10px;border-radius:50%}
+.pelvic-key button:hover{background:#224764}
+.pelvic-key span{display:block;width:100%;margin-top:6px}

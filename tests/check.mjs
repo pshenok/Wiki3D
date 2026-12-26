@@ -4,10 +4,11 @@ import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
-import {bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
+import {male,female} from '../docs/reference-data.js'
+import {decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {pelvicOrgans,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -583,6 +584,43 @@ function faceNormal({vertices:v,indices:f},i){
   return [y*w-z*t,z*u-x*w,x*t-y*u]
 }
 await MeshoptDecoder.ready
+for(const [file,records] of [['prostate',male],['female',female]]){
+  const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
+  const parts=Object.entries(records).map(([name,d])=>({...d,name}))
+  decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
+  let offset=0
+  for(const {name,bytes:[start,v,i,n,m],vertices,indices,min,max} of parts){
+    assert.equal(start,offset)
+    offset+=v+i
+    assert.equal(vertices.length,n*7)
+    assert.equal(indices.length,m)
+    assert.ok(m>0&&m%3===0&&indices.every(index=>index<n),name)
+    for(let j=0;j<n*7;j+=7)for(let k=0;k<3;k++){
+      assert.ok(vertices[j+k]>=min[k]&&vertices[j+k]<=max[k],name)
+    }
+  }
+  assert.equal(offset,bytes.length)
+}
+assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
+assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
+for(const sex of ['female','male']){
+  const model=sceneParts('organs','',false,sex)
+  const comparison=pelvicOrgans(sex)
+  assert.equal(model.filter(d=>d.name.startsWith('lobe')).length,5)
+  for(const key of ['uterus','ovaries','tubes','vagina','mammary','prostate']){
+    const expected=referenceFor(key)===sex
+    assert.equal(model.some(d=>d.key===key),expected,key)
+    assert.equal(comparison.some(d=>d.key===key),expected&&key!=='mammary',key)
+  }
+  assert.ok(comparison.some(d=>d.key==='pelvis'&&d.style[2]<.3))
+  assert.ok(comparison.some(d=>d.key==='bladder'&&d.style[2]<.5))
+  for(const key of Object.keys(articles.human)){
+    const context=sceneParts(articleLayer(key),key,true,sex)
+    assert.ok(context.some(d=>d.key===key&&d.style[2]===1),key)
+    assert.ok(context.every(d=>!referenceFor(d.key)||referenceFor(d.key)===(referenceFor(key)??sex)),key)
+  }
+}
+console.log('Adult references, organ selection and pelvic comparisons OK')
 const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/anatomy-labels.js')
 // A nearby heart target must not intercept a tap on the aorta.
 {

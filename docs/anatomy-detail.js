@@ -33,6 +33,16 @@ export const vesselRegions={
   }
 }
 
+export function pelvicOrgans(sex){
+  const parts=sceneParts('organs','',false,sex)
+  const bones=sceneParts('skeleton','pelvis',false,sex)
+  const keys=sex==='female'?['uterus','ovaries','tubes','vagina']:['prostate']
+  return [
+    ...parts.filter(d=>keys.includes(d.key)),
+    ...parts.filter(d=>d.key==='bladder').map(d=>({...d,style:[1,'62bcfa',.37,1]})),
+    ...bones.map(d=>({...d,style:[1,'bdd6eb',.115,2]}))
+  ]
+}
 export function detailView(items,key,selection,inBody){
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
     // Render the opaque coils first. Only the outer frame becomes translucent.

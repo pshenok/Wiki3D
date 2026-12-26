@@ -1,10 +1,10 @@
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
-import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
+import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {pelvicOrgans,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -104,6 +104,55 @@ const tagCache=new Map()
 let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
+let sex='male',femaleReady=false,loading=false
+const loadingReference=document.createElement('div')
+loadingReference.id='referenceLoading'
+loadingReference.setAttribute('role','status')
+loadingReference.textContent='Loading female anatomy…'
+loadingReference.hidden=true
+space.append(loadingReference)
+const picker=document.createElement('div')
+picker.id='bodyReference'
+picker.setAttribute('role','group')
+picker.ariaLabel='Adult anatomy reference'
+picker.innerHTML='<button data-reference="male">Male</button><button data-reference="female">Female</button>'
+$('.heading').append(picker)
+for(const button of picker.children)button.onclick=()=>{
+  sex=button.dataset.reference
+  spin(false)
+  highlight('')
+  sync()
+}
+const compare=document.createElement('button')
+compare.id='comparePelvis'
+compare.textContent='Pelvis'
+compare.title='Compare pelvic organs'
+compare.onclick=()=>{
+  openPart('pelvis')
+  article.querySelector('[data-detail="'+sex+'"]').click()
+}
+$('#bar').append(compare)
+function ensureFemale(){
+ if(femaleReady||loading)return
+ loading=true
+ picker.setAttribute('aria-busy','true')
+ loadFemale().then(()=>{
+   femaleReady=true
+   if(sex==='female')sync()
+ },()=>{
+   if(sex!=='female')return
+   sex='male'
+   if(referenceFor(focus)==='female')$('#home').click()
+   else{
+     if(focus==='pelvis')selection=''
+     sync()
+   }
+   notice('Could not load the female model. Please try again.')
+ }).finally(()=>{
+   loading=false
+   picker.removeAttribute('aria-busy')
+ })
+}
 function init(){
  $('#modes').innerHTML=Object.entries(modes).map(([id,label])=>'<button class="mode" data-mode="'+id+'" aria-pressed="'+(layer===id)+'"><img src="img/'+id+'.webp" alt="" draggable="false">'+label+'<b class="dot"></b></button>').join('')
  $('#catalog span').textContent=Object.keys(A).length
@@ -146,7 +195,10 @@ function detailControls(){
  group.className='anatomy-detail'
  group.setAttribute('role','group')
  let options
- if(regions){
+ if(focus==='pelvis'){
+   group.ariaLabel='Compare pelvic organs'
+   options=[['','Bones'],['male','Male'],['female','Female']]
+ }else if(regions){
    group.classList.add('vessel-regions')
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
@@ -196,9 +248,10 @@ function detailControls(){
    }
    button.onclick=()=>{
      // Keep the same close-up while switching layers of the same model.
+     if(focus==='pelvis'&&value)sex=value
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
-     const keepPose=!inBody&&(heart||samePair||bothLungs)
+     const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
      const keepAngle=!inBody&&(airway||intestine)
      selection=value
      inBody=false
@@ -230,7 +283,7 @@ function detailControls(){
    }
    group.after(speed)
  }
- if(heart||regions||intestine||lungs){
+ if(heart||regions||intestine||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
@@ -238,6 +291,10 @@ function detailControls(){
  }
 }
 function sync(){
+ for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
+ compare.hidden=!!focus
+ loadingReference.hidden=sex!=='female'||femaleReady
+ if(!loadingReference.hidden)ensureFemale()
  heart?.setContext(!showsHeartbeat())
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
@@ -252,12 +309,18 @@ function sync(){
  locator.select(inBody?A[focus].name:'')
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
- items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody)
+ // Standalone shared lessons retain their authored coordinates.
+ const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody,body)
  anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
  const details=article.querySelector('.anatomy-detail')
  if(details)details.hidden=!!(breath?.active||demo?.active)
- const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
+ const visible=breath?.active||inBody&&body==='female'?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
+ if(focus==='pelvis'&&selection&&!inBody&&!demo?.active){
+   visible.selection=selection
+   visible.parts=pelvicOrgans(sex)
+ }
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
@@ -266,10 +329,32 @@ function sync(){
    flow=null
  }
  const note=article.querySelector('.detail-note')
+ if(note&&focus==='pelvis'&&note.dataset.reference!==sex){
+   note.dataset.reference=sex
+   const female=sex==='female'
+   note.classList.add('pelvic-key')
+   note.replaceChildren()
+   for(const key of female?['uterus','ovaries','tubes','vagina','bladder']:['prostate','bladder']){
+     const button=document.createElement('button')
+     button.textContent=A[key].name
+     button.style.setProperty('--organ','#'+(key==='bladder'?'62bcfa':sceneParts('organs',key)[0].color))
+     button.onclick=()=>openPart(key)
+     note.append(button)
+   }
+   const text=document.createElement('span')
+   text.textContent=female?'Find an ovary on each side of the uterus.':'Rotate the model to see the prostate below the bladder.'
+   note.append(text)
+ }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
+ if(focus==='pelvis'&&selection&&!inBody&&!demo?.active){
+   // Keep the small organs at the same scale on both sides of the comparison.
+   frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
+ }else if(focus==='pelvis'||inBody&&sex==='female'){
+   frame=bounds(focus,items.filter(d=>d.key===focus))
+ }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  motionScene?.guide?.remove()
  motionScene=null
@@ -443,7 +528,7 @@ function renderFrame(t,autoplay){
  if(before!==breath?.phase)lastDraw=''
  clearTimeout(breathTimer)
  if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
- if(engine){
+ if(engine&&items.every(d=>d.vertices)){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=showsHeartbeat()
    const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
@@ -477,6 +562,10 @@ function makeTags(){
  labels.replaceChildren();tagCache.clear()
  if(focus)return
  rows=(rear?rearLabels:frontLabels)[layer]
+ if(sex==='female'&&femaleReady){
+   rows=rows.map(([key,side,bend,landmark])=>[key,side,bend,
+     surfacePoint(items,key,landmark||spots[key])])
+ }
  for(const [key,side] of rows){
    const el=document.createElement('button')
    el.className='call'+(side===-1?' is-left':'')
@@ -491,7 +580,7 @@ function makeTags(){
  }
 }
 function placeTags(){
- if(focus||!showNames)return
+ if(focus||!showNames||!loadingReference.hidden)return
  // A small dead band at profile prevents flicker while dragging.
  const facing=Math.cos(cam.yaw)
  if(rear?facing>.1:facing<-.1){
@@ -645,7 +734,7 @@ const points=new Map()
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
- if(focus||!engine||!view)return ''
+ if(focus||!engine||!view||!loadingReference.hidden)return ''
  return pick(items,view,(pt[0]-cx)/scale,(H/2-pt[1])/scale,layer)
 }
 // Limit mesh picking during motion, but always sample the final pointer position.
@@ -781,6 +870,7 @@ function select(key){
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
+   sex=referenceFor(key)??sex
    detailControls();articlePose()
    if(demo?.active)enterMotion()
  }

@@ -7,3 +7,13 @@
 Use the bundled MeshoptDecoder after awaiting `MeshoptDecoder.ready`. The decoder writes a 12-byte vertex stride and two-byte unsigned indices. Positions are signed 16-bit little-endian values at byte offsets 0, 2 and 4. Divide by 36000 and add 0.86 to Y. Normals are signed bytes at offsets 6, 7 and 8 divided by 127. The shading factor is byte 9 divided by 255. The final two bytes are padding.
 
 The decoding loop in `docs/renderer.js` and the buffer tests in `tests/check.mjs` are executable examples. The editable upstream meshes are linked in [CREDITS.md](CREDITS.md). This distribution contains the runtime model data and decoding code. It does not include a pipeline for rebuilding the anatomical assets from the upstream scans.
+
+## Adult reference layers
+
+The two additional buffers use the same vertex and index layout. The records in `docs/reference-data.js` describe selected female meshes and the prostate. The viewer fetches the female mesh buffer on demand. The references are aligned to the same display height for comparison. Their dimensions are illustrative. Shared anatomical lessons retain the original coordinate system for the animation paths and joint pivots.
+
+To rebuild only these additions, use Node 22 or newer and make `meshoptimizer@0.24.0` available to the build script. Supply the two GLBs from the revision linked in [CREDITS.md](CREDITS.md) in male, female order.
+
+```sh
+node tools/anatomy-reference.mjs path/to/anatomy-male.glb path/to/anatomy-female.glb
+```

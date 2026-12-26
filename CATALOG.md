@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-622 models · 2148 articles · 2030 cross-topic connections · 69 journeys
+622 models · 2154 articles · 2030 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -109,7 +109,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/golgistack.webp"> | [Golgi stack](docs/golgistack/index.js) | Cellular transport | [3](docs/locales/en/golgistack.js) |
 | <img width="84" alt="" src="docs/covers/roottip.webp"> | [Growing root tip](docs/roottip/index.js) | Plant anatomy | [3](docs/locales/en/roottip.js) |
 | <img width="84" alt="" src="docs/covers/hip.webp"> | [Hip joint](docs/hip/index.js) | Joint anatomy | [3](docs/locales/en/hip.js) |
-| <img width="84" alt="" src="docs/covers/human.webp"> | [Human body](docs/human.js) | Anatomy | [40](docs/locales/en/human.js) |
+| <img width="84" alt="" src="docs/covers/human.webp"> | [Human body](docs/human.js) | Anatomy | [46](docs/locales/en/human.js) |
 | <img width="84" alt="" src="docs/covers/ear.webp"> | [Human ear](docs/ear/index.js) | Hearing | [7](docs/locales/en/ear.js) |
 | <img width="84" alt="" src="docs/covers/eye.webp"> | [Human eye](docs/eye/index.js) | Vision | [6](docs/locales/en/eye.js) |
 | <img width="84" alt="" src="docs/covers/skin.webp"> | [Human skin](docs/skin/index.js) | Anatomy | [5](docs/locales/en/skin.js) |

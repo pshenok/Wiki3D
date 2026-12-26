@@ -1,4 +1,92 @@
 export const articles = {
+  "uterus": {
+    "name": "Uterus",
+    "latin": "Uterus",
+    "system": "Reproductive system",
+    "summary": "The uterus is a hollow organ in the pelvis. During pregnancy, a baby develops inside it.",
+    "detail": "Look for the wide, rounded top and the narrower end below. The shape is often compared to an upside-down pear.",
+    "fact": "Another word for the uterus is womb.",
+    "related": [
+      "pelvis",
+      "ovaries",
+      "tubes",
+      "vagina"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/uterus"
+  },
+  "ovaries": {
+    "name": "Ovaries",
+    "latin": "Ovaria",
+    "system": "Reproductive system",
+    "summary": "The ovaries are two small glands, one on each side of the uterus.",
+    "detail": "Egg cells develop in the ovaries. The ovaries also make hormones, including estrogen and progesterone.",
+    "fact": "Open Pelvis and choose Female to find the gold ovaries beside the uterus.",
+    "related": [
+      "uterus",
+      "tubes",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/ovary"
+  },
+  "tubes": {
+    "name": "Fallopian tubes",
+    "latin": "Tubae uterinae",
+    "system": "Reproductive system",
+    "summary": "Each of these narrow tubes runs from the uterus toward an ovary.",
+    "detail": "An egg released by an ovary can enter the nearby tube and travel toward the uterus.",
+    "fact": "Follow the two curved paths from the center toward opposite sides of the pelvis.",
+    "related": [
+      "uterus",
+      "ovaries",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/fallopian-tube"
+  },
+  "vagina": {
+    "name": "Vagina",
+    "latin": "Vagina",
+    "system": "Reproductive system",
+    "summary": "The vagina is a muscular canal that leads from the lower end of the uterus to the outside of the body.",
+    "detail": "During a vaginal birth, the baby moves from the uterus through this canal.",
+    "fact": "The vagina is also called the birth canal.",
+    "related": [
+      "uterus",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/vagina"
+  },
+  "prostate": {
+    "name": "Prostate",
+    "latin": "Prostata",
+    "system": "Reproductive system",
+    "summary": "The prostate is a small gland just below the bladder.",
+    "detail": "The urethra carries urine out of the bladder. The prostate surrounds the first part of this tube.",
+    "fact": "The prostate makes some of the fluid in semen.",
+    "related": [
+      "bladder",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/prostate"
+  },
+  "mammary": {
+    "name": "Mammary glands",
+    "latin": "Glandulae mammariae",
+    "system": "Breast anatomy",
+    "summary": "Mammary glands are the parts of the breasts that can make milk.",
+    "detail": "Breasts also contain fat and connective tissue. This model highlights the glandular tissue on the chest.",
+    "fact": "Choose In body to see where this tissue sits in front of the ribs.",
+    "related": [
+      "chest",
+      "ribs"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/mammary-gland"
+  },
   "brain": {
     "name": "Brain",
     "latin": "Encephalon",
@@ -246,7 +334,12 @@ export const articles = {
     "related": [
       "spine",
       "femur",
-      "bladder"
+      "bladder",
+      "uterus",
+      "ovaries",
+      "tubes",
+      "vagina",
+      "prostate"
     ],
     "source": "Cleveland Clinic",
     "url": "https://my.clevelandclinic.org/health/body/pelvis"
