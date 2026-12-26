@@ -42,7 +42,8 @@ export function motionControls(article,icon,motion,change){
     const position=(index+1)+'/'+motion.steps.length
     if(count.textContent!==position)count.textContent=position
     const text=motion.steps[index].text
-    const description=percent+'%, step '+(index+1)+' of '+motion.steps.length+'. '+text
+    const measurement=motion.measure?', '+motion.measure(progress)+' bend':''
+    const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
     if(note.textContent!==text)note.textContent=text
   }

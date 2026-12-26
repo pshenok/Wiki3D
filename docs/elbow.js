@@ -35,12 +35,13 @@ export function elbowScene(parts){
 }
 
 export const elbowMotion={
+  measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
   steps:[
-    {from:0,at:0,text:'The gold ring marks the elbow. Watch the wrist.'},
+    {from:0,at:0,text:'Start at 0°. Gold shows how far the elbow bends.'},
     {from:0.15,at:.25,text:'The biceps and brachialis bend the elbow (flexion).'},
-    {from:0.45,at:.5,text:'The wrist follows the arc toward the shoulder.'},
+    {from:0.45,at:.5,text:'At 104° the wrist stops, then changes direction.'},
     {from:0.56,at:.75,text:'The triceps straightens the elbow (extension).'},
     {from:1,at:1,text:'The arm is straight again. The upper arm stayed still.'}
   ]
@@ -65,6 +66,16 @@ export function wristTrail(progress){
   return Array.from({length:17},(_,i)=>wristAt(angle-direction*span*(1-i/16)))
 }
 
+// Measure rotation about the hinge, independent of camera perspective.
+// Draw in the plane perpendicular to the hinge through the elbow.
+export function bendArc(progress){
+  const angle=bendAngle(progress)
+  return Array.from({length:21},(_,i)=>{
+    const [,y,z]=wristAt(angle*i/20)
+    return [elbow[0],elbow[1]+.55*(y-elbow[1]),elbow[2]+.55*(z-elbow[2])]
+  })
+}
+
 export function elbowGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -75,17 +86,39 @@ export function elbowGuide(viewer){
     <g stroke="#83fff5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
       <path/><path d="M-6 -5L0 0L-6 5"/>
     </g>
+    <g fill="#ffda87">
+      <path fill-opacity=".12"/>
+      <path fill="none" stroke="#ffda87" stroke-width="1.5"/>
+      <text font-size="15" font-weight="600" dominant-baseline="middle" style="font-variant-numeric:tabular-nums"></text>
+    </g>
     <circle stroke="#ffda87" stroke-width="2" fill="none"/>`
-  const [trace,trail,pivot]=svg.children
+  const [trace,trail,gauge,pivot]=svg.children
+  const [sector,arc,label]=gauge.children
   const [line,arrow]=trail.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress,rot}){
+    draw(project,scale,{progress,rot,w,h}){
       const [x,y]=project(elbow)
       pivot.setAttribute('cx',x)
       pivot.setAttribute('cy',y)
       pivot.setAttribute('r',Math.max(10,scale*.035))
+      const side=Math.sign(rot[6])
+      const offset=Math.max(18,scale*.035+7)
+      const tx=x+side*offset
+      const fits=side>0?tx+42<w:tx-42>0
+      // A foreshortened sector is misleading when viewed along the arm.
+      const visible=fits&&y>12&&y<h-12&&Math.abs(rot[6])>.72
+      gauge.setAttribute('display',visible?'inline':'none')
+      if(visible){
+        const curve=bendArc(progress).map(project).join('L')
+        sector.setAttribute('d','M'+x+','+y+'L'+curve+'Z')
+        arc.setAttribute('d','M'+curve)
+        label.setAttribute('x',tx)
+        label.setAttribute('y',y)
+        label.setAttribute('text-anchor',side>0?'start':'end')
+        label.textContent=elbowMotion.measure(progress)
+      }
       trace.setAttribute('d','M'+path.map(project).join('L'))
       const points=wristTrail(progress).map(project)
       const [a,b]=points[9],[c,d]=points[11]

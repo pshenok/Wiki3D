@@ -43,8 +43,9 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
+assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
@@ -54,6 +55,11 @@ for(let i=0;i<=40;i++){
   const t=i/40
   arm.move(t)
   const [fixed,forearm,palm]=arm.items.map(d=>d.vertices)
+  const arc=bendArc(t)
+  const angle=([,y,z])=>Math.atan2(z-elbow[2],elbow[1]-y)
+  assert.ok(Math.abs(angle(arc.at(-1))-angle(forearm))<1e-6)
+  assert.ok(Math.abs(angle(arc[0])-angle(wrist))<1e-6)
+  for(const p of arc)assert.ok(Math.abs(distance(p,elbow)-distance(arc[0],elbow))<1e-6)
   const trail=wristTrail(t)
   assert.ok(distance(trail.at(-1),forearm)<1e-6)
   for(let j=1;j<trail.length;j++){
