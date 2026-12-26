@@ -172,7 +172,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .heartbeat{position:relative;margin-top:4px}
   /* Use the space next to the short Heart title on shallow screens. */
   .beat-scrub{position:absolute;right:0;bottom:100%;width:calc(100% - 108px)}
-  .beat-scrub span{display:none}
+  .beat-scrub span{font-size:13px;text-align:right}
+  @container heart-article (max-width:355px){
+    #article .latin:has(+ .heartbeat:not([hidden]) .beat-scrub:not([hidden])){display:none}
+    .beat-scrub{width:calc(100% - 72px)}
+  }
   .beat-controls{margin-bottom:3px}
   .beat-controls button{padding-inline:8px}
   .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}

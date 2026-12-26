@@ -484,7 +484,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -510,10 +510,12 @@ assert.ok(slowBeatMs*(1-squeezed)>=3000)
 for(let i=0;i<=100;i++)assert.equal(beatPercent(i/100),i)
 for(let i=0;i<=1000;i++){
   const phase=i/1000,shown=beatPercent(phase)/100
+  assert.equal(beatAction(shown),beatAction(phase))
   assert.equal(beatFrame(shown).out,beatFrame(phase).out)
   assert.equal(nextBeatStop(shown),nextBeatStop(phase))
   assert.ok(Math.abs(phase-shown)<.01)
 }
+assert.deepEqual([0,.2,.4,.7,1].map(beatAction),['Filled','Squeezing','Squeezed','Filling','Filled'])
 assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){
   const phase=percent/100

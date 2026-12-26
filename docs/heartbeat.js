@@ -12,6 +12,11 @@ export function beatPercent(phase){
   return phase<squeezed?Math.max(1,Math.min(stop-1,percent)):
     Math.max(stop+1,Math.min(99,percent))
 }
+export function beatAction(phase){
+  if(phase===0||phase===1)return 'Filled'
+  if(phase===squeezed)return 'Squeezed'
+  return phase<squeezed?'Squeezing':'Filling'
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
@@ -126,7 +131,8 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
-    '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat"></div>'
+    '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat" list="beatStops">'+
+    '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist></div>'
   article.querySelector('.latin').after(panel)
   const [play,speed,step,single]=panel.querySelectorAll('button')
   const note=panel.querySelector('.beat-note')
@@ -218,7 +224,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
         const percent=beatPercent(phase)
-        const action=phase===0||phase===1?'Filled':phase===squeezed?'Squeezed':out?'Squeezing':'Filling'
+        const action=beatAction(phase)
         const description=action+', '+percent+'% of one beat'
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
         if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
