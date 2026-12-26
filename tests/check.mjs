@@ -205,3 +205,96 @@ try {
   else delete globalThis.localStorage
 }
 console.log('Subject and progress filters OK')
+
+// A narrow opaque strip misses every pixel centre but crosses one of the
+// two sample columns in the second pixel. Keep its colour through resolve.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:5,height:3,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[2/5,2/3]}
+  const strip={style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[-.85,-2,0,0,0,1,1, -.65,-2,0,0,0,1,1,
+              -.85, 2,0,0,0,1,1, -.65, 2,0,0,0,1,1]}
+  engine.draw([strip],view)
+  for(const i of [4,24,44]){
+    assert.equal(frame[i+3],128)
+    assert.ok(frame[i]>frame[i+1] && frame[i]>100)
+  }
+  engine.draw([strip],view,true)
+  assert.ok(frame.every(v=>v===0))
+  engine.draw([strip],view)
+  assert.equal(frame[27],128)
+  engine.draw([],view)
+  assert.ok(frame.every(v=>v===0))
+}
+
+// Panning one pixel must carry the fine tissue pattern along with the mesh.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:32,height:16,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[256,512]}
+  const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
+    vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
+  const textures=[]
+  for(const key of ['lungs','thigh','chest']){
+    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+    view.center[0]=0
+    engine.draw([part],view)
+    const first=frame
+    textures.push(first)
+    assert.ok(new Set(first.filter((_,i)=>i%4===0)).size>4)
+    view.center[0]=1/4096
+    engine.draw([part],view)
+    for(let i=0;i<frame.length;i+=128)
+      assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
+  }
+  assert.notDeepEqual(textures[1],textures[2])
+}
+
+// Compare a tightly bounded organ with the same vertices inside a box that
+// forces full-frame sampling. Move across all four crop edges and off screen.
+{
+  const {software}=await import('../docs/software.js')
+  const width=89,height=67
+  function makeRenderer(){
+    let frame
+    const engine=software({width,height,getContext:()=>({
+      createImageData:()=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+      putImageData:image=>{frame=image.data.slice()}
+    })})
+    return (parts,view)=>{engine.draw(parts,view);return frame}
+  }
+  const cropped=makeRenderer(),full=makeRenderer()
+  const tile={key:'lungs',style:[1,'ba6948',1,0],indices:[0,1,2,2,1,3],
+    vertices:[-.004,-.003,0,0,0,1,1, .004,-.003,0,0,0,1,1,
+              -.004, .003,0,0,0,1,1, .004, .003,0,0,0,1,1]}
+  const wide={...tile,min:[-1,-1,-1],max:[1,1,1]}
+  // A smoothed edge can extend beyond the source mesh bounds. When only
+  // this edge remains visible, the visibility test must still admit it.
+  const inset={...tile,min:[-.0036,-.0026,0],max:[.0036,.0026,0]}
+  for(const [x,y] of [[83,0],[-83,0],[0,62],[0,-62]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/10000,y/10000,0],
+      extent:[20000/width,20000/height]}
+    const expected=full([wide],view)
+    assert.ok(expected.some(Boolean))
+    assert.ok(cropped([inset],view).every((v,i)=>v===expected[i]),'smoothed edge clipped')
+  }
+  for(const [x,y,scale] of [[0,0,3000],[41,0,2500],[-42,0,3200],[0,32,5000],
+                            [0,-31,2500],[0,0,9500],[15,8,3000],[120,0,3000]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/scale,y/scale,0],
+      extent:[2*scale/width,2*scale/height]}
+    const result=cropped([tile],view)
+    assert.deepEqual(result,full([wide],view))
+    assert.equal(result.some(Boolean),x!==120)
+  }
+}
