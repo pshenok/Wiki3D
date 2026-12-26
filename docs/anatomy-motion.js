@@ -37,6 +37,7 @@ export function motionControls(article,icon,motion,change){
   set(false,false)
   return {
     motion,
+    start(paused){set(true,!paused);play.focus({preventScroll:true})},
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){

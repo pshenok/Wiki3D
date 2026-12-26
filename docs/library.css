@@ -117,6 +117,13 @@ header .right{margin:0 0 0 -1.6vw;gap:8px}
 #results .result{color:#f1f6fd;text-decoration:none;min-height:60px}
 #results .result .badge{width:63px;height:48px;overflow:hidden;background:radial-gradient(ellipse at center,var(--tint),#0f1c2b)}
 #results .badge img{width:58px;height:43px;mask-image:none}
+.motionShortcuts:not([hidden]){display:flex;flex:none;gap:6px;margin:0 16px 10px}
+.motionShortcuts button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border-radius:12px;background:#60f6f81b;color:var(--cyan);font-size:14px;padding:4px}
+.motionShortcuts svg{margin:0;width:15px;height:15px;flex:none}
+@media(max-width:370px){
+  .motionShortcuts:not([hidden]){margin-inline:8px;gap:3px}
+  .motionShortcuts button{flex-direction:column;font-size:13px;gap:2px}
+}
 .kinds{display:flex;margin:0 23px 12px;gap:8px}
 .kinds button{padding:8px 14px;color:#bdccdf;font-size:14px;border-radius:28px}
 .kinds button[aria-pressed=true]{color:var(--cyan);background:#60f6f81b}

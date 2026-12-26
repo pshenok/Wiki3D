@@ -8,13 +8,14 @@ import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
-const motions=new Map([
-  {...jawMotion,articles:['skull','mandible'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+const demonstrations=[
+  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
     sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
   {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
     ['humerus','forearm','hands'].flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l')))}
-].flatMap(motion=>motion.articles.map(key=>[key,motion])))
+]
+const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
 let demo,motionScene,demoTimer
 const modes=ui.layersList, names=ui.short
@@ -396,5 +397,12 @@ $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, size}
+const shortcuts=demonstrations.map(({label,articles})=>({
+ label,
+ start(){
+   openPart(articles[0])
+   demo.start(quiet)
+ }
+}))
+return {select, keyboard, size, shortcuts}
 }

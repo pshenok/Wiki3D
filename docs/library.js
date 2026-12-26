@@ -319,7 +319,7 @@ export function matches(raw,scope='',kind=''){
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
-export function searchDialog(type='search',visit){
+export function searchDialog(type='search',visit,shortcuts=[]){
   const local=type==='section',related=type==='related'
   const pop=$('#dialog')
   const heading=local?currentName():related?text.nextTopic:ui.search
@@ -338,6 +338,21 @@ export function searchDialog(type='search',visit){
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
     '<div id="results"></div>'
   const input=$('#query'), list=$('#results')
+  let bar
+  if(shortcuts.length){
+    bar=document.createElement('div')
+    bar.className='motionShortcuts'
+    bar.setAttribute('role','group')
+    bar.setAttribute('aria-label','Explore movement in 3D')
+    for(const {label,start} of shortcuts){
+      const button=document.createElement('button')
+      button.innerHTML=icon('Play')
+      button.append(label)
+      button.onclick=start
+      bar.append(button)
+    }
+    list.before(bar)
+  }
   let pos=-1,filter='',show=24
   function refresh(more=false){
     const q=input?.value||''
@@ -352,6 +367,7 @@ export function searchDialog(type='search',visit){
       items.unshift(...first)
       items.push(...extras.filter(row=>!first.includes(row)))
     }
+    if(bar)bar.hidden=!!q.trim()
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
