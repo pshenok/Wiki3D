@@ -1,6 +1,9 @@
 // Two teaching stops in one simplified ventricular cycle. The dots
 // indicate simultaneous flow, not the transit time of a blood cell.
 export const squeezed=.4
+export function nextBeatStop(phase){
+  return phase<squeezed||phase===1?squeezed:1
+}
 export function beatFrame(phase){
   const out=phase>0&&phase<=squeezed
   const t=out?phase/squeezed:(phase===0?1:(phase-squeezed)/(1-squeezed))
@@ -69,10 +72,13 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
   panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button></div>'+
-    route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'
+    route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
+    '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
+    '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat"></div>'
   article.querySelector('.latin').after(panel)
   const [play,speed,step]=panel.querySelectorAll('button')
-  const note=panel.lastElementChild
+  const note=panel.querySelector('.beat-note')
+  const scrub=panel.lastElementChild,slider=scrub.querySelector('input')
   let phase=0,playing=!quiet,slow=false,previous,selected=''
   const routes=panel.querySelectorAll('.beat-route')
   for(const route of routes)route.onclick=()=>{
@@ -87,6 +93,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   }
   function update(){
     previous=undefined
+    scrub.hidden=playing
     note.setAttribute('aria-live',playing&&slow?'off':'polite')
     play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+'Play'
     speed.setAttribute('aria-pressed',String(slow))
@@ -96,11 +103,16 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   speed.onclick=()=>{slow=!slow;update()}
   step.onclick=()=>{
     playing=false
-    phase=phase<squeezed?squeezed:0
+    phase=nextBeatStop(phase)
     update()
+  }
+  slider.oninput=()=>{
+    phase=slider.valueAsNumber/100
+    redraw()
   }
   update()
   return {
+    pause(){if(playing){playing=false;update()}},
     get playing(){return playing},
     remove:()=>marker.remove(),
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;previous=undefined},
@@ -109,6 +121,13 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
       previous=running?time:undefined
       const frame=beatFrame(phase)
       const {out,travel,pulse}=frame
+      if(!playing){
+        const percent=Math.round(phase*100)
+        const action=phase===0||phase===1?'Filled':phase===squeezed?'Squeezed':out?'Squeezing':'Filling'
+        scrub.firstElementChild.textContent=action
+        slider.valueAsNumber=percent
+        slider.setAttribute('aria-valuetext',action+', '+percent+'% of one beat')
+      }
       const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
       marker.hidden=!point
       if(point){
