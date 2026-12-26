@@ -125,14 +125,15 @@ function draw(t){
  previous=t
  if(autoplay)cam.yaw+=dt*.00042
  camera()
+ const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
+ if(breathing)lastDraw=''
+ breath?.tick(t,breathing)
  if(engine){
-   const breathing=breath?.playing&&!document.hidden&&!pop.open
-   breath?.tick(t,breathing)
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
    const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,breath?.phase,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
-   if(next===lastDraw&&!beat&&!breathing&&!autoplay){placeTags();return}
+   const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    const amount=breath?.active?expansion(breath.phase):0
    for(const d of items){
