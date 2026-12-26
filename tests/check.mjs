@@ -650,6 +650,9 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     }
   }
 }
+// Separating the pair must preserve all 13,631 triangles from the combined mesh.
+assert.equal(female.fallopian_tube_l.bytes[4]+female.fallopian_tube_r.bytes[4],13631*3)
+assert.ok(female.fallopian_tube_l.min[0]>0&&female.fallopian_tube_r.max[0]<0)
 assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
 assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
 for(const sex of ['female','male']){

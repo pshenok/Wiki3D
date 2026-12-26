@@ -112,30 +112,46 @@ for(const sex of ['male','female']){
   }
   let ix=Uint32Array.from(ids,i=>weld[i])
   if(target<count)[ix]=sim.simplify(ix,v,3,target,.005)
-  const [map,n]=enc.reorderMesh(ix,true,true)
-  if(n>=65536)throw Error(name)
-  total+=n
-  const raw=Buffer.alloc(n*12),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity]
-  for(let i=0;i<map.length;i++){
-   let j=map[i]
-   if(j>=n)continue
-   const length=Math.hypot(...normals.subarray(3*i,3*i+3))||1
-   for(let k=0;k<3;k++){
-    const x=v[i*3+k]*(sex==='male'?1:1.72/1.62)
-    const q=Math.round((x-(k===1 ? .86 : 0))*36000)
-    raw.writeInt16LE(q,j*12+k*2)
-    raw.writeInt8(Math.round(127*normals[i*3+k]/length),j*12+6+k)
-    min[k]=Math.min(min[k],Math.floor(x*10000-1)/10000)
-    max[k]=Math.max(max[k],Math.ceil(x*10000+1)/10000)
-   }
-   raw[j*12+9]=218
+  // The source groups both tubes. Partition the existing triangles after
+  // simplification so the close-ups and overview use the same surfaces.
+  if(name==='fallopian_tubes'){
+    const left=[],right=[]
+    for(let i=0;i<ix.length;i+=3){
+      const face=ix.subarray(i,i+3)
+      const sign=Math.sign(v[3*face[0]])
+      if(!sign||face.some(j=>sign*v[3*j]<=0))throw Error('Tube crosses the midline')
+      ;(sign>0?left:right).push(...face)
+    }
+    encode('fallopian_tube_l',Uint32Array.from(left),extra[name])
+    encode('fallopian_tube_r',Uint32Array.from(right),extra[name])
+  }else encode(name,ix)
+
+  function encode(name,ix,info=extra[name]){
+    const [map,n]=enc.reorderMesh(ix,true,true)
+    if(n>=65536)throw Error(name)
+    total+=n
+    const raw=Buffer.alloc(n*12),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity]
+    for(let i=0;i<map.length;i++){
+     let j=map[i]
+     if(j>=n)continue
+     const length=Math.hypot(...normals.subarray(3*i,3*i+3))||1
+     for(let k=0;k<3;k++){
+      const x=v[i*3+k]*(sex==='male'?1:1.72/1.62)
+      const q=Math.round((x-(k===1 ? .86 : 0))*36000)
+      raw.writeInt16LE(q,j*12+k*2)
+      raw.writeInt8(Math.round(127*normals[i*3+k]/length),j*12+6+k)
+      min[k]=Math.min(min[k],Math.floor(x*10000-1)/10000)
+      max[k]=Math.max(max[k],Math.ceil(x*10000+1)/10000)
+     }
+     raw[j*12+9]=218
+    }
+    const vert=enc.encodeVertexBuffer(raw,n,12),ind=enc.encodeIndexBuffer(new Uint8Array(Uint16Array.from(ix).buffer),ix.length,2)
+    records[name]={min,max,bytes:[offset,vert.length,ind.length,n,ix.length]}
+    if(sex==='female'&&n>900)records[name].motion=motionPreview(name,raw,ix)
+    if(info)[records[name].key,records[name].color]=info
+    chunks.push(vert,ind)
+    offset+=vert.length+ind.length
   }
-  const vert=enc.encodeVertexBuffer(raw,n,12),ind=enc.encodeIndexBuffer(new Uint8Array(Uint16Array.from(ix).buffer),ix.length,2)
-  records[name]={min,max,bytes:[offset,vert.length,ind.length,n,ix.length]}
-  if(sex==='female'&&n>900)records[name].motion=motionPreview(name,raw,ix)
-  if(extra[name])[records[name].key,records[name].color]=extra[name]
-  chunks.push(vert,ind)
-  offset+=vert.length+ind.length
  }
  console.log(sex,total,offset)
  const bytes=Buffer.concat(chunks)
