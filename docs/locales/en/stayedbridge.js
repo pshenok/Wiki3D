@@ -2,7 +2,7 @@ export const articles = {
   "towers": {
     "name": "Pylons",
     "subtitle": "Supports rising above the roadway",
-    "body": "The two pale towers straddle the road. View one end-on to see how its legs lean toward each other near the top. The cables attach at a series of heights along those legs.\n\nThe force from each stay has a downward component where it meets the pylon. The legs carry compressive loads toward the foundations on either side of the channel.",
+    "body": "Look straight along the road. This view isolates one tower, called a pylon. Its two pale legs lean toward each other above the traffic lanes.\n\nThe cables pull down on the tower. Follow the red arrows along the legs toward the foundation. The legs carry this load in compression, which means they are being squeezed.",
     "source": "Texas Department of Transportation · Harbor Bridge stay cables",
     "url": "https://www.txdot.gov/about/newsroom/local/corpus-christi/new-harbor-bridge-project-marks-another-milestone.html",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "stays": {
     "name": "Stay cables",
     "subtitle": "A direct route to a support",
-    "body": "Follow one gold cable from a small deck fitting to its attachment high on a tower. Each diagonal stay links the roadway directly to a pylon. The longer cables reach toward the middle of the channel or out toward the banks.\n\nStays work in tension. Their inclined paths give the cable forces an upward component at the deck. The cables on opposite sides of a pylon also pull in opposing horizontal directions.",
+    "body": "Follow the yellow cable from the road up to the tower. This cable is called a stay. It connects the two directly.\n\nThe red arrows show how the cable pulls on its two attachments. It pulls the road up toward the tower and the tower down toward the road. The cable is stretched tight. Engineers call this tension.",
     "source": "Texas Department of Transportation · Harbor Bridge stay cables",
     "url": "https://www.txdot.gov/about/newsroom/local/corpus-christi/new-harbor-bridge-project-marks-another-milestone.html",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "road": {
     "name": "Main and side spans",
     "subtitle": "Three parts of one crossing",
-    "body": "Watch a vehicle move from the approach past the first tower. It enters the main span between the two pylons and leaves it at the second tower. The shorter sections outside that pair are the side spans.\n\nStays reach both inward and outward from each tower. The deck collects loads from traffic and distributes them along the crossing to the stay connections and supports.",
+    "body": "Follow the yellow car from left to right. Advance two steps from reset to reach the first tower. Two more steps bring the car to the middle of the green section. Can you predict where it will be after another two steps?\n\nThe green section between the towers is the main span. The shorter dark sections beyond the towers are the side spans. All three form one continuous road.",
     "source": "Texas Department of Transportation · Harbor Bridge stay cables",
     "url": "https://www.txdot.gov/about/newsroom/local/corpus-christi/new-harbor-bridge-project-marks-another-milestone.html",
     "related": [
