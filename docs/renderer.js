@@ -110,8 +110,9 @@ export function project(p,{rot:r,center:q},s,x,y) {
   let a=p[0]-q[0],b=p[1]-q[1],c=p[2]-q[2]
   return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
 }
-export function bounds(key) {
-  const parts=data.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+// Explicit study views may combine structures from several articles.
+export function bounds(key,source) {
+  const parts=source??data.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
