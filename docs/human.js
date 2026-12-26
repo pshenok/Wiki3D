@@ -573,9 +573,11 @@ function renderFrame(t,autoplay){
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    const amount=breath?.active?expansion(breath.phase):0
+   // Overview labels use cyan. The pelvic key has a distinct hue per organ.
+   const highlightMode=comparingPelvis()?2:1
    for(const d of items){
      if(breath?.active)d.stretch=breathTransform(d.key,amount)
-     d.hover=hov&&d.key===hov?1:0
+     d.hover=hov&&d.key===hov?highlightMode:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    engine.draw(items,view,moving)

@@ -803,6 +803,11 @@ assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
   engine.draw(parts,view)
   assert.ok(frame[2]>original[2]&&frame[1]>original[1])
   for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
+  // A red key must still match its selected mesh instead of turning cyan.
+  parts[0].hover=2
+  engine.draw(parts,view)
+  assert.ok(frame[0]>original[0]&&frame[0]>frame[1]&&frame[0]>frame[2])
+  for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
   parts[0].hover=0
   engine.draw(parts,view)
   assert.deepEqual(frame,original)
