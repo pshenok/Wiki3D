@@ -5,14 +5,18 @@ const {sin,PI}=Math
 
 export function create(){
   const w=exhibit([0,.235,0,5.21,4.88,.95,.24])
-  const body=w.detail('body',[1.69,-.62,.92],[.84,0,0,4.28,4.31,1.11,.34])
-  const blade=w.detail('disk',[.035,.62,.51],[0,0,0,3.87,3.91,.79,.21])
-  const axle=w.detail('shaft',[0,1.718,0],[0,1.48,0,3.9,2.7,.44,.37])
+  // The overview starts halfway through the turn. Two steps reach the
+  // open stop, then four span the full quarter turn to closed.
+  w.interval=PI/4
+  const body=w.detail('body',[1.69,-.62,.92],[.32,.21,0,5.1,4.9,.64,.25])
+  const blade=w.detail('disk',[.035,.62,.51],[0,.26,-.13,4.4,4.21,PI/2,0])
+  const axle=w.detail('shaft',[0,1.718,0],[0,.62,-.16,5.02,4.28,0,1.32])
   for(const s of [-1,1]){
     flange(body,1.725*s,1.35,teal)
-    const lip=group(body,null,s*1.56,0,0)
+    // End the dark sleeve at the steel liner so their bores do not overlap.
+    const lip=group(body,null,s*1.49,0,0)
     lip.rotation.y=PI/2
-    annulus(lip,dark,1.35,1.445,.293)
+    annulus(lip,dark,1.35,1.445,.15)
     for(const sign of [-1,1])bar(body,steel,.058,[0,1.476*sign,0],[s*1.696,1.476*sign,0])
   }
   cyl(blade,brass,1.34,.095,0,0,0,64,'x')

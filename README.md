@@ -18,7 +18,7 @@
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way connections and 68 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
