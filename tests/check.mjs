@@ -9,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {organLessons} from '../docs/anatomy-motion.js'
+import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
@@ -131,9 +131,33 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
+for(const key of breathingParts)for(const branches of [false,true]){
+  for(let i=0;i<1000;i++){
+    const phase=i/1000
+    const {percent,suffix}=breathPosition(phase,branches)
+    const saved=sharedLesson('#'+key+'@'+percent+suffix,key)
+    assert.equal(saved.branches,branches)
+    const restored=phaseForExpansion(saved.percent,saved.exhaling ? .5 : 0)
+    assert.equal(breathStage(restored),breathStage(phase))
+    assert.ok(Math.abs(expansion(restored)-expansion(phase))<.011)
+  }
+}
+for(const key of ['kidneys','bladder']){
+  for(let percent=0;percent<=100;percent++){
+    assert.deepEqual(sharedLesson('#'+key+'@'+percent+'-flow',key),{percent})
+  }
+}
+for(const side of ['','Left','Right']){
+  const suffix=side?'-'+side.toLowerCase():''
+  assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side})
+}
+for(const hash of ['#heart','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
+  '#lungs@60-in-left','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
+  assert.equal(sharedLesson(hash,hash.slice(1).split('@')[0]),null)
+}
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(nextStep),[.5,.5,.75,0,0,.25])
 for(let ms=0;ms<12000;ms+=17){

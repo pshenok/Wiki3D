@@ -132,7 +132,11 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   const note=panel.querySelector('.beat-note')
   const scrub=panel.lastElementChild,slider=scrub.querySelector('input')
   let phase=0,playing=!quiet,slow=false,once=false,previous,selected=''
+  let studying=false
   const routes=panel.querySelectorAll('.beat-route')
+  function markStudy(){studying=true}
+  panel.addEventListener('click',markStudy)
+  slider.addEventListener('input',markStudy)
   for(const route of routes)route.onclick=()=>{
     selected=selected===route.dataset.side?'':route.dataset.side
     if(selected)locate(selected)
@@ -156,6 +160,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     redraw()
   }
   function start(paused){
+    studying=true
     phase=0
     slow=once=true
     playing=!paused
@@ -188,6 +193,18 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   update()
   return {
     pause,start,
+    get position(){
+      if(!studying)return null
+      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')}
+    },
+    restore({percent,side}){
+      studying=slow=true
+      playing=false
+      phase=percent/100
+      selected=side
+      for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
+      update()
+    },
     get playing(){return playing},
     remove(){marker.remove();label.remove()},
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;label.setAttribute('display','none');previous=undefined},

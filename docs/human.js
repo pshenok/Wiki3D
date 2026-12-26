@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls,sharedPosition,organLessons} from './anatomy-motion.js'
+import {motionControls,sharedPosition,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -737,6 +737,7 @@ function locateVessel(side){
  else if(autoplay)spin(false)
 }
 function select(key){
+ const lesson=key&&sharedLesson(location.hash,key)
  flow?.remove()
  flow=null
  let beforeBreath
@@ -781,12 +782,15 @@ function select(key){
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
-   detailControls();articlePose()
+   detailControls()
+   if(lesson&&(key==='kidneys'||key==='bladder'))selection='urinary'
+   articlePose()
    if(demo?.active)enterMotion()
  }
  heart?.remove()
  heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
+ if(lesson)(breath??heart??flow).restore(lesson)
 }
 function pan(dx,dy){
  spin(false)
@@ -844,5 +848,10 @@ for(const {article:key,label,terms} of organLessons){
    lesson.start(reducedMotion.matches)
  }})
 }
-return {select, keyboard, pan, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
+return {select, keyboard, pan, size, shortcuts, get motionPosition(){
+ if(demo?.active)return {percent:demo.percent}
+ if(breath?.active)return breath.position
+ if(heart&&showsHeartbeat())return heart.position
+ return flow?.position
+}}
 }

@@ -68,6 +68,9 @@ export function urinaryFlow(group,viewer,ui,icon,request){
     return dot
   })
   let elapsed=0,playing=false,active=false,last
+  function position(){
+    return Math.max(0,Math.floor((elapsed-3000)/50))
+  }
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
@@ -104,6 +107,13 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   }
   controls()
   return {
+    get position(){return active?{percent:position(),suffix:'-flow'}:null},
+    restore({percent}){
+      elapsed=urineTime(percent)
+      active=true
+      playing=false
+      controls()
+    },
     start(paused){
       elapsed=0
       active=true
@@ -119,7 +129,7 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       last=playing&&running?time:undefined
       if(playing&&running)request()
       const {stage,progress}=urineFrame(elapsed)
-      const percent=Math.max(0,Math.floor((elapsed-3000)/50))
+      const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
       const text=ui.urineStages[stage]
       if(note.textContent!==text)note.textContent=text

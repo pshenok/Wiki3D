@@ -19,6 +19,13 @@ export function phaseForExpansion(percent,previous){
  const inhale=Math.acos(1-percent/50)/(2*Math.PI)
  return percent>current?inhale:1-inhale
 }
+// The same lung size occurs on both passes. Keep moving frames away
+// from the two endpoints where the direction arrows disappear.
+export function breathPosition(phase,branches){
+ const value=Math.round(expansion(phase)*100)
+ const percent=phase===0||phase===.5?value:Math.max(1,Math.min(99,value))
+ return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')}
+}
 // Hold both turning points in the teaching animation so the caption
 // stays readable and airflow stops before reversing direction.
 const travel=3000,hold=3000,halfCycle=travel+hold
@@ -153,6 +160,11 @@ export function breathingControls(article,icon,initialBranches,change){
  update()
  return {
    pause,start:playOnce,
+   get position(){return breathPosition(phase,showBranches)},
+   restore({percent,exhaling,branches}){
+     showBranches=branches
+     seek(phaseForExpansion(percent,exhaling ? .5 : 0))
+   },
    get branches(){return showBranches},
    toggleBranches(){
      showBranches=!showBranches

@@ -11,6 +11,23 @@ export function sharedPosition(hash,key){
   return /^(100|[1-9]?[0-9])$/.test(value)?Number(value):null
 }
 
+// Organ lessons share the same percentage format as joint movements,
+// with an explicit mode so a plain article link always keeps its meaning.
+export function sharedLesson(hash,key){
+  const [position,mode,option,...extra]=hash.split('-')
+  const percent=sharedPosition(position,key)
+  if(percent===null||extra.length)return null
+  if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
+    return {percent,side:option==='left'?'Left':option==='right'?'Right':''}
+  }
+  if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
+  if(['lungs','diaphragm','trachea','bronchi'].includes(key)&&['in','out'].includes(mode)&&
+     (option===undefined||option==='airways')){
+    return {percent,exhaling:mode==='out',branches:option==='airways'}
+  }
+  return null
+}
+
 export function stepIndex(steps,progress){
   return steps.findLastIndex(step=>progress>=step.from)
 }
