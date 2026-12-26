@@ -12,10 +12,11 @@ export function centre(y){
   const a=path[i-1],b=path[i],t=(a[1]-y)/(a[1]-b[1])
   return [a[0]+t*(b[0]-a[0]),y,a[2]+t*(b[2]-a[2])]
 }
+const squeezeOffset=.029
 export function wave(y,food){
   // The tube opens around the bite and narrows just behind it.
   const offset=y-food
-  return 1+.65*Math.exp(-((offset/.017)**2))-.55*Math.exp(-(((offset-.029)/.012)**2))
+  return 1+.65*Math.exp(-((offset/.017)**2))-.55*Math.exp(-(((offset-squeezeOffset)/.012)**2))
 }
 
 const biteRadius=.013
@@ -81,6 +82,12 @@ export const swallowMotion={
 // ellipsoid and travel as the 3D bite, including when scrubbing backwards.
 const entrance=centre(biteHeight(.93))
 function biteHeight(progress){return 1.454-.274*progress}
+// Track the same contraction as the wall mesh, including on reverse seeks.
+export function squeezeAt(progress){
+  const opacity=Math.max(0,Math.min(1,(progress-.09)/.05,(.72-progress)/.05))
+  return {point:centre(biteHeight(progress)+squeezeOffset),opacity}
+}
+
 export function ringSection(progress){
   const distance=(biteHeight(progress)-entrance[1])/biteRadius
   const slice=Math.sqrt(Math.max(0,1-distance*distance))
@@ -116,8 +123,16 @@ export function swallowGuide(viewer){
       <circle fill="#101b2a" stroke="#9c493f" stroke-width="3"/>
       <circle fill="url(#foodSlice)"/>
       <text fill="#ffdfce" font-size="14" text-anchor="middle" y="58">Muscle ring</text>
+    </g>
+    <g fill="#83fff5">
+      <g fill="none" stroke="#83fff5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-16 0H0M-5 -5L0 0L-5 5"/>
+        <path d="M16 0H0M5 -5L0 0L5 5"/>
+      </g>
+      <text font-size="14" font-weight="600" dominant-baseline="middle">Squeeze</text>
     </g>`
-  const [,line,target,inset]=svg.children
+  const [,line,target,inset,squeeze]=svg.children
+  const [arrows,label]=squeeze.children
   const [,,,,hole,food]=inset.children
   viewer.append(svg)
   return {
@@ -130,7 +145,22 @@ export function swallowGuide(viewer){
       const cx=Math.min(Math.max(w*.21,gutter+47*size),x-78*size),cy=h*.47
       const radius=Math.max(10,.019*scale)
       const visible=cx>gutter+45*size&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
-      svg.style.display=visible?'':'none'
+      for(const el of [line,target,inset])el.style.display=visible?'':'none'
+      const {point,opacity}=squeezeAt(progress)
+      const [sx,sy]=project(point)
+      const gap=Math.max(8,scale*.008+3)
+      const left=sx-gap-18,right=sx+gap+18
+      const clear=!visible||left>cx+43*size||sy<cy-47*size
+      const show=opacity>0&&clear&&left>gutter&&right<w-8&&sy>16&&sy<h-16
+      squeeze.style.display=show?'':'none'
+      if(show){
+        squeeze.setAttribute('opacity',opacity)
+        squeeze.setAttribute('transform',`translate(${sx} ${sy})`)
+        arrows.firstElementChild.setAttribute('transform',`translate(${-gap} 0)`)
+        arrows.lastElementChild.setAttribute('transform',`translate(${gap} 0)`)
+        label.setAttribute('x',gap+23)
+        label.style.display=right+76<w-(mobile&&sy<132?58:0)?'':'none'
+      }
       if(!visible)return
       const angle=Math.atan2(y-cy,x-cx)
       const {opening,slice}=ringSection(progress)
