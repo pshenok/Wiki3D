@@ -35,10 +35,10 @@ export const elbowMotion={
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
   next:progress=>[.25,.5,.75,1].find(p=>p>progress)??0,
-  caption:progress=>progress===0?'The gold ring marks the elbow. Watch the wrist follow the dotted arc.':
-    progress<.45?'The biceps and brachialis pull the forearm up. This is flexion.':
-    progress<=.55?'The wrist follows the dotted arc around the elbow. The hand is closer to the shoulder.':
-    progress<1?'The triceps can pull the forearm straight. This is extension.':
+  caption:progress=>progress===0?'The gold ring marks the elbow. Watch the wrist.':
+    progress<.45?'The biceps and brachialis bend the elbow (flexion).':
+    progress<=.55?'The wrist follows the dotted arc toward the shoulder.':
+    progress<1?'The triceps straightens the elbow (extension).':
     'The arm is straight again. The upper arm stayed still.'
 }
 

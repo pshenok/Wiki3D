@@ -62,9 +62,9 @@ export const jawMotion={
   name:'jaw',label:'Move jaw',mid:[0,1.595,-.014],yaw:-1.16,
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   next:progress=>[.25,.5,.75,1].find(p=>p>progress)??0,
-  caption:progress=>progress===0?'Watch the lower jaw in teal. The skull stays still.':
-    progress<.38?'As the mouth opens, the lower jaw pivots at both joints.':
-    progress<=.55?'For a wider opening, both joints also glide forward.':
-    progress<1?'As the mouth closes, the chin rises and the joints slide back.':
-    'The lower jaw is back at its starting position.'
+  caption:progress=>progress===0?'Watch the teal lower jaw. The skull stays still.':
+    progress<.38?'The lower jaw pivots at both joints.':
+    progress<=.55?'Both joints glide forward to open the mouth wider.':
+    progress<1?'The chin rises as the joints slide back.':
+    'The lower jaw returns to its starting position.'
 }

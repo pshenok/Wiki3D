@@ -72,7 +72,7 @@ export const swallowMotion={
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
   next:nextSwallowStep,
   caption:progress=>progress<.12?'The yellow bite enters the esophagus.':
-      progress<.72?'Muscle squeezes behind the bite, pushing it toward the stomach.':
-      progress<.97?'A ring of muscle relaxes to let the bite enter the stomach.':
-      'The bite is in the stomach. The ring closes again.'
+      progress<.72?'Muscles squeeze behind the bite to push it along.':
+      progress<.97?'A ring of muscle relaxes to let the bite through.':
+      'The bite enters the stomach. The ring closes again.'
 }

@@ -110,9 +110,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
 .anatomy-motion{margin:14px 0}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
+.anatomy-motion>div+div{margin-block:5px}
 .anatomy-motion button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
 .anatomy-motion button:first-child{flex:1;color:var(--cyan)}
-.anatomy-motion input{display:block;appearance:auto;width:100%;height:44px;cursor:pointer;accent-color:var(--cyan);touch-action:pan-y}
+.anatomy-motion input{flex:1;min-width:0;appearance:auto;height:44px;cursor:pointer;accent-color:var(--cyan);touch-action:pan-y}
 .anatomy-motion p{margin:0;min-height:3.4em}
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}
 #article p:not(.lead),.help p,.empty p{font-size:16px;color:#bdcbdc;line-height:1.66}
@@ -264,6 +265,21 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .article-controls{margin-bottom:0;padding:3px 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.reading #bar:has(#context[hidden]) .divider{display:none}
+.reading #bar:has(#context[hidden]) #spin{width:100%}
+
+/* Keep the explanation beside the current pose on short phone screens.
+   Reserve the same header space before playback so Step stays under the finger. */
+#article:has(.anatomy-motion){container:motion-article / size}
+@container motion-article (max-height:315px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2{font-size:24px;margin:3px 0}
+  #article .latin{font-size:14px}
+  .anatomy-motion{margin:5px 0}
+  .anatomy-motion button{padding-inline:7px}
+  #article .anatomy-motion p{font-size:15px;line-height:1.4;min-height:2.8em}
+}
 .immersive header{display:none}
 #article h2:focus{outline:none}
 #bar{width:max-content}

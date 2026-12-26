@@ -1,7 +1,9 @@
 export function motionControls(article,icon,motion,change){
   const box=document.createElement('section')
   box.className='anatomy-motion'
-  box.innerHTML='<div><button></button><button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button><button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress"><p></p>'
+  box.innerHTML='<div><button></button><button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
+    '<div hidden><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress">'+
+    '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><p></p>'
   article.querySelector('.latin').after(box)
   const [play,step,exit]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
@@ -16,7 +18,7 @@ export function motionControls(article,icon,motion,change){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
-    exit.hidden=slider.hidden=note.hidden=!active
+    slider.parentElement.hidden=note.hidden=!active
     note.setAttribute('aria-live',run?'off':'polite')
     paint()
     change(reframe)
