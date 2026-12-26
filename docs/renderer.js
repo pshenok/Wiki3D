@@ -31,7 +31,7 @@ function webgl(canvas, gl) {
     gl.bindVertexArray(d.vao)
     d.vertexBuffer=gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER,d.vertexBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
+    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
@@ -68,7 +68,7 @@ function webgl(canvas, gl) {
           gl.uniform1f(u.hover,d.hover)
         }
         gl.uniform1f(u.pulse,d.pulse)
-        const geo=d.displayGeo||byName.get(d.name)
+        const geo=d.previewGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
@@ -197,6 +197,12 @@ export async function renderer(canvas,forceCPU=false) {
   }
   return {gpu,canvas,restore,draw(items,view,moving){
     if(gpu&&gl.isContextLost())return
+    // A moving surface owns its vertex positions and may have no static
+    // counterpart. Retire the close-up before drawing the demonstration.
+    if(items.some(d=>d.dynamic)){
+      selectSurface(null)
+      return engine.draw(items,view,moving)
+    }
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
@@ -220,7 +226,7 @@ export async function renderer(canvas,forceCPU=false) {
           surfaces.set(d.name,geo)
         }
       }
-      return gpu?{...d,displayGeo:geo}:{...d,...geo}
+      return gpu?{...d,previewGeo:geo}:{...d,...geo}
     }),view,moving)
   }}
 }
