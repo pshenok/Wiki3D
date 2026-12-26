@@ -19,37 +19,64 @@ export function phaseForExpansion(percent,previous){
  const inhale=Math.acos(1-percent/50)/(2*Math.PI)
  return percent>current?inhale:1-inhale
 }
+// Hold both turning points in the teaching animation so the caption
+// stays readable and airflow stops before reversing direction.
+const travel=3000,hold=1500,halfCycle=travel+hold
+export function phaseAt(ms){
+ const t=ms%(2*halfCycle)
+ if(t<travel)return t/(2*travel)
+ if(t<halfCycle)return .5
+ if(t<halfCycle+travel)return .5+(t-halfCycle)/(2*travel)
+ return 0
+}
+export function timeAt(phase){
+ return phase*(2*travel)+(phase>=.5?hold:0)
+}
+export function breathStage(phase){
+ return phase===0?4:phase<.5?1:phase===.5?2:3
+}
 export function nextStep(phase){
- return ((Math.floor(phase*4)+1)%4)/4
+ return ((breathStage(phase)+1)%4)/4
+}
+export function previousStep(phase){
+ return (breathStage(phase)-1)/4
 }
 export const breathingParts=['lungs','diaphragm','trachea','bronchi']
 
 export function breathingControls(article,icon,showBranches,change){
  const box=document.createElement('div')
  box.className='breathing'
- box.innerHTML='<div><button class="breath-play"></button><button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
+ box.innerHTML='<div><button class="breath-play"></button>'+
+   '<button hidden class="breath-back" aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
+   '<button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
    '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
- const [play,step,end]=box.querySelectorAll('button')
- const caption=box.lastElementChild,bar=box.querySelector('input')
- let phase=0,playing=false,active=false,previous
+ const [play,back,step,end]=box.querySelectorAll('button')
+ const count=back.nextElementSibling,caption=box.lastElementChild,bar=box.querySelector('input')
+ let phase=0,elapsed=0,playing=false,active=false,previous
  function update(){
    const label=!active?'Play breathing':playing?'Pause':'Resume'
    play.innerHTML=icon(playing?'Pause':'Play')+label
-   bar.parentElement.hidden=caption.hidden=!active
+   back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
    caption.setAttribute('aria-live',playing?'off':'polite')
    previous=undefined
+   elapsed=timeAt(phase)
    paint()
  }
  function paint(){
    const percent=Math.round(expansion(phase)*100)
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
+   const stage=breathStage(phase)
+   const position=stage+'/4'
+   if(count.textContent!==position)count.textContent=position
    const text=phase===0?'After exhaling, some air remains in the lungs.':
      phase===.5?'Full inhale. The diaphragm is low.':
      showBranches?(phase<.5?'Inhale. Air flows into both lungs.':'Exhale. Air returns to the windpipe.'):
      phase<.5?'Inhale. The diaphragm moves down and air flows in.':
      'Exhale. The diaphragm rises and air flows out.'
+   const value=percent+'% expansion, step '+stage+' of 4. '+text
+   if(bar.getAttribute('aria-valuetext')!==value)bar.setAttribute('aria-valuetext',value)
    if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
  }
  function setActive(on){
@@ -65,7 +92,8 @@ export function breathingControls(article,icon,showBranches,change){
    playing=false
    setActive(true)
  }
- step.onclick=()=>{playing=false;phase=nextStep(phase);setActive(true)}
+ back.onclick=()=>{playing=false;phase=previousStep(phase);setActive(true)}
+ step.onclick=()=>{playing=false;phase=active?nextStep(phase):.25;setActive(true)}
  end.onclick=()=>{playing=false;phase=0;setActive(false);play.focus()}
  update()
  return {
@@ -74,8 +102,11 @@ export function breathingControls(article,icon,showBranches,change){
    get phase(){return phase},
    tick(time,running){
      if(!running||!playing){previous=undefined;return}
-     if(previous!==undefined)phase=(phase+Math.min(180,time-previous)/6000)%1
+     if(previous!==undefined)elapsed+=Math.min(180,time-previous)
      previous=time
+     const next=phaseAt(elapsed)
+     if(next===phase)return
+     phase=next
      paint()
    }
  }

@@ -115,6 +115,7 @@ async function adaptRenderer(){
     model=alt;engine=fallback;size()
   }catch{pendingCPU=false}
 }
+let breathTimer
 function draw(t){
  raf=null
  const gap=t-(previous||t)
@@ -126,8 +127,11 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
- if(breathing)lastDraw=''
+ const before=breath?.phase
  breath?.tick(t,breathing)
+ if(before!==breath?.phase)lastDraw=''
+ clearTimeout(breathTimer)
+ if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
  if(engine){
    const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
    const phase=t*.00118%1
@@ -145,7 +149,6 @@ function draw(t){
    drawAirflow(breath?.phase,focus==='bronchi',breath?.active?p=>project(p,view,scale,cx,H/2):null)
    $('#poster').hidden=true
    clearTimeout(beatTimer)
-   if(breathing&&!autoplay)beatTimer=setTimeout(request,26)
    if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
  }
  placeTags()
