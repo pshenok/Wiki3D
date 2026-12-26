@@ -23,7 +23,8 @@ const demonstrations=[
     ...sceneParts('skeleton','pelvis'),...leftBones(['femur','patella','shin','feet'])])},
   {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(
     leftBones(['femur','patella','shin','feet']),sceneParts('muscles','thigh'))},
-  {...ankleMotion,articles:['feet','shin'],scene:()=>ankleScene(leftBones(['shin','feet']))},
+  {...ankleMotion,articles:['feet','shin','calf'],scene:()=>ankleScene(
+    leftBones(['femur','patella','shin','feet']),['calf','shin_muscles'].flatMap(key=>sceneParts('muscles',key)))},
   {...wristMotion,articles:['hands'],scene:()=>wristScene(leftBones(['forearm','hands']))}
 ]
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
@@ -38,7 +39,7 @@ const muscles=document.createElement('button')
 muscles.id='motionMuscles'
 muscles.hidden=true
 muscles.textContent='Muscles'
-muscles.title='Show or hide the thigh muscles'
+muscles.title='Show or hide the muscles'
 $('#context').after(guides,muscles)
 muscles.onclick=()=>{
  if(!motionScene?.bones)return
@@ -170,7 +171,7 @@ function camera(){
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,w:W,h:H,mobile:mobile.matches,rot})
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 let slowFrames=0, pendingCPU=false

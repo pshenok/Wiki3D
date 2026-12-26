@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,tipArc} from './hinge.js'
+import {bendDegrees,hingeScene,muscleLayer,tipArc} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -9,53 +9,15 @@ const front=[.082,.46,.012]
 const glide=t=>flex(t)*.45
 export const flex=t=>-Math.PI/6*(1-Math.cos(2*Math.PI*t))
 
-// Highlight the muscle group driving each half of the demonstration.
-const pullColors=Array.from({length:17},(_,i)=>
-  [138+7*i,91,100-2*i].map(v=>v.toString(16)).join(''))
-
-// Blend the original thigh attachments into the rotating shin. Near the
-// kneecap the front tendon follows a shorter arc than the shin. These
-// illustrative weights are based on the landmarks in the left leg meshes.
-function muscleLayer(part){
-  const front=part.name==='quadriceps_l'
-  const source=part.vertices,vertices=source.slice()
-  const low=front ? .4 : .41,span=front ? .115 : .17
-  const weights=[]
-  for(let i=0;i<source.length;i+=7){
-    const u=Math.min(1,(source[i+1]-low)/span)
-    if(u>=1)continue
-    const weight=u<=0?1:1-u*u*(3-2*u)
-    const slope=u<=0?0:-6*u*(1-u)/span
-    weights.push({i,weight,slope})
-  }
-  const item={...part,vertices,dynamic:true,style:part.style.slice(),
-    min:[.01,.33,-.19],max:[.17,1,.06]}
-  return {
-    item,
-    move(t){
-      const pull=(front?-1:1)*Math.sin(t*2*Math.PI)
-      item.style[1]=pullColors[Math.round(16*Math.min(1,Math.max(0,pull)*2))]
-      const bend=flex(t)
-      if(!bend){vertices.set(source);return}
-      for(const {i,weight,slope} of weights){
-        const a=bend*weight,c=Math.cos(a),s=Math.sin(a)
-        const y=source[i+1]-knee[1],z=source[i+2]-knee[2]
-        vertices[i+1]=knee[1]+c*y+s*z
-        vertices[i+2]=knee[2]-s*y+c*z
-        // Apply the inverse transpose of the varying rotation to normals.
-        const derivative=bend*slope,nx=source[i+3],nz=source[i+5]
-        const ny=(source[i+4]+y*derivative*nz)/(1+z*derivative)
-        const length=Math.hypot(nx,ny,nz)||1
-        vertices[i+3]=nx/length
-        vertices[i+4]=(c*ny+s*nz)/length
-        vertices[i+5]=(c*nz-s*ny)/length
-      }
-    }
-  }
-}
-
 export function kneeScene(parts,thigh=[]){
-  const muscles=thigh.filter(d=>['quadriceps_l','hamstrings_l'].includes(d.name)).map(muscleLayer)
+  // The front tendon follows the shorter arc of the kneecap.
+  const muscles=thigh.filter(d=>['quadriceps_l','hamstrings_l'].includes(d.name)).map(part=>{
+    const front=part.name==='quadriceps_l'
+    return muscleLayer(part,knee,flex,{
+      low:front ? .4 : .41,span:front ? .115 : .17,sign:front?-1:1,
+      min:[.01,.33,-.19],max:[.17,1,.06]
+    })
+  })
   const leg=hingeScene(parts.filter(d=>d.key!=='patella'),'femur',knee,flex,
     [.03,-.02,-.50],[.18,.58,.14])
   const cap=hingeScene(parts.filter(d=>d.key==='patella'),'femur',knee,glide,

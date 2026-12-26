@@ -108,3 +108,44 @@ export function restGuide(viewer,joint,tip,rotation,labelOffset=.05){
     }
   }
 }
+
+// Highlight the muscle group driving each half of the demonstration.
+const pullColors=Array.from({length:17},(_,i)=>
+  [138+7*i,91,100-2*i].map(v=>v.toString(16)).join(''))
+
+// Blend the moving attachment into the fixed upper part of the muscle.
+// The transition runs from low to low + span along the vertical axis.
+export function muscleLayer(part,joint,rotation,{low,span,sign,min,max}){
+  const source=part.vertices,vertices=source.slice()
+  const weights=[]
+  for(let i=0;i<source.length;i+=7){
+    const u=Math.min(1,(source[i+1]-low)/span)
+    if(u>=1)continue
+    const weight=u<=0?1:1-u*u*(3-2*u)
+    const slope=u<=0?0:-6*u*(1-u)/span
+    weights.push({i,weight,slope})
+  }
+  const item={...part,vertices,dynamic:true,style:part.style.slice(),min,max}
+  return {
+    item,
+    move(t){
+      const pull=sign*Math.sin(t*2*Math.PI)
+      item.style[1]=pullColors[Math.round(16*Math.min(1,Math.max(0,pull)*2))]
+      const bend=rotation(t)
+      if(!bend){vertices.set(source);return}
+      for(const {i,weight,slope} of weights){
+        const a=bend*weight,c=Math.cos(a),s=Math.sin(a)
+        const y=source[i+1]-joint[1],z=source[i+2]-joint[2]
+        vertices[i+1]=joint[1]+c*y+s*z
+        vertices[i+2]=joint[2]-s*y+c*z
+        // Apply the inverse transpose of the varying rotation to normals.
+        const derivative=bend*slope,nx=source[i+3],nz=source[i+5]
+        const ny=(source[i+4]+y*derivative*nz)/(1+z*derivative)
+        const length=Math.hypot(nx,ny,nz)||1
+        vertices[i+3]=nx/length
+        vertices[i+4]=(c*ny+s*nz)/length
+        vertices[i+5]=(c*nz-s*ny)/length
+      }
+    }
+  }
+}

@@ -313,7 +313,7 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 }
 
 // Check both resolutions against the original muscle attachments.
-export function checkThighMesh(name,raw){
+export function checkLegMuscle(name,raw){
   const src=new DataView(raw.buffer),vertices=new Float32Array(raw.length/12*7)
   for(let i=0,j=0;i<raw.length;i+=12,j+=7){
     for(let k=0;k<3;k++){
@@ -322,20 +322,26 @@ export function checkThighMesh(name,raw){
     }
   }
   const original=vertices.slice(),style=[6,'da5441',1,0]
-  const scene=kneeScene([],[{name,vertices,style}])
+  const lower=name==='calf_l'||name==='shin_muscles_l'
+  const build=lower?ankleScene:kneeScene
+  const scene=build([],[{name,key:meshes[name].key,vertices,style}])
   const [item]=scene.items
   const v=item.vertices
   for(let i=0;i<=20;i++){
     const t=i/20
     scene.move(t)
-    if(i===5||i===15)assert.equal(item.style[1]==='fa5b44',(i===5)===(name==='hamstrings_l'))
+    if(i===5||i===15)assert.equal(item.style[1]==='fa5b44',(i===5)===(name==='hamstrings_l'||name==='shin_muscles_l'))
     for(let j=0;j<v.length;j+=7){
       const y=original[j+1]
-      if(y>=.58){
+      if(y>=(lower?.155:.58)){
         assert.equal(v[j+1],y)
         assert.equal(v[j+2],original[j+2])
       }
-      if(y<.4&&i===10)assert.ok(v[j+2]<original[j+2])
+      if(lower&&y<.055){
+        const a=tilt(t),z=original[j+2]-ankle[2]
+        assert.ok(Math.abs(v[j+1]-(ankle[1]+Math.cos(a)*(y-ankle[1])+Math.sin(a)*z))<1e-6)
+      }
+      if(!lower&&y<.4&&i===10)assert.ok(v[j+2]<original[j+2])
       for(let k=0;k<3;k++)assert.ok(v[j+k]>=item.min[k]&&v[j+k]<=item.max[k])
       const norm=Math.hypot(v[j+3],v[j+4],v[j+5])
       const originalNorm=Math.hypot(original[j+3],original[j+4],original[j+5])

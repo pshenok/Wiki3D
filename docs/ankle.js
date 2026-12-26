@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,restGuide} from './hinge.js'
+import {bendDegrees,hingeScene,muscleLayer,restGuide} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -9,20 +9,66 @@ export function tilt(t){
   const wave=Math.sin(2*Math.PI*t)
   return wave*(20-5*wave)*Math.PI/180
 }
-export function ankleScene(parts){
-  return hingeScene(parts,'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
+// https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs
+export function ankleScene(parts,lowerLeg=[]){
+  // Keep the knee in view so the calf has a visible upper attachment.
+  const foot=hingeScene(parts.filter(d=>d.key==='feet'),'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
+  const bones=[...parts.filter(d=>d.key!=='feet'),...foot.items]
+  const muscles=lowerLeg.filter(d=>['shin_muscles_l','calf_l'].includes(d.name)).map(part=>
+    muscleLayer(part,ankle,tilt,{
+      low:.055,span:.10,sign:part.key==='calf'?-1:1,
+      min:[.03,-.07,-.11],max:[.18,.53,.16]
+    }))
+  return {
+    bones,items:[...bones,...muscles.map(m=>m.item)],
+    move(t){
+      foot.move(t)
+      for(const muscle of muscles)muscle.move(t)
+    }
+  }
 }
 
 export const ankleMotion={
   measure:t=>bendDegrees(tilt(t)),
-  guide:viewer=>restGuide(viewer,ankle,[.117,.013,.135],tilt),name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.33,
+  guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
-  keywords:'dorsiflexion plantar flexion toes',
+  keywords:'dorsiflexion plantar flexion toes calf achilles tendon shin muscles',
   steps:[
     {from:0,at:0,plain:'Watch the toes while the shin stays still.',text:'In side view, gold marks where the toes start.'},
-    {from:.12,at:.25,text:'The foot lifts toward the shin (dorsiflexion).'},
+    {from:.12,at:.25,text:'Shin muscles lift the foot toward the leg (dorsiflexion).'},
     {from:.30,at:.50,text:'The foot returns. The lower leg stays still.'},
-    {from:.51,at:.75,text:'The foot points down (plantar flexion).'},
+    {from:.51,at:.75,text:'The calf lifts the heel to point the foot down (plantar flexion).'},
     {from:.80,at:1,text:'The toes rise back to the starting position.'}
   ]
+}
+
+
+// Follow the highlighted muscle only while its shape is readable in profile.
+function ankleGuide(viewer){
+  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt)
+  const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
+  callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
+    '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'
+  guide.svg.append(callout)
+  const [line,label]=callout.children
+  return {
+    remove:guide.remove,
+    draw(project,scale,frame){
+      guide.draw(project,scale,frame)
+      const {progress:t,rot,muscles,w,h}=frame
+      const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
+      const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
+      const tx=x+side*(16+.02*scale)
+      const fits=side>0?tx+38<w-48:tx>48
+      const visible=muscles&&fits&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
+      callout.setAttribute('display',visible?'inline':'none')
+      if(!visible)return
+      line.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-9])
+      label.setAttribute('x',tx)
+      label.setAttribute('y',y-5)
+      label.setAttribute('text-anchor',side>0?'start':'end')
+      const name=front?'Shin':'Calf'
+      if(label.textContent!==name)label.textContent=name
+    }
+  }
 }
