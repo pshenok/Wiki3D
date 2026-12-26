@@ -144,7 +144,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
-    const limb=['hands','feet','forearm','shin'].includes(part.key)
+    const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
     if(field==='bytes'&&levels){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
