@@ -6,6 +6,7 @@ export const ui = {
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
   intestineView:'Compare intestines', alone:'Alone', together:'Together', seeThrough:'See through',
   intestineNote:'The blue-green large intestine frames the orange coils of the small intestine.',
+  kidneyStart:'Kidneys', bladderEnd:'Bladder', urinePosition:'Position along the ureters from kidneys to bladder',
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',
   urineStages:['1/3 · The kidneys filter blood and make urine.',
     '2/3 · Urine travels down the ureters, shown in gold.',

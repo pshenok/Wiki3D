@@ -39,7 +39,12 @@ export function urinePoint(side,progress){
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 
-const stops=[0,5500,8000]
+// Seek by distance so every slider movement advances the dots.
+// The initial explanation plays only when starting from the kidneys.
+export function urineTime(percent){
+  return percent===0?0:3000+50*percent
+}
+const stops=[0,50,100].map(urineTime)
 export function urineFrame(ms){
   const stage=ms<3000?0:ms<8000?1:2
   return {stage,progress:Math.max(0,Math.min(1,(ms-3000)/5000))}
@@ -49,9 +54,11 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   const box=document.createElement('section')
   box.className='urine-flow'
   box.innerHTML='<div><button></button><button>'+icon('Step')+ui.discover.step+'</button>'+
-    '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div><p></p>'
+    '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
+    '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
   group.after(box)
   const [play,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
+  const slider=box.querySelector('input')
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
     dot.className='urine-dot'
@@ -64,10 +71,18 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
-    play.innerHTML=icon(playing?'Pause':'Play')+label
-    note.hidden=end.hidden=!active
+    if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+    slider.parentElement.hidden=note.hidden=end.hidden=!active
     note.setAttribute('aria-live',playing?'off':'polite')
     request()
+  }
+  slider.onpointerdown=()=>{
+    if(playing){playing=false;controls()}
+  }
+  slider.oninput=()=>{
+    elapsed=urineTime(slider.valueAsNumber)
+    playing=false
+    controls()
   }
   play.onclick=()=>{
     if(elapsed===8000)elapsed=0
@@ -97,6 +112,8 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       last=playing&&running?time:undefined
       if(playing&&running)request()
       const {stage,progress}=urineFrame(elapsed)
+      const percent=Math.max(0,Math.floor((elapsed-3000)/50))
+      if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
       const text=ui.urineStages[stage]
       if(note.textContent!==text)note.textContent=text
       dots.forEach((dot,i)=>{

@@ -114,6 +114,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .vessel-regions button{flex-basis:22%;min-width:max-content;padding:0 5px}
 .vessel-regions:has(>:nth-child(6):last-child) button{flex-basis:29%}
 .urine-flow>div{display:flex;gap:6px}
+.urine-path{align-items:center;font-size:13px;color:var(--muted)}
+.urine-path input{appearance:auto;flex:1;min-width:0;height:44px;margin:0;accent-color:#ffce53;cursor:pointer}
 .urine-flow button{min-width:44px;min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
 .urine-flow button:first-child{flex:1;color:var(--cyan)}
 .urine-flow p{margin:6px 0;min-height:3.4em}
