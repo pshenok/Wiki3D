@@ -92,7 +92,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -144,6 +144,18 @@ for(const [start,end] of [[0,squeezed],[squeezed,1]]){
 }
 const front=[1,0,0,0,1,0,0,0,1]
 const face=([x,y])=>[x*1000,-y*1000]
+// Labels stay still as the flow arrow moves, clear of the camera buttons.
+const beatPhone={w:320,h:267,mobile:true,scale:1000}
+const vesselAnchor=[160,70]
+for(const [side,x] of [['Right',119],['Left',146]]){
+  const tag=vesselLabel(side,[x,65],vesselAnchor,beatPhone)
+  assert.deepEqual(vesselLabel(side,[x+2,78],vesselAnchor,beatPhone),tag)
+  assert.ok(side==='Right'?tag.tx>=80&&tag.tx<x-24:tag.tx<=215&&tag.tx>x+24)
+  assert.equal(vesselLabel(side,[x,-1],vesselAnchor,beatPhone),null)
+  assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
+}
+assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
 assert.equal(vesselArrow('',fullBeat,false,face,front),null)
 for(const side of ['Left','Right']){
   const left=side==='Left',vessel=meshes[left?'arch':'vena_cava_superior']

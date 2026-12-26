@@ -123,7 +123,7 @@ function draw(t){
  camera()
  if(engine){
    const beat=heart?.playing&&!inBody&&!document.hidden&&!pop.open
-   const pulse=heart&&!inBody?heart.tick(t,beat,p=>project(p,view,scale,cx,H/2),view.rot):0
+   const pulse=heart&&!inBody?heart.tick(t,beat,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next

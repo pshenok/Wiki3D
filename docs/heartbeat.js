@@ -71,19 +71,41 @@ export function vesselArrow(side,{out,travel,pulse},fast,project,rot){
     opacity:(fast||active?1:.32)*Math.min(1,(rot[8]-.78)*10)}
 }
 
+// Keep the text still while the arrow travels. Leave room for the camera
+// controls and hide the caption when zooming pushes the vessel out of view.
+export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile}){
+  const right=side==='Right'
+  const ty=Math.max(right?78:56,cy)
+  const gutter=mobile?10:72
+  const tx=right?Math.max(gutter+72,cx-.085*scale):
+    Math.min(w-(mobile&&ty<136?105:60),cx+.085*scale)
+  if(x<12||x>w-12||y<12||y>h-12||ty>h-76)return null
+  if(right?tx>x-25:tx<x+25)return null
+  return {tx,ty}
+}
+
 export function heartbeat(article,icon,quiet,redraw,viewer){
   const marker=document.createElement('div')
   marker.className='beat-arrow'
   marker.hidden=true
   marker.setAttribute('aria-hidden','true')
   marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
-  viewer.append(marker)
+  const label=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  label.classList.add('beat-label')
+  label.setAttribute('aria-hidden','true')
+  label.setAttribute('display','none')
+  label.innerHTML='<path stroke="currentColor" stroke-width="1.5"/>'+
+    '<text fill="currentColor" text-anchor="end">Superior<tspan x="0" dy="16">vena cava</tspan></text>'+
+    '<text fill="currentColor" dy="5">Aorta</text>'
+  const [leader,vein,artery]=label.children
+  viewer.append(label,marker)
   const panel=document.createElement('section')
   panel.className='heartbeat'
   panel.setAttribute('aria-label','Follow one heartbeat')
   const arrow='<i aria-hidden="true"><b></b></i>'
   function route(start,side,end){
-    const label=[start,'the '+side.toLowerCase()+' side of the heart',end.toLowerCase()].join(' to ')
+    const vessel=side==='Right'?'superior vena cava':'aorta'
+    const label=[start,side.toLowerCase()+' heart',end.toLowerCase()].join(' to ')+'. Show the '+vessel+'.'
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
   panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
@@ -148,9 +170,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
   return {
     pause,
     get playing(){return playing},
-    remove:()=>marker.remove(),
-    setContext(inBody){panel.hidden=inBody;marker.hidden=true;previous=undefined},
-    tick(time,running,project,rot){
+    remove(){marker.remove();label.remove()},
+    setContext(inBody){panel.hidden=inBody;marker.hidden=true;label.setAttribute('display','none');previous=undefined},
+    tick(time,running,project,rot,viewport){
       if(running&&previous!==undefined){
         phase=advanceBeat(phase,time-previous,slow,once)
         if(once&&phase===1)pause()
@@ -168,6 +190,19 @@ export function heartbeat(article,icon,quiet,redraw,viewer){
       }
       const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
       marker.hidden=!point
+      const tag=point&&vesselLabel(selected,point.centre,project([.024,1.365,.03]),viewport)
+      label.setAttribute('display',tag?'inline':'none')
+      if(tag){
+        const {tx,ty}=tag,[x,y]=point.centre
+        const right=selected==='Right',sign=right?-1:1
+        label.style.color=right?'#92efff':'#ffb4a4'
+        label.style.opacity=Math.min(1,(rot[8]-.78)*10)
+        vein.setAttribute('display',right?'inline':'none')
+        artery.setAttribute('display',right?'none':'inline')
+        const text=right?vein:artery
+        text.setAttribute('transform',`translate(${tx} ${ty})`)
+        leader.setAttribute('d',`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`)
+      }
       if(point){
         const {centre:[x,y],angle,size,opacity}=point
         marker.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${size/24})`
