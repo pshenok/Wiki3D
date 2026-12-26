@@ -28,3 +28,76 @@ for(const key of Object.keys(topics).filter(k=>k!=='human')){
  }
 }
 console.log(n+' camera and label samples across four aspect ratios OK')
+
+// Each arm and its two rows of cups must move together. The overview
+// labels should track those structures through the entire motion.
+{
+  const octopus=(await import('../docs/octopus/index.js')).create()
+  const {arms,suckers,eyes,siphon}=octopus.targets
+  const limbs=arms.children.filter(g=>g.isGroup)
+  assert.equal(limbs.length,8)
+  assert.equal(suckers.children.length,8)
+  // Compare local coordinates so rotating a rigid arm cannot pass.
+  const point=(mesh,i)=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
+  const tip=limb=>point(limb.children[0],limb.children[0].geometry.attributes.position.count-1)
+  const rest=limbs.map(tip),travel=limbs.map(()=>0)
+  const pairWidth=cups=>{
+    const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20
+    return point(mesh,8*pair).distanceTo(point(mesh,8.5*pair))
+  }
+  const widths=suckers.children.map(pairWidth)
+  const visited=new Set()
+  for(let i=0;i<60;i++){
+    octopus.update(i/10,'')
+    octopus.root.updateMatrixWorld(true)
+    limbs.forEach((limb,j)=>{
+      const cups=suckers.children[j]
+      travel[j]=Math.max(travel[j],tip(limb).distanceTo(rest[j]))
+      assert.ok(Math.abs(pairWidth(cups)-widths[j])<1e-6)
+      assert.ok(cups.matrixWorld.equals(limb.matrixWorld))
+      assert.ok(cups.children[0].geometry.attributes.color)
+    })
+    const mark=suckers.children[0].userData.mark.clone().applyMatrix4(suckers.children[0].matrixWorld)
+    assert.ok(mark.distanceTo(new T.Vector3(...suckers.userData.anchor).applyMatrix4(suckers.matrixWorld))<1e-6)
+    visited.add(siphon.children.filter(m=>m.visible).length)
+  }
+  assert.ok(travel.every(distance=>distance>.2))
+  octopus.update(0,'')
+  assert.deepEqual(limbs.map(tip),rest)
+  assert.ok(visited.size>1)
+  // The outflow should read as four distinct points even on a narrow phone.
+  const {center,span,pitch,yaw}=octopus.view('siphon',.434)
+  const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,300)
+  const target=new T.Vector3(...center)
+  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  const bulb=octopus.targets.mantle.children[0]
+  const pumpWidths=[]
+  for(let i=0;i<6;i++){
+    const time=i*octopus.interval
+    octopus.update(time,'siphon')
+    pumpWidths.push(bulb.scale.x)
+    assert.equal(octopus.status(time),i%2)
+    const dots=siphon.children.filter(m=>m.geometry.type==='SphereGeometry'&&m.visible)
+    assert.equal(dots.length,i%2?0:4)
+    octopus.update(time+.01,'siphon')
+    assert.equal(bulb.scale.x<pumpWidths[i],i%2===0)
+    if(i%2)assert.ok(pumpWidths[i]>pumpWidths[i-1])
+  }
+  for(const t of [0,.25,5.5,6,12]){
+    octopus.update(t,'siphon')
+    octopus.root.updateMatrixWorld(true)
+    const points=siphon.children.filter(m=>m.visible&&m.geometry.type==='SphereGeometry')
+      .map(m=>m.getWorldPosition(new T.Vector3()).project(camera).x).sort((a,b)=>a-b)
+    assert.equal(points.length,4)
+    points.forEach((x,i)=>{
+      assert.ok(Math.abs(x)<.95)
+      if(i)assert.ok(x-points[i-1]>.15)
+    })
+  }
+  octopus.update(0,'eyes')
+  assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
+  octopus.update(0,'suckers')
+  assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
+}

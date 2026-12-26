@@ -1,77 +1,213 @@
-import {scene,curve,points,TAU,V} from '../lib/organics.js'
+import {Color} from '../lib/three.module.min.js'
+import {scene,curve,TAU,V} from '../lib/organics.js'
+import {tint,blend} from '../lib/animal-skin.js'
 const {sin,cos,PI}=Math
+const wine=new Color(0x50152b),rust=new Color(0xbe4226),sand=new Color(0xffbe83)
+const skin=0xad412e,ink=0x170f20
+const cream=new Color(0xffdaa6),rose=new Color(0x903936)
+const profile=[[0,.085],[.14,.112],[.21,.205],[.28,.17],[.30,-.04]]
+
+// Mottling follows local coordinates so the pigment moves with the skin.
+function mantleSkin(x,y,z){
+  const patches=sin(8*x+3*z+sin(y*9))*cos(7*y-4*z)+.45*sin(17*z+12*y-9*x)
+  const fine=sin(39*x-15*y)*cos(31*y+19*z)*sin(23*z+13*x)
+  const spots=cos(21*x+5*z+sin(7*y))*sin(16*y+8*z+3*x)
+  const base=blend(wine,rust,.61+.31*patches+.14*fine)
+  return blend(base,sand,.055+.22*Math.max(0,patches-.66)+.09*fine+.52*Math.max(0,spots-.72)*3)
+}
+
+// Move tube rings and paired cups along one centreline. Turn each short
+// segment without stretching it, then rotate its cross-section and normals
+// together. Always sample the resting mesh so scrubbing never accumulates drift.
+function flexArm(line,limb,cups,rows,phase){
+  function rest(mesh){
+    const {position,normal}=mesh.geometry.attributes
+    return {mesh,position,normal,p:position.array.slice(),n:normal.array.slice()}
+  }
+  const skin=rest(limb),discs=rest(cups.children[0])
+  const {tubularSegments,radialSegments}=limb.geometry.parameters
+  const ring=radialSegments+1,pair=discs.position.count/rows.length
+  const path=rows.map(({v,mark},i)=>({v,mark,data:discs,start:i*pair,count:pair}))
+  for(let i=0;i<=tubularSegments;i++){
+    path.push({v:i/tubularSegments,data:skin,start:i*ring,count:ring})
+  }
+  const anchor=line.getPointAt(.54)
+  path.push({v:.54,mark:anchor})
+  path.sort((a,b)=>a.v-b.v)
+  for(const frame of path){
+    frame.origin=line.getPointAt(frame.v)
+    frame.point=frame.mark?.clone()
+  }
+  let last
+  function bend(t){
+    if(t===last)return
+    last=t
+    let dx=0,dy=0,angle=0,prev=path[0].origin
+    for(const {v,origin,point,mark,data,start,count} of path){
+      const wave=phase-8*v
+      const next=.37*v*v*(sin(wave+1.8*t)-sin(wave))
+      const turn=(angle+next)*.5
+      const x=origin.x-prev.x,y=origin.y-prev.y
+      dx+=(cos(turn)-1)*x-sin(turn)*y
+      dy+=sin(turn)*x+(cos(turn)-1)*y
+      prev=origin
+      angle=next
+      const c=cos(angle),s=sin(angle)
+      const tx=dx+(1-c)*origin.x+s*origin.y,ty=dy-s*origin.x+(1-c)*origin.y
+      if(mark)mark.set(c*point.x-s*point.y+tx,s*point.x+c*point.y+ty,point.z)
+      if(!data)continue
+      const {p,n,position,normal}=data
+      for(let i=start*3,end=i+count*3;i<end;i+=3){
+        position.array[i]=c*p[i]-s*p[i+1]+tx
+        position.array[i+1]=s*p[i]+c*p[i+1]+ty
+        normal.array[i]=c*n[i]-s*n[i+1]
+        normal.array[i+1]=s*n[i]+c*n[i+1]
+      }
+    }
+    for(const {mesh,position,normal} of [skin,discs]){
+      position.needsUpdate=normal.needsUpdate=true
+      mesh.geometry.boundingSphere=null
+    }
+  }
+  return {bend,anchor}
+}
+
+// Slow the pump for reading. Step samples the latter part of each
+// stroke so the mantle widths differ and the jet is still visible.
+const interval=3
+const stroke=t=>PI*(t/interval+.2)
+const status=t=>cos(stroke(t))>0?0:1
+
 export function create(){
-  const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
-  const mantle=part('mantle',[-.56,2.03,.73]),eyes=part('eyes',[.72,.67,.776])
+  const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
   const arms=part('arms',[-2.37,-.793,.25]),suckers=part('suckers',[1.59,-1.91,1.65])
   const siphon=part('siphon',[.972,.241,.901])
-  const brick=0xb33039,orange=0xe75536,copper=0xcd3e30,salmon=0xff9560,cream=0xffd596,ink=0x201227
   const bulb=group(mantle,[0,.61,0])
-  function hood(a,v){
-    const r=sin(v*PI)*(.945-.119*cos(v*PI))
-    return [r*sin(a),1.04-1.21*cos(v*PI),r*cos(a)-.31*v]
+  tint(sheet(bulb,100,66,(u,v)=>{
+    const a=TAU*u,h=sin(v*PI),k=cos(v*PI)
+    const r=h*(1-.13*k+.017*sin(9*a+v*17)*h+.012*cos(17*a-31*v)*h)
+    return [r*sin(a)+.09*v*v,.99-1.19*k,.93*r*cos(a)-.66*v*v]
+  },skin,true),mantleSkin,.57)
+
+  // One continuous collar flares between the eight arm roots.
+  const head=group(eyes)
+  function collar(u,v){
+    const a=TAU*u,fold=.5-.5*cos(8*a)
+    const skirt=(1-v)**3
+    const r=.82+.14*sin(v*PI)+(.27+.14*fold)*skirt-.82*v**10
+    return [r*sin(a),-.53+1.65*v-.25*fold*skirt,.93*r*cos(a)-.06*v]
   }
-  sheet(bulb,54,31,(u,v)=>hood(TAU*u,v),orange,true)
-  for(let j=0;j<144;j++){
-    const v=.25+(j%19)*.036
-    oval(bulb,hood(j*2.397,v),.026+.033*(.5+.5*cos(j*134.29)),j%3?copper:salmon,7)
-  }
-  batch(bulb)
-  oval(arms,[0,.34,0],[.91,.74,.924],copper,31)
+  tint(sheet(arms,96,30,collar,skin,true),mantleSkin,.57)
+  tint(sheet(arms,96,6,(u,v)=>{
+    const [x,y,z]=collar(u,0)
+    return [x*(1-v),y*(1-v)-.60*v-.08*sin(PI*v),z*(1-v)]
+  },skin,true),mantleSkin)
+  const bridge=oval(head,[0,.565,0],[.87,.565,.866],skin,38)
+  tint(bridge,mantleSkin,.61)
   for(const s of [-1,1]){
-    const g=group(eyes,[s*.615,.647,.567])
-    g.rotation.y=s*.493
-    oval(g,[0,0,0],[.359,.379,.265],brick,22)
-    oval(g,[0,.012,.138],[.255,.257,.227],0xffae2b,23)
-    oval(g,[0,0,.336],[.222,.066,.049],ink,21)
-    oval(g,[-.077,.085,.345],.04,0xfffcee,11)
+    const g=group(head,[s*.57,.646,.47])
+    g.rotation.y=s*.68
+    const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,30)
+    socket.rotation.z=-s*.26
+    const iris=oval(g,[0,0,.155],[.237,.208,.157],skin,36)
+    const gold=new Color(0xffcc61),bronze=new Color(0x642611)
+    tint(iris,(x,y,z)=>{
+      const a=Math.atan2(y,x)
+      return blend(bronze,gold,.2+.62*z+.17*sin(31*a)+.11*cos(51*a)-.22*y)
+    },.29)
+    oval(g,[0,0,.276],[.194,.049,.049],paint(ink,{roughness:.22}),26)
+    oval(g,[-.064,.027,.319],.017,0xfffcea,10)
+    const lid=rim(g,a=>[.211*cos(a),.145*sin(a),.238-.016*sin(a)],.056,skin,44,9)
+    tint(lid,mantleSkin,.54)
+    tint(socket,mantleSkin,.63)
   }
+
   const vent=[[.27,-.01,.08],[.627,.077,.498],[1.043,.227,.963]]
-  tube(siphon,vent,u=>.231-.097*u,salmon,22,18)
-  const dir=V(vent[2]).sub(V(vent[1])).normalize()
-  oval(siphon,vent[2],[.121,.121,.024],ink,22).quaternion.setFromUnitVectors(V([0,0,1]),dir)
+  const outlet=V(vent[2]),dir=outlet.clone().sub(V(vent[1])).normalize()
+  const funnel=tube(siphon,vent,u=>.233-.114*u+.018*u**9,skin,24,24)
+  tint(funnel,(x,y,z)=>blend(mantleSkin(x,y,z),sand,.74*z),.56)
+  // Turn the last ring of the funnel inward to form a hollow outlet.
+  const lip=[[.137,0],[.133,.017],[.117,.025],[.1,.017],[.094,-.018],[.09,-.14],[0,-.16]]
+  const normals=funnel.geometry.attributes.normal,sides=funnel.geometry.parameters.radialSegments
+  const lining=sheet(siphon,sides,lip.length-1,(u,v)=>{
+    const [r,h]=lip[Math.round(v*(lip.length-1))]
+    const radial=V([0,0,0]).fromBufferAttribute(normals,normals.count-sides-1+Math.round(u*sides))
+    return outlet.clone().addScaledVector(radial,r).addScaledVector(dir,h).toArray()
+  },skin,true)
+  const inside=new Color(ink)
+  tint(lining,(x,y,z,i)=>blend(inside,sand,[.73,.88,1,.62,.14,.01,0][i%lip.length]),.43)
   const flow=[]
-  for(let i=0;i<4;i++)flow.push(oval(siphon,[0,0,0],.043,0x6ce3f4,8))
+  for(let i=0;i<4;i++){
+    const marker=oval(siphon,[0,0,0],.043,0x6ce3f4,8)
+    marker.quaternion.setFromUnitVectors(V([0,0,1]),dir)
+    flow.push(marker)
+  }
+
   const swivel=[]
+  const radius=t=>.409*(1-t)**1.32+.012
   for(let j=0;j<8;j++){
-    const a=TAU*(j+.53)/8
+    const a=TAU*(j+.50)/8
     const arm=group(arms),cups=group(suckers)
-    const A=j*.71,h=.16*cos(3.07*j),len=.18*cos(1.41*j)
-    const line=curve([[.35,0,.33],[.804,-.34,.243],[1.23,-1.24,.119],[1.66,-1.61+.31*sin(A),-.074],
-      [2.39+len,-1.42+h,-.23],[2.967+len,-.9+h*3,-.28],[2.896+len,-.42+h*3,-.162],[2.568+len,-.49+h*3,.077],[2.612+len,-.826+h*3,.161]])
-    tube(arm,line,t=>.424*(1-t)**1.32+.022,j%3?orange:copper,76,16)
-    for(let i=0;i<18;i++){
-      const v=.108+.0401*i,r=.424*(1-v)**1.32+.022
-      const p=line.getPointAt(v),u=line.getTangentAt(v),n=V([u.y,-u.x,0]).normalize()
-      for(const s of [1,-1]){
-        const d=n.clone().multiplyScalar(.731).add(V([0,0,s*.687])).normalize()
-        const c=p.clone().addScaledVector(d,r*.959)
-        for(const [off,k,col] of [[0,1,cream],[.085,.61,brick]]){
-          const disc=oval(cups,c.clone().addScaledVector(d,off*r).toArray(),[.275*r*k,.275*r*k,.123*r*k],col,8)
-          disc.quaternion.setFromUnitVectors(V([0,0,1]),d)
-        }
+    const h=.36*cos(2.6*j),len=.30*sin(1.53*j),sway=.37*sin(j*2.22)
+    const bend=[.55,1.02,.72,.38,1.1,.54,.81,.93][j]
+    const line=curve([[.32,.045,0],[.78,-.29,.05],[1.13,-.99,.08+sway*.4],
+      [1.62,-1.46+h,sway],[2.24+len,-1.51+h,sway*.8],
+      [2.8+len,-1.32+h+.32*bend,-.21],[2.96+len,-1.29+h+1.05*bend,-.35],
+      [2.67+len,-1.27+h+1.34*bend,-.19],[2.46+len,-1.4+h+1.03*bend,.02],
+      [2.58+len,-1.49+h+.87*bend,.08]])
+    const limb=tube(arm,line,radius,skin,82,18)
+    tint(limb,(x,y,z)=>mantleSkin(x,y,z+j*.79),.58)
+    // Orient both cup rows perpendicular to the local arm tangent.
+    const rows=[]
+    for(let i=0;i<20;i++){
+      const v=.105+.049*i-.00073*i*i,r=radius(v)
+      const row={v}
+      rows.push(row)
+      const p=line.getPointAt(v),u=line.getTangentAt(v)
+      const n=V([u.y,-u.x,0]).normalize(),across=n.clone().cross(u).normalize()
+      for(const side of [1,-1]){
+        const d=n.clone().multiplyScalar(.81).addScaledVector(across,side*.59)
+        const c=p.clone().addScaledVector(d,.93*r)
+        // Recessed centre, raised sealing rim, then a skirt into the skin.
+        const cup=sheet(cups,11,4,(t,k)=>{
+          const [w,h]=profile[Math.round(k*4)]
+          return [cos(t*TAU)*w*r,-sin(t*TAU)*w*r,h*r]
+        },0xffcf9d,true)
+        cup.position.copy(c)
+        cup.quaternion.setFromUnitVectors(V([0,0,1]),d)
+        if(j===0&&i===8&&side===1)cups.userData.mark=row.mark=c
       }
     }
     batch(cups)
-    swivel.push({a,arm,cups})
+    tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
+    swivel.push({a,arm,cups,...flexArm(line,limb,cups,rows,j*2.22)})
   }
   function update(t=0,id=''){
-    show(id,id==='suckers'?['arms']:id==='siphon'?['eyes','mantle','arms']:[])
-    const q=(1+sin(t*2.27))*.5
+    show(id,id==='suckers'||id==='arms'?['arms','suckers']:id==='siphon'?['eyes','mantle','arms']:[])
+    bridge.visible=id==='eyes'
+    const angle=stroke(t),q=(1+sin(angle))*.5
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
-    for(const {a,arm,cups} of swivel){
-      for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.11*sin(a*3+1.46*t),'YXZ')
+    for(const {a,arm,cups,bend} of swivel){
+      if(arms.visible)bend(t)
+      for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
+    const front=swivel[0].cups,left=swivel[6]
+    suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
+    arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
+    const jet=Math.max(0,cos(angle))
     flow.forEach((m,i)=>{
-      const u=((t*1.35+i/4)%1)
-      m.position.copy(V(vent[2])).addScaledVector(dir,.84*u)
-      m.scale.setScalar((.032+.033*u)*q)
+      const u=(t*.75+i/4)%1
+      m.visible=jet>.01
+      m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
+      const width=(.049-.02*u)*jet
+      m.scale.set(width,width,width*1.85)
     })
     root.rotation.y=.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.72,0,3.58,.345,.109],arms:[0,-.64,0,7.96,.205,1.19],eyes:[0,.665,.54,2.56,.21,.127],
-    suckers:[0,-1.22,0,7.37,.115,-1.34],siphon:[1.1,.263,1.024,2.422,.359,.289]}
-  const view=(id,aspect=1)=>camera(frames[id]||[0,.29,0,8.08/Math.min(1.14,Math.max(1,aspect)),.22,.254])
+  const frames={mantle:[0,1.64,-.27,3.43,.345,.109],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.18,.64,.38,2.44,.54,.127],
+    suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
+  const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval,status}
 }
