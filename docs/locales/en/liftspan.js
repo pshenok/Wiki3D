@@ -2,7 +2,7 @@ export const articles = {
   "lift": {
     "name": "Lifting span",
     "subtitle": "A level road rises",
-    "body": "Pick a triangle in the red truss and follow its corners through the lift. The entire road section rises as one piece. Its two ends stay at the same height as it clears the approaches.\n\nA raised span frees the channel between the towers for vessels. The span remains overhead, so available clearance depends on how far the machinery can raise it.",
+    "body": "Could the ferry fit under the road? Compare the red tip of its mast with the bottom of the bridge. Advance four steps from reset. Both ends of the road rise together.\n\nTwo more steps put the ferry under the bridge. The road stays up until the ferry is clear. Even at full lift, a taller mast might still be too high.",
     "source": "Federal Railroad Administration · Vertical lift bridges",
     "url": "https://railroads.dot.gov/sites/fra.dot.gov/files/fra_net/15200/PB94206216.pdf#page=27",
     "related": [
@@ -13,7 +13,7 @@ export const articles = {
   "towers": {
     "name": "Guide towers",
     "subtitle": "A fixed frame at each end",
-    "body": "The white columns stand on foundations outside the opening. Look toward the top to find two wheels, one on either side of the road. The cables change direction over them.\n\nThe towers support this machinery and guide the span along a vertical path. Keeping the ends aligned allows the span to return to the same two road edges when it lowers.",
+    "body": "Watch the white columns as the red span rises. The columns stay still and guide the road straight up and down so its ends line up with the fixed road again.\n\nAt the top, follow the turquoise cables over the wheels. Each wheel turns around a fixed axle. The towers carry the load down to the foundations.",
     "source": "Federal Railroad Administration · Vertical lift bridges",
     "url": "https://railroads.dot.gov/sites/fra.dot.gov/files/fra_net/15200/PB94206216.pdf#page=27",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "weights": {
     "name": "Counterweights",
     "subtitle": "Trading height with the roadway",
-    "body": "Follow the gold blocks on the outer sides of the towers. As the red truss climbs, the blocks descend. A segment of cable shortens on one side of each wheel while its partner lengthens.\n\nCounterweights balance much of the span’s own weight. This reduces the force the drive must supply, although the machinery still has to accelerate and control the moving parts.",
+    "body": "Follow one turquoise cable from the red beam, over the wheel and down to a gold block. Advance two steps from reset. The beam rises as far as the block drops. The cable trades length between its two sides.\n\nThese blocks are counterweights. They balance much of the road’s weight, so the motor needs less force to lift it. The motor still has to start and stop the moving parts.",
     "source": "Federal Railroad Administration · Vertical lift bridges",
     "url": "https://railroads.dot.gov/sites/fra.dot.gov/files/fra_net/15200/PB94206216.pdf#page=27",
     "related": [

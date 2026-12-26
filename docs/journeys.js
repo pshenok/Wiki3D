@@ -75,7 +75,8 @@ const itineraries={
   orbitmap: ["orbitplanes", "orbitplanes/low", "orbitplanes/polar", "orbitplanes/fixed", "lagrange/line", "webb/shield"],
   cargopath: ["bulker", "containership/stacks", "bulker/cover", "bulker/hold", "hoppercar/slope", "hoppercar/gates", "haultruck/body"],
   islandwater: ["reefs", "barrierisland/beach", "barrierisland/marsh", "reefs/fringe", "reefs/barrier", "reefs/atoll"],
-  reeds: ["bassoon", "saxophone/neck", "bassoon/reed", "bassoon/boot", "flute/head", "flute/pads", "saxophone/keys"]
+  reeds: ["bassoon", "saxophone/neck", "bassoon/reed", "bassoon/boot", "flute/head", "flute/pads", "saxophone/keys"],
+  boatuphill: ["lockchamber", "lockchamber/gates", "gatevalve/passage", "buoyancy/half", "lockchamber/vessel", "lockchamber/water"]
 }
 export const routes=Object.entries(itineraries).map(([id,[cover,...steps]])=>({
   id,cover,steps,...t[id],tint:sections[cover].tint
@@ -128,32 +129,144 @@ function itinerary(r,here=-1){
       '<span>'+image(a.group)+'</span><div><small>'+t.stop+' '+(i+1)+' · '+sections[a.group].title+'</small><b>'+a.name+'</b></div>'+
       (here===i?icon('Focus'):'')+'</a>'
   }).join('')
-  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p><div class="routeStops">'+parts+
+  const copy=ui.discover
+  const body=openDialog(r.title,'<section class="journeyPanel"><p>'+r.description+'</p>'+
+    '<div class="routeShare">'+
+    (here>0?'<button data-stop>'+icon('LinkPart')+copy.copyStop+'</button>':'')+
+    '<button>'+icon('LinkPart')+copy.copyJourney+'</button>'+
+    '<span id="shareFeedback" role="status"></span>'+
+    '<div class="copyFallback" hidden><input type="text" aria-labelledby="shareFeedback" readonly></div></div>'+
+    '<div class="routeStops">'+parts+
     '</div><div class="checkNav"><a href="'+listLink+'">'+t.all+'</a>'+
     (here<0?'<a class="primary" href="'+stepURL(r,p.at)+'">'+p.action+'</a>':'<a href="'+stepURL(r)+'">'+t.replay+'</a>')+'</div></section>')
+  if(here<0){
+    const dialog=$('#dialog')
+    const opener=$('[data-toc="'+r.id+'"]')
+    const action=body.querySelector('.checkNav .primary')
+    // Follow progress from another tab without replacing the open dialog.
+    function refreshAction(event){
+      if(event.key!==null&&event.key!==key(r))return
+      const latest=progress(r)
+      action.href=stepURL(r,latest.at)
+      action.textContent=latest.action
+    }
+    window.addEventListener('storage',refreshAction)
+    dialog.addEventListener('close',()=>{
+      window.removeEventListener('storage',refreshAction)
+      if(dialog.open||opener.isConnected)return
+      // The catalog may have been rebuilt or filtered since opening.
+      const button=$('[data-toc="'+r.id+'"]')
+      const target=button||$('#routeStatus')
+      target.focus()
+    },{once:true})
+  }
+  const share=body.querySelector('.routeShare')
+  const buttons=share.querySelectorAll('button')
+  for(const button of buttons)button.onclick=async()=>{
+    if(button.hasAttribute('aria-disabled'))return
+    const current=button.hasAttribute('data-stop')
+    const link=body.querySelector(current?'.routeStop[aria-current]':'.routeStop').href
+    for(const b of buttons)b.setAttribute('aria-disabled','true')
+    const feedback=share.querySelector('[role="status"]')
+    const fallback=share.querySelector('.copyFallback')
+    const initialFocus=document.activeElement
+    feedback.textContent=''
+    fallback.hidden=true
+    try{
+      await navigator.clipboard.writeText(link)
+      feedback.textContent=current?copy.stopCopied:copy.journeyCopied
+    }catch{
+      if(!share.isConnected||!$('#dialog').open)return
+      feedback.textContent=current?copy.selectStop:copy.selectJourney
+      const input=fallback.querySelector('input')
+      input.value=link
+      fallback.hidden=false
+      // Clipboard permission can resolve after the reader has tabbed to a stop.
+      if(document.activeElement===initialFocus){
+        input.focus()
+        input.select()
+      }
+    }finally{
+      for(const b of buttons)b.removeAttribute('aria-disabled')
+      const active=document.activeElement
+      if(share.isConnected&&active!==initialFocus&&body.contains(active)){
+        active.scrollIntoView({block:'nearest'})
+      }
+    }
+  }
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('#dialog').close())
+}
+// Continue in catalog order, wrapping once without restarting a completed route.
+export function nextUnfinished(current){
+  const start=routes.indexOf(current)
+  for(let offset=1;offset<routes.length;offset++){
+    const route=routes[(start+offset)%routes.length]
+    const state=progress(route)
+    if(!state.done)return {route,at:state.at}
+  }
+  return null
 }
 function quiz(r,i){
   const q=r.quiz
-  const body=openDialog(t.question,'<section class="journeyPanel"><h3>'+q.ask+'</h3>'+
+  const body=openDialog(t.question,'<section class="journeyPanel"><h3 id="quizQuestion">'+q.ask+'</h3>'+
+    '<div role="group" aria-labelledby="quizQuestion">'+
     q.choices.map(choice=>'<button class="choice"><span></span>'+choice+'</button>').join('')+
-    '<div id="feedback" role="status"></div><div class="checkNav"><button id="review">'+t.contents+'</button><a href="'+listLink+'">'+t.all+'</a></div></section>')
-  body.querySelector('#review').onclick=()=>itinerary(r,i)
+    '</div><div id="feedback" role="status"></div><div class="checkNav"><button id="review">'+t.contents+'</button><a href="'+listLink+'">'+t.all+'</a></div></section>')
+  body.querySelector('#review').onclick=()=>{
+    itinerary(r,i)
+    // The dialog stays open, but the review button has been removed.
+    const current=body.querySelector('.routeStop[aria-current]')
+    current.focus({preventScroll:true})
+    current.scrollIntoView({block:'center'})
+  }
   const choices=[...body.querySelectorAll('.choice')]
   choices.forEach((button,n)=>button.onclick=()=>{
     const yes=n===q.correct
     button.classList.add(yes?'rightAnswer':'wrongAnswer')
     button.querySelector('span').innerHTML=icon(yes?'Check':'X')
-    $('#feedback').innerHTML='<strong>'+(yes?t.done:t.retry)+'</strong><p>'+q.hints[n]+'</p>'
-    if(!yes)return
+    const feedback=body.querySelector('#feedback')
+    const nav=body.querySelector('.checkNav')
+    // Keep each attempted answer's explanation available when revisiting it.
+    button.setAttribute('aria-description',(yes?t.done:t.retry)+'. '+q.hints[n])
+    if(yes){
+      feedback.removeAttribute('role')
+      nav.before(feedback)
+    }else button.after(feedback)
+    feedback.innerHTML='<strong>'+(yes?t.done:t.retry)+'</strong><p>'+q.hints[n]+'</p>'
+    if(!yes){
+      feedback.scrollIntoView({block:'nearest'})
+      return
+    }
     record(r,i,true)
     choices.forEach(b=>b.disabled=true)
     $('#dialogTitle').textContent=r.title
-    const next=routes[(routes.indexOf(r)+1)%routes.length]
-    body.querySelector('.checkNav').innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" href="'+stepURL(next,progress(next).at)+'">'+t.onward+'</a>'
-    body.querySelector('.primary').focus({preventScroll:true})
-    $('#feedback').scrollIntoView({block:'nearest'})
+    showContinuation(r,nav,feedback)
   })
+}
+function showContinuation(r,nav,feedback){
+  feedback.insertAdjacentHTML('beforeend','<p hidden><strong>'+t.allDone+'</strong></p>')
+  const complete=feedback.lastElementChild
+  nav.innerHTML='<a href="'+listLink+'">'+t.all+'</a><a class="primary" aria-describedby="feedback"></a>'
+  const [all,onward]=nav.children
+  // Keep the same focused link when another tab advances or finishes a journey.
+  function refresh(event){
+    if(event?.key&&!event.key.startsWith('wiki3d-route-'))return
+    const next=nextUnfinished(r)
+    const moveFocus=!next&&document.activeElement===all
+    all.hidden=!next
+    complete.hidden=!!next
+    onward.href=next?stepURL(next.route,next.at):listLink
+    onward.textContent=next?t.onward:t.all
+    if(next)onward.setAttribute('aria-label',[t.onward,next.route.title,status(next.at,next.route)].join(' · '))
+    else onward.removeAttribute('aria-label')
+    if(moveFocus)onward.focus()
+    if(document.activeElement===onward)onward.scrollIntoView({block:'nearest'})
+  }
+  refresh()
+  feedback.scrollIntoView({block:'nearest'})
+  onward.focus()
+  window.addEventListener('storage',refresh)
+  $('#dialog').addEventListener('close',()=>window.removeEventListener('storage',refresh),{once:true})
 }
 export function routeSubjects(route){
   return [...new Set(route.steps.map(path=>sections[database[path].group].category))]
@@ -165,7 +278,9 @@ export function filterJourneys(subject='',status='',source=routes){
     return !status || (done?'done':resume?'resume':'new')===status
   })
 }
+let refreshGrid
 export function renderJourneys(){
+  if(refreshGrid)return refreshGrid()
   const lib=$('#library')
   document.title=t.label+' — Wiki3D'
   document.body.classList.add('browsing')
@@ -185,21 +300,48 @@ export function renderJourneys(){
   const key=query.get('subject')
   subject.value=subjects.has(key)?key:''
   state.value=statuses.some(([k])=>k===query.get('progress'))?query.get('progress'):''
+  const grid=$('.routeGrid'),empty=$('.routeEmpty')
+  const cards=new Map()
   function paint(){
     const selected=filterJourneys(subject.value,state.value)
-    $('#routeCount').textContent=selected.length+' / '+routes.length
-    $('.routeEmpty').hidden=!!selected.length
-    $('.routeGrid').innerHTML=selected.map(r=>{
+    const count=selected.length+' / '+routes.length
+    if($('#routeCount').textContent!==count)$('#routeCount').textContent=count
+    const active=document.activeElement
+    const resetFocused=empty.contains(active)
+    empty.hidden=!!selected.length
+    // Filtering preserves catalog order. Leave surviving controls in place
+    // so a progress update from another tab keeps keyboard focus.
+    const visible=new Set(selected)
+    for(const [r,card] of cards)if(!visible.has(r)){
+      card.remove()
+      cards.delete(r)
+    }
+    selected.forEach((r,i)=>{
+      let card=cards.get(r)
+      if(!card){
+        card=document.createElement('li')
+        card.className='routeCard'
+        card.dataset.cover=r.cover
+        card.style.setProperty('--tint',r.tint)
+        card.innerHTML='<a class="routeCover" aria-label="'+r.title+'">'+image(r.cover)+'<span></span></a>'+
+          '<div class="routeBody"><h2><a>'+r.title+'</a></h2><p>'+r.description+'</p>'+
+          '<div class="routeNav"><a></a><button data-toc="'+r.id+'">'+icon('List')+t.contents+'</button></div></div>'
+        card.querySelector('button').onclick=()=>itinerary(r)
+        cards.set(r,card)
+        grid.insertBefore(card,grid.children[i]||null)
+      }
       const p=progress(r)
+      const stateKey=p.done?'done':p.resume?'resume-'+p.at:'new'
+      if(card.dataset.progress===stateKey)return
+      card.dataset.progress=stateKey
       const href=stepURL(r,p.at)
-      const meta=p.done?icon('Check')+t.complete:p.resume?status(p.at,r):icon('Journey')+statusText(r)
-      return '<li class="routeCard" data-cover="'+r.cover+'" style="--tint:'+r.tint+'">'+
-        '<a class="routeCover" href="'+href+'" aria-label="'+r.title+'">'+image(r.cover)+'<span>'+meta+'</span></a>'+
-        '<div class="routeBody"><h2><a href="'+href+'">'+r.title+'</a></h2><p>'+r.description+'</p>'+
-        '<div class="routeNav"><a href="'+href+'">'+p.action+'</a><button data-toc="'+r.id+'">'+icon('List')+t.contents+'</button></div></div></li>'
-    }).join('')
-    for(const b of lib.querySelectorAll('[data-toc]'))b.onclick=()=>itinerary(routes.find(r=>r.id===b.dataset.toc))
+      for(const link of card.querySelectorAll('a'))link.href=href
+      card.querySelector('.routeNav a').textContent=p.action
+      card.querySelector('.routeCover span').innerHTML=p.done?icon('Check')+t.complete:p.resume?status(p.at,r):icon('Journey')+statusText(r)
+    })
+    if(!active.isConnected||(resetFocused&&empty.hidden))state.focus()
   }
+  refreshGrid=paint
   function apply(){
     for(const [key,input] of [['subject',subject],['progress',state]]){
       if(input.value)query.set(key,input.value)

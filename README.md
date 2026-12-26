@@ -4,21 +4,21 @@
 
 [**Open Wiki3D**](https://wiki3d.online/) · [Follow sound from a record to your ear](https://wiki3d.online/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://wiki3d.online/?section=roottip&journey=leafwater#hairs)
 
-[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](demo.gif)](https://wiki3d.online/?section=lockchamber#water)
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](https://raw.githubusercontent.com/pshenok/Wiki3D/main/demo.gif)](https://wiki3d.online/?section=lockchamber#water)
 
 **When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://wiki3d.online/?section=lockchamber#water) to pause the cycle and rotate the lock.
 
 ## Explore the collection
 
 <p>
-  <img src="docs/covers/ear.webp" width="29%" alt="Ear cutaway">
-  <img src="docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
-  <img src="docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
-  <img src="docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/ear.webp" width="29%" alt="Ear cutaway">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
+  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way connections and 68 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **622 interactive models, 2148 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
@@ -32,7 +32,7 @@ Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way co
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |
 | Computing | 27 | 87 | RGB pixels, Rule 90, Binary search |
 | Electronics | 16 | 48 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
-| Musical instruments | 26 | 80 | Piano action, Frame harp, Panpipes |
+| Musical instruments | 27 | 84 | Piano action, Frame harp, Panpipes |
 | Inventions | 27 | 84 | Sundial, Laminated padlock, Rotary telephone |
 | Wildlife | 47 | 157 | Tufted owl, Flamingo, American white pelican |
 | Prehistoric life | 12 | 36 | Stegosaurus, Triceratops, Ankylosaurus |
@@ -41,9 +41,11 @@ Version 0.10.0 includes **621 interactive models, 2144 articles, 2027 two-way co
 | Transport | 35 | 114 | Hot-air balloon, Airship, Container ship |
 <!-- catalog:end -->
 
-**Explore** opens a searchable grid or list. Choose a subject or type a name, a formula or a part. For example, search for **nucleus** to compare an animal cell, a comet and a plant cell. Use the subject menu at the end of the filter row to see the whole collection. **Surprise me** stays in the selected subject and favors models outside your recent history.
+**Explore** opens a searchable grid or list. Choose a subject or type a name, a formula or a part. For example, search for **nucleus** to compare an animal cell, a comet and a plant cell. You can also ask **How does a canal lock work?** or **What is a solar eclipse?** to find the matching model. Use the subject menu at the end of the filter row to see the whole collection. **Surprise me** stays in the selected subject and favors models outside your recent history.
 
 **Journeys** connects individual parts across models. Filter by subject or progress to find a question you would like to explore. Follow the prompts and try a short question at the end. Hints explain each answer. Resume from the last stop on this device, or replay a completed journey.
+
+Open **View stops** on a catalog card or select the journey title while reading. Choose **Copy journey from start** to share the first stop. From the second stop onward, **Copy link to this stop** shares your current place instead.
 
 The first edition is in English. We welcome corrections, connections between subjects, translations and new scenes. See [CONTRIBUTING.md](CONTRIBUTING.md) for a first change that takes only a few lines.
 
@@ -57,7 +59,7 @@ python3 -m http.server 8000 --directory docs --bind 127.0.0.1
 
 Open [Wiki3D](http://127.0.0.1:8000/), [Lungs](http://127.0.0.1:8000/?section=human#lungs), [How we hear](http://127.0.0.1:8000/?section=speaker&journey=hearing#cone) or [all journeys](http://127.0.0.1:8000/?view=journeys). ES modules and model loading require HTTP. The checkout runs as supplied, without a package install, account or API key. After editing articles or the registry, run `npm run catalog` to refresh the English bundle, README totals and illustrated catalog.
 
-Use drag to rotate, wheel or pinch to zoom, and Shift-drag or two fingers to move. Press **/** for global search, **0** to reset the camera, **Esc** to close an article. Save a topic or individual article with the bookmark icon. **Recent** remembers the latest page for each of the last 60 topics. Bookmarks, journey progress, layout preferences and history stay in this browser. Clear history from Recent. Use **Step** on a discrete animation to pause and advance one state. **Copy article link** opens the same detail on another device without including your journey progress.
+Use drag to rotate, wheel or pinch to zoom, and Shift-drag or two fingers to move. Press **/** for global search, **0** to reset the camera, **Esc** to close an article. With the model focused, use **Shift + arrow keys** to pan and **Space** to toggle playback or rotation. Save a topic or individual article with the bookmark icon. **Recent** remembers the latest page for each of the last 60 topics. Bookmarks, journey progress, layout preferences and history stay in this browser. Clear history from Recent. On models with a **Step** button, press **.** (period) while the model has focus to pause and advance one step. **Copy article link** opens the same detail on another device without including your journey progress.
 
 ## Run checks
 

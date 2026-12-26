@@ -1,28 +1,107 @@
-import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
+import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
+import {urinaryFlow} from './urinary-flow.js'
+import {createLocator} from './locator.js'
+import {renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
+import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {swallowScene,swallowMotion} from './swallow.js'
+import {jawScene,jawMotion} from './jaw.js'
+import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
+import {kneeMotion,kneeScene} from './knee-motion.js'
+import {hipMotion,hipScene} from './hip.js'
+import {ankleMotion,ankleScene} from './ankle.js'
+import {wristMotion,wristScene} from './wrist.js'
+import {motionControls,sharedPosition} from './anatomy-motion.js'
 import { A } from './sections.js'
+import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
+const locator=createLocator(space)
+let anchor
+// Article close-ups can favour a different side from overview labels.
+const locatorHints={
+ scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
+ ribs:[-.111,1.31,.052]
+}
+const drawAirflow=airflowMarker(space)
+const airways=document.createElement('button')
+airways.hidden=true
+airways.id='breathAirways'
+airways.title='See the airways through the lungs'
+airways.innerHTML='<span>Airways</span><b class="toggle"></b>'
+$('#context').after(airways)
+airways.onclick=()=>{
+ if(!breath?.active)return
+ breath.toggleBranches()
+ sync()
+}
 let model=$('#model')
+const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
+const demonstrations=[
+  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
+    sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
+  {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
+    leftBones(['humerus','forearm','hands']))},
+  {...hipMotion,articles:['femur','pelvis'],scene:()=>hipScene([
+    ...sceneParts('skeleton','pelvis'),...leftBones(['femur','patella','shin','feet'])])},
+  {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(
+    leftBones(['femur','patella','shin','feet']),sceneParts('muscles','thigh'))},
+  {...ankleMotion,articles:['feet','shin','calf'],scene:()=>ankleScene(
+    leftBones(['femur','patella','shin','feet']),['calf','shin_muscles'].flatMap(key=>sceneParts('muscles',key)))},
+  {...wristMotion,articles:['hands'],scene:()=>wristScene(
+    leftBones(['humerus','forearm','hands']),['forearm_muscles','hand_muscles'].flatMap(key=>sceneParts('muscles',key)))}
+]
+const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
+
+let demo,motionScene,demoTimer
+const guides=document.createElement('button')
+guides.id='motionGuides'
+guides.hidden=true
+guides.title='Show or hide movement arrows and diagrams'
+guides.innerHTML='<span>Guides</span><b class="toggle"></b>'
+const muscles=document.createElement('button')
+muscles.id='motionMuscles'
+muscles.hidden=true
+muscles.textContent='Muscles'
+muscles.title='Show or hide the muscles'
+$('#context').after(guides,muscles)
+muscles.onclick=()=>{
+ if(!motionScene?.bones)return
+ const show=items===motionScene.bones
+ items=show?motionScene.items:motionScene.bones
+ setPressed(muscles,show)
+ lastDraw=''
+ request()
+}
+guides.onclick=()=>{
+ if(!motionScene)return
+ const show=!motionScene.guide
+ motionScene.guide?.remove()
+ motionScene.guide=show?demo.motion.guide($('#viewer')):null
+ setPressed(guides,show)
+ demo.showGuides(show)
+ request()
+}
+const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
+demoPreference.addEventListener('change',event=>{
+ if(!event.matches||!demo?.active)return
+ demo.pause()
+ if(autoplay)spin(false)
+})
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+let heart
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
+reducedMotion.addEventListener('change',event=>{
+ quiet=event.matches
+ if(quiet)heart?.pause()
+})
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
-const spots={
- brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
- skull:[-.048,1.651,.053],mandible:[.042,1.529,.048],clavicle:[-.093,1.426,.027],humerus:[.194,1.264,-.023],spine:[-.003,1.118,-.037],ribs:[-.111,1.31,.052],pelvis:[.111,.977,-.013],forearm:[-.25,1.008,.001],hands:[.284,.826,.034],femur:[-.093,.663,.013],shin:[-.076,.315,.01],feet:[.106,.049,.075],
- deltoid:[-.195,1.371,.005],chest:[.094,1.318,.084],upperarm:[-.184,1.208,.006],abs:[.035,1.103,.104],thigh:[-.101,.716,.076],calf:[.112,.352,-.064],back:[-.054,1.28,-.113],
- arteries:[-.19,1.248,-.003],veins:[.213,1.152,.012],aorta:[.012,1.38,.016],esophagus:[.008,1.278,-.018],kidneys:[.064,1.118,-.023],cerebellum:[.035,1.589,-.075]
-}
-const layouts={
- all:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- organs:[['brain',-1,-.022],['trachea',1,-.036],['lungs',-1,-.048],['heart',1,-.046],['liver',-1,.034],['stomach',1,.043],['colon',-1,.039],['small',1,.062]],
- skeleton:[['skull',-1,-.03],['mandible',1,-.043],['clavicle',-1,-.046],['ribs',1,-.049],['spine',-1,-.04],['humerus',1,.073],['pelvis',1,.04],['forearm',-1,.058],['femur',-1,.06],['shin',-1,.05],['feet',1,-.05]],
- muscles:[['deltoid',-1,-.065],['chest',1,-.045],['upperarm',-1,.053],['abs',1,.064],['thigh',-1,.05],['calf',1,-.05]],
- vessels:[['aorta',1,-.095],['heart',-1,-.077],['arteries',-1,.06],['veins',1,.062]]
-}
 const tagCache=new Map()
-let beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
+let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,view,scale,raf,previous=0,focus='',layer='all',inBody=false,autoplay=false,showNames=true,full=false,hov='',toastID,returnState=null
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
 function init(){
@@ -32,26 +111,188 @@ function init(){
 
 }
 function setLayer(id){
- layer=id;cam=pose();full=false
+ layer=id
  spin(false);highlight('')
  sync()
 }
+let selection='',frame,flow
+const phaseAt=heartbeat()
+let beatRate=quiet?0:1,pausedByUser=false
+function setRate(rate){
+ beatRate=rate
+ phaseAt(0,0)
+ for(const button of $$('.lung-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ lastDraw=''
+ request()
+}
+reducedMotion.addEventListener('change',event=>{
+ if(event.matches){setRate(0);flow?.pause()}
+ else if(!pausedByUser&&!beatRate)setRate(1)
+})
+function showsHeartbeat(){
+ return !breath?.active&&!inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
+}
+function detailControls(){
+ article.querySelector('.lung-speed')?.remove()
+ article.querySelector('.anatomy-detail')?.remove()
+ article.querySelector('.detail-note')?.remove()
+ selection=pairedArticles.get(focus)??''
+ const lungs=focus==='lungs'
+ const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ const intestine=focus==='small'||focus==='colon'
+ const airway=focus==='trachea'||focus==='bronchi'
+ const regions=vesselRegions[focus]
+ const group=document.createElement('div')
+ group.className='anatomy-detail'
+ group.setAttribute('role','group')
+ let options
+ if(regions){
+   group.classList.add('vessel-regions')
+   group.ariaLabel=ui.vesselRegion
+   options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
+ }else if(focus==='kidneys'||focus==='bladder'){
+   group.ariaLabel=ui.urinaryView
+   if(focus==='kidneys'){
+     group.classList.add('paired-context')
+     options=[['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]
+   }else options=[['',A.bladder.name]]
+   options.push(['urinary',ui.withUreters])
+ }else if(focus==='brain'){
+   group.classList.add('brain-parts')
+   group.ariaLabel=ui.brainView
+   options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
+ }else if(intestine){
+   group.ariaLabel=ui.intestineView
+   options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
+ }else if(airway){
+   group.ariaLabel=ui.airwayView
+   options=[['',A[focus].name],['airways',ui.airways],['lungs',ui.withLungs]]
+ }else if(skull){
+   group.ariaLabel=ui.skullView
+   options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
+ }else if(heart){
+   group.ariaLabel=ui.heartView
+   options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
+ }else if(spine){
+   group.ariaLabel=ui.spineRegion
+   options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
+ }else if(pairedArticles.has(focus)){
+   group.ariaLabel=lungs?ui.lungView:ui.bodySide
+   options=[['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
+   if(lungs){
+     group.classList.add('paired-context')
+     options.push(['withHeart',ui.withHeart])
+   }
+ }else return
+ for(const [value,label,caption] of options){
+   const button=document.createElement('button')
+   button.dataset.detail=value
+   button.textContent=label
+   if(caption){
+     const note=document.createElement('small')
+     note.textContent=caption
+     if(spine)note.style.color='#'+spineRegions[value]
+     button.append(note)
+   }
+   button.onclick=()=>{
+     // Keep the same close-up while switching layers of the same model.
+     const samePair=intestine&&selection!==''&&value!==''
+     const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
+     const keepPose=!inBody&&(heart||samePair||bothLungs)
+     const keepAngle=!inBody&&(airway||intestine)
+     selection=value
+     inBody=false
+     // Fit the new extent without losing the viewing angle.
+     if(!keepPose&&keepAngle){
+       spin(false)
+       cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+     }else if(!keepPose)reset()
+     sync()
+   }
+   group.append(button)
+ }
+ article.querySelector('.latin').after(group)
+ if(lungs){
+   const speed=document.createElement('div')
+   speed.className='lung-speed'
+   speed.setAttribute('role','group')
+   speed.ariaLabel=ui.heartbeat
+   const label=document.createElement('span')
+   label.textContent=ui.heartbeat
+   speed.append(label)
+   for(const [rate,text] of [[0,ui.pause],[.25,'¼×'],[1,'1×']]){
+     const button=document.createElement('button')
+     button.textContent=text
+     button.dataset.rate=rate
+     setPressed(button,beatRate===rate)
+     button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
+     speed.append(button)
+   }
+   group.after(speed)
+ }
+ if(heart||regions||intestine||lungs){
+   const note=document.createElement('p')
+   note.className='detail-note'
+   note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   group.after(note)
+ }
+}
 function sync(){
+ heart?.setContext(!showsHeartbeat())
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
- $('#context').hidden=!focus
+ $('#context').hidden=!focus||!!breath?.active
  setPressed($('#context'),inBody)
  setPressed($('#fit'),full)
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- items=sceneParts(layer,focus,inBody)
+ locator.select(inBody?A[focus].name:'')
+ airways.hidden=!breath?.active
+ setPressed(airways,!!breath?.branches)
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody)
+ anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
+ const details=article.querySelector('.anatomy-detail')
+ if(details)details.hidden=!!(breath?.active||demo?.active)
+ const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
+ items=visible.parts
+ if(visible.selection==='urinary'){
+   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
+ }else{
+   flow?.remove()
+   flow=null
+ }
+ const note=article.querySelector('.detail-note')
+ if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ const speed=article.querySelector('.lung-speed')
+ if(speed)speed.hidden=!showsHeartbeat()
+ frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
+ for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
+ motionScene?.guide?.remove()
+ motionScene=null
+ guides.hidden=true
+ muscles.hidden=true
+ if(demo?.active){
+   $('#context').hidden=true
+   if(engine){
+     motionScene=demo.motion.scene()
+     guides.hidden=!demo.motion.guide
+     setPressed(guides,demo.guided)
+     if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
+     muscles.hidden=!motionScene.bones
+     setPressed(muscles,true)
+     items=motionScene.items
+   }
+ }
  size()
 }
+let articleSize
 function size(){
+ clearTimeout(settleTimer)
+ settleTimer=0
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
@@ -59,12 +300,27 @@ function size(){
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
-   const {mid,size}=bounds(focus)
+   const {size}=frame
    const [sx,sy,sz]=size
+   articleSize=size
    const span=Math.max(sx,sz)
-   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),H*(mobile.matches?.59:.655)/(sy+.008))
-   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
+   const height=focus==='feet'&&!inBody?sz:sy
    cy=H*(mobile.matches?.437:.46)
+   let room=H*(mobile.matches?.59:.655)
+   const urinary=selection==='urinary'&&!inBody
+   if(urinary)room=H*(mobile.matches?.67:.76)
+   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
+     const top=space.getBoundingClientRect().top
+     const bottom=$('#bar').getBoundingClientRect().top-top-6
+     // The tall combined view fits beside Overview. The pair can overlap it.
+     const start=urinary?6:$('#home').getBoundingClientRect().bottom-top+6
+     if(bottom>start){
+       room=Math.min(room,bottom-start)
+       cy=clamp(cy,start+room/2,bottom-room/2)
+     }
+   }
+   baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
+   if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
    cy=H*.449
@@ -72,6 +328,7 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
+ if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -82,68 +339,151 @@ function size(){
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
  tagCache.clear()
- request()
+ limit();request()
 }
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?bounds(focus).mid:[0,full?.86:1.28,0]
+ const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
+ if(motionScene){
+   const target=demo.motion.mid
+   for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
+ }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
+// Wheel and key repeats have no pointerup event. Use the same preview as
+// dragging, then request a final frame at the exact settled camera pose.
+let settleTimer=0
+function previewMotion(){
+ clearTimeout(settleTimer)
+ settleTimer=setTimeout(()=>{
+   settleTimer=0
+   request()
+ },135)
+}
 let slowFrames=0, pendingCPU=false
+function replaceEngine(next){
+  const focused=document.activeElement===model
+  model.replaceWith(next.canvas)
+  model=next.canvas;engine=next;slowFrames=0;size()
+  if(focused)model.focus({preventScroll:true})
+}
+// Keep the original canvas alive until the browser can rebuild its GPU resources.
+let lostEngine
+model.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  if(!engine?.gpu||model!==event.target)return
+  lostEngine=engine
+  adaptRenderer()
+})
+model.addEventListener('webglcontextrestored',()=>{
+  if(!lostEngine)return
+  const restored=lostEngine
+  lostEngine=null
+  try{restored.restore()}catch(error){console.warn(error);return}
+  pendingCPU=false // Ignore a late software import after a quick recovery.
+  if(engine===restored)size()
+  else replaceEngine(restored)
+})
 async function adaptRenderer(){
   if(pendingCPU||!engine?.gpu)return
-  pendingCPU=true
+  const task=renderer(model.cloneNode(),true)
+  pendingCPU=task
   try{
-    const alt=model.cloneNode()
-    const fallback=await renderer(alt,true)
-    model.replaceWith(alt)
-    model=alt;engine=fallback;size()
-  }catch{pendingCPU=false}
+    const fallback=await task
+    if(pendingCPU===task)replaceEngine(fallback)
+  }catch(error){console.warn(error)}
+  finally{if(pendingCPU===task)pendingCPU=false}
 }
+// Rotation can move a focused label off screen. Resume after leaving the labels.
+labels.addEventListener('focusout',()=>{previous=0;request()})
+let breathTimer
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
+ if(!event.matches||!breath?.active)return
+ breath.pause()
+ if(autoplay)spin(false)
+})
 function draw(t){
  raf=null
+ clearTimeout(demoTimer)
+ if(motionScene){
+   const running=!document.hidden&&!pop.open
+   const progress=demo.tick(t,running)
+   // Rotating a paused model changes the projection, not the vertices.
+   if(progress!==motionScene.progress){
+     motionScene.move(progress)
+     motionScene.progress=progress
+     for(const item of motionScene.items)if(item.dynamic)item.pose=progress
+     lastDraw=''
+   }
+   if(running&&demo.playing&&!autoplay)demoTimer=setTimeout(request,26)
+ }
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
- if(autoplay&&engine?.gpu&&!document.hidden&&gap>275){
+ const rotating=autoplay&&!pop.open&&!document.hidden&&!labels.contains(document.activeElement)
+ if(rotating&&engine?.gpu&&gap>275){
    if(++slowFrames>=2)adaptRenderer()
  }else slowFrames=0
  previous=t
- if(autoplay)cam.yaw+=dt*.00042
+ if(rotating)cam.yaw+=dt*.00042
+ renderFrame(t,rotating)
+ if(rotating)request()
+}
+// Render according to actual motion. The rotation button can remain
+// pressed while a keyboard user examines a label or opens a dialog.
+function renderFrame(t,autoplay){
  camera()
+ if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H)
+ const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
+ const before=breath?.phase
+ breath?.tick(t,breathing)
+ if(before!==breath?.phase)lastDraw=''
+ clearTimeout(breathTimer)
+ if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
  if(engine){
-   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
-   const phase=t*.00118%1
-   const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
-   const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
+   const wholeHeart=showsHeartbeat()
+   const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
+   const phase=phaseAt(t,!heart&&running?beatRate:0)
+   const beat=wholeHeart&&(heart?running:phase!==null)
+   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
+   const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
+   const amount=breath?.active?expansion(breath.phase):0
    for(const d of items){
-     d.hover=0
+     if(breath?.active)d.stretch=breathTransform(d.key,amount)
+     d.hover=hov&&d.key===hov?1:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
-   engine.draw(items,view,autoplay||dragged&&points.size>0)
+   engine.draw(items,view,moving)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true
+   // A pulsing frame cannot stand in for a still frame after motion stops.
+   if(beat)lastDraw=''
    clearTimeout(beatTimer)
-   if(beat&&!autoplay)beatTimer=setTimeout(()=>{if(focus==='heart'&&!inBody)request()},26)
+   if(running&&!autoplay)beatTimer=setTimeout(()=>{if(showsHeartbeat())request()},26)
  }
  placeTags()
  $('#zin').disabled=cam.zoom>=5.999
  $('#zout').disabled=cam.zoom<=.501
- if(autoplay&&!document.hidden)request()
 }
+let rear=false,rows
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
  if(focus)return
- for(const [key,side,bend] of layouts[layer]){
+ rows=(rear?rearLabels:frontLabels)[layer]
+ for(const [key,side] of rows){
    const el=document.createElement('button')
    el.className='call'+(side===-1?' is-left':'')
    el.dataset.key=key
-   el.innerHTML='<span>'+(names[key]||A[key].name)+'</span><svg width="1" height="1" aria-hidden="true"><path/></svg><b class="orb"></b>'
+   el.innerHTML='<span>'+(names[key]||A[key].name)+'</span><svg width="1" height="1" aria-hidden="true"><path/></svg><b class="orb landmark"><i></i></b>'
    el.onclick=()=>openPart(key)
-   el.onmouseenter=()=>{cancelAnimationFrame(moveRAF);highlight(key)}
+   el.onmouseenter=()=>highlight(key)
    el.onmouseleave=()=>highlight('')
    el.onfocus=()=>highlight(key)
    el.onblur=()=>highlight('')
@@ -152,40 +492,60 @@ function makeTags(){
 }
 function placeTags(){
  if(focus||!showNames)return
+ // A small dead band at profile prevents flicker while dragging.
+ const facing=Math.cos(cam.yaw)
+ if(rear?facing>.1:facing<-.1){
+   rear=!rear
+   highlight('')
+   makeTags()
+ }
  const tiny=mobile.matches, mini=tiny&&W<540
  const rail=$('#modes').getBoundingClientRect(),dock=$('.tools').getBoundingClientRect()
  const edgeR=tiny?W-13:W-dock.width-(W-dock.right)-20
  const edgeL=tiny?13:rail.right+15
- const taken=[0,0]
- let visible=0
+ const taken=[0,0],markers=[]
+ const area=space.getBoundingClientRect()
+ const bar=$('#bar').getBoundingClientRect()
+ const barTop=bar.top-area.top
+ // The 40 px marker is also a touch target. Keep it clear of the controls
+ // even when its text label and connector fit beside them.
+ const overlapsMarker=(x,y,box)=>x+20>box.left-area.left&&x-20<box.right-area.left&&
+   y+20>box.top-area.top&&y-20<box.bottom-area.top
+ const dockLeft=dock.left-area.left,dockTop=dock.top-area.top
+ const dockBottom=dock.bottom-area.top
+ // Measure before writing transforms to avoid relayout for each label.
+ for(const el of labels.children)if(!tagCache.has(el.dataset.key))el.style.display=''
  const all=[...labels.children].map((el,i)=>{
-   let [key,side,bend]=layouts[layer][i]
-   let spot=spots[key]
-   if(key==='ribs'&&layer==='skeleton')spot=[.11,1.306,.05]
+   const [key,side,bend,landmark]=rows[i]
+   const spot=landmark||spots[key]
    let [x,y]=project(spot,view,scale,cx,H/2)
+   if(!tagCache.has(key))tagCache.set(key,el.getBoundingClientRect().width)
    return {el,key,side,bend,x,y}
  }).sort((a,b)=>a.y-b.y)
  for(const {el,key,side,bend,x,y} of all){
-   if(!tagCache.get(key))el.style.display=''
-   const width=tagCache.get(key)||el.getBoundingClientRect().width
-   tagCache.set(key,width)
+   const width=tagCache.get(key)
    const s=side===1?1:0
    const lean=key==='brain'||key==='skull'||key==='trachea'||key==='mandible'
    const distance=Math.min(W*(tiny?.38:.255),Math.max(lean?136:175,baseScale*(lean?.315:.392)))
    let X=side===1?Math.min(cx+distance,edgeR-width):Math.max(cx-distance,edgeL+width)
    if(tiny){X=side===1?Math.min(W-width-14,cx+distance):Math.max(14+width,cx-distance)}
-   const top=tiny?24:26,bot=H-(tiny?60:38)
-   if(mini&&key==='stomach'&&!full)X=Math.min(X,W-width-59)
+   const top=tiny?24:26,bot=tiny?Math.min(H-60,barTop-25):H-38
    let Y=clamp(y+bend*baseScale*(full?.78:1),top,bot)
-   const barTop=$('#bar').offsetTop-space.offsetTop
-   Y=Math.max(Y,taken[s]+(mini?43:48))
-   const obscured=tiny&&side===1&&Y>dock.top-space.getBoundingClientRect().top-20&&X+width>W-58
+   Y=Math.max(Y,taken[s]+(mini?45:48))
+   // Keep the entire touch target beside the zoom controls. If the
+   // connector would be too short, try a free slot just above them.
+   if(tiny&&side===1&&Y+22>dockTop&&Y-22<dockBottom&&X+width>dockLeft-8){
+     const inset=dockLeft-8-width
+     if(inset-x<14&&dockTop-25>=taken[s]+48&&Y-dockTop<45)Y=dockTop-25
+     else X=inset
+   }
    const len=(X-x)*side
-   const hide=(mini&&['forearm','mandible'].includes(key)&&!full)||(full&&['trachea','colon','small','mandible','forearm'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||obscured||(Y>barTop-16&&Math.abs(X-cx)<170)
+   const hide=markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
+     overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
+     (full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''
    if(hide)continue
    taken[s]=Y
-   visible++
    let l=side===1?X:X-width
    el.style.transform='translate('+l+'px,'+(Y-22)+'px)'
    const ax=x-l,ay=y-Y+22,from=(side===1?0:width)-side*(mini?6:11)
@@ -193,59 +553,110 @@ function placeTags(){
    el.querySelector('path').setAttribute('d','M'+from+' 22H'+end+'L'+ax+' '+ay)
    const orb=el.lastElementChild
    orb.style.left=ax+'px';orb.style.top=ay+'px'
+   markers.push({x,y,orb})
+ }
+ for(const marker of markers){
+   marker.orb.firstElementChild.style.inset=markerInsets(marker,markers).join('px ')+'px'
  }
 }
 function highlight(key){
+ if(moveRAF)cancelAnimationFrame(moveRAF)
+ moveRAF=0
  if(key===hov)return
  hov=key
+ // A stationary camera still needs a new frame when the selection changes.
+ lastDraw=''
  for(const el of labels.children)el.classList.toggle('lit',el.dataset.key===key)
  space.classList.toggle('hot',!!key)
  $('#hover').hidden=true
  request()
 }
 function spin(on){
+ if(on)highlight('')
  autoplay=on;previous=0
  setPressed($('#spin'),on)
  $('#spin').innerHTML=icon(on?'Pause':'Orbit')+'<span>'+(on?ui.pause:ui.rotate)+'</span>'
  $('#spin').ariaLabel=on?ui.pause:ui.rotate
  request()
 }
+function zoomAtMarker(factor){
+ zoomBy(factor,...locator.zoomOrigin())
+}
 function zoomBy(f,x=cx,y=cy){
+ applyZoom(f,x,y)
+ limit();request()
+}
+function applyZoom(f,x,y){
  let old=cam.zoom
  cam.zoom=clamp(cam.zoom*f,.5,6)
+ if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+(x-cx)*(1-mul)
  cam.dy=cam.dy*mul+(y-cy)*(1-mul)
- limit();request()
 }
 function limit(){
  const z=cam.zoom
- cam.dx=clamp(cam.dx,-W*.37*Math.max(1,z*.68),W*.37*Math.max(1,z*.68))
- cam.dy=clamp(cam.dy,-H*(focus||full?.42:.36)*z,(focus||full?.48:1.22)*baseScale*z)
  cam.pitch=clamp(cam.pitch,-1.48,1.48)
+ if(focus){
+   // At the opening scale keep the organ centre above the playback bar.
+   // At higher zoom, allow travel along its projected width and height.
+   const rot=transform(cam.yaw,cam.pitch)
+   const extra=axis=>Math.max(0,z-1)*baseScale*.5*articleSize.reduce(
+     (span,length,i)=>span+length*Math.abs(rot[axis+i]),0)
+   const x=W*.34+extra(0),y=extra(3)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,.25*H-cy-y,.61*H-cy+y)
+ }else{
+   // Keep the head reachable and let a vertical swipe reveal the feet,
+   // even when the overview starts at torso height.
+   const mid=full?.86:1.28,vertical=baseScale*z*Math.cos(cam.pitch)
+   const x=W*.37*Math.max(1,z*.68)
+   cam.dx=clamp(cam.dx,-x,x)
+   cam.dy=clamp(cam.dy,Math.min(-.15*H,.68*H-cy-mid*vertical),.60*H-cy+(1.72-mid)*vertical)
+ }
 }
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
+function articlePose(){
+ cam.yaw=angles(focus)
+ if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
+ if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
+ if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
+}
 function reset(){
+ highlight('')
  spin(false);cam=pose()
- if(focus)cam.yaw=angles(focus)
+ if(demo?.active)cam.yaw=demo.motion.yaw
+ else if(focus)articlePose()
  else {full=false;stage.classList.remove('fitted');setPressed($('#fit'),false);$('#fit').title=$('#fit').ariaLabel=ui.full}
  size()
 }
-$('#zin').onclick=()=>zoomBy(1.27)
-$('#zout').onclick=()=>zoomBy(1/1.27)
+$('#zin').onclick=()=>zoomAtMarker(1.27)
+$('#zout').onclick=()=>zoomAtMarker(1/1.27)
 $('#reset').onclick=reset
-$('#fit').onclick=()=>{full=!full;cam=pose();spin(false);sync()}
+$('#fit').onclick=()=>{full=!full;cam={...pose(),yaw:cam.yaw};spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
-let dragged=false,initial=null,moveTime=0,moveRAF=0
+let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
  if(focus||!engine||!view)return ''
  return pick(items,view,(pt[0]-cx)/scale,(H/2-pt[1])/scale,layer)
+}
+// Limit mesh picking during motion, but always sample the final pointer position.
+function sampleHover(time){
+ if(time-moveTime<40){
+   moveRAF=requestAnimationFrame(sampleHover)
+   return
+ }
+ moveRAF=0
+ moveTime=time
+ hoverAt(hoverPoint)
 }
 function hoverAt(pt){
  const key=hit(pt)
@@ -258,10 +669,14 @@ function hoverAt(pt){
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
 }
 space.addEventListener('pointerdown',e=>{
- if(e.target.closest('.call')||e.button===2)return
+ const label=e.target.closest('.call')
+ if(e.button===2||(label&&e.pointerType!=='touch'))return
  e.preventDefault()
- cancelAnimationFrame(moveRAF)
+ // A touch on a label may start a pinch. Only activate it after a single tap.
  space.setPointerCapture(e.pointerId)
+ if(points.size>=2)return
+ tapLabel=label
+ cancelAnimationFrame(moveRAF)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
  space.classList.add('drag')
@@ -269,22 +684,22 @@ space.addEventListener('pointerdown',e=>{
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
  if(!points.has(e.pointerId)){
-   if(e.pointerType==='mouse'&&!autoplay&&!focus&&!e.target.closest('.call')&&performance.now()-moveTime>40){
-     moveTime=performance.now()
-     cancelAnimationFrame(moveRAF)
-     moveRAF=requestAnimationFrame(()=>hoverAt(pt))
+   if(e.pointerType==='mouse'&&!autoplay&&!focus&&!e.target.closest('.call')){
+     hoverPoint=pt
+     if(!moveRAF)moveRAF=requestAnimationFrame(sampleHover)
    }
    return
  }
  const prev=points.get(e.pointerId)
  const dx=pt[0]-prev[0],dy=pt[1]-prev[1]
- if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<4)return
+ if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<(tapLabel?8:4))return
  dragged=true
  points.set(e.pointerId,pt)
  if(points.size>=2){
    const other=[...points.entries()].find(([id])=>id!==e.pointerId)[1]
    const dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1])
-   zoomBy(dist(pt)/Math.max(5,dist(prev)),(prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
+   applyZoom(Math.max(5,dist(pt))/Math.max(5,dist(prev)),
+     (prev[0]+other[0])*.5,(prev[1]+other[1])*.5)
    cam.dx+=dx*.5;cam.dy+=dy*.5
  }else if(e.shiftKey||e.buttons===4){cam.dx+=dx;cam.dy+=dy}
  else{
@@ -300,35 +715,91 @@ function release(e){
  if(!points.size){
     space.classList.remove('drag');request()
     if(!dragged&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const key=hit(local(e))
       if(key)openPart(key)
     }
  }
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(event,release)
-space.onpointerleave=()=>{cancelAnimationFrame(moveRAF);highlight('')}
+space.onpointerleave=()=>highlight('')
 space.addEventListener('wheel',e=>{
  e.preventDefault()
+ if(!e.deltaY)return
+ previewMotion()
  const [x,y]=local(e)
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
 },{passive:false})
+function locateVessel(side){
+ camera()
+ if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}))reset()
+ else if(autoplay)spin(false)
+}
 function select(key){
+ flow?.remove()
+ flow=null
+ let beforeBreath
+ breath=breathingParts.includes(key)?breathingControls(article,icon,key==='bronchi',reframe=>{
+   if(reframe){
+     if(breath.active){
+       beforeBreath={cam,inBody}
+       inBody=false
+       cam=pose()
+     }else{
+       cam=beforeBreath.cam
+       inBody=beforeBreath.inBody
+     }
+     spin(false)
+     sync()
+   }else{
+     lastDraw=''
+     request()
+   }
+ }):null
  if(!key){
+   demo=null
    if(returnState){cam=returnState.cam;layer=returnState.layer;full=returnState.full}
    else if(focus){cam=pose();layer='all';full=false}
    focus='';inBody=false;returnState=null
  }else{
+   let saved
+   const motion=motions.get(key)
+   function enterMotion(){
+     saved={cam,inBody}
+     cam={...pose(),yaw:motion.yaw};inBody=false
+   }
+   demo=motion?motionControls(article,icon,motion,reframe=>{
+     if(!reframe){request();return}
+     if(demo.active){
+       enterMotion()
+     }else{
+       cam=saved.cam;inBody=saved.inBody
+     }
+     spin(false);sync()
+   },sharedPosition(location.hash,key)):null
    if(!focus)returnState={cam:{...cam},layer,full}
-   focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
+   focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
+   detailControls();articlePose()
+   if(demo?.active)enterMotion()
  }
+ heart?.remove()
+ heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
 }
+function pan(dx,dy){
+ spin(false)
+ cam.dx+=dx
+ cam.dy+=dy
+ limit()
+}
 function keyboard(e){
+ if(e.repeat&&(['=','+','-','_'].includes(e.key)||
+    (e.key.startsWith('Arrow')&&!e.target.closest('#article'))))previewMotion()
  if(e.key==='Escape'&&autoplay)spin(false)
  else if(e.key==='0')reset()
- else if(['=','+','-','_'].includes(e.key))zoomBy(['=','+'].includes(e.key)?1.2:1/1.2)
+ else if(['=','+','-','_'].includes(e.key))zoomAtMarker(['=','+'].includes(e.key)?1.2:1/1.2)
  else if(e.key.startsWith('Arrow')&&!e.target.closest('#article')){
    e.preventDefault();spin(false)
    if(e.key==='ArrowLeft')cam.yaw-=.13
@@ -338,13 +809,28 @@ function keyboard(e){
    limit();request()
  }
 }
-pop.onclose=()=>{if(focus==='heart')request()}
+reducedMotion.addEventListener('change',event=>{
+ quiet=event.matches
+ if(quiet)spin(false)
+ else if(focus==='heart')request()
+})
+pop.onclose=()=>{previous=0;if(autoplay||showsHeartbeat()||flow||breath?.playing)request()}
 window.addEventListener('resize',size)
 new ResizeObserver(size).observe(space)
 document.addEventListener('visibilitychange',request)
+pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
 renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
-return {select, keyboard, size}
+const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
+ label,
+ subject:A[articles[0]].name,
+ terms:[name,keywords,...articles.map(key=>A[key].name)].join(' '),
+ start(){
+   openPart(articles[0])
+   demo.start(demoPreference.matches)
+ }
+}))
+return {select, keyboard, pan, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
 }

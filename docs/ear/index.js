@@ -1,3 +1,4 @@
+import {ink} from '../lib/forms.js'
 import {scene,curve,points,TAU} from '../lib/organics.js'
 const {PI,sin,cos,exp}=Math
 
@@ -60,46 +61,66 @@ export function create(){
   batch(canal)
   const air=paint(0xa9fbff,{emissive:0x35e6fc,emissiveIntensity:.66})
   const waves=Array.from({length:4},()=>rim(canal,a=>[0,cos(a),sin(a)],.067,air,26,5))
+  const gold=ink(0xffd441)
+  waves[0].name='pressureGuide'
   // Dome with a fixed rim. The middle moves farther than the edges.
   const tympanum=group(drum,[-.57,-.38,0])
   tympanum.rotation.z=-.36
   const disc=group(tympanum)
+  disc.name='membrane'
   const radial=(a,r=1)=>[.155*(1-r*r),.594*r*cos(a),.568*r*sin(a)]
   sheet(disc,48,12,(u,v)=>radial(u*TAU,v),paint(0x97cdd9,{roughness:.24}),true)
   rim(tympanum,a=>radial(a),.055,0xdbe4dd)
   for(let j=0;j<18;j++)tube(disc,points(9,v=>radial(TAU*j/18,.157+.79*v)),.009,0xd1e8e2,9,5)
 
+  batch(disc)
+
   // Hammer, anvil, stirrup, joined near the top of the middle ear.
-  const ivory=0xffe4ad
+  const ivory=paint(0xffe4ad),bone=paint(0xffc571),foot=paint(0xffe4ad)
+  const parts=[
+    {name:'malleus',normal:ivory,detail:paint(0xe69779,{roughness:.72})},
+    {name:'incus',normal:bone,detail:paint(0xf0ba53,{roughness:.72})},
+    {name:'stapes',normal:foot,detail:paint(0xa699ee,{roughness:.72})}
+  ]
   const chain=group(bones,[0,.49,0])
   const oss=group(chain,[0,-.49,0])
-  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory)
+  oss.name='boneChain'
+  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory,28,14)
   oval(oss,[-.42,-.42,.04],.083,ivory)
-  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory)
-  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6)
-  const bone=0xffc571
-  oval(oss,[.078,.53,.022],[.224,.249,.192],bone)
-  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone)
-  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone)
-  oval(oss,[.64,-.13,.105],.094,ivory)
+  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory,22)
+  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6,10)
+  oval(oss,[-.46,.25,.16],.016,ivory,8)
+  oval(oss,[.078,.53,.022],[.224,.249,.192],bone,22)
+  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone,18,12)
+  oval(oss,[.54,.69,-.13],.028,bone,10)
+  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone,28,14)
+  oval(oss,[.64,-.13,.105],.094,foot,16)
   for(const sign of [-1,1]){
-    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,ivory,14)
+    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,foot,14,10)
   }
-  oval(oss,[1.096,-.13,.1],[.059,.245,.113],ivory)
+  oval(oss,[1.096,-.13,.1],[.059,.245,.113],foot,20)
   batch(oss)
+  for(const part of parts){
+    part.mesh=oss.children.find(m=>m.material===part.normal)
+    part.mesh.name=part.name
+  }
 
   // Loops rising from the vestibule extend in three spatial planes.
-  const aqua=0x57d7d0
   oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22)
   const loops=[
     [[1.37,.41,.07],[1.12,.98,-.08],[1.25,1.68,-.20],[1.88,1.98,-.26],[2.38,1.46,-.32],[2.18,.69,-.43],[1.72,.31,-.40]],
     [[1.83,.52,-.33],[2.32,1.14,-.61],[2.68,1.34,-1.18],[2.76,.935,-1.57],[2.47,.27,-1.25],[1.87,.12,-.41]],
     [[1.43,.46,.14],[1.789,.75,.74],[2.58,.83,.99],[2.948,.61,.38],[2.64,.44,-.41],[2.08,.34,-.47],[1.80,.28,-.27]]
   ]
-  for(const [i,path] of loops.entries()){
-    tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),[aqua,0x1aa8b9,0x91eee1][i],36,11)
-  }
-  batch(balance)
+  // Keep a single color family in the overview. In the close-up each
+  // canal gets its own color so the paths stay distinct when rotated.
+  const canals=loops.map((path,i)=>{
+    const normal=paint([0x57d7d0,0x1aa8b9,0x91eee1][i])
+    const detail=paint([0x57d7d0,0xffa036,0x9884ee][i])
+    const loop=tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),normal,36,11)
+    loop.name='canalLoop'
+    return {loop,normal,detail}
+  })
   // A tapering spiral toward the apex. The spotlight is illustrative.
   const spiral=t=>{
     const a=PI*1.032+t*TAU*2.46
@@ -109,20 +130,22 @@ export function create(){
   const thick=t=>.277-.171*t
   const duct=curve([[1.18,-.13,.09],[1.31,-.40,.08],[1.38,-.78,-.04],...points(99,spiral)])
   tube(cochlea,duct,thick,0x378bd4,194,15)
-  tube(cochlea,points(99,t=>{
+  const ridge=curve(points(99,t=>{
     const [x,y,z]=spiral(t)
     return [x,y,z+.93*thick(t)]
-  }),t=>.021-.011*t,0x90e2fb,145,5)
+  }))
+  tube(cochlea,ridge,t=>.021-.011*t,0x90e2fb,145,5)
   oval(cochlea,[2.62,-.97,-.211],[.969,.938,.474],0x206a9a,30)
   oval(cochlea,[1.18,-.16,.09],[.262,.23,.270],0x367abe,22)
   oval(cochlea,spiral(1),.114,0x77bddd)
   oval(cochlea,[1.186,-.13,.095],[.10,.286,.24],0x91cbed)
   batch(cochlea)
   const cable=t=>[2.62+2.84*t,-.95+.66*t-.083*sin(t*TAU),-.94+.55*t]
+  const bundleRadius=t=>.227+.35*(1-t)**4
   for(let i=0;i<12;i++){
     const a=TAU*i/12
     tube(nerve,points(22,t=>{
-      const [x,y,z]=cable(t),r=.227+.35*(1-t)**4
+      const [x,y,z]=cable(t),r=bundleRadius(t)
       return [x,y+r*cos(a+.37*t),z+r*sin(a+.37*t)]
     }),t=>.076+.021*(1-t)**4,i%2?0xffd353:0xf39e21,28,7)
   }
@@ -132,31 +155,65 @@ export function create(){
 
   const glow=paint(0xffffbf,{emissive:0xffc649,emissiveIntensity:1.49})
   const pulse=oval(cochlea,[0,0,0],.091,glow)
-  const impulse=oval(nerve,[0,0,0],[.09,.302,.302],glow)
+  // In the close-up, follow the pale ridge at a steady speed from base to tip.
+  const tracer=group(cochlea)
+  tracer.name='coilGuide'
+  oval(tracer,[0,0,0],.111,ink(0x092748))
+  oval(tracer,[-.025,.025,.078],.079,ink(0xffd54a))
+  // Keep the signal marker outside the fibers, even at the wide end.
+  const impulse=group(nerve)
+  impulse.name='nerveSignal'
+  const border=ink(0x073356)
+  for(const x of [-.063,.063])rim(impulse,a=>[x,cos(a),sin(a)],.044,border,36)
+  rim(impulse,a=>[0,cos(a),sin(a)],.068,ink(0x4dfbff),36)
   const frames={
-    pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.9,-.17,.29],
-    eardrum:[-.54,-.37,0,1.73,-.96,.23],ossicles:[.31,.19,.05,2.36,-.14,.18],
-    balance:[1.99,.941,-.185,3.09,-.27,.29],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
-    nerve:[4.01,-.57,-.50,3.98,.21,.12]
+    pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.45,-.38,.24],
+    eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
+    balance:[2.11,1.02,-.44,3.09,1.07,.91],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
+    nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
+  const frequency=.56
   function update(t=0,id='',aspect=1){
-    show(id)
-    const phase=t*.56
+    for(const part of parts)part.mesh.material=id==='ossicles'?part.detail:part.normal
+    const comparing=id==='balance'
+    for(const {loop,normal,detail} of canals)loop.material=comparing?detail:normal
+    const passage=id==='canal'
+    const middle=id==='eardrum'||id==='ossicles'
+    const signal=id==='nerve'
+    const tracing=id==='cochlea'
+    show(id,middle?['eardrum','ossicles']:signal?['cochlea']:passage?['eardrum']:[])
+    const phase=t*frequency
     const motion=cos(TAU*phase)
     disc.scale.x=1+.42*motion
     chain.rotation.z=.071*motion
+    // Offset the close-up by half a step so no step lands on the wrap.
+    const offset=passage?4.5/8:0
     waves.forEach((o,i)=>{
-      const u=(phase+i)%4/4
+      const u=(phase+i+offset)%4/4
+      o.material=passage&&i===0?gold:air
+      o.rotation.z=passage?tympanum.rotation.z*u**4:0
       o.position.set(-3.86+3.29*u,y(u),.13-.13*u)
-      o.scale.setScalar(.33*sin(PI*u)**.37+.040)
+      const envelope=sin(PI*u)**.37
+      o.scale.setScalar(passage?.21+.16*envelope:.040+.33*envelope)
     })
     const q=(.24+t*.286)%1.68
-    pulse.visible=q<=1
+    tracer.visible=tracing
+    if(tracing){
+      // Leave one step at the tip before returning to the entrance.
+      const step=(phase*8+1e-9)%17
+      ridge.getPointAt(Math.min(1,step/16),tracer.position)
+    }
+    pulse.visible=!signal&&!tracing&&q<=1
     pulse.position.set(...spiral(Math.min(1,q)))
     pulse.position.z+=thick(Math.min(q,1))
-    impulse.visible=id==='nerve'||q>1
-    impulse.position.set(...cable(id==='nerve'?(t*.71+.57)%1:Math.max(0,(q-1)/.68)))
-    root.rotation.y=.072*sin(t*.41)
+    impulse.visible=signal||q>1
+    // In close-up, start where the bundle emerges from behind the spiral.
+    const u=signal ? .43+.57*((phase+1e-10)%1) : Math.max(0,(q-1)/.68)
+    impulse.position.set(...cable(u))
+    const radius=bundleRadius(u)+.15
+    impulse.scale.set(1,radius,radius)
+    // Hold the camera still to compare the membrane and signal across steps.
+    root.rotation.y=middle||signal||tracing||passage||comparing?0:.072*sin(t*.41)
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){
@@ -164,5 +221,5 @@ export function create(){
     return camera(frames[id]||[-.05,.06,.06,aspect<.83?10.86:span,-.17,.15])
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,interval:1/(8*frequency)}
 }

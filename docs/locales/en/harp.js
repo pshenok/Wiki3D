@@ -13,7 +13,7 @@ export const articles = {
   "strings": {
     "name": "String plane",
     "subtitle": "A row of different spans",
-    "body": "Follow a red or blue string from a pin to the sloping board. The distance between these points changes dramatically across the frame. With equal tension and mass per unit length, a longer string vibrates more slowly.\n\nBuilders can vary the thickness and material as well. Color markers help a player find their place among many nearly parallel lines.",
+    "body": "Follow the two yellow dots on the enlarged red traces. Press Step eight times. The longer string completes one vibration while the shorter one completes two.\n\nIn this slow-motion comparison, one string is twice as long as the other. Both have the same tension and mass per unit length. Harp makers can also vary string thickness and material.",
     "source": "Vienna Symphonic Library · Harp",
     "url": "https://www.vsl.co.at/academy/strings/harp",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "body": {
     "name": "Soundboard and box",
     "subtitle": "Where the strings meet the wood",
-    "body": "Turn the model around the slanted edge. The broad face beneath the strings and the deeper box behind it form a single working assembly. The widest end sits beside the longest strings.\n\nA plucked string alone moves very little air. Its changing pull drives the board, which can move air over a much larger surface. On the reverse, openings connect the cavity to the room.",
+    "body": "Count the five openings in the back of the box. Rotate it to find the pale wooden soundboard on the other side. The widest end sits beneath the longest strings when the harp is assembled.\n\nA plucked string alone moves very little air. Its changing pull drives the board, which can move air over a much larger surface. On the reverse, openings connect the cavity to the room.",
     "source": "Vienna Symphonic Library · Harp",
     "url": "https://www.vsl.co.at/academy/strings/harp",
     "related": [

@@ -1,3 +1,4 @@
+import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
@@ -20,22 +21,25 @@ function webgl(canvas, gl) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const name of ['rot','center','extent','alpha','color','style','pulse','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
   const shadows=contacts(gl)
   texture(gl)
   gl.uniform1i(u.grain,1)
   gl.uniform1i(u.depths,0)
+  const animated=new Map()
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,gl.STATIC_DRAW)
+    d.vertexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,d.vertexBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER,d.vertices,d.dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
     for (const [key,n,offset] of [['pos',3,0],['normal',3,12],['ao',1,24]]) {
       const loc=gl.getAttribLocation(program,key)
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    d.indexBuffer=gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
   for(const d of data)upload(d)
@@ -52,6 +56,28 @@ function webgl(canvas, gl) {
     gl.uniformMatrix3fv(u.rot,false,[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])
     gl.uniform3fv(u.center,v.center)
     gl.uniform2fv(u.extent,v.extent)
+    // A demonstration owns its buffers until the reader leaves it.
+    // Reuse the pose for both passes and while rotating a paused model.
+    for(const [item,geo] of animated){
+      if(items.includes(item))continue
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+      animated.delete(item)
+    }
+    for(const d of items)if(d.dynamic){
+      let geo=animated.get(d)
+      if(!geo){
+        geo={dynamic:true,vertices:d.vertices,indices:d.indices,pose:d.pose}
+        upload(geo)
+        animated.set(d,geo)
+      }else if(geo.pose!==d.pose){
+        gl.bindBuffer(gl.ARRAY_BUFFER,geo.vertexBuffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
+        geo.pose=d.pose
+      }
+      d.previewGeo=geo
+    }
     function drawParts(depthOnly){
       for(const d of items){
         const [id,col,alpha,order]=d.style
@@ -65,10 +91,12 @@ function webgl(canvas, gl) {
           gl.uniform1f(u.hover,d.hover)
         }
         gl.uniform1f(u.pulse,d.pulse)
+        if(d.stretch)gl.uniform3fv(u.stretch,d.stretch)
+        else gl.uniform3f(u.stretch,1,1,0)
         const geo=d.previewGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
-        gl.drawElements(gl.TRIANGLES,geo.indices.length,gl.UNSIGNED_SHORT,0)
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
       }
     }
     gl.uniform1i(u.pass,1)
@@ -110,8 +138,9 @@ export function project(p,{rot:r,center:q},s,x,y) {
   let a=p[0]-q[0],b=p[1]-q[1],c=p[2]-q[2]
   return [x+s*(a*r[0]+b*r[1]+c*r[2]),y-s*(a*r[3]+b*r[4]+c*r[5])]
 }
-export function bounds(key) {
-  const parts=data.filter(d=>d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+// Explicit study views may combine structures from several articles.
+export function bounds(key,source) {
+  const parts=source??data.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
@@ -120,6 +149,24 @@ export function bounds(key) {
     size.push(hi-lo)
   }
   return {mid,size}
+}
+// A bounding box can center on empty space between paired structures.
+// Snap the preferred label position to the selected anatomy once per view.
+export function surfacePoint(items,key,preferred=bounds(key).mid){
+  let best=Infinity,vertices,index
+  for(const part of items){
+    if(part.key!==key||!part.vertices)continue
+    const v=part.vertices
+    for(let i=0;i<v.length;i+=7){
+      const d=(v[i]-preferred[0])**2+(v[i+1]-preferred[1])**2+(v[i+2]-preferred[2])**2
+      if(d<best){
+        best=d
+        vertices=v
+        index=i
+      }
+    }
+  }
+  return vertices?.subarray(index,index+3)
 }
 export function articleLayer(key) {
   const group=data.find(x=>x.key===key).group
@@ -131,7 +178,7 @@ export function sceneParts(layer,key,inBody=false) {
   for (const d of data) {
     let style=d.styles[layer]
     if(key==='heart'&&d.styles.heart&&!inBody){
-      q.push({...d,style:d.styles.heart,hover:0,pulse:0})
+      q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
     const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
@@ -154,6 +201,20 @@ const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
   if(!data[0].vertices)await load()
   let engine
+  // Keep both sides of a paired organ, but never accumulate a whole tour
+  // of subdivided meshes. Rotation and in-body toggles reuse the last set.
+  const surfaces=new Map()
+  let surfaceKey
+  function selectSurface(key){
+    if(key===surfaceKey)return
+    if(gpu)for(const geo of surfaces.values()){
+      gl.deleteVertexArray(geo.vao)
+      gl.deleteBuffer(geo.vertexBuffer)
+      gl.deleteBuffer(geo.indexBuffer)
+    }
+    surfaces.clear()
+    surfaceKey=key
+  }
   const gl=!forceCPU?canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true}):null
   const info=gl?.getExtension('WEBGL_debug_renderer_info')
   const emulated=info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
@@ -173,13 +234,42 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
-  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
-  canvas.addEventListener('webglcontextrestored',()=>{for(const d of data)if(d.preview)d.preview.vao=null;engine=webgl(canvas,gl);window.dispatchEvent(new Event('resize'))})
-  return {gpu,canvas,draw(items,view,moving){
+  function restore(){
+    surfaces.clear()
+    for(const d of data)if(d.preview)d.preview.vao=null
+    engine=webgl(canvas,gl)
+  }
+  return {gpu,canvas,restore,draw(items,view,moving){
+    if(gpu&&gl.isContextLost())return
+    // A moving surface owns its vertex positions and may have no static
+    // counterpart. Retire the close-up before drawing the demonstration.
+    if(items.some(d=>d.dynamic)){
+      selectSurface(null)
+      return engine.draw(items,view,moving)
+    }
     const light=moving&&preview&&items.length>10
-    if(!light)return engine.draw(items,view,moving)
+    // Only isolated articles use the extra surface. Picking, overview,
+    // in-body context and the source data retain their original geometry.
+    const key=items[0]?.surfaceKey??items[0]?.key
+    const dense=key==='brain'||key==='lungs'||key==='liver'
+    // Keep the original airway and aorta meshes during software rotation.
+    // Thin tubes cover few pixels but need many triangles at full detail.
+    const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')
+    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
+    if(!light&&!close)return engine.draw(items,view,moving)
+    if(close)selectSurface(key)
     engine.draw(items.map(d=>{
-      const geo=byName.get(d.name).preview
+      const source=byName.get(d.name)
+      let geo=source.preview
+      if(close){
+        if(!rounds(d))return d
+        geo=surfaces.get(d.name)
+        if(!geo){
+          geo=subdivide(source)
+          if(rounds(d)===2)geo=subdivide(geo,.000125)
+          surfaces.set(d.name,geo)
+        }
+      }
       return gpu?{...d,previewGeo:geo}:{...d,...geo}
     }),view,moving)
   }}
@@ -187,9 +277,16 @@ export async function renderer(canvas,forceCPU=false) {
 // Orthographic ray test in object space. Only candidate bounds need triangle tests.
 export function pick(items,v,x,y,layer) {
   const r=v.rot,o=v.center.map((val,k)=>val+x*r[k]+y*r[k+3]),dir=r.slice(6)
+  // In the vessels layer, bones are translucent landmarks. Let a visible
+  // vessel or the heart win first, then pick a bone in the gaps.
+  return nearest(items,o,dir,layer,false)||
+    (layer==='vessels'?nearest(items,o,dir,layer,true):'')
+}
+function nearest(items,o,dir,layer,background) {
   let best=-Infinity,winner=''
   outer:for(const part of items) {
     if(!articles[part.key])continue
+    if(layer==='vessels'&&(part.group==='skeleton')!==background)continue
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2
     for(let k=0;k<3;k++){

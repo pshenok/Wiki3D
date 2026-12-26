@@ -3,7 +3,7 @@ export const journeys={
   label:'Journeys', guide:'Guided journey', start:'Start journey', resume:'Resume', replay:'Start again',
   question:'Quick check', finish:'Quick check', back:'Back', next:'Next', stop:'Stop', stops:'stops', of:'of',
   complete:'Completed', retry:'Try again', all:'All journeys', contents:'View stops', partOf:'Explore this journey',
-  done:'Journey complete', onward:'Next journey', view:'View journey', active:'In progress',
+  done:'Journey complete', allDone:'You’ve completed every journey on this device!', onward:'Next journey', view:'View journey', active:'In progress',
   intro:'Follow a question across several models. Pick up where you left off on this device.',
   vision:{
     title:'How we see',
@@ -45,7 +45,7 @@ export const journeys={
       'Rotate the scene to line up the three bodies. Notice the two regions of shadow behind the Moon.',
       'Follow the central shadow toward Earth. Inside it, the Moon hides the entire disk of the Sun.',
       'Move to the wider shadow. From here, part of the bright disk remains visible.',
-      'Compare the two patches on the globe. A change in location changes how much of the Sun the Moon covers.'
+      'Press Step to follow the dark spot. When a gold dot disappears into the shadow, what would someone there see?'
     ],
     quiz:{
       ask:'Where on Earth would you see a total solar eclipse in this model?',
@@ -103,12 +103,12 @@ export const journeys={
     "title": "How we hear",
     "description": "Follow a sound wave from a vibrating speaker to the cells that turn motion into a nerve signal.",
     "prompts": [
-      "Watch the cone move forward, then back. Which way does it push the air on each stroke?",
-      "Find the rings spreading out from the speaker. Imagine one of those pressure changes reaching your ear.",
-      "Turn the membrane edge-on. Its center moves more than its rim. Look for the bone attached to it.",
+      "Press Step to move the gold cone. Compare it with the gray frame. Which part stays still?",
+      "Follow the gold dot for eight steps. Does it travel to the right with the crowded bands of blue dots?",
+      "Find the white rim around the blue membrane. Press Step and watch the first bone. Does it move with the rim or with the center?",
       "Follow the chain of three tiny bones. The last one presses against a window in the inner ear.",
       "Inside the spiral, moving fluid bends tiny structures on sensory hair cells. What leaves the spiral?",
-      "Trace the nerve away from the cochlea. The signal traveling along it is now electrical."
+      "Press Step to follow the bright blue ring along the yellow nerve. Is the electrical signal moving toward the spiral or away from it?"
     ],
     "quiz": {
       "ask": "Where do sensory hair cells turn a sound vibration into an electrical signal?",
@@ -1216,11 +1216,11 @@ export const journeys={
     "title": "What travels with a wave?",
     "description": "Follow individual markers from a pulse to an earthquake and an ocean wave.",
     "prompts": [
-      "Choose one bead and compare its motion with the traveling crest.",
-      "Watch the spacing to either side of the gold column.",
-      "Find the direction that the gold blocks move in the middle strip.",
-      "Locate the patch of seabed that lifts the water above it.",
-      "Watch the crest slow over the sloping shelf."
+      "Press Step and compare the white dot on the top line with the traveling crest.",
+      "Press Step. How do the gaps beside the gold column change as the white dot moves?",
+      "Compare the white dot with the arrow. Does the dot move along the arrow or across it?",
+      "Press Step and watch the seabed under the gold arrow. What happens to the water above the white line?",
+      "Press Step to follow the crest toward shore. How does its height above the white line change?"
     ],
     "quiz": {
       "ask": "In which example do markers move back and forth parallel to the direction of travel?",
@@ -1233,7 +1233,7 @@ export const journeys={
       "hints": [
         "The moving compression brings successive markers closer together.",
         "The middle strip shows transverse shear.",
-        "The crest travels horizontally while the beads move vertically."
+        "The crest travels horizontally while the white dot moves vertically."
       ]
     }
   },
@@ -1521,7 +1521,7 @@ export const journeys={
       "Follow the widening passage toward the room.",
       "Watch a compression move through the air.",
       "Follow one marked particle through a full cycle.",
-      "Find the membrane that responds to pressure changes."
+      "Press Step to see how the blue membrane passes the vibration to the first bone."
     ],
     "quiz": {
       "ask": "What does the marked particle do as the wave passes?",
@@ -1663,6 +1663,27 @@ export const journeys={
         "The saxophone uses one reed at its mouthpiece.",
         "The blades form a double reed.",
         "Air blows across an edge on the flute."
+      ]
+    }
+  },
+  boatuphill: {
+    title:'How does a boat go uphill?',
+    description:'Watch a boat rise inside a canal lock. Find out what lifts it and predict when the gates will open.',
+    prompts:[
+      'Press Step until the yellow arrows appear. Do the gold edges swing apart while the boat is still rising or after it stops?',
+      'Water enters a lock through separate passages. Press Step to move this example valve. As the gold plate rises, which part of the opening clears first?',
+      'Press Step a few times. Watch the blue waterline move along the scale beside the middle block. When the water rises, does more of the block go underwater?',
+      'Press Step and watch the white stripe on the red hull. As the boat rises, does the water cover the stripe or stay at its lower edge?',
+      'Use Step to raise the boat halfway. Which gates will open next? Step again until the water on both sides of those gates lines up.'
+    ],
+    quiz:{
+      ask:'The boat is going uphill. When can the upper gates swing open?',
+      choices:['As soon as the lower gates close','When the water inside reaches the upper water level','When the cabin roof reaches the tops of the posts'],
+      correct:1,
+      hints:[
+        'Closing the lower gates lets the chamber fill. Watch the gap between the two water levels shrink.',
+        'The boat rises with the surface. Once the water levels match across the upper gates, the water pushes equally from both sides.',
+        'A taller cabin would reach the posts sooner. Compare the water surfaces on either side of the gates instead.'
       ]
     }
   }

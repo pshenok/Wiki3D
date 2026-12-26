@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
-import {bounds,articleLayer,sceneParts} from '../docs/renderer.js'
+import {bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
+import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {matches} from '../docs/library.js'
+import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
+import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
 import {ui,articles} from '../docs/locale.js'
@@ -31,6 +35,30 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+for(const [term,target] of [
+  ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
+  ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],
+  ['How does my body work?', 'human'],['What’s a black hole?', 'blackhole'],
+  ["What's a rainbow?", 'rainbow'],['How do airplanes work?', 'airplane'],['What are solar eclipses?', 'eclipse'],
+  ['volcanoes','volcano'],['galaxies','galaxy'],['black holes','blackhole'],
+  ['How do pulleys work?', 'pulley'],['canal locks','lockchamber'],
+  ['How do gears work?', 'gears'],['How do lungs work?', 'human/lungs']
+]){
+  assert.equal(matches(term)[0]?.path,target,term)
+}
+for(const [query,term] of [
+  ['How does a canal lock work?', 'canal lock'],['What is a solar eclipse?', 'solar eclipse'],
+  ['How do gears work?', 'gears'],['What are moon phases?', 'moon phases'],
+  ['“Moon   phases”', 'moon phases'],['T. rex', 't rex'],['CO₂?', 'CO2'],['p‑n junction', 'p-n junction']
+]){
+  assert.deepEqual(matches(query).map(r=>r.path),matches(term).map(r=>r.path),query)
+}
+const lessons=[{label:'Move jaw',terms:'mouth mandible'},{label:'Bend elbow',terms:'forearm flexion'}]
+assert.deepEqual(motionMatches(' animation ',lessons).map(d=>d.motion),[0,1])
+assert.deepEqual(motionMatches('ELBOW be',lessons).map(d=>d.motion),[1])
+assert.deepEqual(motionMatches('mouth movement',lessons).map(d=>d.motion),[0])
+assert.equal(motionMatches('3D animations',lessons).length,2)
+for(const query of ['','a','an','arm','jaw flexion'])assert.deepEqual(motionMatches(query,lessons),[])
 assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')
@@ -81,8 +109,128 @@ assert.deepEqual([...found].sort(),Object.keys(sections).sort(),'Every section n
 assert.deepEqual(mergeLocale({a:{b:1,c:2}},{a:{b:5}}),{a:{b:5,c:2}})
 console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic links, locale fallback OK')
 
+// The center between shoulder blades belongs to neither of them.
+// A nearby background structure must not capture the article locator.
+{
+  const part=(key,x)=>({key,vertices:new Float32Array([x,1,0,0,1,0,1,x,2,0,0,1,0,1])})
+  const parts=[part('scapula',-.1),part('spine',0),part('scapula',.1)]
+  for(const side of [-1,1]){
+    const point=surfacePoint(parts,'scapula',[side*.01,1.9,0])
+    assert.deepEqual(point,new Float32Array([side*.1,2,0]))
+  }
+  assert.equal(surfacePoint([{key:'scapula'}],'scapula'),undefined)
+}
+
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
+// Breathing illustrates a moving dome under both lungs, with a fixed airway.
+const {breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
+assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
+assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])
+assert.deepEqual([.05,.42,.5,.51,.99,0].map(nextStep),[.5,.5,.75,0,0,.25])
+for(let ms=0;ms<12000;ms+=17){
+  const phase=phaseAt(ms)
+  assert.ok(Math.abs(phaseAt(timeAt(phase))-phase)<1e-10)
+  if(ms>=3000&&ms<6000)assert.equal(phase,.5)
+  if(ms>=9000)assert.equal(phase,0)
+}
+assert.equal(advanceBreath(breathEnd-10,32,true),breathEnd)
+assert.equal(advanceBreath(breathEnd,32,true),breathEnd)
+assert.equal(advanceBreath(breathEnd-10,32,false),breathEnd+22)
+assert.equal(advanceBreath(0,1000,true),180)
+assert.equal(breathStage(phaseAt(breathEnd-1)),3)
+assert.equal(breathStage(phaseAt(breathEnd)),4)
+assert.equal(expansion(phaseAt(breathEnd)),0)
+assert.deepEqual([1500,3000,7500,9000,12000].map(phaseAt),[.25,.5,.75,0,0])
+for(const start of [3000,9000]){
+  const stage=breathStage(phaseAt(start))
+  for(const offset of [1,1500,2999])assert.equal(breathStage(phaseAt(start+offset)),stage)
+  assert.notEqual(breathStage(phaseAt(start+3001)),stage)
+}
+assert.equal(phaseForExpansion(0,.25),0)
+assert.equal(phaseForExpansion(100,.75),.5)
+for(let value=1;value<100;value++){
+  const up=phaseForExpansion(value,0),down=phaseForExpansion(value,.5)
+  assert.ok(up<.5&&down>.5)
+  assert.ok(Math.abs(expansion(up)-value/100)<1e-10)
+  assert.ok(Math.abs(expansion(up)-expansion(down))<1e-10)
+  assert.equal(phaseForExpansion(value,down),down)
+}
+assert.equal(expansion(0),expansion(1))
+assert.equal(expansion(.5),1)
+const height=(key,y,phase)=>{
+  const [,scale,offset]=breathTransform(key,expansion(phase))
+  return y*scale+offset
+}
+for(const [key,fixed,moving] of [['lungs',1.435,1.20],['diaphragm',1.064,1.27]]){
+  assert.ok(Math.abs(height(key,fixed,.5)-fixed)<1e-8)
+  assert.ok(height(key,moving,.5)<height(key,moving,.25))
+  assert.ok(height(key,moving,.25)<height(key,moving,0))
+  assert.ok(Math.abs(height(key,moving,.25)-height(key,moving,.75))<1e-8)
+}
+assert.deepEqual(breathTransform('trachea',1),[1,1,0])
+for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds(key).size[1])
+
+{
+  const solid=breathingScene(sceneParts,false)
+  const inside=breathingScene(sceneParts,true)
+  const order=items=>items.map(d=>d.name).sort()
+  assert.deepEqual(order(solid),order(inside))
+  assert.ok(solid.every(d=>d.style[2]===1))
+  assert.ok(inside.every(d=>d.key==='lungs'?d.style[2]<.2:d.style[2]===1))
+  assert.equal(inside.at(-1).key,'lungs')
+  assert.deepEqual(breathingScene(sceneParts,false),solid)
+  assert.ok(sceneParts('organs','lungs').every(d=>d.style[2]===1))
+}
+for(const point of airway)point.forEach((n,i)=>assert.ok(n>=meshes.trachea.min[i]&&n<=meshes.trachea.max[i]))
+for(const point of bronchialTree)point.forEach((n,i)=>assert.ok(n>=meshes.bronchi.min[i]&&n<=meshes.bronchi.max[i]))
+const fork=[[0,0],[-13,12],[17,14]]
+for(const phase of [.25,.75]){
+  const [a,b]=branchFlow(phase,fork)
+  const direction=phase===.25?1:-1
+  assert.ok(Math.cos(a.angle)*direction<0&&Math.cos(b.angle)*direction>0)
+  assert.ok(Math.sin(a.angle)*direction>0&&Math.sin(b.angle)*direction>0)
+}
+assert.deepEqual(branchFlow(.25,[[0,0],[1,24],[2,26]]),[null,null])
+assert.deepEqual(branchFlow(.5,fork),[null,null])
+// Follow the dome through a full breath. At equal lung sizes the
+// position matches but the direction reverses.
+{
+  const front=([x,y])=>[200+500*x,820-500*y]
+  const windpipe=phase=>flowGuide(phase,front,400,340)
+  assert.deepEqual([.25,.5,.75,0].map(t=>windpipe(t).text),['Air in','No airflow','Air out','No airflow'])
+  assert.deepEqual({...windpipe(.25),text:'Air out'},windpipe(.75))
+  const small=([x,y])=>[160+400*x,630-400*y]
+  assert.equal(flowGuide(.25,small,320,267).y,66)
+  assert.equal(flowGuide(.25,small,190,267),null)
+  assert.equal(flowGuide(.25,small,320,110),null)
+  assert.equal(flowGuide(.25,()=>[160,100],320,267),null)
+  const guide=phase=>domeGuide(phase,front,400,340)
+  const start=guide(0),low=guide(.5)
+  assert.equal(start.rest,start.y)
+  assert.equal(low.rest,start.y)
+  assert.ok(low.y>start.y)
+  assert.equal(low.direction,'')
+  assert.equal(start.direction,'')
+  for(let i=1;i<50;i++){
+    const down=guide(i/100),up=guide(1-i/100)
+    assert.ok(Math.abs(down.y-up.y)<1e-8)
+    assert.ok(down.y>guide((i-1)/100).y)
+    assert.equal(down.direction,'↓')
+    assert.equal(up.direction,'↑')
+  }
+  assert.equal(domeGuide(.25,front,140,340),null)
+  assert.equal(domeGuide(.25,front,400,140),null)
+}
+const wind=phase=>airflow(phase,[20,20],[20,100])
+assert.equal(wind(0),null)
+assert.equal(wind(.5),null)
+assert.ok(wind(.125).y<wind(.375).y)
+assert.ok(wind(.625).y>wind(.875).y)
+assert.ok(Math.sin(wind(.25).angle)>0&&Math.sin(wind(.75).angle)<0)
+assert.equal(airflow(.25,[0,0],[0,5]),null)
+
 const skullParts=sceneParts('skeleton','skull')
 assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])
 assert.deepEqual(sceneParts('skeleton','mandible').map(d=>d.name),['mandible'])
@@ -91,13 +239,392 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const extent=skullBounds.size[i]/2+1e-6
   assert.ok(part.min[i]>=skullBounds.mid[i]-extent&&part.max[i]<=skullBounds.mid[i]+extent)
 }
+{
+  const original=skullParts.map(d=>d.style.slice())
+  const whole=detailView(skullParts,'skull','',false)
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  const context=sceneParts('skeleton','skull',true)
+  for(const name of ['jaws','teeth']){
+    const {parts}=detailView(skullParts,'skull',name,false)
+    assert.deepEqual(parts.map(d=>d.name).sort(),name==='jaws'?['mandible','teeth']:['teeth'])
+    for(const part of parts)assert.deepEqual(part.style,whole.parts.find(d=>d.name===part.name).style)
+    assert.ok(bounds('skull',parts).size[1]<skullBounds.size[1]/2)
+    const body=detailView(context,'skull',name,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(skullParts.map(d=>d.style),original)
+}
+{
+  const source=sceneParts('skeleton','spine')
+  const original=source.map(d=>d.style.slice())
+  const context=sceneParts('skeleton','spine',true)
+  const whole=detailView(source,'spine','',false)
+  assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
+  assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  let previous=Infinity
+  for(const region of ['cervical','thoracic','lumbar']){
+    const {parts}=detailView(source,'spine',region,false)
+    assert.deepEqual(parts.map(d=>d.name),['spine_'+region])
+    assert.equal(parts[0].style[1],spineRegions[region])
+    assert.deepEqual(parts[0].style,whole.parts.find(d=>d.name===parts[0].name).style)
+    const frame=bounds('spine',parts)
+    assert.ok(frame.mid[1]<previous && frame.size[1]<bounds('spine').size[1])
+    previous=frame.mid[1]
+    const body=detailView(context,'spine',region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.deepEqual(source.map(d=>d.style),original)
+}
+{
+  const phase=heartbeat()
+  assert.equal(phase(0,0),null)
+  assert.equal(phase(100,1),0)
+  const full=phase(300,1)
+  assert.equal(phase(450,0),full)
+  assert.equal(phase(9000,0),full)
+  assert.equal(phase(9100,.25),full)
+  assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
+  assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
+}
+{
+  const source=sceneParts('organs','brain')
+  const whole=detailView(source,'brain','',false).parts
+  assert.deepEqual(whole.map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  for(const name of ['brainstem','cerebellum']){
+    const {parts}=detailView(source,'brain',name,false)
+    assert.deepEqual(parts.map(d=>d.name),[name])
+    assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
+    assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
+  }
+  const skull=detailView(source,'brain','skull',false).parts
+  assert.deepEqual(skull.slice(0,3),whole)
+  assert.deepEqual(skull.slice(3).map(d=>d.name).sort(),['mandible','skull','teeth'])
+  assert.ok(skull.slice(3).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  const context=sceneParts('organs','brain',true)
+  const body=detailView(context,'brain','skull',true)
+  assert.equal(body.selection,'')
+  assert.equal(body.parts.filter(d=>d.name==='cerebellum').length,1)
+  assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
+  assert.equal(source.length,2)
+}
+for(const key of ['small','colon']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  const styles=source.map(d=>d.style.slice())
+  const pair=detailView(source,key,'together',false).parts
+  const cut=detailView(source,key,'inside',false).parts
+  assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
+  assert.notEqual(pair[0].style[1],pair[1].style[1])
+  assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  assert.deepEqual(cut[0].style,pair[0].style)
+  assert.ok(cut[1].style[2]>0&&cut[1].style[2]<.5)
+  assert.deepEqual(bounds(key,pair),bounds(key,cut))
+  assert.equal(detailView(context,key,'inside',true).parts,context)
+  assert.deepEqual(source.map(d=>d.style),styles)
+}
+// Both paths start at kidney height and finish at the bladder.
+assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
+assert.equal(urineFrame(5500).progress,.5)
+for(let percent=0;percent<=100;percent++){
+  const frame=urineFrame(urineTime(percent))
+  assert.equal(frame.progress,percent/100)
+  assert.equal(frame.stage,percent===0?0:percent===100?2:1)
+}
+for(const [i,side] of ['l','r'].entries()){
+  const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
+  assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
+  assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
+  let previous=Infinity
+  for(let j=0;j<=100;j++){
+    const point=urinePoint(i,j/100)
+    assert.ok(point[1]<previous)
+    assert.ok(point.every((x,k)=>x>=tube.min[k]&&x<=tube.max[k]))
+    previous=point[1]
+  }
+}
+for(const key of ['kidneys','bladder']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  const {parts,selection}=detailView(source,key,'urinary',false)
+  assert.equal(selection,'urinary')
+  assert.deepEqual(parts.map(d=>d.name).sort(),['bladder','kidney_l','kidney_r','ureter_l','ureter_r'])
+  const frame=bounds(key,parts)
+  assert.ok(frame.size[1]>bounds(key).size[1]*3)
+  for(const side of ['l','r']){
+    const kidney=parts.find(d=>d.name==='kidney_'+side)
+    const tube=parts.find(d=>d.name==='ureter_'+side)
+    assert.ok(tube.max[1]>=kidney.min[1]&&tube.min[1]<=bounds('bladder').mid[1]+bounds('bladder').size[1]/2)
+    assert.notEqual(tube.style[1],kidney.style[1])
+  }
+  assert.equal(detailView(context,key,'urinary',true).parts,context)
+}
+{
+  const source=sceneParts('organs','lungs')
+  const context=sceneParts('organs','lungs',true)
+  const {parts,selection}=detailView(source,'lungs','withHeart',false)
+  assert.equal(selection,'withHeart')
+  assert.deepEqual(parts.slice(0,4),sceneParts('organs','heart'))
+  assert.equal(parts.length,9)
+  assert.ok(parts.slice(4).every(d=>d.name.startsWith('lobe')&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.ok(source.every(d=>d.style[2]===1))
+  assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
+  assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
+}
+for(const key of ['trachea','bronchi']){
+  const source=sceneParts('organs',key)
+  const context=sceneParts('organs',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const mode of ['airways','lungs']){
+    const {parts}=detailView(source,key,mode,false)
+    assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
+    assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
+    assert.equal(parts.length,mode==='airways'?2:7)
+    assert.ok(parts.slice(2).every(d=>d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+    const {size,mid}=bounds(key,parts)
+    for(const d of parts)for(let i=0;i<3;i++){
+      assert.ok(d.min[i]>=mid[i]-size[i]/2-1e-6&&d.max[i]<=mid[i]+size[i]/2+1e-6)
+    }
+    assert.equal(detailView(context,key,mode,true).parts,context)
+  }
+}
+for(const [key,regions] of Object.entries(vesselRegions)){
+  const source=sceneParts('vessels',key)
+  const context=sceneParts('vessels',key,true)
+  assert.equal(detailView(source,key,'',false).parts,source)
+  for(const [region,names] of Object.entries(regions)){
+    assert.ok(ui.vesselParts[region])
+    const {parts,selection}=detailView(source,key,region,false)
+    assert.equal(selection,region)
+    assert.deepEqual(parts.map(d=>d.name).sort(),names.slice().sort())
+    assert.ok(parts.every(d=>source.includes(d)))
+    assert.ok(bounds(key,parts).size[1]<bounds(key).size[1]*.6)
+    const body=detailView(context,key,region,true)
+    assert.equal(body.parts,context)
+    assert.equal(body.selection,'')
+  }
+  assert.equal(detailView(source,key,'unknown',false).parts,source)
+}
+for(const [key,initial] of pairedArticles){
+  const layer=articleLayer(key)
+  const both=sceneParts(layer,key)
+  assert.ok(['l','r',''].includes(initial))
+  const context=sceneParts(layer,key,true)
+  const original=both.map(d=>d.style.slice())
+  const split=['l','r'].flatMap(side=>{
+    const {parts}=detailView(both,key,side,false)
+    if(key==='lungs'){
+      const lobes=parts.filter(d=>d.name.startsWith('lobe'))
+      assert.equal(lobes.length,side==='l'?2:3)
+      assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      assert.ok(parts.some(d=>d.name==='lung_'+side))
+      assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
+      assert.deepEqual(both.map(d=>d.style),original)
+    }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
+    assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
+    assert.equal(detailView(context,key,side,true).parts,context,key)
+    assert.equal(detailView(context,'',side,false).parts,context,key)
+    return parts
+  })
+  assert.deepEqual(split.map(d=>d.name).sort(),both.map(d=>d.name).sort(),key)
+}
+{
+  const original=sceneParts('organs','heart')
+  const styles=original.map(d=>d.style.slice())
+  const trace=detailView(original,'heart','trace',false)
+  const isolated=detailView(original,'heart','isolated',false)
+  assert.deepEqual(isolated.parts.map(d=>d.name),['coronary_arteries'])
+  assert.equal(trace.parts[0],isolated.parts[0])
+  assert.deepEqual(trace.parts[0].style.slice(2),[1,0])
+  assert.equal(trace.parts.length,original.length)
+  assert.ok(trace.parts.slice(1).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.deepEqual(original.map(d=>d.style),styles)
+  const body=sceneParts('organs','heart',true)
+  assert.equal(detailView(body,'heart','trace',true).parts,body)
+  assert.equal(detailView(original,'heart','',false).parts,original)
+}
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
+const {advanceBeat,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
+for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
+  const filling=flowNote(side,false,false).toLowerCase()
+  assert.ok(filling.includes(oxygen)&&filling.includes(from))
+  assert.ok(flowNote(side,true,false).includes(to))
+  assert.ok(flowNote(side,false,true).includes(oxygen))
+  assert.equal(flowNote(side,true,true),flowNote(side,false,true))
+}
+assert.equal(slowBeatMs*squeezed,3000)
+// One beat ends on the fully refilled pose even if a frame overshoots.
+for(const slow of [true,false]){
+  let phase=0
+  const duration=slow?slowBeatMs:850
+  for(let ms=0;ms<duration;ms+=97){
+    phase=advanceBeat(phase,97,slow,true)
+    assert.ok(Math.abs(phase-Math.min(1,(ms+97)/duration))<1e-12)
+  }
+  assert.equal(phase,1)
+  assert.equal(advanceBeat(phase,97,slow,true),1)
+  assert.ok(advanceBeat(phase,97,slow,false)<.12)
+}
+assert.equal(advanceBeat(0,2000,true,true),160/slowBeatMs)
+assert.ok(slowBeatMs*(1-squeezed)>=3000)
+for(let i=0;i<=100;i++)assert.equal(beatPercent(i/100),i)
+for(let i=0;i<=1000;i++){
+  const phase=i/1000,shown=beatPercent(phase)/100
+  assert.equal(beatFrame(shown).out,beatFrame(phase).out)
+  assert.equal(nextBeatStop(shown),nextBeatStop(phase))
+  assert.ok(Math.abs(phase-shown)<.01)
+}
+assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
+for(let percent=0;percent<=100;percent++){
+  const phase=percent/100
+  assert.notEqual(beatFrame(phase).pulse,beatFrame(nextBeatStop(phase)).pulse)
+}
+const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
+assert.equal(fullBeat.out,false)
+assert.equal(emptyBeat.out,true)
+assert.ok(emptyBeat.pulse<fullBeat.pulse)
+assert.deepEqual(beatFrame(1),fullBeat)
+for(const [start,end] of [[0,squeezed],[squeezed,1]]){
+  let previous=beatFrame(start)
+  for(let i=1;i<=20;i++){
+    const frame=beatFrame(start+(end-start)*i/20)
+    assert.equal(frame.out,start===0)
+    assert.ok(frame.out?frame.pulse<previous.pulse:frame.pulse>previous.pulse)
+    if(i>1)assert.ok(frame.travel>previous.travel)
+    previous=frame
+  }
+}
+const front=[1,0,0,0,1,0,0,0,1]
+const face=([x,y])=>[x*1000,-y*1000]
+// Labels stay still as the flow arrow moves, clear of the camera buttons.
+const beatPhone={w:320,h:267,mobile:true,scale:1000}
+const vesselAnchor=[160,70]
+for(const [side,x] of [['Right',119],['Left',146]]){
+  const tag=vesselLabel(side,[x,65],vesselAnchor,beatPhone)
+  assert.deepEqual(vesselLabel(side,[x+2,78],vesselAnchor,beatPhone),tag)
+  assert.ok(side==='Right'?tag.tx>=80&&tag.tx<x-24:tag.tx<=215&&tag.tx>x+24)
+  assert.equal(vesselLabel(side,[x,-1],vesselAnchor,beatPhone),null)
+  assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
+}
+assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
+for(const side of ['Right','Left']){
+  const centered=([x,y])=>[160+1000*(x-.024),90-1000*(y-1.365)]
+  assert.ok(vesselInView(side,centered,front,beatPhone))
+  assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))
+  assert.ok(!vesselInView(side,face,front,beatPhone))
+}
+assert.equal(vesselArrow('',fullBeat,false,face,front),null)
+for(const side of ['Left','Right']){
+  const left=side==='Left',vessel=meshes[left?'arch':'vena_cava_superior']
+  assert.equal(vesselArrow(side,fullBeat,false,face,[...front.slice(0,8),-1]),null)
+  assert.equal(vesselArrow(side,fullBeat,false,()=>[0,0],front),null)
+  const active=left?emptyBeat:fullBeat,idle=left?fullBeat:emptyBeat
+  const arrow=vesselArrow(side,active,false,face,front)
+  assert.ok(arrow.opacity>vesselArrow(side,idle,false,face,front).opacity)
+  assert.ok(left?arrow.angle<0:arrow.angle>0)
+  let lastY
+  for(let i=1;i<=40;i++){
+    const frame=beatFrame(left?squeezed*i/40:squeezed+(1-squeezed)*i/40)
+    const {centre:[x,y]}=vesselArrow(side,frame,false,face,front)
+    const unpulse=(v,c)=>(v+frame.pulse*c)/(1+frame.pulse)
+    for(const [j,v] of [unpulse(x/1000,.024),unpulse(-y/1000,1.306)].entries())
+      assert.ok(v>=vessel.min[j]&&v<=vessel.max[j])
+    if(lastY!==undefined)assert.ok(left?y<lastY:y>lastY)
+    lastY=y
+  }
+}
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
+// A ray starting inside the closed tube crosses its surface an odd number
+// of times. Check the full route, including bends hidden in a front view.
+function checkUreter(raw,indices,side){
+  const data=new DataView(raw.buffer)
+  const vertices=Array.from({length:raw.length/12},(_,k)=>new Vector3(
+    data.getInt16(k*12,true)/36000,data.getInt16(k*12+2,true)/36000+.86,data.getInt16(k*12+4,true)/36000))
+  const ray=new Ray(new Vector3(),new Vector3(1,.031,.017).normalize()),hit=new Vector3()
+  let previous
+  for(let i=0;i<=500;i++){
+    ray.origin.fromArray(urinePoint(side,i/500))
+    let count=0
+    for(let k=0;k<indices.length;k+=3){
+      if(ray.intersectTriangle(vertices[indices[k]],vertices[indices[k+1]],vertices[indices[k+2]],false,hit))count++
+    }
+    assert.equal(count%2,1,'Flow marker outside ureter '+side+' at sample '+i)
+    if(previous){
+      const step=ray.origin.distanceTo(previous)
+      assert.ok(step>.0004&&step<.0006,'Unexpected change in marker speed')
+    }
+    previous=ray.origin.clone()
+  }
+}
+
+const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
+assert.deepEqual(Object.fromEntries(heartParts.map(d=>[d.name,rounds(d)])),{
+  heart:1,coronary_arteries:0,arch:2,vena_cava_superior:2
+})
+assert.ok(!sceneParts('vessels','veins').some(rounds))
+assert.ok(!sceneParts('organs','heart',true).some(d=>d.surfaceKey))
+// A 3 mm square has only one edge long enough to split. Neighbouring
+// faces traverse the diagonal in opposite directions and share its midpoint.
+const patch=subdivide({key:'heart',indices:new Uint16Array([0,1,2,2,3,0]),
+  vertices:new Float32Array([[0,0],[.003,0],[.003,.003],[0,.003]].flatMap(([x,y])=>[x,y,0,0,0,1,1]))})
+assert.equal(patch.vertices.length,5*7)
+assert.equal(patch.indices.length,12)
+assert.equal(patch.indices.filter(i=>i===4).length,4)
+function faceNormal({vertices:v,indices:f},i){
+  const a=f[i]*7,b=f[i+1]*7,c=f[i+2]*7
+  const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+  const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
+  return [y*w-z*t,z*u-x*w,x*t-y*u]
+}
 await MeshoptDecoder.ready
+const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/anatomy-labels.js')
+// A nearby heart target must not intercept a tap on the aorta.
+{
+  const aorta={x:156,y:92},heart={x:158,y:110},other={x:130,y:95}
+  const markers=[aorta,heart,other]
+  assert.deepEqual(markerInsets(aorta,markers),[0,0,11,7])
+  assert.deepEqual(markerInsets(heart,markers),[11,0,0,6])
+  assert.deepEqual(markerInsets(other,markers),[0,7,0,0])
+  assert.deepEqual(markerInsets(aorta,[aorta,{x:196,y:92}]),[0,0,0,0])
+}
+// A translucent rib must not intercept a visible vessel, but the rib is
+// still selectable in the gap beside the vessel.
+{
+  const {pick}=await import('../docs/renderer.js')
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  function triangle(key,z,r){
+    const part=sceneParts('vessels','').find(d=>d.key===key)
+    return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
+      vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
+  }
+  const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
+  const branch=triangle('arteries',.08,.03)
+  for(const parts of [[ribs,branch,heart],[heart,branch,ribs]]){
+    assert.equal(pick(parts,view,0,0,'vessels'),'arteries')
+    assert.equal(pick(parts,view,0,.06,'vessels'),'heart')
+    assert.equal(pick(parts,view,0,.12,'vessels'),'ribs')
+    assert.equal(pick(parts,view,0,.25,'vessels'),'')
+    assert.equal(pick(parts,view,0,0,'skeleton'),'ribs')
+  }
+}
+const landmarks=new Set()
+for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.entries(labels)){
+  const visible=sceneParts(layer,'')
+  for(const row of rows){
+    const [key,side]=row
+    assert.ok(articles.human[key]&&visible.some(m=>m.key===key),key)
+    assert.ok(side===1||side===-1)
+    if(labels===frontLabels)assert.ok(frontPoints[key],key)
+    else landmarks.add([key,row[3]])
+  }
+}
+for(const [key,point] of Object.entries(frontPoints))landmarks.add([key,point])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
   for(const [name,part] of Object.entries(meshes)){
@@ -106,6 +633,20 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const indices=new Uint8Array(m*2)
     const raw=new Uint8Array(n*12)
     MeshoptDecoder.decodeVertexBuffer(raw,n,12,buffer.subarray(start,start+v))
+    if(field==='bytes'){
+      // Each label marker must be within 0.1 mm of its own mesh.
+      const data=new DataView(raw.buffer)
+      for(const row of landmarks){
+        const [key,[x,y,z]]=row
+        if(key!==part.key)continue
+        for(let j=0;j<raw.length;j+=12){
+          const dx=data.getInt16(j,true)/36000-x
+          const dy=data.getInt16(j+2,true)/36000+.86-y
+          const dz=data.getInt16(j+4,true)/36000-z
+          if(dx*dx+dy*dy+dz*dz<1e-8){landmarks.delete(row);break}
+        }
+      }
+    }
     if(name==='arch'){
       const src=new DataView(raw.buffer),points=new Float32Array(n*7)
       for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
@@ -122,10 +663,88 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       }
     }
     MeshoptDecoder.decodeIndexBuffer(indices,m,2,buffer.subarray(start+v,start+v+i))
+    if(field==='bytes'&&(name==='mandible'||name==='teeth'))checkJawMesh(name,raw,indices)
+    if(['quadriceps_l','hamstrings_l','calf_l','shin_muscles_l','hand_muscles_l','forearm_muscles_l'].includes(name))checkLimbMuscle(name,raw)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
+    if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
+    const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
+    if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
+    const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
+    if(limb)assert.equal(levels,1,name)
+    if(field==='bytes'&&levels){
+      const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
+      for(let k=0;k<n;k++){
+        for(let j=0;j<3;j++){
+          vertices[k*7+j]=src.getInt16(k*12+j*2,true)/36000+(j===1?.86:0)
+          vertices[k*7+3+j]=src.getInt8(k*12+6+j)/127
+        }
+        vertices[k*7+6]=raw[k*12+9]/255
+      }
+      if(name==='arch')smoothArch(vertices)
+      let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
+      for(let level=0;level<levels;level++){
+        const original=mesh.vertices.slice()
+        const next=subdivide(mesh,level?.000125:.0005)
+        assert.equal(next.key,part.key,name)
+        assert.equal(next.name,name)
+        if(name==='brain')assert.ok(next.indices.some(index=>index>65535))
+        assert.deepEqual(next.vertices.subarray(0,original.length),original,name)
+        assert.ok(next.vertices.every(Number.isFinite),name)
+        assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
+        let offset=0
+        const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
+        if(adaptive){
+          assert.ok(next.indices.length>mesh.indices.length)
+          assert.ok(next.indices.length<mesh.indices.length*4)
+        }else assert.equal(next.indices.length,mesh.indices.length*4)
+        for(let j=0;j<mesh.indices.length;j+=3){
+          const normal=faceNormal(mesh,j)
+          const [a,b,c]=mesh.indices.subarray(j,j+3)
+          if(limb)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
+            const mid=next.indices[offset+i]*7
+            const delta=[0,1,2].map(k=>next.vertices[mid+k]-(original[7*u+k]+original[7*v+k])/2)
+            assert.ok(Math.hypot(...delta)<=.0002501,name+' excessive bend')
+          }
+          const children=1+splitEdge(name,original,a,b)+splitEdge(name,original,b,c)+splitEdge(name,original,c,a)
+          for(let t=0;t<children;t++,offset+=3){
+            const child=faceNormal(next,offset)
+            const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
+            assert.ok(alignment>=0,name+' reversed face')
+            if((adaptive||limb)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
+          }
+        }
+        assert.equal(offset,next.indices.length)
+        mesh=next
+      }
+    }
   }
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
+assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
+// Highlighting a label must leave the neighbouring tissue unchanged.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const engine=software({width:8,height:4,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })})
+  const tile=x=>({style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[x-2,-2,0,0,0,1,1, x+2,-2,0,0,0,1,1,
+              x-2, 2,0,0,0,1,1, x+2, 2,0,0,0,1,1]})
+  const parts=[tile(-2),tile(2)]
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[.25,.5]}
+  engine.draw(parts,view)
+  const original=frame
+  parts[0].hover=1
+  engine.draw(parts,view)
+  assert.ok(frame[2]>original[2]&&frame[1]>original[1])
+  for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
+  parts[0].hover=0
+  engine.draw(parts,view)
+  assert.deepEqual(frame,original)
+}
+
 for(const [group,data] of Object.entries(sections)){
   if(!data.load)continue
   const scene=(await data.load()).create()
@@ -185,12 +804,17 @@ for(const route of routes){
 console.log(routes.length+' journeys, prompts, deep links and quizzes OK')
 
 
-import {filterJourneys,routeSubjects} from '../docs/journeys.js'
+import {filterJourneys,routeSubjects,nextUnfinished} from '../docs/journeys.js'
 const start = new Map()
 const oldStore=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>start.get(k)??null}, configurable:true})
 try {
   assert.deepEqual(filterJourneys('', 'new'), routes)
+  assert.deepEqual(nextUnfinished(routes.at(-1)),{route:routes[0],at:0})
+  start.set('wiki3d-route-'+routes[1].id, JSON.stringify({path:routes[1].steps[0],done:true}))
+  start.set('wiki3d-route-'+routes[2].id, JSON.stringify({path:routes[2].steps[1]}))
+  assert.deepEqual(nextUnfinished(routes[0]),{route:routes[2],at:1})
+  start.clear()
   for(const r of routes){
     for(const subject of routeSubjects(r))assert.ok(filterJourneys(subject).includes(r))
     start.set('wiki3d-route-'+r.id, JSON.stringify({path:r.steps[1]}))
@@ -200,8 +824,105 @@ try {
   }
   assert.equal(filterJourneys('','new').length,0)
   assert.deepEqual(filterJourneys('','done'),routes)
+  assert.equal(nextUnfinished(routes[0]),null)
+  start.delete('wiki3d-route-'+routes[0].id)
+  assert.equal(nextUnfinished(routes[0]),null)
+  assert.deepEqual(nextUnfinished(routes[1]),{route:routes[0],at:0})
 } finally {
   if(oldStore)Object.defineProperty(globalThis,'localStorage',oldStore)
   else delete globalThis.localStorage
 }
 console.log('Subject and progress filters OK')
+
+// A narrow opaque strip misses every pixel centre but crosses one of the
+// two sample columns in the second pixel. Keep its colour through resolve.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:5,height:3,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[2/5,2/3]}
+  const strip={style:[1,'bc3543',1,0],group:'vessels',indices:[0,1,2,2,1,3],
+    vertices:[-.85,-2,0,0,0,1,1, -.65,-2,0,0,0,1,1,
+              -.85, 2,0,0,0,1,1, -.65, 2,0,0,0,1,1]}
+  engine.draw([strip],view)
+  for(const i of [4,24,44]){
+    assert.equal(frame[i+3],128)
+    assert.ok(frame[i]>frame[i+1] && frame[i]>100)
+  }
+  engine.draw([strip],view,true)
+  assert.ok(frame.every(v=>v===0))
+  engine.draw([strip],view)
+  assert.equal(frame[27],128)
+  engine.draw([],view)
+  assert.ok(frame.every(v=>v===0))
+}
+
+// Panning one pixel must carry the fine tissue pattern along with the mesh.
+{
+  const {software}=await import('../docs/software.js')
+  let frame
+  const canvas={width:32,height:16,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{frame=image.data.slice()}
+  })}
+  const engine=software(canvas)
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[256,512]}
+  const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
+    vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
+  const textures=[]
+  for(const key of ['lungs','thigh','chest']){
+    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+    view.center[0]=0
+    engine.draw([part],view)
+    const first=frame
+    textures.push(first)
+    assert.ok(new Set(first.filter((_,i)=>i%4===0)).size>4)
+    view.center[0]=1/4096
+    engine.draw([part],view)
+    for(let i=0;i<frame.length;i+=128)
+      assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
+  }
+  assert.notDeepEqual(textures[1],textures[2])
+}
+
+// Compare a tightly bounded organ with the same vertices inside a box that
+// forces full-frame sampling. Move across all four crop edges and off screen.
+{
+  const {software}=await import('../docs/software.js')
+  const width=89,height=67
+  function makeRenderer(){
+    let frame
+    const engine=software({width,height,getContext:()=>({
+      createImageData:()=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+      putImageData:image=>{frame=image.data.slice()}
+    })})
+    return (parts,view)=>{engine.draw(parts,view);return frame}
+  }
+  const cropped=makeRenderer(),full=makeRenderer()
+  const tile={key:'lungs',style:[1,'ba6948',1,0],indices:[0,1,2,2,1,3],
+    vertices:[-.004,-.003,0,0,0,1,1, .004,-.003,0,0,0,1,1,
+              -.004, .003,0,0,0,1,1, .004, .003,0,0,0,1,1]}
+  const wide={...tile,min:[-1,-1,-1],max:[1,1,1]}
+  // A smoothed edge can extend beyond the source mesh bounds. When only
+  // this edge remains visible, the visibility test must still admit it.
+  const inset={...tile,min:[-.0036,-.0026,0],max:[.0036,.0026,0]}
+  for(const [x,y] of [[83,0],[-83,0],[0,62],[0,-62]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/10000,y/10000,0],
+      extent:[20000/width,20000/height]}
+    const expected=full([wide],view)
+    assert.ok(expected.some(Boolean))
+    assert.ok(cropped([inset],view).every((v,i)=>v===expected[i]),'smoothed edge clipped')
+  }
+  for(const [x,y,scale] of [[0,0,3000],[41,0,2500],[-42,0,3200],[0,32,5000],
+                            [0,-31,2500],[0,0,9500],[15,8,3000],[120,0,3000]]){
+    const view={rot:[1,0,0,0,1,0,0,0,1],center:[x/scale,y/scale,0],
+      extent:[2*scale/width,2*scale/height]}
+    const result=cropped([tile],view)
+    assert.deepEqual(result,full([wide],view))
+    assert.equal(result.some(Boolean),x!==120)
+  }
+}

@@ -34,13 +34,18 @@ export function contacts(gl){
 
 // The texture contains only seeded noise. Anatomical shapes always come
 // from the original meshes. Mip levels suppress grain at overview scale.
-export function texture(gl){
+export function grainVolume(){
   const size=64,voxels=new Uint8Array(size**3)
   let seed=573
   for(let i=0;i<voxels.length;i++){
     seed=(Math.imul(1664525,seed)+1013904223)>>>0
     voxels[i]=seed>>>24
   }
+  return voxels
+}
+
+export function texture(gl){
+  const voxels=grainVolume(),size=64
   gl.activeTexture(gl.TEXTURE1)
   gl.bindTexture(gl.TEXTURE_3D,gl.createTexture())
   gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,size,size,size,0,gl.RED,gl.UNSIGNED_BYTE,voxels)

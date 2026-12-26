@@ -2,7 +2,7 @@ export const articles = {
   "mantle": {
     "name": "Mantle",
     "subtitle": "The muscular body wall",
-    "body": "Watch the spotted sac above the eyes grow narrower and wider. The mantle encloses the internal organs and surrounds a chamber that fills with water.\n\nWhen the mantle contracts, water can leave through the siphon. Follow the small blue dots next to the eyes to find the outlet.",
+    "body": "Press Step to switch between two parts of a water jet cycle. Follow the blue arrows. When the spotted mantle widens, water enters a chamber around the organs.\n\nWhen the mantle squeezes, water shoots out through the short tube below the eye. This tube is the siphon. The jet pushes the octopus the other way.",
     "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
     "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
     "related": [

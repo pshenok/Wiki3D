@@ -52,6 +52,40 @@ export function syncSaves(){
 function pin(path,css=''){
   return '<button data-save="'+path+'" class="pin '+css+'">'+icon('Bookmark')+'</button>'
 }
+function focusSaved(index,selector='.pin'){
+  const tiles=$('#tiles').children
+  const tile=tiles[Math.min(index,tiles.length-1)]
+  const next=tile?tile.querySelector(selector):$('#nothing a')
+  next.focus({preventScroll:true})
+  next.scrollIntoView({block:'nearest'})
+}
+function offerUndo(path,index){
+  $('#undoSave')?.remove()
+  const bar=document.createElement('div')
+  bar.id='undoSave'
+  bar.dataset.index=index
+  const title=database[path]?.name||sections[path].title
+  bar.innerHTML='<span></span><button class="undo"></button><button class="dismiss">'+icon('X')+'</button>'
+  const undo=bar.querySelector('.undo'),dismiss=bar.querySelector('.dismiss')
+  bar.querySelector('span').textContent=text.removed+' · '+title
+  undo.textContent=text.undo
+  undo.setAttribute('aria-label',text.undo+' · '+title)
+  dismiss.setAttribute('aria-label',ui.close)
+  function finish(restore){
+    bar.remove()
+    if(restore&&!isSaved(path)){
+      const saved=shelf.saved.slice()
+      saved.splice(index,0,path)
+      change('saved',saved)
+      paint()
+    }
+    focusSaved(index)
+  }
+  undo.onclick=()=>finish(true)
+  dismiss.onclick=()=>finish(false)
+  $('#library').after(bar)
+  undo.focus({preventScroll:true})
+}
 function setup(){
   const returnUrl=read('wiki3d-from',null,'sessionStorage')
   const browseLink=section&&returnUrl&&/^\?(?:category|view|sort|limit|feature|lang)=/.test(returnUrl)?'?'+new URLSearchParams(returnUrl):'./'
@@ -75,14 +109,47 @@ function setup(){
     const b=event.target.closest('[data-save]')
     if(!b)return
     const path=b.dataset.save
-    change('saved',isSaved(path)?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
-    if(mode==='saved')paint()
-    syncSaves()
+    const index=shelf.saved.indexOf(path)
+    change('saved',index>=0?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
+    if(mode==='saved'){
+      paint()
+      if(index>=0)offerUndo(path,index)
+    }else syncSaves()
   })
-  const sync=()=>{
-    shelf.saved=readList('saved')
+  const sync=event=>{
+    const saved=readList('saved')
+    const previous=shelf.saved
+    shelf.saved=saved
+    // Outside Saved, bookmarking only changes the buttons. Keep focused links in place.
+    if(mode!=='saved'&&(event?.key===keyFor.saved||event?.key==='forma-1')){
+      syncSaves()
+      return
+    }
     shelf.recent=readList('recent')
-    if(mode==='saved'||mode==='recent')paint()
+    if(mode==='saved'){
+      // Opening a model in another tab updates Recent, not the saved cards.
+      if(saved.length===previous.length&&saved.every((path,i)=>path===previous[i]))return
+      const active=document.activeElement
+      const tile=active.closest('#tiles .tile')
+      const path=tile?.querySelector('.pin').dataset.save
+      const newIndex=saved.indexOf(path)
+      if(newIndex>=limit){
+        limit=Math.ceil((newIndex+1)/batch)*batch
+        updateURL()
+      }
+      const undo=active.closest('#undoSave')
+      const empty=active.matches('#nothing a')
+      $('#undoSave')?.remove()
+      paint()
+      if(tile){
+        const index=newIndex>=0?newIndex:previous.indexOf(path)
+        focusSaved(index,active.matches('.itemLink')?'.itemLink':'.pin')
+      }else if(undo)focusSaved(Number(undo.dataset.index))
+      else if(empty)focusSaved(0,'.itemLink')
+      else if(active===$('#loadMore')&&active.hidden)focusSaved(saved.length-1,'.itemLink')
+      return
+    }
+    if(mode==='recent')paint()
     if(mode==='journeys')renderJourneys()
     if(mode==='explore'){if(slide===0)feature(0);paint()}
     syncSaves()
@@ -277,7 +344,37 @@ export function startLibrary(notice){
 
 // Match labels and formulas first. Also let readers find the object by the words
 // in its article, without making the user scroll past the entire article index.
-export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-–]/g,' ').trim()
+export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[-‐–—\s]+/g,' ').trim()
+
+const humanTitles=new Set(topics.map(k=>fold(sections[k].title)).filter(title=>title.startsWith('human ')))
+const journeyTitles=new Set(routes.map(r=>fold(r.title)))
+// Keep decimal points and formula symbols while accepting pasted titles and questions.
+function searchTerm(raw){
+  const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
+  if(!phrase)return raw.trim()
+  if(ui.lang!=='en')return phrase
+  // “How do we hear?” matches “How we hear”. Keep other questions intact.
+  const title=phrase.replace(/^(how|why) do /,'$1 ')
+  if(journeyTitles.has(title))return title
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
+  if(!question)return phrase
+  const subject=question[1].replace(/^(?:a|an|the) /,'')
+  const part=subject.replace(/^(?:my|our|your) /,'')
+  if(part!==subject){
+    // “My eyes” refers to the human eye even when an animal has an exact “Eyes” label.
+    const human='human '+(singularTopic(part)||part)
+    if(humanTitles.has(human))return human
+  }
+  return part
+}
+// Try regular English plurals only against model names and IDs. Keep the
+// original query for exact matches, article text and formulas.
+function singularTopic(query){
+  if(ui.lang!=='en'||!/[a-z]{3}s$/.test(query)||/(ss|us|is)$/.test(query))return ''
+  if(/[^aeiou]ies$/.test(query))return query.slice(0,-3)+'y'
+  if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
+  return query.slice(0,-1)
+}
 let index
 function getIndex(){
   if(index)return index
@@ -292,7 +389,8 @@ function getIndex(){
 // Alphabetize the text index once. Keep equal-score results in that order
 // so search only needs to sort a handful of relevance levels per keystroke.
 export function matches(raw,scope='',kind=''){
-  const query=fold(raw)
+  const query=searchTerm(raw)
+  const singular=singularTopic(query)
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -303,7 +401,9 @@ export function matches(raw,scope='',kind=''){
     if(query){
       if(name===query)rank=100
       else if(!a&&k===query)rank=95
+      else if(!a&&singular&&(name===singular||k===singular))rank=92
       else if(name.startsWith(query))rank=85
+      else if(!a&&singular&&name.endsWith(' '+singular))rank=80
       else if(name.includes(query))rank=70
       // A short article label such as CO₂ precedes incidental keyword matches.
       else if(row.lead===query)rank=68
@@ -319,7 +419,22 @@ export function matches(raw,scope='',kind=''){
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
-export function searchDialog(type='search',visit){
+// Keep lesson results in the local catalog so a title search elsewhere
+// still leads to the same article. Match whole word starts, including
+// partial input, without treating "arm" as a match for "forearm".
+export function motionMatches(raw,shortcuts){
+  const query=fold(raw)
+  if(query.length<2)return []
+  const words=query.split(/\s+/)
+  return shortcuts.flatMap(({label,terms,subject},motion)=>{
+    const tags=fold(label+' '+terms+' 3D').split(/\s+/)
+    // Avoid flooding short searches such as "an" with every animation.
+    if(query.length>=4)tags.push('animations','movements')
+    return words.every(word=>tags.some(tag=>tag.startsWith(word)))?[{title:label,subject,motion}]:[]
+  })
+}
+
+export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
   const local=type==='section',related=type==='related'
   const pop=$('#dialog')
   const heading=local?currentName():related?text.nextTopic:ui.search
@@ -336,42 +451,123 @@ export function searchDialog(type='search',visit){
   $('#modalContent').innerHTML=(related?'':'<label class="inputBox">'+icon('Search')+
     '<input id="query" autocomplete="off" spellcheck="false" aria-label="'+ui.search+'" placeholder="'+(local?ui.search:text.searchHint)+'"><button id="clearSearch" hidden aria-label="'+text.clearSearch+'">'+icon('X')+'</button></label>')+
     (!related&&!local?'<div class="kinds">'+[['',text.allResults],['topics',text.topics],['articles',ui.articles],['journeys',text.journeys]].map(([k,name])=>'<button data-kind="'+k+'">'+name+'</button>').join('')+'</div>':'')+
+    (related?'':'<div id="searchStatus" role="status" aria-atomic="true"></div>')+
     '<div id="results"></div>'
-  const input=$('#query'), list=$('#results')
-  let pos=-1,filter='',show=24
-  function refresh(more=false){
+  let bar
+  if(shortcuts.length){
+    bar=document.createElement('div')
+    bar.className='motionShortcuts'
+    bar.setAttribute('role','group')
+    bar.setAttribute('aria-label','Explore movement in 3D')
+    for(const {label,start} of shortcuts){
+      const button=document.createElement('button')
+      button.innerHTML=icon('Play')
+      button.append(label)
+      button.onclick=start
+      bar.append(button)
+    }
+  }
+  const input=$('#query'), list=$('#results'), status=$('#searchStatus')
+  if(input)input.value=initialQuery
+  let pos=-1,filter='',loadMore,resultCount=0
+  // Rotation can rewrap every row above the keyboard selection. Leave a
+  // manually scrolled list alone until the next arrow key.
+  let navigating=false
+  for(const event of ['wheel','pointerdown'])list.addEventListener(event,()=>{navigating=false},{passive:true})
+  const resize=new ResizeObserver(()=>{
+    if(!list.isConnected||!pop.open)return
+    const selecting=navigating&&document.activeElement===input
+    const row=list.querySelector(selecting?'.chosen':':focus')
+    row?.scrollIntoView({block:'nearest'})
+  })
+  resize.observe(list)
+  pop.addEventListener('close',()=>resize.disconnect(),{once:true})
+  // Arrow keys keep focus in the input. Include the subject to distinguish identical titles.
+  function announce(){
+    if(!status)return
+    const row=list.querySelector('.chosen')
+    const message=row
+      ? [row.querySelector('b').textContent,row.querySelector('small').textContent,
+         (pos+1)+' '+ui.journeys.of+' '+resultCount].join(', ')
+      : resultCount?text.matches+' '+resultCount
+      : local?text.noLocalResult+'. '+text.searchAllHint:text.noResult
+    if(status.textContent!==message)status.textContent=message
+  }
+  function refresh(){
+    navigating=false
+    let show=24
+    loadMore=null
     const q=input?.value||''
     const items=related?recommended.map(id=>getIndex().find(i=>i.path===id)):filter==='journeys'?[]:matches(q,local?section:'',filter)
     if(!local&&!related&&(filter==='journeys'||(!filter&&q.trim()))){
-      const words=fold(q).split(/\s+/)
+      const term=searchTerm(q)
+      const words=term.split(/\s+/)
       const extras=routes.filter(r=>{
         const fields=fold(r.title+' '+r.description+' '+r.steps.map(path=>database[path].name).join(' '))
         return words.every(w=>fields.includes(w))
       }).map(r=>({journey:r,k:r.cover,title:r.title}))
-      const first=extras.filter(({title})=>fold(title).startsWith(fold(q)))
+      const first=extras.filter(({title})=>fold(title).startsWith(term))
       items.unshift(...first)
       items.push(...extras.filter(row=>!first.includes(row)))
+    }
+    if(bar){
+      const lessons=motionMatches(q,shortcuts)
+      // Keep a matching article title first as the reader types.
+      const first=items[0]?.name.startsWith(fold(q))?1:0
+      items.splice(first,0,...lessons)
     }
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    const y=more?list.scrollTop:0
-    list.innerHTML=items.slice(0,show).map(({a,k,path,title,journey},i)=>{
+    function renderRow({a,k,path,title,journey,motion,subject},i){
+      if(motion!==undefined)return '<button class="result'+(pos===i?' chosen':'')+'" data-motion="'+motion+'">'+
+        '<span class="badge" style="--tint:'+sections[section].tint+'">'+cover(section)+'</span>'+
+        '<span><b>'+title+'</b><small>3D animation · '+subject+'</small></span>'+icon('Play')+'</button>'
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
-    }).join('')||'<div class="empty"><h3>'+text.noResult+'</h3><p>'+(local?ui.search:text.hint)+'</p></div>'
+    }
+    list.innerHTML=items.slice(0,show).map(renderRow).join('')
+    if(!items.length){
+      const action=local?'<button class="primary">'+icon('Search')+text.search+'</button>':'<p>'+text.hint+'</p>'
+      list.innerHTML='<div class="empty"><h3>'+(local?text.noLocalResult:text.noResult)+'</h3>'+action+'</div>'
+      if(local)list.querySelector('button').onclick=()=>searchDialog('search',visit,[],q)
+    }
     if(items.length>show){
       const moreButton=document.createElement('button')
       moreButton.className='moreMatches'
-      moreButton.textContent=text.more+' ('+(items.length-show)+')'
-      moreButton.onclick=()=>{show+=24;refresh(true)}
+      function updateCount(){
+        moreButton.textContent=text.more+' ('+(items.length-show)+')'
+      }
+      loadMore=()=>{
+        const start=show
+        show+=24
+        const html=items.slice(start,show).map((item,i)=>renderRow(item,start+i)).join('')
+        moreButton.insertAdjacentHTML('beforebegin',html)
+        if(show>=items.length){moreButton.remove();loadMore=null}
+        else updateCount()
+        return list.querySelectorAll('.result')[start]
+      }
+      moreButton.onclick=()=>{
+        const next=loadMore()
+        list.querySelector('.chosen')?.classList.remove('chosen')
+        pos=-1
+        if(status)status.textContent=''
+        next.focus({preventScroll:true})
+        next.scrollIntoView({block:'nearest'})
+      }
+      updateCount()
       list.append(moreButton)
     }
-    list.scrollTop=y
+    if(bar&&!q.trim())list.prepend(bar)
+    list.scrollTop=0
+    resultCount=items.length
+    announce()
   }
-  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;show=24;refresh();input.focus()}
+  for(const b of pop.querySelectorAll('[data-kind]'))b.onclick=()=>{filter=b.dataset.kind;refresh();input.focus()}
   list.onclick=e=>{
+    const lesson=e.target.closest('[data-motion]')
+    if(lesson)return shortcuts[lesson.dataset.motion].start()
     const a=e.target.closest('[data-path]')
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     if(!a){if(e.target.closest('a'))pop.close();return}
@@ -380,19 +576,27 @@ export function searchDialog(type='search',visit){
     else pop.close()
   }
   refresh()
-  pop.showModal()
+  if(!pop.open)pop.showModal()
   if(!input)return
   input.focus()
   $('#clearSearch').onclick=()=>{input.value='';refresh();input.focus()}
-  input.oninput=()=>{show=24;refresh()}
+  input.oninput=()=>{refresh()}
   input.onkeydown=e=>{
-    if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
+    if(e.isComposing||!['ArrowDown','ArrowUp','Enter'].includes(e.key))return
     e.preventDefault()
-    const rows=[...list.querySelectorAll('.result')]
-    if(!rows.length)return
+    if(e.key==='Enter'&&e.repeat)return
+    const rows=list.getElementsByClassName('result')
+    if(e.key==='ArrowDown'&&pos===rows.length-1)loadMore?.()
+    if(!rows.length){
+      if(local&&e.key==='Enter')list.querySelector('.empty button').click()
+      return
+    }
     if(e.key==='Enter'){rows[Math.max(0,pos)].click();return}
     pos=Math.max(0,Math.min(rows.length-1,pos+(e.key==='ArrowDown'?1:-1)))
-    rows.forEach((b,i)=>b.classList.toggle('chosen',pos===i))
+    list.querySelector('.chosen')?.classList.remove('chosen')
+    rows[pos].classList.add('chosen')
+    navigating=true
     rows[pos].scrollIntoView({block:'nearest'})
+    announce()
   }
 }

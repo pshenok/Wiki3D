@@ -5,10 +5,16 @@ import {profile} from '../docs/leewaves/index.js'
 import {level} from '../docs/drawdown/index.js'
 import {offset} from '../docs/rebound/index.js'
 import {boundary} from '../docs/saltwedge/index.js'
+import {ivory} from '../docs/lib/kinetics.js'
+import {create as buoyancy} from '../docs/buoyancy/index.js'
+import {create as ballValve} from '../docs/ballvalve/index.js'
+import {create as valve} from '../docs/gatevalve/index.js'
+import {create as archDam} from '../docs/archdam/index.js'
 import {create as lock} from '../docs/lockchamber/index.js'
+import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
-import {Box3} from '../docs/lib/three.module.min.js'
+import {Box3,Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' vs '))
 for(const s of [-1,1]){
@@ -16,12 +22,484 @@ for(const s of [-1,1]){
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
 }
+// The reservoir cutaway exposes both levels on the same center plane.
+{
+  const dam=archDam()
+  const pressure=dam.root.getObjectByName('pressure')
+  const thrust=dam.root.getObjectByName('thrust')
+  const direction=arrow=>new Vector3(0,1,0).applyQuaternion(arrow.quaternion)
+  assert.equal(pressure.children.length,3)
+  for(const arrow of pressure.children){
+    const normal=direction(arrow)
+    assert.ok(normal.z>0)
+    close(normal.dot(new Vector3(1,0,.434*arrow.position.x)),0)
+  }
+  for(const side of [-1,1]){
+    const markers=thrust.children.filter(o=>o.position.x*side>0)
+    assert.ok(markers.some(o=>Math.abs(o.position.x)>3))
+    for(const arrow of markers)assert.ok(direction(arrow).x*side>0)
+  }
+  for(const id of ['reservoir','wall','rock','reservoir','']){
+    dam.update(2,id)
+    assert.equal(pressure.visible,id==='wall')
+    assert.equal(thrust.visible,id==='wall'||id==='rock')
+    for(const [name,height] of [['pool',1.412],['river',-1.735]]){
+      const halves=dam.root.getObjectsByProperty('name',name).filter(o=>o.visible)
+      assert.equal(halves.length,id==='reservoir'?1:2)
+      for(const half of halves){
+        const bounds=new Box3().setFromObject(half)
+        close(bounds.max.y,height)
+        close(bounds.min.y,-1.904)
+        if(id==='reservoir')close(bounds.max.x,0)
+      }
+    }
+  }
+}
+
+// The water moves past the gauges but stays at the same mark on each block.
+{
+  const w=buoyancy()
+  const gauges=w.root.getObjectByName('gauges')
+  // Keep all three rulers in two draws while preserving the nine ticks per post.
+  assert.equal(gauges.children.length,2)
+  const ticks=gauges.children.find(m=>m.material===ivory)
+  const heights=new Set()
+  const vertices=ticks.geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+    heights.add([Math.round((vertices.getX(i)+1.19)/2.63),Math.round(vertices.getY(i)/.21)].join(','))
+  }
+  for(let x=-1;x<=1;x++)for(let y=-4;y<=4;y++)assert.ok(heights.has([x,y].join(',')))
+  const fixed=new Box3().setFromObject(gauges)
+  const water=w.root.getObjectByName('water')
+  assert.ok(water.material.transparent&&water.material.opacity>0&&water.material.opacity<1)
+  for(const [step,level] of [[0,0],[2,.42],[4,0],[6,-.42],[8,0]]){
+    w.update(step*w.interval,'half')
+    w.root.updateMatrixWorld(true)
+    assert.ok(fixed.equals(new Box3().setFromObject(gauges)))
+    const tank=new Box3().setFromObject(water)
+    close(tank.max.y,level)
+    close(tank.min.y,-2.36)
+    for(const [id,fraction] of [['light',.25],['half',.5],['dense',.75]]){
+      const g=w.targets[id]
+      const {min,max}=new Box3().setFromObject(g.getObjectByName('block'))
+      const line=g.getObjectByName('waterline').getWorldPosition(new Vector3())
+      const reading=g.getObjectByName('reading')
+      assert.ok(reading.visible)
+      close(reading.getWorldPosition(new Vector3()).y,tank.max.y)
+      close(line.y,tank.max.y)
+      close(line.z,tank.max.z)
+      assert.ok(min.y>tank.min.y&&max.y>level)
+      close((line.y-min.y)/(max.y-min.y),fraction)
+    }
+  }
+  // Each article marks only its own block, one dot per underwater quarter.
+  const visibleForces={'':[true,true,true],light:[true,false,false],half:[false,false,false],dense:[true,false,true]}
+  for(const focus of ['',...Object.keys(w.targets),'']){
+    for(const step of [2,6]){
+      w.update(step*w.interval,focus)
+      w.root.updateMatrixWorld(true)
+      for(const [i,g] of Object.values(w.targets).entries()){
+        const forces=g.getObjectByName('forces')
+        assert.equal(forces.visible,visibleForces[focus][i])
+        const [up,down]=forces.children.map(o=>new Box3().setFromObject(o))
+        close(up.max.y-up.min.y,.427*(i+1))
+        close(down.max.y-down.min.y,up.max.y-up.min.y)
+        if(focus&&forces.visible){
+          close(g.position.y-up.max.y,.18)
+          close(down.min.y-g.position.y,.18)
+        }
+        const dots=g.getObjectByName('quarters')
+        assert.equal(dots.visible,g===w.targets[focus])
+        const marks=dots.getObjectsByProperty('name','quarter')
+        assert.equal(marks.length,i+1)
+        const block=new Box3().setFromObject(g.getObjectByName('block'))
+        const quarter=(block.max.y-block.min.y)/4
+        for(const [j,dot] of marks.entries()){
+          close(dot.getWorldPosition(new Vector3()).y,block.min.y+(i-j+.5)*quarter)
+        }
+      }
+    }
+  }
+}
+// A viewer looking down the pipe can see through the ball at full travel.
+{
+  const w=ballValve()
+  const {bore,lever}=w.targets
+  const view=w.view('bore')
+  close(view.yaw,Math.PI/2)
+  close(view.pitch,0)
+  close(w.view('lever').yaw,0)
+  for(let i=0;i<=8;i++){
+    w.update(i*w.interval,'bore')
+    w.root.updateMatrixWorld()
+    close(bore.rotation.y,lever.rotation.y)
+    if(i%4)continue
+    close(bore.rotation.y,i===4?0:Math.PI/2)
+    for(const y of [-.55,0,.55]){
+      const ray=new Raycaster(new Vector3(4,y,0),new Vector3(-1,0,0))
+      assert.equal(ray.intersectObject(w.root,true).length===0,i===4)
+    }
+  }
+}
+// Look through the valve from the passage camera. The bottom clears first.
+{
+  const w=valve()
+  const {yaw,pitch}=w.view('passage')
+  const eye=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  function blocked(y){
+    const origin=eye.clone().multiplyScalar(5)
+    origin.y+=y
+    return new Raycaster(origin,eye.clone().negate()).intersectObject(w.root).length>0
+  }
+  const near=w.root.getObjectByName('nearPipe')
+  // Each bolt still has a steel head and a dark center after batching.
+  const bolts=near.getObjectByName('bolts')
+  assert.equal(bolts.children.length,2)
+  w.root.updateMatrixWorld(true)
+  for(let i=0;i<8;i++){
+    const a=(2*i+1)*Math.PI/8
+    const origin=bolts.localToWorld(new Vector3(1.027*Math.cos(a)+.01,1.027*Math.sin(a),1))
+    const ray=new Raycaster(origin,new Vector3(-1,0,0))
+    assert.equal(new Set(ray.intersectObject(bolts).map(hit=>hit.object.material)).size,2)
+  }
+  const rim=w.root.getObjectByName('rim')
+  const gate=w.root.getObjectByName('plate')
+  const scale=w.root.getObjectByName('turnScale')
+  const ticks=scale.getObjectsByProperty('name','tick')
+  const pointer=scale.getObjectByName('tipLevel')
+  const stem=w.root.getObjectByName('stem')
+  const thread=w.root.getObjectByName('thread').geometry.parameters.path
+  const threadPitch=thread.getPoint(1/13).y-thread.getPoint(0).y
+  assert.equal(ticks.length,10)
+  for(const [i,tick] of ticks.entries()){
+    close(tick.position.y,i*threadPitch)
+    const phase=Math.acos(1-2*i/9)
+    w.update(phase*w.interval*8/(2*Math.PI),'wheel')
+    w.root.updateMatrixWorld(true)
+    assert.ok(scale.visible)
+    close(pointer.position.y,tick.position.y)
+    close(pointer.getWorldPosition(new Vector3()).y,new Box3().setFromObject(stem).max.y)
+    close(-rim.rotation.z/(2*Math.PI),i)
+  }
+  // Track the painted rim through repeated opening and closing strokes.
+  const band=rim.getObjectByName('turnBand')
+  const point=new Vector3().fromBufferAttribute(band.geometry.attributes.position,0)
+  const local=point.clone().applyEuler(band.rotation)
+  const onRim=()=>band.localToWorld(point.clone()).sub(rim.getWorldPosition(new Vector3()))
+  let time=0
+  for(let step=0;step<=72;step++){
+    w.update(time,'wheel')
+    w.root.updateMatrixWorld(true)
+    const turns=Math.min(step%36,36-step%36)/2
+    close(pointer.position.y,turns*threadPitch)
+    close(-rim.rotation.z/(2*Math.PI),turns)
+    assert.equal(ticks.filter(t=>t.material===pointer.material).length,Math.floor(turns)+1)
+    assert.ok(band.visible)
+    close(onRim().x,step%2?-local.x:local.x)
+    if(step%36===0)close(time,step/36*w.interval*8)
+    const next=w.nextStep(time,'wheel')
+    assert.ok(next>time)
+    time=next
+  }
+  for(const id of ['','gate','passage']){
+    w.update(time,id)
+    assert.equal(w.nextStep(time,id),undefined)
+    assert.ok(!scale.visible&&!band.visible)
+  }
+  const seats=w.root.getObjectsByProperty('name','seat')
+  assert.equal(seats.length,2)
+  w.update(0,'gate')
+  assert.equal(near.visible,false)
+  const openings=[]
+  for(let step=0;step<=8;step++){
+    w.update(step*w.interval,'passage')
+    w.root.updateMatrixWorld(true)
+    assert.ok(near.visible&&!scale.visible)
+    const panel=new Box3().setFromObject(gate)
+    // The panel stays against both seats and stops below the crossbar.
+    for(const seat of seats){
+      const bounds=new Box3().setFromObject(seat)
+      if(bounds.min.x>0)close(bounds.min.x,panel.max.x)
+      else close(bounds.max.x,panel.min.x)
+    }
+    assert.ok(panel.max.y<2.649)
+    if(step%4===2)close(panel.min.y,0)
+    // Each turn of the captive nut translates the stem by one thread pitch.
+    close(-rim.rotation.z/(2*Math.PI)*threadPitch,w.targets.gate.position.y)
+    const bore=new Raycaster(new Vector3(.132,2.62,0),new Vector3(0,1,0))
+    assert.equal(bore.intersectObjects([w.targets.passage,w.targets.wheel]).length,0)
+    openings.push([blocked(-.7),blocked(.7)])
+  }
+  assert.deepEqual(openings[0],[true,true])
+  assert.deepEqual(openings[2],[false,true])
+  assert.deepEqual(openings[4],[false,false])
+  assert.deepEqual(openings,openings.slice().reverse())
+}
 const orbits=satellites(),canal=lock(),wave=sound()
 const [upper,lower,middle]=canal.targets.water.children
-const gates=canal.targets.gates.children.filter(g=>g.isGroup)
+const gates=canal.targets.gates.getObjectsByProperty('name','gate')
+const nearWall=canal.targets.gates.getObjectByName('nearWall')
+const direction=canal.targets.water.getObjectByName('levelDirection')
+const passage=canal.targets.water.getObjectByName('activePassage')
+// Filling and draining both move water from the higher side to the lower
+// side. The active connection must switch gates between those strokes.
+for(const t of [3,9]){
+  canal.update(t,'water')
+  const arrows=passage.children.slice(1)
+  assert.ok(passage.visible)
+  close(passage.position.x,t===3?-2.068:2.068)
+  const positions=arrows.map(a=>a.position.clone())
+  const headings=arrows.map(a=>new Vector3(1,0,0).applyQuaternion(a.quaternion))
+  assert.ok(headings.some(v=>v.y<-.95)&&headings.some(v=>v.y>.95))
+  assert.ok(headings.filter(v=>v.x>.95).length>=2)
+  canal.update(t+.001,'water')
+  arrows.forEach((a,i)=>assert.ok(a.position.clone().sub(positions[i]).normalize().dot(headings[i])>.99))
+  for(const id of ['','gates','vessel']){
+    canal.update(t,id)
+    assert.ok(!passage.visible)
+  }
+}
+const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
+// The five horizontal braces swing with each leaf as one rigid frame.
+canal.update(3,'gates')
+canal.root.updateMatrixWorld(true)
+for(const gate of gates){
+  const frame=gate.getObjectByName('frame')
+  assert.equal(frame.children.length,1)
+  // Only the leaf panel reaches the meeting plane at the brace heights.
+  const vertices=frame.children[0].geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+    const v=frame.localToWorld(new Vector3().fromBufferAttribute(vertices,i))
+    assert.ok(v.z*Math.sign(gate.position.z)>.008)
+  }
+  for(let j=-4;j<=4;j++){
+    const origin=frame.localToWorld(new Vector3(.63,j*.236,1))
+    const ray=new Raycaster(origin,new Vector3(0,0,-1).transformDirection(frame.matrixWorld))
+    assert.equal(ray.intersectObject(frame).length>0,j%2===0)
+  }
+}
+// In close-up, each arrow must point along the actual path of its leaf.
+for(const id of ['','water'])assert.equal(canal.nextStep(3,id),undefined)
+const arrows=canal.root.getObjectsByProperty('name','swing')
+assert.equal(arrows.length,2)
+for(const start of [0,12]){
+  let t=start
+  for(const status of [1,2,8,7,9,2,3,4]){
+    t=canal.nextStep(t,'gates')
+    assert.equal(canal.status(t),status)
+    canal.update(t,'gates')
+    canal.root.updateMatrixWorld(true)
+    for(const arrow of arrows){
+      assert.equal(arrow.visible,status===8||status===9)
+      if(!arrow.visible)continue
+      const v=new Vector3(0,1,0).transformDirection(arrow.matrixWorld)
+      const from=arrow.getWorldPosition(new Vector3())
+      canal.update(t+.001,'gates')
+      const delta=arrow.getWorldPosition(new Vector3()).sub(from)
+      assert.ok(v.dot(delta.normalize())>.999)
+      canal.update(t,'gates')
+      canal.root.updateMatrixWorld(true)
+    }
+    canal.update(t)
+    assert.ok(arrows.every(a=>!a.visible))
+  }
+  close(t,start+12)
+}
+// Preparing the software scene needs no texture. WebGL reuses one tile
+// for both color and relief, with a white first texel for smooth fittings.
+const quay=canal.targets.gates.children.find(o=>o.isMesh&&o.geometry.attributes.uv)
+assert.equal(quay.material.map,null)
+quay.onBeforeRender()
+const tile=quay.material.map
+assert.equal(tile,quay.material.bumpMap)
+assert.deepEqual([...tile.image.data.slice(0,4)],[255,255,255,255])
+assert.ok(tile.image.data.some(value=>value<128))
+quay.onBeforeRender()
+assert.equal(quay.material.map,tile)
+const glass=nearWall.getObjectByName('glass')
+assert.ok(glass.material.transparent&&glass.material.opacity>0&&glass.material.opacity<.5)
+// The glass must let readers select the moving hull through it.
+canal.update(3)
+canal.root.updateMatrixWorld(true)
+const through=new Raycaster(new Vector3(0,.14,4),new Vector3(0,0,-1))
+assert.equal(through.intersectObject(glass).length,0)
+assert.ok(through.intersectObject(canal.targets.vessel).length)
+// Keep the frame and wall fittings clear of the open gates.
+for(const wall of [nearWall,canal.targets.gates]){
+  const {position}=wall.children.find(o=>o.isMesh).geometry.attributes
+  for(const gate of gates.filter(g=>g.parent===wall)){
+    const length=Math.hypot(gate.position.z,.412)
+    for(let j=0;j<position.count;j++){
+      const x=gate.position.x-position.getX(j)
+      if(x<0||x>length+.01||Math.abs(position.getY(j))>1.1)continue
+      assert.ok(Math.abs(position.getZ(j))>1.26,'Fitting obstructs open gate at '+position.getX(j))
+    }
+  }
+}
 const waterline=b=>b.position.y+b.scale.y/2
+// The visible ripples must meet the moving waterline, even at the V-shaped ends.
+for(const pool of [upper,middle,lower]){
+  const sheet=pool.getObjectByName('ripples')
+  const {position,color,normal}=sheet.geometry.attributes
+  canal.update(0)
+  const first=color.array.slice(),tilt=normal.array.slice()
+  canal.update(1)
+  assert.notDeepEqual(color.array,first)
+  assert.notDeepEqual(normal.array,tilt)
+  canal.update(12+1.5e-7)
+  assert.deepEqual(color.array,first)
+  assert.deepEqual(normal.array,tilt)
+  for(let j=0;j<position.count;j++)close(position.getY(j),.5)
+}
+// Camera-only redraws reuse the water buffers. Switching to a cutaway
+// at the same instant removes the front leaves and their contact shadows.
+{
+  const {color,normal}=middle.getObjectByName('ripples').geometry.attributes
+  canal.update(3,'water')
+  const frame=color.array.slice(),versions=[color.version,normal.version]
+  canal.update(3,'water')
+  assert.deepEqual([color.version,normal.version],versions)
+  canal.update(3,'vessel')
+  assert.notDeepEqual(color.array,frame)
+  canal.update(3,'water')
+  assert.deepEqual(color.array,frame)
+  canal.update(3.5,'water')
+  assert.notDeepEqual(color.array,frame)
+  canal.update(3,'water')
+  assert.deepEqual(color.array,frame)
+}
+// Once the leaves fold back, the V-shaped shadow must clear the channel.
+// Both meshes sample the same waves where the two pools meet.
+for(const [pool,openTime] of [[upper,6],[lower,0]]){
+  const outside=pool.getObjectByName('ripples').geometry
+  const inside=middle.getObjectByName('ripples').geometry
+  const edge=(geo,right)=>{
+    const {widthSegments:n,heightSegments:m}=geo.parameters
+    return Array.from({length:m+1},(_,j)=>j*(n+1)+(right?n:0))
+  }
+  const a=edge(outside,pool===upper),b=edge(inside,pool===lower)
+  const light=()=>outside.attributes.color.getY(a[(a.length-1)/2])
+  canal.update(openTime,'gates')
+  const clear=light()
+  for(let j=0;j<a.length;j++){
+    close(outside.attributes.color.getY(a[j]),inside.attributes.color.getY(b[j]))
+  }
+  canal.update(openTime+canal.interval,'gates')
+  assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
+}
 const hull=canal.targets.vessel.children[0]
+// At the lowest water level the near wall must not hide the hull.
+canal.update(0)
+canal.root.updateMatrixWorld(true)
+const beamEdge=new Box3().setFromObject(hull).max.z
+for(const detail of ['vessel','water']){
+  canal.update(0,detail)
+  const visible=[]
+  canal.targets.gates.traverseVisible(o=>{if(o.isMesh)visible.push(o)})
+  const {yaw,pitch}=canal.view(detail)
+  const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  const ray=new Raycaster(new Vector3(0,waterline(middle),beamEdge),direction)
+  assert.equal(ray.intersectObjects(visible).length,0,detail+' view of waterline')
+}
+// Each open pair and both halfway points must be reachable without autoplay.
+const floor=canal.targets.water.getObjectByName('chamberFloor')
+const wet=[middle.material,middle.getObjectByName('ripples').material]
+// At each gate, the yellow bar spans the actual difference between the
+// two adjacent water surfaces. It disappears at equal levels, even before
+// the leaves start moving. Changing views at the same time must hide it.
+const gaps=nearWall.getObjectsByProperty('name','levelGap')
+assert.equal(gaps.length,2)
+for(let i=0;i<=120;i++){
+  const t=i/10
+  canal.update(t,'water')
+  canal.root.updateMatrixWorld(true)
+  const h=waterline(middle)
+  for(const mark of gaps){
+    const other=waterline(mark.position.x<0?upper:lower)
+    assert.equal(mark.visible,Math.abs(other-h)>1e-6)
+    const bounds=new Box3().setFromObject(mark)
+    close(bounds.min.y,Math.min(h,other))
+    close(bounds.max.y,Math.max(h,other))
+  }
+  close(gaps[0].scale.y+gaps[1].scale.y,waterline(upper)-waterline(lower))
+  canal.update(t,['','vessel','gates'][i%3])
+  assert.ok(gaps.every(mark=>!mark.visible))
+}
+canal.update(0)
+canal.root.updateMatrixWorld(true)
+const draft=waterline(middle)-new Box3().setFromObject(hull).min.y
+assert.ok(draft>0)
+const guide=canal.targets.vessel.getObjectByName('draftGuide')
+const white=guide.getObjectByName('draft'),yellow=guide.getObjectByName('clearance')
+assert.ok(!guide.visible)
+for(let i=0;i<240;i++){
+  const t=i/10,next=canal.nextStep(t,'vessel')
+  assert.ok(t<next&&next<=t+6)
+  assert.equal(next%3,0)
+  canal.update(t,'vessel')
+  const before=waterline(middle)
+  canal.update(next,'vessel')
+  assert.ok(Math.abs(before-waterline(middle))>1e-7)
+}
+for(let step=0;step<=8;step++){
+  canal.update(step*canal.interval,'vessel')
+  canal.root.updateMatrixWorld(true)
+  const h=waterline(middle)
+  assert.ok(!nearWall.visible&&stripe.visible&&guide.visible)
+  assert.equal(direction.visible,step===2||step===6)
+  if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
+  close(new Box3().setFromObject(stripe).min.y,h)
+  assert.ok(floor.visible&&wet.every(m=>m.transparent&&m.opacity>0&&m.opacity<1))
+  const bottom=new Box3().setFromObject(hull).min.y
+  close(h-bottom,draft)
+  const line=new Box3().setFromObject(white),gap=new Box3().setFromObject(yellow)
+  close(line.max.y,h)
+  close(line.min.y,bottom)
+  close(gap.max.y,bottom)
+  close(gap.min.y,new Box3().setFromObject(floor).max.y)
+  assert.ok(bottom>new Box3().setFromObject(floor).max.y)
+  // The same halfway level occurs twice. The direction must distinguish
+  // the ascent from the descent, including when playback is paused.
+  canal.update((step+1e-7)*canal.interval,'water')
+  assert.ok(!guide.visible&&!floor.visible&&wet.every(m=>!m.transparent&&m.opacity===1&&m.depthWrite))
+  const phase=[4,0,1,2,7,2,3,0,4][step]
+  assert.equal(canal.status(step*canal.interval),phase)
+  assert.equal(direction.visible,step===2||step===6)
+  assert.equal(passage.visible,direction.visible)
+  close(direction.position.y,waterline(middle))
+  if(direction.visible)close(direction.rotation.z,step===2?0:Math.PI)
+  else close(h,waterline(phase===0||phase===4?lower:upper))
+  canal.update(step*canal.interval)
+  assert.ok(nearWall.visible&&stripe.visible)
+  for(const pool of [upper,middle,lower]){
+    const mark=pool.getObjectByName('level')
+    assert.ok(mark.visible)
+    close(mark.getWorldPosition(new Vector3()).y,waterline(pool))
+    close(new Box3().setFromObject(mark).getSize(new Vector3()).y,.044)
+  }
+  if(step%4===2)close(h,(waterline(upper)+waterline(lower))/2)
+  if(step%4===0)close(h,waterline(step===4?upper:lower))
+  for(const gate of gates){
+    const open=gate.position.x<0?step===4:step%8===0
+    close(Math.abs(gate.rotation.y),open?Math.PI:Math.PI-Math.atan2(1.254,.412))
+    const leaf=gate.getObjectByName('leaf')
+    if(!open){
+      // Both corners of the beveled end meet on the center plane.
+      const p=leaf.geometry.attributes.position
+      for(let j=0;j<p.count;j++)if(p.getX(j)>0){
+        close(leaf.localToWorld(new Vector3().fromBufferAttribute(p,j)).z,0)
+      }
+    }else if(gate.parent===nearWall){
+      // Looking through the glass, the folded panel must cover the pool face.
+      const eye=new Vector3(gate.position.x-.62,-.84,3)
+      const ray=new Raycaster(eye,new Vector3(0,0,-1))
+      const hits=ray.intersectObjects([leaf,upper,middle,lower],false)
+      assert.ok(hits.length>=2)
+      assert.ok(hits[0].object===leaf)
+    }
+  }
+}
 for(let i=0;i<=240;i++){
   const t=i/20,u=i/240
   orbits.update(t)
@@ -38,16 +516,174 @@ for(let i=0;i<=240;i++){
   const h=waterline(middle)
   close(hull.position.y-h,.146)
   assert.ok(h>=-.721-1e-8&&h<=.763+1e-8)
-  // A moving gate must have equal water levels on its two sides.
+  // Check the caption against the hinge angle, including between Steps.
+  const status=canal.status(t)
   for(const g of gates){
-    const closed=Math.PI-Math.atan2(1.254,.412)
-    if(Math.abs(g.rotation.y)>closed+1e-7)close(h,waterline(g.position.x<0?upper:lower))
+    const high=g.position.x<0,angle=Math.abs(g.rotation.y)
+    const open=high?7:4
+    // A moving gate must have equal water levels on its two sides.
+    if(angle>Math.PI-Math.atan2(1.254,.412)+1e-7)close(h,waterline(high?upper:lower))
+    if(Math.abs(angle-Math.PI)<1e-7)assert.equal(status,open)
+    else if(angle>Math.PI-Math.atan2(1.254,.412)+1e-7){
+      const opening=high?t<6:t>6
+      assert.equal(status,open+(opening?1:2))
+    }else assert.ok(status<open||status>open+2)
   }
   wave.update(t)
   const marker=wave.targets.marker.children[0].position
   close(marker.y,0)
   close(marker.z,0)
   assert.ok(Math.abs(marker.x)<=.203)
+}
+// A pointer tracks compression, while the gold row oscillates in place.
+const pointers=wave.targets.air.children.filter(o=>o.name==='compression')
+const rows=wave.targets.air.children.filter(o=>o.isGroup)
+rows.splice(14,0,wave.targets.marker.children[0])
+assert.equal(rows.length,29)
+const spans=wave.targets.air.getObjectsByProperty('name','wavelength')
+const radii=rows.map(row=>{
+  const dots=row.children[0].geometry
+  dots.computeBoundingBox()
+  return dots.boundingBox.max.y-1.5*.492
+})
+close(radii[14],.085)
+close(radii[0],.069)
+// The plate reverses while the compression travels on. Compare its arrow
+// with the actual displacement on either side of each sampled frame.
+const arrow=wave.targets.piston.getObjectByName('plateMotion')
+const plate=arrow.parent
+const positionAt=t=>{
+  wave.update(t,'piston')
+  return plate.position.x
+}
+for(let i=0;i<=64;i++){
+  const t=i*wave.interval/8
+  const delta=positionAt(t+.001)-positionAt(t-.001)
+  const x=positionAt(t)
+  assert.ok(arrow.visible)
+  close(Math.cos(arrow.rotation.y),Math.sign(delta))
+  close(wave.targets.piston.userData.anchor[0],x+.127)
+  assert.ok(x+.189<rows[0].position.x-radii[0])
+}
+for(const id of ['','marker','air']){
+  wave.update(0,id)
+  assert.ok(!arrow.visible)
+}
+const diamond=wave.targets.marker.getObjectByName('displacement')
+const rest=wave.targets.air.getObjectByName('rest')
+assert.equal(diamond.parent,rows[14])
+assert.ok(!diamond.visible&&!rest.visible)
+
+for(let step=0;step<=64;step++){
+  const t=step*wave.interval/8
+  wave.update(t,'marker')
+  assert.ok(diamond.visible&&rest.visible)
+  assert.ok(spans.every(span=>!span.visible))
+  close(diamond.position.x,0)
+  close(rest.position.x,0)
+  close(rows[14].position.x,-.203*Math.sin(2*Math.PI*step/64))
+  const visible=pointers.filter(p=>p.visible)
+  assert.ok(visible.length>=2)
+  for(const [i,p] of visible.entries()){
+    close(Math.cos(2.08*p.position.x-2.5*t),-1)
+    if(i)close(p.position.x-visible[i-1].position.x,2*Math.PI/2.08)
+  }
+  for(let i=1;i<rows.length;i++){
+    assert.ok(rows[i].position.x-rows[i-1].position.x>radii[i]+radii[i-1])
+  }
+  wave.update(t,'air')
+  const brackets=spans.filter(span=>span.visible)
+  assert.equal(brackets.length,visible.length-1)
+  for(const [i,span] of brackets.entries()){
+    const half=span.geometry.parameters.width/2
+    close(span.position.x-half,visible[i].position.x)
+    close(span.position.x+half,visible[i+1].position.x)
+  }
+}
+// The cone and coil move together. The wave travels right while parcels return.
+{
+  const w=speaker()
+  const {cone,coil,air}=w.targets
+  const frame=w.root.getObjectByName('frame')
+  const columns=air.getObjectsByProperty('name','airColumn')
+  const guide=air.getObjectByName('travel')
+  assert.equal(columns.length,21)
+  assert.ok(!guide.visible)
+  const positions=()=>columns.map(c=>c.position.x)
+  const start=positions()
+  // Rigid parts share draws only within their own moving or fixed assembly.
+  for(const part of [frame,cone,coil,w.targets.magnet]){
+    assert.equal(new Set(part.children.map(m=>m.material)).size,part.children.length)
+  }
+  // With closed meshes the software renderer draws only front faces.
+  // Probe the bare sleeve and the outside of the first copper turn.
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  for(const x of [-1.88,-3.04]){
+    const ray=new Raycaster(new Vector3(x,1,.01),new Vector3(0,-1,0))
+    const [outer]=ray.intersectObject(coil)
+    assert.ok(outer.face.normal.y>.9)
+  }
+  const suspension=w.targets.suspension.children
+  const palette=()=>suspension.map(m=>m.material.color.getHex())
+  const overview=palette()
+  const flex=suspension.map(m=>m.geometry.attributes)
+  const revisions=()=>flex.map(({normal})=>normal.version)
+  const initial=revisions()
+  const ends=flex.map(({position:p})=>[p.getX(0),p.getX(p.count-1)])
+  w.update(2*w.interval,'coil')
+  w.update(2*w.interval,'magnet')
+  assert.deepEqual(revisions(),initial)
+  assert.deepEqual(positions(),start)
+  w.update(2*w.interval,'suspension')
+  const highlighted=palette()
+  assert.equal(new Set(highlighted).size,2)
+  assert.ok(highlighted.every((color,i)=>color!==overview[i]))
+  const moved=revisions()
+  for(const [i,{position:p}] of flex.entries()){
+    assert.ok(moved[i]>initial[i])
+    close(p.getX(0),ends[i][0]+cone.position.x)
+    close(p.getX(p.count-1),ends[i][1])
+  }
+  // Switching articles at the same time changes colors without moving either edge.
+  w.update(2*w.interval,'cone')
+  assert.deepEqual(palette(),overview)
+  w.update(2*w.interval,'suspension')
+  assert.deepEqual(palette(),highlighted)
+  w.update(2*w.interval,'air')
+  assert.deepEqual(palette(),overview)
+  assert.deepEqual(revisions(),moved)
+  assert.notDeepEqual(positions(),start)
+  const radius=c=>{
+    const bounds=new Box3().setFromObject(c)
+    return (bounds.max.x-bounds.min.x)/2
+  }
+  const tracked=columns.findIndex(c=>c.getObjectByName('parcel'))
+  assert.ok(tracked>0)
+  const travel=[]
+  for(let i=0;i<=64;i++){
+    w.update(i*w.interval/8,'air')
+    close(cone.position.x,coil.position.x)
+    if(i===16)assert.ok(cone.position.x>.15)
+    if(i===48)assert.ok(cone.position.x<-.15)
+    close(frame.position.x,0)
+    const x=columns[tracked].position.x
+    assert.ok(guide.visible)
+    close(air.userData.anchor[0],x)
+    assert.ok(Math.abs(x-guide.position.x)<=guide.geometry.parameters.width/2+1e-7)
+    travel.push(x)
+    for(let j=1;j<columns.length;j++){
+      const a=columns[j-1],b=columns[j]
+      assert.ok(b.position.x-a.position.x>radius(a)+radius(b))
+      // Half a cycle shifts the pattern five columns to the right.
+      if(i===32&&j>=5)close(b.position.x-start[j-5],2.13/2)
+    }
+  }
+  for(const tick of guide.children){
+    const end=guide.position.x+tick.position.x
+    assert.ok(travel.some(x=>Math.abs(x-end)<.0002))
+  }
+  assert.ok(Math.max(...travel)-Math.min(...travel)>.3)
+  positions().forEach((x,i)=>close(x,start[i]))
 }
 const stoma=pore()
 function gap(t){
@@ -58,3 +694,118 @@ function gap(t){
 assert.ok(gap(0)>gap(Math.PI/.91))
 close(gap(0),gap(2*Math.PI/.91))
 console.log('Orbital tracks, earth science diagrams, canal gates, air parcels and stomatal motion OK')
+
+// The first bone stays against the moving center while the outer rim is fixed.
+{
+  const {create}=await import('../docs/ear/index.js')
+  const ear=create()
+  // A canal viewed edge-on loses almost all its projected area.
+  const loops=ear.targets.balance.getObjectsByProperty('name','canalLoop')
+  assert.equal(loops.length,3)
+  const colors=()=>loops.map(loop=>loop.material.color.getHex())
+  const overview=colors()
+  ear.update(0,'balance')
+  const {yaw,pitch}=ear.view('balance')
+  const eye=ear.root.position.clone().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  assert.equal(new Set(colors()).size,3)
+  for(const loop of loops){
+    const path=loop.geometry.parameters.path.getPoints(36)
+    const area=path.reduce((sum,p,i)=>sum+p.clone().cross(path[(i+1)%path.length]).dot(eye),0)/2
+    assert.ok(Math.abs(area)>.5)
+  }
+  ear.update(8*ear.interval,'balance')
+  close(ear.root.rotation.y,0)
+  ear.update(0,'')
+  assert.deepEqual(colors(),overview)
+  const membrane=ear.root.getObjectByName('membrane')
+  const bones=ear.root.getObjectByName('boneChain')
+  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
+  const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
+  const original=parts.map(o=>o.material)
+  const pose=ear.view('ossicles')
+  const axis=new Vector3().setFromSphericalCoords(1,Math.PI/2-pose.pitch,pose.yaw)
+  const surface=membrane.children[0].geometry.attributes.position
+  const point=i=>membrane.localToWorld(membrane.position.clone().fromBufferAttribute(surface,i))
+  for(const id of ['eardrum','ossicles']){
+    const centers=[],edges=[]
+    for(let i=0;i<=64;i++){
+      ear.update(i*ear.interval/8,id)
+      assert.ok(ear.targets.eardrum.visible&&ear.targets.ossicles.visible)
+      if(id==='ossicles'){
+        ear.root.updateMatrixWorld(true)
+        assert.equal(new Set(parts.map(o=>o.material.color.getHex())).size,3)
+        // Look through the stirrup from the article camera and check both arms.
+        for(const side of [-1,0,1]){
+          const origin=bones.localToWorld(new Vector3(.838,-.13+side*.148,.105)).add(axis)
+          const ray=new Raycaster(origin,axis.clone().negate())
+          assert.equal(ray.intersectObject(parts[2]).length>0,side!==0)
+        }
+      }
+      const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
+      const center=point(0)
+      assert.ok(center.distanceTo(tip)<.083)
+      centers.push(center)
+      edges.push(point(12))
+    }
+    assert.ok(edges.every(p=>p.distanceTo(edges[0])<1e-7))
+    assert.ok(centers[0].distanceTo(centers[32])>.12)
+    close(centers[0].distanceTo(centers[64]),0)
+  }
+  ear.update(0,'')
+  parts.forEach((o,i)=>assert.equal(o.material,original[i]))
+  // The signal travels along a stationary bundle and clears the outer
+  // fibers. It repeats after eight presses, including on later cycles.
+  const signal=ear.targets.nerve.getObjectByName('nerveSignal')
+  const positions=[]
+  for(let i=0;i<=32;i++){
+    ear.update(i*ear.interval,'nerve')
+    assert.ok(ear.targets.cochlea.visible&&ear.targets.nerve.visible&&signal.visible)
+    close(ear.root.rotation.y,0)
+    const u=(signal.position.x-2.62)/2.84
+    close(u,.43+.57*(i%8)/8)
+    const outer=.227+.35*(1-u)**4+.076+.021*(1-u)**4
+    assert.ok(signal.scale.y*(1-.068)>outer)
+    close(signal.scale.y,signal.scale.z)
+    if(i<8)positions.push(signal.position.clone())
+    else close(positions[i%8].distanceTo(signal.position),0)
+  }
+  // Trace the whole spiral without disappearing into the hidden nerve view.
+  const guide=ear.targets.cochlea.getObjectByName('coilGuide')
+  assert.ok(!guide.visible)
+  const spiral=[]
+  for(let i=0;i<34;i++){
+    ear.update(i*ear.interval,'cochlea')
+    assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible&&guide.visible)
+    close(ear.root.rotation.y,0)
+    if(i<17)spiral.push(guide.position.clone())
+    else close(spiral[i-17].distanceTo(guide.position),0)
+  }
+  const radius=p=>Math.hypot(p.x-2.62,(p.y+.97)/.98)
+  assert.ok(radius(spiral[0])>1.2&&radius(spiral[16])<.024)
+  for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
+  ear.update(0,'')
+  assert.ok(!guide.visible)
+  // Follow one pressure change until it reaches the moving membrane.
+  const ring=ear.targets.canal.getObjectByName('pressureGuide')
+  const normal=ring.material
+  let distance=Infinity
+  const start=ring.position.clone()
+  for(let i=0;i<=32;i++){
+    ear.update(i*ear.interval,'canal')
+    assert.ok(ear.targets.canal.visible&&ear.targets.eardrum.visible&&!ear.targets.ossicles.visible)
+    close(ear.root.rotation.y,0)
+    assert.notEqual(ring.material,normal)
+    assert.ok(ring.scale.x>.2)
+    const gap=membrane.parent.position.x-ring.position.x
+    assert.ok(gap>0)
+    if(i===0)start.copy(ring.position)
+    if(i===27)assert.ok(gap<.06)
+    if(i===28)assert.ok(gap>3)
+    else assert.ok(gap<distance)
+    distance=gap
+  }
+  close(start.distanceTo(ring.position),0)
+  ear.update(0,'')
+  assert.equal(ring.material,normal)
+  close(ring.rotation.z,0)
+}

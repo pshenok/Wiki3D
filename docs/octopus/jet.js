@@ -1,0 +1,58 @@
+// Side view of the mantle cavity. Exaggerate its change in width for
+// readability while keeping the funnel and the head fixed.
+export function jetDiagram(article){
+  const figure=document.createElement('figure')
+  figure.className='grip'
+  figure.innerHTML=`
+    <figcaption><strong></strong> <span></span></figcaption>
+    <svg viewBox="0 0 300 116" aria-hidden="true">
+      <defs>
+        <linearGradient id="mantle-wall" x2="0" y2="1">
+          <stop stop-color="#ae4a38"/><stop offset="1" stop-color="#ffc087"/>
+        </linearGradient>
+        <linearGradient id="mantle-water" x2="0" y2="1">
+          <stop stop-color="#174d78"/><stop offset="1" stop-color="#299ebe"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#mantle-water)"/>
+      <path stroke="url(#mantle-wall)" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <path d="M119 108Q112 77 151 77Q188 77 183 108" fill="url(#mantle-wall)"/>
+      <ellipse cx="154" cy="92" rx="10" ry="8" fill="#ffda8d"/>
+      <path d="M147 92H161" stroke="#271e28" stroke-width="4" stroke-linecap="round"/>
+      <path d="M141 66Q132 96 87 90" fill="none" stroke="#ffc087" stroke-width="22"/>
+      <path d="M141 66Q132 96 87 90" fill="none" stroke="#2389ae" stroke-width="12"/>
+      <g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke="#8ff5ff" d="M136 75Q128 94 37 90L47 81M37 90L47 99"/>
+        <path stroke="#ffcd85" d="M203 48H274L264 39M274 48L264 57"/>
+      </g>
+      <path stroke="#8ff5ff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M257 88Q201 88 171 61L173 74M171 61L184 60"/>
+      <g font-size="16" font-weight="600" text-anchor="middle">
+        <text x="53" y="73" fill="#8ff5ff">Jet</text>
+        <text x="238" y="29" fill="#ffcd85">Push</text>
+      </g>
+      <text x="247" y="65" font-size="16" font-weight="600" text-anchor="middle" fill="#8ff5ff">Water in</text>
+    </svg>`
+  article.querySelector('.latin').after(figure)
+  const [header,svg]=figure.children
+  const [title,caption]=header.children
+  const [,water,wall]=svg.children
+  const [jet,intake,outLabel,inLabel]=Array.from(svg.children).slice(-4)
+  let last
+  return ({q,rate})=>{
+    const out=rate>0
+    if(out!==last){
+      title.textContent=out?'Squeeze':'Refill'
+      caption.textContent=out?'Water jets out. The push on the octopus goes the other way.':'The mantle widens. Water enters around the head.'
+      outLabel.setAttribute('opacity',out?1:0)
+      inLabel.setAttribute('opacity',out?0:1)
+      last=out
+    }
+    const width=65-27*q
+    const opening=19*Math.min(1,Math.max(0,-rate)*3)
+    const dome=`M119 77C${150-width} 66 ${150-width} 12 150 12S${150+width} 66 ${181+opening} ${83-opening}`
+    wall.setAttribute('d',dome)
+    water.setAttribute('d',dome+'L172 83H119Z')
+    jet.setAttribute('opacity',Math.min(1,Math.max(0,rate)*3))
+    intake.setAttribute('opacity',Math.min(1,Math.max(0,-rate)*3))
+  }
+}

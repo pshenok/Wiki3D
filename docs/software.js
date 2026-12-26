@@ -1,4 +1,4 @@
-import {tissue} from './anatomy-light.js'
+import {tissue,grainVolume} from './anatomy-light.js'
 // Orthographic software fallback for devices where WebGL is unavailable.
 // Project into a reusable buffer, then interpolate premultiplied vertex colours.
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
@@ -14,15 +14,22 @@ function project(item, view, w, h, dst) {
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const hover = item.hover || 0, pulse = item.pulse || 0
-  const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306, oz = o[2]+pulse*.03
+  const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
+  const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
   for (let i=0; i<v.length; i+=7) {
     const px=v[i], py=v[i+1], pz=v[i+2]
-    const x=px*(1+pulse)-ox, y=py*(1+pulse)-oy, z=pz*(1+pulse)-oz
+    const x=px*(wide+pulse)-ox, y=py*(tall+pulse)-oy, z=pz*(wide+pulse)-oz
     const depth=x*m[6]+y*m[7]+z*m[8]
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
     dst[i+2] = depth+(type===5?.0009:0)
-    const u=v[i+3], t=v[i+4], s=v[i+5], ao=v[i+6]
+    let u=v[i+3], t=v[i+4], s=v[i+5]
+    const ao=v[i+6]
+    if(stretch&&tall!==1){
+      t*=wide/tall
+      const length=Math.sqrt(u*u+t*t+s*s)||1
+      u/=length;t/=length;s/=length
+    }
     const nx=m[0]*u+m[1]*t+m[2]*s, ny=m[3]*u+m[4]*t+m[5]*s, nz=m[6]*u+m[7]*t+m[8]*s
     const L=-.494*nx+.723*ny+.485*nz, f=1-Math.abs(nz), rim=f*f
     const side=sat(.882*nx+.195*ny-.427*nz)
@@ -85,18 +92,26 @@ function project(item, view, w, h, dst) {
       const dx=px/.156,dy=(py-1.295)/.207
       a*=1-.84*(1-step(.64,1.13,Math.sqrt(dx*dx+dy*dy)))*step(-.012,.053,pz)
     }
-    const hi=hover*(1+f), alpha=255*sat(a)
-    dst[i+3]=sat(r+.12*hi)*alpha
-    dst[i+4]=sat(g+.24*hi)*alpha
-    dst[i+5]=sat(b+.29*hi)*alpha
+    if(hover){
+      const light=.36+.62*Math.max(r,g,b)+.32*rim, hi=.68+.24*rim
+      r+=(.09*light-r)*hi
+      g+=(.94*light-g)*hi
+      b+=(light-b)*hi
+      a=Math.max(a,.70)
+    }
+    const alpha=255*sat(a)
+    dst[i+3]=sat(r)*alpha
+    dst[i+4]=sat(g)*alpha
+    dst[i+5]=sat(b)*alpha
     dst[i+6]=alpha
   }
 }
 
-function triangles(idx,v,writeDepth,zbuf,pixels,w,h) {
+function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top) {
   for (let i=0; i<idx.length; i+=3) {
     const ia=idx[i]*7, ib=idx[i+1]*7, ic=idx[i+2]*7
-    const ax=v[ia], ay=v[ia+1], bx=v[ib], by=v[ib+1], cx=v[ic], cy=v[ic+1]
+    const ax=v[ia]-left, ay=v[ia+1]-top, bx=v[ib]-left, by=v[ib+1]-top
+    const cx=v[ic]-left, cy=v[ic+1]-top
     const ux=bx-ax, uy=by-ay, vx=cx-ax, vy=cy-ay
     const area=uy*vx-ux*vy // Canvas y points down, so front faces wind clockwise.
     if (area<=1e-7) continue
@@ -125,7 +140,7 @@ function triangles(idx,v,writeDepth,zbuf,pixels,w,h) {
 }
 
 // Reject entire meshes before vertex lighting, e.g. legs in a chest close-up.
-function visible(item,view,cache) {
+function visible(item,view,cache,region) {
   const v=item.vertices
   let bounds=cache.get(v)
   if (!bounds) {
@@ -144,38 +159,107 @@ function visible(item,view,cache) {
   const x=bounds[0]*(1+p)-view.center[0]-.024*p
   const y=bounds[1]*(1+p)-view.center[1]-1.306*p
   const z=bounds[2]*(1+p)-view.center[2]-.03*p
+  let left,right
   for (let i=0;i<2;i++) {
     const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
     const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
-    if (Math.abs(a*x+b*y+c*z)>1/view.extent[i]+radius) return false
+    const center=(a*x+b*y+c*z)*(i?-1:1)
+    // Smoothed display meshes can extend past the source bounds.
+    const padded=radius+.001
+    if (Math.abs(center)>1/view.extent[i]+padded) return false
+    if(region){
+      const scale=view.extent[i]*region.size[i]*.5,mid=region.size[i]*.5+center*scale
+      const pad=padded*scale+6 // room for the 9-sample shadow radius at 2x
+      const lo=Math.max(0,Math.floor(mid-pad)),hi=Math.min(region.size[i],Math.ceil(mid+pad))
+      if(i===0){left=lo;right=hi}
+      else{
+        // Only include meshes that intersect the viewport on both axes.
+        region.lo[0]=Math.min(region.lo[0],left)
+        region.hi[0]=Math.max(region.hi[0],right)
+        region.lo[1]=Math.min(region.lo[1],lo)
+        region.hi[1]=Math.max(region.hi[1],hi)
+      }
+    }
   }
   return true
+}
+
+// Resolve four coverage samples while colours are still premultiplied.
+// A vessel covering one sample keeps its colour at a quarter opacity.
+function resolve(samples,image,region){
+  const {width,data:pixels}=image
+  const [left,top]=region.lo,[right,bottom]=region.hi
+  const stride=(right-left)*8
+  pixels.fill(0)
+  for(let y=top,j=0;y<bottom;y++,j+=stride){
+    let i=(y*width+left)*4
+    for(let end=j+stride;j<end;j+=8,i+=4){
+      const a=samples[j+3]+samples[j+7]+samples[j+stride+3]+samples[j+stride+7]
+      if(!a)continue
+      for(let c=j;c<j+3;c++){
+        pixels[i+c-j]=(samples[c]+samples[c+4]+samples[c+stride]+samples[c+stride+4])*255/a
+      }
+      pixels[i+3]=a*.25
+    }
+  }
 }
 
 export function software(canvas) {
   const cache=new WeakMap()
   const ctx=canvas.getContext('2d',{alpha:true})
-  let image, depth, projected=new Float32Array(0)
+  let image, depth, samples, projected=new Float32Array(0)
   return {
     draw(items,view,moving=false) {
-      const w=canvas.width,h=canvas.height
-      if (!w || !h) return
-      if (!image || image.width!==w || image.height!==h) {
-        image=ctx.createImageData(w,h)
-        depth=new Float32Array(w*h)
+      const {width,height}=canvas
+      if (!width || !height) return
+      if (!image || image.width!==width || image.height!==height) {
+        image=ctx.createImageData(width,height)
+        samples=depth=null
       }
-      const pixels=image.data
-      pixels.fill(0)
-      depth.fill(-Infinity)
-      for (const item of items) {
-        if (!item.style || item.style[2]<=0 || !visible(item,view,cache)) continue
+      // Keep interaction, transparent body layers and the heartbeat at native
+      // resolution. Limit scratch storage even on large, high-DPI displays.
+      const refine=!moving && width*height<=1650000 && items.every(d=>
+        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse&&!d.stretch)
+      // Supersample just the projected bounds. Keep projection in canvas
+      // coordinates so changing the scratch buffer never shifts a sample.
+      const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
+      const parts=items.filter(d=>d.style&&d.style[2]>0&&(d.stretch||visible(d,view,cache,region)))
+      if(!parts.length){
+        image.data.fill(0)
+        ctx.putImageData(image,0,0)
+        return
+      }
+      const left=refine?region.lo[0]*2:0,top=refine?region.lo[1]*2:0
+      const w=refine?region.hi[0]*2-left:width,h=refine?region.hi[1]*2-top:height
+      const area=w*h
+      // Grow in blocks to reuse buffers across small changes of angle.
+      const capacity=refine?Math.min(width*height*4,Math.ceil(area/65536)*65536):area
+      // After a large zoom, give back oversized buffers once the view
+      // settles. Keep enough depth storage for the next native preview.
+      if(!moving){
+        const target=Math.max(width*height,capacity)
+        if(depth?.length>3*target)depth=new Float32Array(target)
+        if(!refine||samples?.length>3*capacity*4)samples=null
+      }
+      if(!depth||depth.length<area)depth=new Float32Array(capacity)
+      if(refine&&(!samples||samples.length<area*4))samples=new Uint8ClampedArray(capacity*4)
+      const pixels=refine?samples:image.data
+      pixels.fill(0,0,area*4)
+      depth.fill(-Infinity,0,area)
+      const factor=refine?2:1
+      for (const item of parts) {
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
-        project(item,view,w,h,projected)
-        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h)
+        project(item,view,width*factor,height*factor,projected)
+        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
       }
-      if(!moving)shadeCreases(depth,pixels,w,h,w*view.extent[0]*.5)
+      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5)
       // Canvas ImageData expects straight alpha.
-      for (let i=3;i<pixels.length;i+=4) {
+      if(refine){
+        resolve(samples,image,region)
+        if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
+          textureSurface(image,depth,view,items[0],region)
+      }
+      else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
         if (!a || a===255) continue
         const q=255/a
@@ -201,5 +285,65 @@ function shadeCreases(depth,pixels,w,h,scale){
     pixels[4*i]*=dim
     pixels[4*i+1]*=dim
     pixels[4*i+2]*=dim
+  }
+}
+
+// Sample the same repeating volume as WebGL, with linear filtering on each axis.
+let grain
+function sample(x,y,z){
+  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z)
+  x-=i;y-=j;z-=k
+  const a=i&63,b=(i+1)&63,c=(j&63)<<6,d=((j+1)&63)<<6
+  const e=(k&63)<<12,f=((k+1)&63)<<12
+  const lo=(grain[e+c+a]*(1-x)+grain[e+c+b]*x)*(1-y)+(grain[e+d+a]*(1-x)+grain[e+d+b]*x)*y
+  const hi=(grain[f+c+a]*(1-x)+grain[f+c+b]*x)*(1-y)+(grain[f+d+a]*(1-x)+grain[f+d+b]*x)*y
+  return (lo+(hi-lo)*z)/255-.5
+}
+
+// Recover model coordinates from depth once per fully covered output pixel.
+// Keep silhouettes and narrow vessels untouched. Fade out subpixel frequencies.
+function textureSurface(image,depth,view,item,region){
+  const type=tissue(item),chest=item.key==='chest'
+  const {width:w,height:h,data:pixels}=image
+  const sx=2/(w*view.extent[0]),sy=-2/(h*view.extent[1])
+  const scale=1/Math.max(sx,-sy)
+  if(scale<300||type===5||type===6)return
+  grain??=grainVolume()
+  const [left,top]=region.lo,[right,bottom]=region.hi
+  const m=view.rot,o=view.center,stride=2*(right-left)
+  // Convert normalized shader frequencies to the 64-voxel texture grid.
+  const low=3.8*64,mid=12*64,high=34*64
+  const coarse=.14*step(300,700,scale)
+  const fine=(type===3?.25:.11)*step(900,1900,scale)
+  // Use the WebGL muscle pattern only when the strands are large enough
+  // to resolve. Choose the direction per article to avoid a visible seam.
+  const strands=type===2?.29*step(1150,2700,scale):0
+  const pores=(type===3?.295:.095)*step(2400,4900,scale)
+  for(let y=top;y<bottom;y++){
+    const v=(y-(h-1)*.5)*sy
+    for(let x=left,i=(y*w+left)*4,j=(y-top)*stride*2;x<right;x++,i+=4,j+=2){
+      if(pixels[i+3]!==255)continue
+      const z=(depth[j]+depth[j+1]+depth[j+stride]+depth[j+stride+1])*.25
+      if(!Number.isFinite(z))continue
+      const u=(x-(w-1)*.5)*sx
+      const a=o[0]+u*m[0]+v*m[3]+z*m[6]
+      const b=o[1]+u*m[1]+v*m[4]+z*m[7]
+      const c=o[2]+u*m[2]+v*m[5]+z*m[8]
+      const broad=sample(a*low-.5,b*low-.5,c*low-.5)
+      const offset=64*.32*broad-.5
+      let variation=coarse*broad
+      if(fine)variation+=fine*sample(a*mid+offset,b*mid+offset,c*mid+offset)
+      if(pores)variation+=pores*sample(a*high-.5,b*high-.5,c*high-.5)
+      if(strands){
+        const x=chest?a*2:a*19
+        const y=chest?(b-.27*Math.abs(a))*22:b*1.55
+        const z=chest?c*9:c*18
+        variation+=strands*sample(64*(x+.53*Math.sin(b*37))-.5,64*y-.5,64*(z+.43*Math.cos(b*29))-.5)
+      }
+      const light=1+variation*(type===1?.64:1)
+      pixels[i]*=light
+      pixels[i+1]*=light
+      pixels[i+2]*=light
+    }
   }
 }

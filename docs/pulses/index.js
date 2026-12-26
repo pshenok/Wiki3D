@@ -1,30 +1,60 @@
 import {exhibit} from '../lib/exhibit.js'
-import {bar,box,bead} from '../lib/forms.js'
+import {bar,box,bead,ink,metal} from '../lib/forms.js'
+import {waveTube} from '../lib/wave-tube.js'
 import {brass,steel,dark} from '../gears/parts.js'
 import {blue,cyan} from '../lib/kinetics.js'
 const {exp,floor}=Math
+// Let each pulse travel beyond the frame before the next pass begins.
+const center=t=>2.1*(t%6-3)
+const width=2.35
 // Two independent Gaussian pulses and their sum, on a common vertical scale.
 export function pulse(x,t){
-  const dx=1.56*(t%6-3)
-  return [exp(-2.35*(x-dx)**2),(floor(t/6)%2?-1:1)*exp(-2.35*(x+dx)**2)]
+  const dx=center(t)
+  return [exp(-width*(x-dx)**2),(floor(t/6)%2?-1:1)*exp(-width*(x+dx)**2)]
 }
 export function create(){
-  const w=exhibit([0,.31,0,9.64,7.92,.34,.31])
-  const a=w.detail('right',[-2,2.48,-1],[0,2.68,-1,9.41,3.55,.22,.19])
-  const b=w.detail('left',[1,0,0],[0,0,0,9.41,3.62,.2,.22])
-  const sum=w.detail('sum',[0,-2.23,1],[0,-1.93,1,9.42,3.92,.21,.18])
-  for(const [k,g] of [a,b,sum].entries()){
-    const y=2.34*(1-k),z=k-1
-    bar(g,steel,.023,[-4.35,y,z],[4.35,y,z])
-    for(const s of [-1,1])box(g,dark,.17,.55,.39,4.41*s,y,z)
-    const row=Array.from({length:81},(_,i)=>bead(g,[cyan,blue,brass][k],.093,i*.106-4.24,y,z,10))
-    w.motion.push(t=>{
-      row.forEach(p=>{
-        const [a,b]=pulse(p.position.x,t)
-        p.position.y=y+.803*[a,b,a+b][k]
-      })
-      g.userData.anchor=row[[23,57,40][k]].position.toArray()
-    })
-  }
+  const view=[0,.25,0,9.64,7.54,0,0]
+  const w=exhibit(view)
+  w.interval=.375
+  const muted=metal(0x526a85),white=ink(0xfff9ec)
+  const steps=96,scale=.803
+  const rows=['right','left','sum'].map((id,k)=>{
+    const g=w.detail(id,[k===1?-4.41:4.41,k===0?.25:-.25,0],view)
+    g.position.y=2.48*(1-k)
+    bar(g,steel,.019,[-4.35,0,-.13],[4.35,0,-.13],8)
+    for(const s of [-1,1])box(g,dark,.17,.55,.39,4.41*s,0,0)
+    const color=[cyan,blue,brass][k]
+    const wave=waveTube(g,color,8.68,.065,steps,2*scale)
+    wave.tube.name='pulse'
+    const dot=bead(g,white,.125,0,0,0,14)
+    dot.name='sample'
+    return {...wave,dot,id,color}
+  })
+  let last
+  w.motion.push((time,focus)=>{
+    for(const row of rows){
+      const active=!focus||focus==='sum'||focus===row.id
+      row.tube.material=active?row.color:muted
+      row.dot.visible=active
+    }
+    if(time===last)return
+    last=time
+    // Start with both pulses in view. Steps 4 and 20 land on exact overlap.
+    const t=time+1.5,dx=center(t)
+    for(let i=0;i<=steps;i++){
+      const a=rows[0].rings[i],b=rows[1].rings[i],sum=rows[2].rings[i]
+      const [right,left]=pulse(a.x,t)
+      a.y=scale*right
+      b.y=scale*left
+      sum.y=a.y+b.y
+      a.slope=-2*width*(a.x-dx)*a.y
+      b.slope=-2*width*(b.x+dx)*b.y
+      sum.slope=a.slope+b.slope
+    }
+    for(const row of rows){
+      row.bend()
+      row.dot.position.y=row.rings[steps/2].y
+    }
+  })
   return w
 }

@@ -1,10 +1,11 @@
+import {createLocator,locatePart} from './locator.js'
 import {picker} from './lib/picking.js'
 import * as T from './lib/three.module.min.js'
 import { A, current, section } from './sections.js'
 import { ui } from './locale.js'
 
 const clamp=T.MathUtils.clamp
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const point=new T.Vector3()
 
 // The scene modules supply geometry, article anchors and framing.
@@ -16,7 +17,7 @@ export async function mount({$,openPart,icon,setPressed}){
   const module=await current.load()
   const world=module.create()
   scene.add(world.root)
-  let renderer
+  let renderer,refreshShadows
   let gl=model.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:true,powerPreference:'low-power'})
   const details=gl?.getExtension('WEBGL_debug_renderer_info')
   if(details&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(details.UNMASKED_RENDERER_WEBGL))){
@@ -39,22 +40,58 @@ export async function mount({$,openPart,icon,setPressed}){
       const key=new T.DirectionalLight(0xfff4e4,2.05), rim=new T.DirectionalLight(0xb7e4ff,2.6)
       key.position.set(-4,7,5)
       rim.position.set(4,2,-4)
+      // Only compact exhibits with a known light-space extent opt into shadows.
+      if(world.shadowExtent){
+        const size=world.shadowExtent
+        renderer.shadowMap.enabled=true
+        renderer.shadowMap.type=T.PCFShadowMap
+        // The light sees the same geometry while the camera orbits a paused exhibit.
+        key.shadow.autoUpdate=false
+        let lastTime,lastDetail,lastAspect
+        refreshShadows=(time,detail,aspect)=>{
+          if(time===lastTime&&detail===lastDetail&&aspect===lastAspect)return
+          key.shadow.needsUpdate=true
+          lastTime=time
+          lastDetail=detail
+          lastAspect=aspect
+        }
+        model.addEventListener('webglcontextrestored',()=>{lastTime=undefined})
+        key.castShadow=true
+        key.position.set(-4,8,4)
+        key.intensity=2.45
+        rim.intensity=1.28
+        scene.environmentIntensity=.34
+        key.shadow.mapSize.setScalar(1024)
+        Object.assign(key.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:20})
+        key.shadow.camera.updateProjectionMatrix()
+        key.shadow.normalBias=.012
+        key.shadow.bias=-.00018
+        key.shadow.radius=2
+        world.root.traverse(o=>{
+          if(!o.isMesh)return
+          o.castShadow=!o.material.transparent
+          o.receiveShadow=true
+        })
+      }
       scene.add(key,rim,new T.HemisphereLight(0xd4e9ff,0x526884,.72))
     }
   }else{
     const fallback=section==='solar'?await import('./solar/software.js'):await import('./software-scene.js')
     renderer=fallback.software(model,scene,camera)
   }
-  let width,height,aspect,playing=!quiet,show=true,focus='',time=0,last=0,frame
+  let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
   let wholeModel=false
+  const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
+  let diagram
   let hovering=false
   const tags=Object.entries(world.targets).map(([id,target])=>{
     const el=document.createElement('button')
     el.className='marker'
+    el.dataset.key=id
     el.innerHTML='<span>'+A[id].name+'</span><svg width="1" height="1" aria-hidden="true"><line/><circle r="3"/></svg>'
     el.onclick=()=>{hovering=false;openPart(id)}
     el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovering=true})
@@ -78,12 +115,16 @@ export async function mount({$,openPart,icon,setPressed}){
     for(const tag of tags)tag.width=0
     request()
   }
+  // Hold moving labels steady while someone tabs through the model.
+  labels.addEventListener('focusout',()=>{last=0;request()})
   function draw(now){
     frame=0
-    if(playing&&!dialog.open&&!document.hidden&&!hovering)time+=last?Math.min(.125,(now-last)/1000):0
+    const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
+    if(running)time+=last?Math.min(.125,(now-last)/1000):0
     last=now
     const shown=wholeModel?'':focus
     world.update(time,shown,aspect)
+    diagram?.(time,shown)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(pose.center)
@@ -95,17 +136,31 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.right=(width/2-cam.x)/zoom
     camera.top=(height/2+cam.y)/zoom
     camera.bottom=(-height/2+cam.y)/zoom
+    refreshShadows?.(time,shown,aspect)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
+    if(wholeModel){
+      locatePart(point,section,world.targets[focus],camera)
+      locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
+    }
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const txt=current.phases[world.status(time)]
-      if($('#status').textContent!==txt)$('#status').textContent=txt
+      const inArticle=focus&&focus===world.statusArticle
+      const label=inArticle?$('#article .latin'):$('#status')
+      let txt=current.phases[world.status(time)]
+      if(inArticle&&!playing&&world.illuminatedFraction){
+        txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
+      }
+      if(world.statusArticle){
+        const live=playing?'off':'polite'
+        if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
+      }
+      if(label.textContent!==txt)label.textContent=txt
     }
-    if(playing&&!dialog.open&&!hovering){
+    if(running){
       // Keep enough headroom for labels, picking and touch gestures.
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24
@@ -225,19 +280,26 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
+      if(restart){playing=false;last=time=0}
+      buttons()
+    }):null
     hovering=false
     focus=next
     wholeModel=!!focus&&$('#article').classList.contains('guided')&&
-      ['prism/spectrum','neuron/axon','eclipse/moon','ear/eardrum','speaker/air'].includes(section+'/'+focus)
+      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+focus)
     updateWholeButton()
     labels.hidden=!show||!!focus
     buttons()
     size()
   }
   function updateWholeButton(){
-    const guided=$('#article').classList.contains('guided')
-    const text=guided?(wholeModel?ui.discover.closeup:ui.discover.whole):ui.home
+    locator.select(wholeModel?A[focus].name:'')
+    const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
+  }
+  function zoomAtMarker(factor){
+    zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
     wholeModel=!wholeModel
@@ -261,27 +323,31 @@ export async function mount({$,openPart,icon,setPressed}){
     setPressed($('#spin'),playing)
     request()
   }
-  function zoomBy(factor,x=0,y=0){
+  function zoomBy(factor,x=0,y=0,panX=0,panY=0){
     const old=cam.zoom
     cam.zoom=clamp(cam.zoom*factor,.5,6)
-    cam.x=(cam.x-x)*cam.zoom/old+x
-    cam.y=(cam.y-y)*cam.zoom/old+y
+    cam.x=(cam.x-x)*cam.zoom/old+x+panX
+    cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
   }
   function constrain(){
     cam.x=clamp(cam.x,-width*.45*cam.zoom,width*.45*cam.zoom)
     cam.y=clamp(cam.y,-height*.45*cam.zoom,height*.45*cam.zoom)
-    const pitch=world.view(focus,aspect).pitch
+    const pitch=world.view(wholeModel?'':focus,aspect).pitch
     cam.pitch=clamp(cam.pitch,-1.54-pitch,1.54-pitch)
     request()
   }
   const points=new Map()
-  let start,drag=false
+  let start,tapLabel,drag=false
   space.addEventListener('pointerdown',e=>{
-    if(e.button===2||e.target.closest('.marker'))return
+    const label=e.target.closest('.marker')
+    if(e.button===2||(label&&e.pointerType!=='touch'))return
     e.preventDefault()
+    // A touch on a label may start a pinch. Only activate it after a single tap.
     space.setPointerCapture(e.pointerId)
+    if(points.size>=2)return
+    tapLabel=label
     points.set(e.pointerId,e)
     start=e;drag=points.size>1;space.classList.add('drag')
   })
@@ -294,15 +360,19 @@ export async function mount({$,openPart,icon,setPressed}){
       }
       return
     }
-    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<4)return
+    if(!drag&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<(tapLabel?8:4))return
     drag=true
     const old=points.get(e.pointerId),dx=e.clientX-old.clientX,dy=e.clientY-old.clientY
     points.set(e.pointerId,e)
     if(points.size>1){
       const other=[...points.values()].find(p=>p.pointerId!==e.pointerId)
       const dist=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
-      zoomBy(dist(e)/Math.max(4,dist(old)))
-      cam.x+=dx/2;cam.y+=dy/2
+      // Anchor the previous midpoint in viewer coordinates, then follow both fingers.
+      const box=space.getBoundingClientRect()
+      const x=(old.clientX+other.clientX-width)/2-box.left
+      const y=(old.clientY+other.clientY-height)/2-box.top
+      zoomBy(Math.max(4,dist(e))/Math.max(4,dist(old)),x,y,dx/2,dy/2)
+      return
     }else if(e.shiftKey||e.buttons===4){cam.x+=dx;cam.y+=dy}
     else{cam.yaw-=dx*.009;cam.pitch+=dy*.008}
     constrain()
@@ -311,6 +381,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(!points.delete(e.pointerId)||points.size)return
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
+      if(tapLabel)return tapLabel.click()
       const id=pick(e)
       if(id)openPart(id)
     }
@@ -321,8 +392,8 @@ export async function mount({$,openPart,icon,setPressed}){
     const box=space.getBoundingClientRect()
     zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.002),e.clientX-box.left-width/2,e.clientY-box.top-height/2)
   },{passive:false})
-  $('#zin').onclick=()=>zoomBy(1.28)
-  $('#zout').onclick=()=>zoomBy(1/1.28)
+  $('#zin').onclick=()=>zoomAtMarker(1.28)
+  $('#zout').onclick=()=>zoomAtMarker(1/1.28)
   // Discrete visualizations can expose a single-step playhead.
   if(Number.isFinite(world.interval)&&world.interval>0){
     const step=document.createElement('button')
@@ -333,7 +404,8 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=(Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
+      time=world.nextStep?.(time,wholeModel?'':focus)??
+        (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }
   }
@@ -344,11 +416,15 @@ export async function mount({$,openPart,icon,setPressed}){
     labels.hidden=!show
     request()
   }
-  $('#reset').onclick=()=>{cam=initial();time=0;buttons()}
+  $('#reset').onclick=()=>{
+    cam=initial()
+    if(!world.keepTimeOnReset)time=0
+    buttons()
+  }
   function keyboard(e){
     if(e.key==='0')$('#reset').click()
     if(e.key==='Escape'&&playing)$('#spin').click()
-    if(['+','=','-','_'].includes(e.key))zoomBy(['+','='].includes(e.key)?1.2:1/1.2)
+    if(['+','=','-','_'].includes(e.key))zoomAtMarker(['+','='].includes(e.key)?1.2:1/1.2)
     if(e.key.startsWith('Arrow')&&!e.target.closest('#article')){
       e.preventDefault()
       if(e.key==='ArrowLeft')cam.yaw+=.13
@@ -358,11 +434,19 @@ export async function mount({$,openPart,icon,setPressed}){
       constrain()
     }
   }
+  reducedMotion.addEventListener('change',event=>{
+    if(event.matches&&playing)$('#spin').click()
+  })
   dialog.addEventListener('close',()=>{last=0;request()})
   document.addEventListener('visibilitychange',()=>{last=0;request()})
   new ResizeObserver(size).observe(space)
   document.fonts.ready.then(size)
-  return {select,keyboard,size,toggleWhole}
+  function pan(dx,dy){
+    cam.x+=dx
+    cam.y+=dy
+    constrain()
+  }
+  return {select,keyboard,pan,size,toggleWhole}
 }
 
 function stars(canvas){

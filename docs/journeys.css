@@ -35,6 +35,11 @@
 .routeNav a:hover{background:#174653;text-decoration:none}
 .journeyPanel{padding:0 26px 24px}
 .journeyPanel>p{margin-top:0}
+.routeShare{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px}
+.routeShare button{min-height:44px;padding:8px 14px;border-radius:12px;background:#14333f;color:var(--cyan)}
+.routeShare button:hover{background:#174653}
+.routeShare span{color:#b3c4d7;font-size:14px}
+.routeShare .copyFallback{width:100%;padding:4px 0}
 .routeStop,.routeLink{display:flex;gap:14px;align-items:center;padding:9px 10px;border-radius:12px;color:white}
 .routeStop:hover,.routeLink:hover,.routeStop[aria-current]{background:#79eeff10;text-decoration:none}
 .routeStop .icon{color:var(--cyan);margin-left:auto}

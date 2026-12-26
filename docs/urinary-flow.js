@@ -1,0 +1,127 @@
+// Illustrative paths sampled from the two ureter meshes, in model mm.
+// The dots show direction only. The two sides share a teaching clock.
+// Follow the center of the connected tube at successive heights, starting
+// below the branching region. Keep extra samples around the pelvic bends.
+const paths=[
+  [
+    [38.7,1101,-14.6],[37.4,1100,-14.1],[35.6,1095,-11.9],[33.7,1086,-7.9],
+    [32.1,1074,-2.4],[31.3,1062,2.2],[30.1,1032,10.4],[29.8,1009,15.3],
+    [29.8,1002,16.1],[30,995,15.3],[30.3,990,13.5],[30.8,982,9.9],
+    [31.9,972,3.6],[32.3,969,1.2],[32.9,965,-3],[34.9,951,-20.1],
+    [36.2,945,-26.9],[37.9,938,-32.3],[39.6,930,-35.6],[40.5,922,-36.8],
+    [40.4,919,-36.9],[39.7,914,-36.5],[38.1,910,-36],[34.4,905,-34.1],
+    [29.3,900,-28.9],[26.9,898,-25.9]
+  ],
+  [
+    [-33.8,1085,-5.9],[-30.7,1082,-4.5],[-29.5,1079,-3.2],[-28.6,1074,-1.5],
+    [-28.7,1064,0.4],[-31.4,1036,4.1],[-32.1,1025,7.1],[-32.2,1009,12.9],
+    [-32,999,14.6],[-31.9,994,14.7],[-32.2,986,13.2],[-32.6,977,6.5],
+    [-34,964,-10.3],[-35.7,951,-29.4],[-36.4,946,-34.6],[-36.6,943,-36.2],
+    [-37,936,-37.6],[-37.4,927,-37.5],[-36.9,917,-36.1],[-35.5,911,-34.4],
+    [-33.3,907,-33],[-29,902,-30.8],[-24.2,899,-29.1],[-17.1,895,-27.4]
+  ]
+]
+// Advance by distance along the tube so bends do not speed up the dots.
+const distances=paths.map(path=>{
+  const lengths=[0]
+  for(let i=1;i<path.length;i++){
+    const delta=path[i].map((x,k)=>x-path[i-1][k])
+    lengths.push(lengths[i-1]+Math.hypot(...delta))
+  }
+  return lengths
+})
+export function urinePoint(side,progress){
+  const path=paths[side],lengths=distances[side]
+  const distance=lengths.at(-1)*progress
+  let i=1
+  while(i<path.length-1&&lengths[i]<distance)i++
+  const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1])
+  return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
+}
+
+// Seek by distance so every slider movement advances the dots.
+// The initial explanation plays only when starting from the kidneys.
+export function urineTime(percent){
+  return percent===0?0:3000+50*percent
+}
+const stops=[0,50,100].map(urineTime)
+export function urineFrame(ms){
+  const stage=ms<3000?0:ms<8000?1:2
+  return {stage,progress:Math.max(0,Math.min(1,(ms-3000)/5000))}
+}
+
+export function urinaryFlow(group,viewer,ui,icon,request){
+  const box=document.createElement('section')
+  box.className='urine-flow'
+  box.innerHTML='<div><button></button><button>'+icon('Step')+ui.discover.step+'</button>'+
+    '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
+    '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
+  group.after(box)
+  const [play,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
+  const slider=box.querySelector('input')
+  const dots=paths.map(()=>{
+    const dot=document.createElement('i')
+    dot.className='urine-dot'
+    dot.hidden=true
+    dot.setAttribute('aria-hidden','true')
+    viewer.append(dot)
+    return dot
+  })
+  let elapsed=0,playing=false,active=false,last
+  function controls(){
+    last=undefined
+    const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
+    if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+    slider.parentElement.hidden=note.hidden=end.hidden=!active
+    note.setAttribute('aria-live',playing?'off':'polite')
+    request()
+  }
+  slider.onpointerdown=()=>{
+    if(playing){playing=false;controls()}
+  }
+  slider.oninput=()=>{
+    elapsed=urineTime(slider.valueAsNumber)
+    playing=false
+    controls()
+  }
+  play.onclick=()=>{
+    if(elapsed===8000)elapsed=0
+    active=true
+    playing=!playing
+    controls()
+  }
+  step.onclick=()=>{
+    elapsed=active?stops[(urineFrame(elapsed).stage+1)%3]:0
+    active=true
+    playing=false
+    controls()
+  }
+  end.onclick=()=>{
+    elapsed=0
+    active=playing=false
+    controls()
+    play.focus()
+  }
+  controls()
+  return {
+    remove(){box.remove();dots.forEach(dot=>dot.remove())},
+    pause(){if(playing){playing=false;controls()}},
+    draw(time,running,project){
+      if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
+      if(playing&&elapsed===8000){playing=false;controls()}
+      last=playing&&running?time:undefined
+      if(playing&&running)request()
+      const {stage,progress}=urineFrame(elapsed)
+      const percent=Math.max(0,Math.floor((elapsed-3000)/50))
+      if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+      const text=ui.urineStages[stage]
+      if(note.textContent!==text)note.textContent=text
+      dots.forEach((dot,i)=>{
+        dot.hidden=!active
+        if(!active)return
+        const [x,y]=project(urinePoint(i,progress))
+        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+      })
+    }
+  }
+}

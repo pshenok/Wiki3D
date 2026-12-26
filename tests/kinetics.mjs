@@ -5,11 +5,185 @@ import {pairs} from '../docs/torque/index.js'
 import {centers} from '../docs/collision/index.js'
 import {drop} from '../docs/atwood/index.js'
 import {radius,speed,phase} from '../docs/inertia/index.js'
-import {pulse} from '../docs/pulses/index.js'
-import {motion} from '../docs/seismic/index.js'
-import {depth} from '../docs/tsunami/index.js'
+import {pulse,create as pulses} from '../docs/pulses/index.js'
+import {motion,create as seismic} from '../docs/seismic/index.js'
+import {depth,arrival,create as tsunami} from '../docs/tsunami/index.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
+
+// Each step moves the traveling wave one ruler division. The bead
+// stays at x=0 and both ends of the bracket sit over actual crests.
+{
+  const {create}=await import('../docs/waves/index.js')
+  const scene=create()
+  const {wave,amplitude,wavelength,particle}=scene.targets
+  const bead=particle.getObjectByName('bead')
+  const geometry=wave.getObjectByName('string').geometry
+  const {heightSegments:segments,radialSegments:sides,height:length}=geometry.parameters
+  const p=geometry.attributes.position
+  function displacement(x){
+    const i=Math.round((.5-x/length)*segments)*(sides+1)
+    return (p.getY(i)+p.getY(i+sides/2))/2
+  }
+  for(let step=0;step<=8;step++){
+    scene.update(step*scene.interval,'wavelength')
+    const x=wavelength.position.x
+    near(amplitude.position.x,x)
+    near(displacement(x),1.19,1e-6)
+    near(displacement(x+3.6),1.19,1e-6)
+    near(displacement(-1.8+step*.45),1.19,1e-6)
+    assert.ok(wavelength.visible&&!amplitude.visible&&!particle.visible)
+    scene.update(step*scene.interval,'particle')
+    assert.ok(!wavelength.visible&&!amplitude.visible&&particle.visible)
+    near(bead.position.x,0)
+    near(bead.position.y,displacement(0),1e-6)
+    near(bead.position.y,-1.19*Math.cos(step*Math.PI/4))
+  }
+}
+
+// Track the rendered crest across continuous patches, including the
+// shallow shelf where it slows down and rises above the still-water line.
+{
+  const scene=tsunami()
+  const patches=scene.root.getObjectsByProperty('name','water')
+  const bed=scene.root.getObjectByName('uplift')
+  const rest=scene.root.getObjectByName('stillWater')
+  assert.equal(patches.length,3)
+  for(const x of [-3,-.4,1.2,3.7]){
+    const h=1e-5
+    near((arrival(x+h)-arrival(x-h))/(2*h),1/Math.sqrt(depth(x)))
+  }
+  const crests=[]
+  for(let step=0;step<=12;step++){
+    scene.update(step*scene.interval,'ocean')
+    assert.ok(rest.visible)
+    const profile=new Map()
+    for(const patch of patches){
+      const p=patch.geometry.attributes.position
+      for(let i=0;i<p.count;i++){
+        const x=+(p.getX(i)+patch.position.x).toFixed(5)
+        const y=p.getY(i)
+        profile.set(x,Math.max(profile.get(x)??-Infinity,y))
+      }
+    }
+    const crest=[...profile].sort((a,b)=>b[1]-a[1])[0]
+    crests.push(crest)
+    if(step===0||step===12)near(crest[1],0)
+    if(step===1){
+      near(bed.position.y,.25)
+      assert.ok(crest[0]<-2.72)
+    }
+  }
+  assert.ok(crests[10][1]>crests[2][1]*1.5)
+  assert.ok(crests[10][0]-crests[9][0]<crests[3][0]-crests[2][0])
+  scene.update(0)
+  assert.ok(!rest.visible)
+  near(bed.position.y,0)
+}
+
+// Each seismic close-up follows a real block for eight equal time steps.
+{
+  const scene=seismic()
+  const overviewStep=scene.interval
+  for(const [mode,[id,g]] of Object.entries(scene.targets).entries()){
+    const dot=g.getObjectByName('sample')
+    const blocks=g.children.filter(child=>child.isMesh)
+    const levels=mode===2?3:1
+    assert.equal(blocks.length,18*levels)
+    scene.update(0,id)
+    const step=scene.interval
+    const initial=dot.position.clone()
+    for(let i=0;i<=8;i++){
+      const t=step*i
+      scene.update(t,id)
+      assert.deepEqual(Object.values(scene.targets).filter(o=>o.visible),[g])
+      assert.ok(g.getObjectByName('guides').visible)
+      for(let level=0;level<levels;level++){
+        const block=blocks[9*levels+level]
+        const [dx,dy]=motion(mode,.463/2,level*.43,t)
+        near(block.position.x,.463/2+dx)
+        near(block.position.y,2.38*(1-mode)+.43-level*.43+dy)
+        if(level===0){
+          near(dot.position.x,dx)
+          near(dot.position.y,dy)
+          near(g.userData.anchor[0],block.position.x)
+          near(g.userData.anchor[1],block.position.y)
+        }
+      }
+      if(i===4)assert.ok(dot.position.distanceTo(initial)>.2)
+    }
+    near(dot.position.distanceTo(initial),0)
+    scene.update(8*step)
+    near(scene.interval,overviewStep)
+    assert.ok(Object.values(scene.targets).every(o=>o.visible&&!o.getObjectByName('guides').visible))
+  }
+}
+
+// Compare the actual curves at all 97 horizontal samples, including both
+// exact overlaps and the two passes through the edge of the frame.
+{
+  const waves=pulses(),rows=Object.values(waves.targets)
+  const dots=rows.map(row=>row.getObjectByName('sample'))
+  const curves=rows.map(row=>row.getObjectByName('pulse').geometry)
+  const {heightSegments:steps,radialSegments:sides}=curves[0].parameters
+  for(let i=0;i<=32;i++){
+    const t=i*waves.interval
+    waves.update(t,'sum')
+    for(let j=0;j<=steps;j++){
+      const a=j*(sides+1),b=a+sides/2
+      const [right,left]=pulse(8.68*(.5-j/steps),t+1.5)
+      const values=[right,left,right+left]
+      curves.forEach(({attributes:{position:p}},k)=>{
+        const y=(p.getY(a)+p.getY(b))/2
+        near(y,.803*values[k],1e-6)
+        if(j===steps/2)near(dots[k].position.y,y,1e-6)
+        if(k===2&&i===20)near(y,0)
+      })
+    }
+    if(i===4)near(dots[2].position.y,2*.803)
+  }
+  for(const id of ['left','right','sum']){
+    waves.update(0,id)
+    assert.equal(dots.filter(dot=>dot.visible).length,id==='sum'?3:1)
+    assert.ok(dots.every(dot=>dot.position.x===0))
+  }
+}
+
+// Probe the rendered string at its nodes and antinodes through one cycle.
+{
+  const {create}=await import('../docs/strings/index.js')
+  const waves=create(),overviewStep=waves.interval
+  for(const [i,[id,target]] of Object.entries(waves.targets).entries()){
+    const n=i+1
+    const nodes=target.getObjectsByProperty('name','node')
+    const dots=target.getObjectsByProperty('name','antinode')
+    assert.equal(nodes.length,n+1)
+    assert.equal(dots.length,n)
+    waves.update(0,id)
+    near(waves.interval*n,overviewStep*4)
+    const geometry=target.getObjectByName('string').geometry
+    const {heightSegments:steps,radialSegments:sides}=geometry.parameters
+    const p=geometry.attributes.position
+    for(const [step,phase] of [1,0,-1,0,1].entries()){
+      waves.update(waves.interval*step,id)
+      for(let j=0;j<=2*n;j++){
+        const marker=j%2?dots[(j-1)/2]:nodes[j/2]
+        assert.ok(marker.visible)
+        const u=j/(2*n),y=.86*phase*Math.sin(n*Math.PI*u)
+        near(marker.position.x,2.58*u-1.29)
+        near(marker.position.y,y)
+        // Opposite vertices of a ring straddle the centerline.
+        const a=Math.round((1-u)*steps)*(sides+1),b=a+sides/2
+        near((p.getX(a)+p.getX(b))/2,marker.position.x,1e-6)
+        near((p.getY(a)+p.getY(b))/2,y,1e-6)
+      }
+    }
+    waves.update(0)
+    near(waves.interval,overviewStep)
+    assert.ok(dots.every(dot=>!dot.visible))
+  }
+}
+
 const disk=circle()
 for(const [load,arm] of pairs)near(load*arm,3)
 for(let i=0;i<=200;i++){
@@ -51,3 +225,98 @@ near(pulse(0,3)[0],1)
 near(depth(-3),2.25)
 near(depth(4),.2)
 console.log('Kinematics, balance, collisions, angular momentum and waves at 201 instants OK')
+
+import {create as lunarCycle} from '../docs/moon/index.js'
+{
+  const cycle=lunarCycle()
+  const moon=cycle.targets.phases
+  // Keep the entire disk inside the Sunlight view as it crosses each edge.
+  for(const aspect of [.6,1,1.18,1.9,2.5]){
+    const {center,span,pitch,yaw}=cycle.view('sunlight',aspect)
+    const halfWidth=span*Math.max(1,aspect)/2
+    const halfHeight=span*Math.max(1,1/aspect)/2
+    for(let i=0;i<64;i++){
+      cycle.update(i*cycle.interval/8,'sunlight')
+      const x=moon.position.x-center[0],z=moon.position.z-center[2]
+      const horizontal=x*Math.cos(yaw)-z*Math.sin(yaw)
+      const vertical=-center[1]*Math.cos(pitch)-Math.sin(pitch)*(x*Math.sin(yaw)+z*Math.cos(yaw))
+      assert.ok(Math.abs(horizontal)+moon.scale.x<halfWidth,'Moon fits horizontally at '+aspect)
+      assert.ok(vertical+moon.scale.y<.62*halfHeight,'Moon clears the top controls at '+aspect)
+      assert.ok(moon.scale.y-vertical<.8*halfHeight,'Moon clears playback at '+aspect)
+    }
+  }
+  const order=[5,6,7,0,1,2,3,4,5]
+  near(cycle.interval*8,24)
+  for(const [step,phase] of order.entries()){
+    const time=step*cycle.interval
+    cycle.update(time,'phases')
+    assert.equal(cycle.status(time),phase)
+    assert.equal(Math.round(100*cycle.illuminatedFraction(time)),[0,15,50,85,100,85,50,15][phase])
+    near(cycle.illuminatedFraction(time)+cycle.illuminatedFraction(time+12),1)
+    const {yaw}=cycle.view('phases')
+    const radius=moon.position.length()
+    near(Math.sin(yaw),-moon.position.x/radius)
+    near(Math.cos(yaw),-moon.position.z/radius)
+    near(moon.position.x/radius,Math.cos(phase*Math.PI/4))
+    near(Math.cos(moon.children[0].rotation.y-yaw),0)
+  }
+  // The orange ring follows the previous position even across the phase seam.
+  const trail=cycle.targets.orbit.getObjectByName('lastStep')
+  const [arc,ring]=trail.children
+  const {radius,arc:sweep}=arc.geometry.parameters
+  near(sweep,Math.PI/4)
+  cycle.update(0,'orbit')
+  const prior=moon.position.clone()
+  for(let i=1;i<=16;i++){
+    cycle.update(i*cycle.interval,'orbit')
+    assert.ok(trail.visible)
+    near(ring.getWorldPosition(prior.clone()).distanceTo(prior),0)
+    const end=prior.clone().set(radius*Math.cos(sweep),radius*Math.sin(sweep),0)
+    near(arc.localToWorld(end).distanceTo(moon.position),0)
+    prior.copy(moon.position)
+  }
+  for(const id of ['','sunlight','phases','earth']){
+    cycle.update(0,id)
+    assert.ok(!trail.visible)
+  }
+  // At new moon the incoming ray stops on the sunlit side. Check
+  // grazing hits and misses as well as the eight paused positions.
+  const rays=cycle.targets.sunlight.getObjectsByProperty('name','sunray')
+  const arrows=cycle.targets.sunlight.getObjectsByProperty('name','incoming')
+  assert.equal(arrows.length,7)
+  assert.equal(rays.length,2*arrows.length)
+  for(let i=0;i<=192;i++){
+    cycle.update(i/8,'sunlight')
+    for(const ray of rays){
+      const end=ray.position.x-ray.scale.y/2
+      near(ray.position.x+ray.scale.y/2,4.29)
+      const dz=ray.position.z-moon.position.z
+      // Some rays end before reaching the Moon, even on its sunward pass.
+      const separation=Math.hypot(Math.max(0,end-moon.position.x),dz)
+      assert.ok(separation>=moon.scale.x-1e-8)
+      if(end>1.47+1e-8)near(separation,moon.scale.x)
+      else near(end,1.47)
+      const arrow=arrows.find(a=>a.position.z===ray.position.z)
+      near(arrow.rotation.z,Math.PI/2)
+      if(arrow.visible)assert.ok(arrow.position.x-arrow.geometry.parameters.height/2>=end-1e-8)
+    }
+  }
+  // The same terrain turns from night to day over half an orbit.
+  const {position,color}=moon.children[0].geometry.attributes
+  cycle.update(9,'phases')
+  const revision=color.version
+  for(const id of ['orbit','sunlight','phases'])cycle.update(9,id)
+  assert.equal(color.version,revision)
+  const newMoon=color.array.slice()
+  cycle.update(21,'phases')
+  assert.equal(color.version,revision+1)
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i)
+    if(Math.abs(x)<.2)continue
+    const [day,night]=x>0?[newMoon[3*i],color.getX(i)]:[color.getX(i),newMoon[3*i]]
+    assert.ok(night>0&&night<.02&&day>8*night,'Sun lights only the facing hemisphere')
+  }
+  cycle.update(33,'phases')
+  assert.deepEqual(color.array,newMoon)
+}
+console.log('Lunar phase order, Earth-facing camera and sunlight OK')
