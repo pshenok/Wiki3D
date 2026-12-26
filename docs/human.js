@@ -248,7 +248,10 @@ function detailControls(){
    }
    button.onclick=()=>{
      // Keep the same close-up while switching layers of the same model.
-     if(focus==='pelvis'&&value)sex=value
+     if(focus==='pelvis'){
+       if(value)sex=value
+       if(history.state?.pelvicView)history.replaceState({...history.state,pelvicView:null},'')
+     }
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
@@ -288,6 +291,28 @@ function detailControls(){
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
    group.after(note)
+ }
+}
+// Keep a comparison local to this history entry. A fresh organ link
+// should still open independently of the route used to explore it.
+function openPelvicOrgan(key){
+ const pelvicView={sex,cam:{...cam}}
+ history.replaceState({...history.state,pelvicView},'','#pelvis')
+ openPart(key,true,{fromPelvis:true})
+}
+function restoreComparison(){
+ const state=history.state
+ if(focus==='pelvis'&&state?.pelvicView){
+   const {pelvicView}=state
+   sex=selection=pelvicView.sex
+   cam={...pelvicView.cam}
+ }else if(state?.fromPelvis&&state.key===focus){
+   const back=document.createElement('button')
+   back.className='pelvic-return'
+   back.innerHTML=icon('ChevronLeft')+'Pelvis'
+   back.ariaLabel='Back to pelvic comparison'
+   back.onclick=()=>history.back()
+   article.querySelector('.cat').before(back)
  }
 }
 function comparingPelvis(){
@@ -345,7 +370,7 @@ function sync(){
      button.dataset.organ=key
      button.onmouseenter=button.onfocus=()=>highlight(key)
      button.onmouseleave=button.onblur=()=>highlight('')
-     button.onclick=()=>openPart(key)
+     button.onclick=()=>openPelvicOrgan(key)
      note.append(button)
    }
    const text=document.createElement('span')
@@ -815,7 +840,8 @@ function release(e){
     if(!dragged&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
       const key=hit(local(e))
-      if(key)openPart(key)
+      if(key&&comparingPelvis())openPelvicOrgan(key)
+      else if(key)openPart(key)
     }
  }
 }
@@ -882,6 +908,7 @@ function select(key){
    inBody=false;full=false
    detailControls();articlePose()
    if(demo?.active)enterMotion()
+   restoreComparison()
  }
  heart?.remove()
  heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null

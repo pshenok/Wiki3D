@@ -92,14 +92,14 @@ function linkGroup(title,items,cross=false){
     return '<button data-path="'+k+'">'+copy+'</button>'
   }).join('')+'</div>'
 }
-function openPart(key,push=true){
+function openPart(key,push=true,state={}){
   if(!Object.hasOwn(A,key))return
   if(pop.open)pop.close()
   // Anatomy rebuilds its labels on return. Keep the original part ID.
   if(!focus)returnLabel=document.activeElement.closest('#labels button')?.dataset.key
   focus=key
   const a=A[key]
-  if(push&&location.hash!=='#'+key)history.pushState({key},'',urlFor(section,key))
+  if(push&&location.hash!=='#'+key)history.pushState({...state,key},'',urlFor(section,key))
   document.title=a.name+' — Wiki3D'
   stage.classList.add('reading')
   $('#home').hidden=false

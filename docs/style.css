@@ -475,6 +475,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #bar:has(#comparePelvis:not([hidden])) button{padding-inline:8px}
 }
 #referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px;z-index:4}
+.pelvic-return{min-height:44px;gap:2px;padding:0 8px;font-size:14px;color:var(--cyan)}
+.pelvic-return+.cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #article .pelvic-key{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px}
 .pelvic-key button{min-height:40px;padding:0 10px;border-radius:12px;font-size:14px;gap:7px;color:#e5f2fd;background:#142739}
 .pelvic-key button::before{content:"";background:var(--organ);width:10px;height:10px;border-radius:50%}
