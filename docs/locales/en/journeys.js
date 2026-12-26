@@ -3,7 +3,7 @@ export const journeys={
   label:'Journeys', guide:'Guided journey', start:'Start journey', resume:'Resume', replay:'Start again',
   question:'Quick check', finish:'Quick check', back:'Back', next:'Next', stop:'Stop', stops:'stops', of:'of',
   complete:'Completed', retry:'Try again', all:'All journeys', contents:'View stops', partOf:'Explore this journey',
-  done:'Journey complete', onward:'Next journey', view:'View journey', active:'In progress',
+  done:'Journey complete', allDone:'You’ve completed every journey on this device!', onward:'Next journey', view:'View journey', active:'In progress',
   intro:'Follow a question across several models. Pick up where you left off on this device.',
   vision:{
     title:'How we see',
