@@ -52,6 +52,40 @@ export function syncSaves(){
 function pin(path,css=''){
   return '<button data-save="'+path+'" class="pin '+css+'">'+icon('Bookmark')+'</button>'
 }
+function focusSaved(index,selector='.pin'){
+  const tiles=$('#tiles').children
+  const tile=tiles[Math.min(index,tiles.length-1)]
+  const next=tile?tile.querySelector(selector):$('#nothing a')
+  next.focus({preventScroll:true})
+  next.scrollIntoView({block:'nearest'})
+}
+function offerUndo(path,index){
+  $('#undoSave')?.remove()
+  const bar=document.createElement('div')
+  bar.id='undoSave'
+  bar.dataset.index=index
+  const title=database[path]?.name||sections[path].title
+  bar.innerHTML='<span></span><button class="undo"></button><button class="dismiss">'+icon('X')+'</button>'
+  const undo=bar.querySelector('.undo'),dismiss=bar.querySelector('.dismiss')
+  bar.querySelector('span').textContent=text.removed+' · '+title
+  undo.textContent=text.undo
+  undo.setAttribute('aria-label',text.undo+' · '+title)
+  dismiss.setAttribute('aria-label',ui.close)
+  function finish(restore){
+    bar.remove()
+    if(restore&&!isSaved(path)){
+      const saved=shelf.saved.slice()
+      saved.splice(index,0,path)
+      change('saved',saved)
+      paint()
+    }
+    focusSaved(index)
+  }
+  undo.onclick=()=>finish(true)
+  dismiss.onclick=()=>finish(false)
+  $('#library').after(bar)
+  undo.focus({preventScroll:true})
+}
 function setup(){
   const returnUrl=read('wiki3d-from',null,'sessionStorage')
   const browseLink=section&&returnUrl&&/^\?(?:category|view|sort|limit|feature|lang)=/.test(returnUrl)?'?'+new URLSearchParams(returnUrl):'./'
@@ -75,14 +109,47 @@ function setup(){
     const b=event.target.closest('[data-save]')
     if(!b)return
     const path=b.dataset.save
-    change('saved',isSaved(path)?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
-    if(mode==='saved')paint()
-    syncSaves()
+    const index=shelf.saved.indexOf(path)
+    change('saved',index>=0?shelf.saved.filter(item=>item!==path):[path,...shelf.saved])
+    if(mode==='saved'){
+      paint()
+      if(index>=0)offerUndo(path,index)
+    }else syncSaves()
   })
-  const sync=()=>{
-    shelf.saved=readList('saved')
+  const sync=event=>{
+    const saved=readList('saved')
+    const previous=shelf.saved
+    shelf.saved=saved
+    // Outside Saved, bookmarking only changes the buttons. Keep focused links in place.
+    if(mode!=='saved'&&(event?.key===keyFor.saved||event?.key==='forma-1')){
+      syncSaves()
+      return
+    }
     shelf.recent=readList('recent')
-    if(mode==='saved'||mode==='recent')paint()
+    if(mode==='saved'){
+      // Opening a model in another tab updates Recent, not the saved cards.
+      if(saved.length===previous.length&&saved.every((path,i)=>path===previous[i]))return
+      const active=document.activeElement
+      const tile=active.closest('#tiles .tile')
+      const path=tile?.querySelector('.pin').dataset.save
+      const newIndex=saved.indexOf(path)
+      if(newIndex>=limit){
+        limit=Math.ceil((newIndex+1)/batch)*batch
+        updateURL()
+      }
+      const undo=active.closest('#undoSave')
+      const empty=active.matches('#nothing a')
+      $('#undoSave')?.remove()
+      paint()
+      if(tile){
+        const index=newIndex>=0?newIndex:previous.indexOf(path)
+        focusSaved(index,active.matches('.itemLink')?'.itemLink':'.pin')
+      }else if(undo)focusSaved(Number(undo.dataset.index))
+      else if(empty)focusSaved(0,'.itemLink')
+      else if(active===$('#loadMore')&&active.hidden)focusSaved(saved.length-1,'.itemLink')
+      return
+    }
+    if(mode==='recent')paint()
     if(mode==='journeys')renderJourneys()
     if(mode==='explore'){if(slide===0)feature(0);paint()}
     syncSaves()
