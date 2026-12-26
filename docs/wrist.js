@@ -3,7 +3,7 @@ import {hingeScene,restGuide,wrist} from './hinge.js'
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
 // https://graphics.cs.cmu.edu/nsp/course/16848-s24/lectures/03.humanHand.pdf#page=6
-function bend(t){
+export function bend(t){
   if(t===0||t===.5||t===1)return 0
   return Math.sin(2*Math.PI*t)*Math.PI/6
 }
@@ -12,9 +12,9 @@ export function wristScene(parts){
 }
 
 export const wristMotion={
-  guide:viewer=>restGuide(viewer,wrist,[.278,.733,.093]),
-  name:'wrist',label:'Bend wrist',mid:[.25,.92,.038],yaw:-1.27,
-  scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.5:1.6)),
+  guide:viewer=>restGuide(viewer,wrist,[.278,.733,.093],bend),
+  name:'wrist',label:'Bend wrist',mid:[.25,.908,.038],yaw:-1.27,
+  scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.4:1.6)),
   steps:[
     {from:0,at:0,text:'Gold marks where the fingertips start in side view.'},
     {from:.12,at:.25,text:'The palm bends toward the forearm (flexion).'},

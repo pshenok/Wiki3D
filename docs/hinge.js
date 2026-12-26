@@ -30,24 +30,54 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
 // Landmark shared by the forearm and hand demonstrations.
 export const wrist=[.256,.886,.017]
 
+// Show the last part of the motion, including when a reader pauses.
+// These two demonstrations reverse at one quarter and three quarters.
+export function tipTrail(joint,tip,rotation,t,extra=0){
+  const start=t<=.25?0:t<=.75?.25:.75
+  const end=rotation(t)
+  const sweep=end-rotation(start)
+  const span=Math.sign(sweep)*Math.min(Math.abs(sweep),.45)
+  const y=tip[1]-joint[1],z=tip[2]-joint[2]
+  const radius=1+extra/Math.hypot(y,z)
+  return Array.from({length:13},(_,i)=>{
+    const angle=end-span*(1-i/12)
+    const c=Math.cos(angle),s=Math.sin(angle)
+    return [tip[0],joint[1]+radius*(c*y+s*z),joint[2]+radius*(c*z-s*y)]
+  })
+}
+
 // Keep the resting position visible in profile, behind the moving bones.
-export function restGuide(viewer,joint,tip){
+export function restGuide(viewer,joint,tip,rotation){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
   svg.setAttribute('height','100%')
   svg.innerHTML='<path stroke="#ffda87" stroke-dasharray="3 5" stroke-width="1.5"/>'+
-    '<circle stroke="#ffda87" stroke-width="2" fill="none" r="7"/>'
-  const [line,ring]=svg.children
+    '<circle stroke="#ffda87" stroke-width="2" fill="none" r="7"/>'+
+    '<g fill="none" stroke="#83fff5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path/><path d="M-4 -4L0 0L-4 4"/></g>'
+  const [line,ring,trail]=svg.children
+  const [curve,arrow]=trail.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{rot}){
+    draw(project,scale,{rot,progress}){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [x,y]=project(tip)
       line.setAttribute('d','M'+project(joint)+'L'+x+','+y)
       ring.setAttribute('cx',x)
       ring.setAttribute('cy',y)
+      // Leave a small screen-space gap between the arc and the bones.
+      const points=tipTrail(joint,tip,rotation,progress,15/scale).map(project)
+      const [a,b]=points[0],[c,d]=points[12]
+      const length=Math.hypot(c-a,d-b)
+      const opacity=Math.min(1,Math.max(0,(length-5)/6),(1-progress)*25)
+      trail.setAttribute('opacity',opacity)
+      if(!opacity)return
+      const [u,v]=points[11]
+      const angle=Math.atan2(d-v,c-u)*180/Math.PI
+      curve.setAttribute('d','M'+points.join('L'))
+      arrow.setAttribute('transform',`translate(${c} ${d}) rotate(${angle})`)
     }
   }
 }
