@@ -5,7 +5,7 @@ import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {meshes} from '../docs/model.js'
 import {male,female} from '../docs/reference-data.js'
-import {decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
+import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pelvicOrgans,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
@@ -600,6 +600,27 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     }
   }
   assert.equal(offset,bytes.length)
+  if(file==='female'){
+    const blob=await fs.readFile(new URL('../docs/female-lite.bin',import.meta.url))
+    const buffer=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.length)
+    let cursor=0,light=0,full=0
+    for(const part of parts){
+      full+=part.vertices.length
+      if(!part.motion){light+=part.vertices.length;continue}
+      const [start,n,size,count]=part.motion
+      assert.equal(start,cursor)
+      cursor+=2*n+size
+      const preview=motionGeometry(part,buffer)
+      light+=preview.vertices.length
+      assert.equal(preview.vertices.length,7*n)
+      assert.ok(preview.vertices.every(Number.isFinite))
+      assert.ok(count>0&&count%3===0&&count<part.indices.length)
+      assert.ok(preview.indices.length===count&&preview.indices.every(index=>index<n))
+    }
+    assert.equal(cursor,blob.length)
+    assert.ok(light<full*.4)
+    assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
+  }
   for(const part of parts.filter(d=>referenceFor(d.key))){
     assert.equal(rounds(part)||0,['ovaries','prostate'].includes(part.key)?2:0)
     if(!rounds(part))continue

@@ -12,6 +12,8 @@ The decoding loop in `docs/renderer.js` and the buffer tests in `tests/check.mjs
 
 The two additional buffers use the same vertex and index layout. The records in `docs/reference-data.js` describe selected female meshes and the prostate. The viewer fetches the female mesh buffer on demand. The references are aligned to the same display height for comparison. Their dimensions are illustrative. Shared anatomical lessons retain the original coordinate system for the animation paths and joint pivots.
 
+The software renderer requests `female-lite.bin` on first motion in a large female scene. Each optional `motion` record holds the byte offset, retained vertex count, compressed index byte length and index count. A little-endian 16-bit lookup selects the original decoded vertices, followed by meshoptimizer indices. WebGL, picking, stationary views and isolated organs retain the full reference. The preview is optional if the download fails.
+
 To rebuild only these additions, use Node 22 or newer and make `meshoptimizer@0.24.0` available to the build script. Supply the two GLBs from the revision linked in [CREDITS.md](CREDITS.md) in male, female order.
 
 ```sh

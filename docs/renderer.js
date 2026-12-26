@@ -127,6 +127,35 @@ function webgl(canvas, gl) {
     gl.bindVertexArray(null)
   }}
 }
+// Software rotation only. Copy the retained vertices from the decoded
+// reference so shared edges and normals match the stationary model.
+export function motionGeometry(part,file){
+  const [start,n,size,count]=part.motion
+  const lookup=new DataView(file,start,2*n)
+  const vertices=new Float32Array(n*7)
+  for(let i=0;i<n;i++){
+    const offset=7*lookup.getUint16(2*i,true)
+    if(offset>=part.vertices.length)throw Error('Invalid motion vertex')
+    vertices.set(part.vertices.subarray(offset,offset+7),i*7)
+  }
+  const indices=new Uint16Array(count)
+  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),count,2,new Uint8Array(file,start+2*n,size))
+  return {vertices,indices}
+}
+let previews,previewRequest
+function movingReference(items){
+  if(!previewRequest){
+    previewRequest=fetch('./female-lite.bin').then(async response=>{
+      if(!response.ok)return
+      const file=await response.arrayBuffer()
+      const ready=new Map()
+      for(const part of femaleParts)if(part.motion)ready.set(part.name,motionGeometry(part,file))
+      previews=ready
+    }).catch(()=>{}) // Full detail remains usable offline.
+  }
+  if(!previews)return items
+  return items.map(d=>d.motion?{...d,...previews.get(d.name)}:d)
+}
 let femaleRequest
 export function loadFemale(){
   return femaleRequest??=load(false,'female',femaleParts).catch(error=>{
@@ -282,6 +311,7 @@ export async function renderer(canvas,forceCPU=false) {
     // counterpart. Retire the close-up before drawing the demonstration.
     if(items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
       selectSurface(null)
+      if(!gpu&&moving&&items.length>10&&items[0]?.referenceGeo)items=movingReference(items)
       return engine.draw(items,view,moving)
     }
     const light=moving&&preview&&items.length>10
@@ -296,7 +326,7 @@ export async function renderer(canvas,forceCPU=false) {
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{
-      // Reference meshes lack a separate low-resolution preview.
+      // Mixed scenes must not pick a preview from the other reference.
       if(d.referenceGeo&&!close)return d
       const source=d.referenceGeo?d:byName.get(d.name)
       let geo=source.preview
