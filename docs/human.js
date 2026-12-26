@@ -3,17 +3,20 @@ import { ui } from './locale.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
+import {ankleMotion,ankleScene} from './ankle.js'
 import {motionControls} from './anatomy-motion.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 let model=$('#model')
+const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
   {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
     sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
   {...elbowMotion,guide:elbowGuide,articles:['upperarm','humerus','forearm'],scene:()=>elbowScene(
-    ['humerus','forearm','hands'].flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l')))}
+    leftBones(['humerus','forearm','hands']))},
+  {...ankleMotion,articles:['feet','shin'],scene:()=>ankleScene(leftBones(['shin','feet']))}
 ]
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 

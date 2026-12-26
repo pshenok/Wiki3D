@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
+import {ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 const {stepTarget,stepIndex,advanceMotion,motionPercent}=await import('../docs/anatomy-motion.js')
 for(let i=0;i<=100;i++)assert.equal(motionPercent(i/100),i)
@@ -101,7 +102,7 @@ for(let i=0;i<=100;i++){
     assert.ok(Math.abs(joints.items[0].vertices[offset+2]-z)<1e-6)
   }
 }
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion]){
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
@@ -161,4 +162,20 @@ export function checkJawMesh(name,raw,indices){
   scene.move(1)
   assert.deepEqual(moved,original)
   assert.deepEqual(vertices,original)
+}
+
+const toe=point('feet',[.1,.02,.13]),heel=point('feet',[.08,.02,-.07])
+const shin=point('shin',[.08,.44,-.02])
+const leg=ankleScene([shin,toe,heel,point('feet',ankle)])
+const footLength=distance(toe.vertices,heel.vertices)
+for(let i=0;i<=100;i++){
+  const t=i/100
+  leg.move(t)
+  const [fixed,front,back,centre]=leg.items.map(d=>d.vertices)
+  assert.equal(fixed,shin.vertices)
+  assert.ok(distance(centre,ankle)<1e-6)
+  assert.ok(Math.abs(distance(front,back)-footLength)<1e-6)
+  if(i%50===0)assert.deepEqual(front,toe.vertices)
+  else if(i<50)assert.ok(front[1]>toe.vertices[1]&&back[1]<heel.vertices[1])
+  else assert.ok(front[1]<toe.vertices[1]&&back[1]>heel.vertices[1])
 }
