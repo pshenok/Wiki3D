@@ -280,7 +280,7 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
-    if(items.some(d=>d.dynamic)||items[0]?.referenceGeo){
+    if(items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
       selectSurface(null)
       return engine.draw(items,view,moving)
     }
@@ -296,8 +296,9 @@ export async function renderer(canvas,forceCPU=false) {
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{
-      if(d.referenceGeo)return d
-      const source=byName.get(d.name)
+      // Reference meshes lack a separate low-resolution preview.
+      if(d.referenceGeo&&!close)return d
+      const source=d.referenceGeo?d:byName.get(d.name)
       let geo=source.preview
       if(close){
         if(!rounds(d))return d

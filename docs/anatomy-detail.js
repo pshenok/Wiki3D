@@ -5,7 +5,7 @@ import {sceneParts} from './renderer.js'
 export const pairedArticles=new Map([
   ['hands','l'],['feet','l'],['forearm','l'],['humerus','l'],['deltoid','l'],['upperarm','l'],
   ['lungs',''],['kidneys',''],['clavicle',''],['scapula',''],['femur',''],['shin',''],['thigh',''],
-  ['calf',''],['ribs',''],['chest',''],['back','']
+  ['calf',''],['ribs',''],['chest',''],['back',''],['ovaries',''],['mammary','']
 ])
 
 // The five lobes have numeric mesh IDs. Keep the same colour for each

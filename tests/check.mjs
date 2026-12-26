@@ -600,6 +600,25 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     }
   }
   assert.equal(offset,bytes.length)
+  for(const part of parts.filter(d=>referenceFor(d.key))){
+    assert.equal(rounds(part)||0,['ovaries','prostate'].includes(part.key)?2:0)
+    if(!rounds(part))continue
+    let mesh=part
+    for(let level=0;level<rounds(part);level++){
+      const next=subdivide(mesh,level?.000125:.0005)
+      assert.deepEqual(next.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
+      assert.ok(next.vertices.every(Number.isFinite))
+      assert.equal(next.indices.length,4*mesh.indices.length)
+      for(let j=0;j<mesh.indices.length;j+=3){
+        const parent=faceNormal(mesh,j)
+        for(let i=0;i<12;i+=3){
+          const child=faceNormal(next,4*j+i)
+          assert.ok(parent.reduce((sum,x,k)=>sum+x*child[k],0)>=0,part.name+' reversed face')
+        }
+      }
+      mesh=next
+    }
+  }
 }
 assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
 assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
