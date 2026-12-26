@@ -50,14 +50,28 @@ export function urineFrame(ms){
   return {stage,progress:Math.max(0,Math.min(1,(ms-3000)/5000))}
 }
 
+export function urineStep(ms,direction){
+  const index=urineFrame(ms).stage
+  return stops[(index+direction+stops.length)%stops.length]
+}
+
+// Reserve the endpoints for the kidney and bladder captions in shared links.
+export function urinePercent(ms){
+  if(ms<3000)return 0
+  if(ms>=8000)return 100
+  return Math.max(1,Math.floor((ms-3000)/50))
+}
+
 export function urinaryFlow(group,viewer,ui,icon,request){
   const box=document.createElement('section')
   box.className='urine-flow'
-  box.innerHTML='<div><button></button><button>'+icon('Step')+ui.discover.step+'</button>'+
+  box.innerHTML='<div><button></button>'+
+    '<button aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
+    '<button aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
     '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
   group.after(box)
-  const [play,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
+  const [play,back,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
@@ -69,13 +83,13 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   })
   let elapsed=0,playing=false,active=false,last
   function position(){
-    return Math.max(0,Math.floor((elapsed-3000)/50))
+    return urinePercent(elapsed)
   }
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
     if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
-    slider.parentElement.hidden=note.hidden=end.hidden=!active
+    slider.parentElement.hidden=note.hidden=end.hidden=back.hidden=!active
     note.setAttribute('aria-live',playing?'off':'polite')
     request()
   }
@@ -93,8 +107,10 @@ export function urinaryFlow(group,viewer,ui,icon,request){
     playing=!playing
     controls()
   }
-  step.onclick=()=>{
-    elapsed=active?stops[(urineFrame(elapsed).stage+1)%3]:0
+  back.onclick=()=>move(-1)
+  step.onclick=()=>move(1)
+  function move(direction){
+    elapsed=active?urineStep(elapsed,direction):0
     active=true
     playing=false
     controls()
@@ -132,6 +148,8 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
       const text=ui.urineStages[stage]
+      const description=percent+'%. '+text
+      if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       if(note.textContent!==text)note.textContent=text
       dots.forEach((dot,i)=>{
         dot.hidden=!active

@@ -409,6 +409,10 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .locator span{font-size:12px;padding:4px 7px}
 }
 #article:has(.urine-flow){container:urinary-article / size}
+/* Keep the caption in view while tracing. Closing the trace restores the tabs. */
+@container urinary-article (max-height:410px){
+  .anatomy-detail:has(+ .urine-flow p:not([hidden])){display:none}
+}
 @container urinary-article (max-height:365px){
   #article .article-controls{margin-bottom:0;padding-block:2px}
   #article h2{margin:3px 0;font-size:24px}

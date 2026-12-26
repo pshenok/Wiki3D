@@ -9,6 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -358,6 +359,13 @@ for(const key of ['small','colon']){
 // Both paths start at kidney height and finish at the bladder.
 assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
 assert.equal(urineFrame(5500).progress,.5)
+for(const [ms,back,next] of [[0,8000,5500],[3450,0,8000],[8000,5500,0]]){
+  assert.equal(urineStep(ms,-1),back)
+  assert.equal(urineStep(ms,1),next)
+}
+for(let ms=0;ms<=8000;ms++){
+  assert.equal(urineFrame(urineTime(urinePercent(ms))).stage,urineFrame(ms).stage)
+}
 for(let percent=0;percent<=100;percent++){
   const frame=urineFrame(urineTime(percent))
   assert.equal(frame.progress,percent/100)
