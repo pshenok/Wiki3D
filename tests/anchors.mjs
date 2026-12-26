@@ -61,3 +61,23 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   }
   assert.ok(point(lower,10).distanceTo(tooth)<1e-6)
 }
+
+// Step counts matching digits on both sides together, then clears the guide.
+{
+  const rex=(await import('../docs/trex/index.js')).create()
+  const jaw=rex.targets.jaws.getObjectByName('mandible')
+  const resting=jaw.rotation.z
+  for(const [id,count] of [['arms',2],['legs',3]]){
+    const digits=rex.targets[id].children.filter(m=>m.material?.name.startsWith(id+' digit '))
+    assert.equal(digits.length,count)
+    const original=digits[0].material.color.clone()
+    for(let i=0;i<=count+1;i++){
+      rex.update(rex.interval*i,id)
+      assert.equal(jaw.rotation.z,resting)
+      assert.equal(digits.filter(m=>!m.material.color.equals(original)).length,i%(count+1))
+    }
+    rex.update(rex.interval,id)
+    rex.update(rex.interval,'')
+    assert.ok(digits.every(m=>m.material.color.equals(original)))
+  }
+}
