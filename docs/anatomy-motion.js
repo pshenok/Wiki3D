@@ -43,12 +43,14 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
   box.innerHTML='<div><button></button>'+
     '<button hidden aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
     '<button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
-    '<div hidden><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress">'+
+    '<div hidden><input type="range" min="0" max="100" step="1" list="motionSteps" aria-label="'+motion.label+' progress">'+
+    '<datalist id="motionSteps">'+motion.steps.map(({at})=>'<option value="'+motionPercent(at)+'"></option>').join('')+'</datalist></div>'+
+    '<p></p><div hidden>'+
     '<button aria-pressed="false" title="Pause at each step to read the explanation">Auto-pause</button>'+
     '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
-    '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><p></p>'
+    '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div>'
   article.querySelector('.latin').after(box)
-  const [play,back,step,autoPause,slow,exit]=box.querySelectorAll('button'),note=box.lastElementChild
+  const [play,back,step,autoPause,slow,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=initialPercent!==null,playing=false,progress=(initialPercent??0)/100,previous
@@ -90,7 +92,7 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     }
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
-    back.hidden=count.hidden=slider.parentElement.hidden=note.hidden=!active
+    back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
     note.setAttribute('aria-live',run?'off':'polite')
     paint()
     change(reframe)
