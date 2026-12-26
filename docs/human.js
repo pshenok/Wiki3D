@@ -55,9 +55,10 @@ reducedMotion.addEventListener('change',event=>{
 function detailControls(){
  article.querySelector('.beat-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
- article.querySelector('.vessel-note')?.remove()
+ article.querySelector('.detail-note')?.remove()
  selection=pairedArticles.get(focus)??''
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ const intestine=focus==='small'||focus==='colon'
  const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
  const group=document.createElement('div')
@@ -79,6 +80,9 @@ function detailControls(){
    group.classList.add('brain-parts')
    group.ariaLabel=ui.brainView
    options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
+ }else if(intestine){
+   group.ariaLabel=ui.intestineView
+   options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
    group.ariaLabel=ui.airwayView
    options=[['',A[focus].name],['airways',ui.airways],['lungs',ui.withLungs]]
@@ -107,12 +111,14 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
+     // Keep the same close-up while switching layers of the same model.
+     const samePair=intestine&&selection!==''&&value!==''
+     const keepPose=!inBody&&(heart||samePair)
+     const keepAngle=!inBody&&(airway||intestine)
      selection=value
-     // Keep the same branch under inspection when changing heart layers.
-     const keepPose=heart&&!inBody,keepAngle=airway&&!inBody
      inBody=false
-     // Fit the new airway extent without losing the viewing angle.
-     if(keepAngle){
+     // Fit the new extent without losing the viewing angle.
+     if(!keepPose&&keepAngle){
        spin(false)
        cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
      }else if(!keepPose)reset()
@@ -139,10 +145,10 @@ function detailControls(){
    }
    group.after(speed)
  }
- if(heart||regions){
+ if(heart||regions||intestine){
    const note=document.createElement('p')
-   note.className='vessel-note'
-   note.textContent=heart?ui.coronaryNote:ui.vesselNote
+   note.className='detail-note'
+   note.textContent=intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
    group.after(note)
  }
 }
@@ -161,7 +167,7 @@ function sync(){
  makeTags()
  const visible=detailView(items,focus,selection,inBody)
  items=visible.parts
- const note=article.querySelector('.vessel-note')
+ const note=article.querySelector('.detail-note')
  if(note)note.hidden=!visible.selection
  const speed=article.querySelector('.beat-speed')
  if(speed)speed.hidden=inBody||!!visible.selection

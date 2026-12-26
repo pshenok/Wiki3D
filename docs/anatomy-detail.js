@@ -34,6 +34,15 @@ export const vesselRegions={
 }
 
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
+    // Render the opaque coils first. Only the outer frame becomes translucent.
+    const parts=sceneParts('organs','small').map(d=>({...d,style:[1,'ffba75',1,0]}))
+    const seeThrough=selection==='inside'
+    for(const d of sceneParts('organs','colon')){
+      parts.push({...d,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
+    }
+    return {selection,parts}
+  }
   if(!inBody&&selection==='urinary'&&(key==='kidneys'||key==='bladder')){
     // Keep the narrow ureters distinct from the kidneys at phone scale.
     const tubes=sceneParts('organs','ureter').map(d=>({...d,style:[1,'ffdb73',1,0]}))
