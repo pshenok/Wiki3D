@@ -1,4 +1,5 @@
 import {renderer,sceneParts,project,transform,pick,articleLayer,bounds} from './renderer.js'
+import {heartbeat} from './heartbeat.js'
 import { ui } from './locale.js'
 import { A } from './sections.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -6,7 +7,13 @@ const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#articl
 let model=$('#model')
 const modes=ui.layersList, names=ui.short
 const mobile=matchMedia('(max-width:760px),(max-width:1024px) and (orientation:portrait)')
-const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+let heart
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=reducedMotion.matches
+reducedMotion.addEventListener('change',event=>{
+ quiet=event.matches
+ if(quiet)heart?.pause()
+})
 const clamp=(a,l,h)=>Math.min(h,Math.max(l,a)), toRad=Math.PI/180
 const spots={
  brain:[-.034,1.662,.037],trachea:[.002,1.432,.006],lungs:[-.092,1.341,.054],heart:[.041,1.293,.073],liver:[-.068,1.187,.062],stomach:[.077,1.147,.059],small:[.031,.991,.075],colon:[-.097,1.008,.048],bladder:[0,.882,.06],
@@ -37,6 +44,7 @@ function setLayer(id){
  sync()
 }
 function sync(){
+ heart?.setContext(inBody)
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
  $('#home').hidden=!focus
@@ -114,9 +122,8 @@ function draw(t){
  if(autoplay)cam.yaw+=dt*.00042
  camera()
  if(engine){
-   const beat=focus==='heart'&&!quiet&&!inBody&&!document.hidden&&!pop.open
-   const phase=t*.00118%1
-   const pulse=beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const beat=heart?.playing&&!inBody&&!document.hidden&&!pop.open
+   const pulse=heart&&!inBody?heart.tick(t,beat,p=>project(p,view,scale,cx,H/2),view.rot):0
    const next=[focus,layer,inBody,full,autoplay||dragged&&points.size>0,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
@@ -323,6 +330,8 @@ function select(key){
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
  }
+ heart?.remove()
+ heart=focus==='heart'?heartbeat(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer')):null
  spin(false);highlight('');sync()
 }
 function keyboard(e){
