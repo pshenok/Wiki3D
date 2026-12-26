@@ -294,6 +294,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .immersive header{display:none}
 #article h2:focus{outline:none}
 #bar{width:max-content}
+#bar #motionMuscles{margin-left:4px}
+#bar #motionMuscles[aria-pressed=true]{background:var(--cyan);color:#0c2030}
 #bar button{white-space:nowrap;flex-shrink:0}
 .toggle{flex:none}
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){

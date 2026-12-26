@@ -21,7 +21,8 @@ const demonstrations=[
     leftBones(['humerus','forearm','hands']))},
   {...hipMotion,articles:['femur','pelvis'],scene:()=>hipScene([
     ...sceneParts('skeleton','pelvis'),...leftBones(['femur','patella','shin','feet'])])},
-  {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(leftBones(['femur','patella','shin','feet']))},
+  {...kneeMotion,articles:['thigh'],scene:()=>kneeScene(
+    leftBones(['femur','patella','shin','feet']),sceneParts('muscles','thigh'))},
   {...ankleMotion,articles:['feet','shin'],scene:()=>ankleScene(leftBones(['shin','feet']))},
   {...wristMotion,articles:['hands'],scene:()=>wristScene(leftBones(['forearm','hands']))}
 ]
@@ -33,7 +34,20 @@ guides.id='motionGuides'
 guides.hidden=true
 guides.title='Show or hide movement arrows and diagrams'
 guides.innerHTML='<span>Guides</span><b class="toggle"></b>'
-$('#context').after(guides)
+const muscles=document.createElement('button')
+muscles.id='motionMuscles'
+muscles.hidden=true
+muscles.textContent='Muscles'
+muscles.title='Show or hide the thigh muscles'
+$('#context').after(guides,muscles)
+muscles.onclick=()=>{
+ if(!motionScene?.bones)return
+ const show=items===motionScene.bones
+ items=show?motionScene.items:motionScene.bones
+ setPressed(muscles,show)
+ lastDraw=''
+ request()
+}
 guides.onclick=()=>{
  if(!motionScene)return
  const show=!motionScene.guide
@@ -97,6 +111,7 @@ function sync(){
  motionScene?.guide?.remove()
  motionScene=null
  guides.hidden=true
+ muscles.hidden=true
  if(demo?.active){
    $('#context').hidden=true
    if(engine){
@@ -104,6 +119,8 @@ function sync(){
      guides.hidden=!demo.motion.guide
      setPressed(guides,demo.guided)
      if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
+     muscles.hidden=!motionScene.bones
+     setPressed(muscles,true)
      items=motionScene.items
    }
  }
