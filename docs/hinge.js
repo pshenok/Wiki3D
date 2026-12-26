@@ -55,8 +55,14 @@ export function tipArc(joint,tip,end,span=end,extra=0){
   })
 }
 
+// Name the pose relative to rest, even on the return trip. Match the
+// rounded readout so a fraction of a degree never reads as 0° extension.
+export function poseName(angle,positive='Flexion',negative='Extension'){
+  return bendDegrees(angle)==='0°'?'Neutral':angle>0?positive:negative
+}
+
 // Keep the resting position visible in profile, behind the moving bones.
-export function restGuide(viewer,joint,tip,rotation,labelOffset=.05){
+export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
@@ -66,27 +72,40 @@ export function restGuide(viewer,joint,tip,rotation,labelOffset=.05){
     '<g fill="none" stroke="#83fff5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
     '<path/><path d="M-4 -4L0 0L-4 4"/></g>'+
     '<g fill="#ffda87"><path fill-opacity=".15"/>'+
-    '<text font-size="15" font-weight="600" dominant-baseline="middle" style="font-variant-numeric:tabular-nums"></text></g>'
+    '<text font-size="15" font-weight="600" dominant-baseline="middle" style="font-variant-numeric:tabular-nums"></text>'+
+    '<text font-size="12" font-weight="600" dominant-baseline="middle"/></g>'
   const [line,ring,trail,gauge]=svg.children
-  const [sector,label]=gauge.children
+  const [sector,label,name]=gauge.children
   const [curve,arrow]=trail.children
   viewer.prepend(svg)
   return {
     svg,remove:()=>svg.remove(),
-    draw(project,scale,{rot,progress,w,h}){
+    draw(project,scale,{rot,progress,w,h,mobile}){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
       const tx=jx+side*(12+labelOffset*scale)
-      const fits=side>0?tx+40<w:tx-40>0
+      const edge=side>0?w-(mobile&&jy<132?54:6):6
+      const space=side*(edge-tx)
+      const fits=space>32
       const visible=fits&&jy>14&&jy<h-14&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
       if(visible){
         const radians=rotation(progress)
         sector.setAttribute('d','M'+[jx,jy]+'L'+tipArc(joint,tip,radians).map(project).join('L')+'Z')
-        label.setAttribute('x',tx)
+        const showName=space>=48&&jy<h-30
+        const x=tx+side*Math.min(space-31,31)
+        name.setAttribute('display',showName?'inline':'none')
+        if(showName){
+          name.setAttribute('x',x)
+          name.setAttribute('y',jy+15)
+          name.setAttribute('text-anchor','middle')
+          const text=pose(progress)
+          if(name.textContent!==text)name.textContent=text
+        }
+        label.setAttribute('x',showName?x:tx)
         label.setAttribute('y',jy)
-        label.setAttribute('text-anchor',side>0?'start':'end')
+        label.setAttribute('text-anchor',showName?'middle':side>0?'start':'end')
         const degrees=bendDegrees(radians)
         if(label.textContent!==degrees)label.textContent=degrees
       }

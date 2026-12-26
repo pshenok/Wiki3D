@@ -271,6 +271,15 @@ for(let i=0;i<=100;i++){
   else assert.equal(tip[2]>finger.vertices[2],i<50)
 }
 
+// Returning toward rest does not change sides until the joint crosses zero.
+for(const motion of [hipMotion,wristMotion,ankleMotion]){
+  const [positive,negative]=motion===ankleMotion?['Toes up','Toes down']:['Flexion','Extension']
+  assert.deepEqual([0,.25,.4,.5,.75,.9,1].map(motion.pose),
+    ['Neutral',positive,positive,'Neutral',negative,negative,'Neutral'])
+  for(let i=0;i<=1000;i++){
+    assert.equal(motion.pose(i/1000)==='Neutral',motion.measure(i/1000)==='0°')
+  }
+}
 assert.deepEqual(wristMotion.steps.map(({at})=>wristMotion.measure(at)),['0°','30°','0°','30°','0°'])
 assert.deepEqual(ankleMotion.steps.map(({at})=>ankleMotion.measure(at)),['0°','15°','0°','25°','0°'])
 for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,finger,bend]]){

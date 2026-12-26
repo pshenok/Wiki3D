@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,restGuide} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,restGuide} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
@@ -18,6 +18,7 @@ export function hipScene(parts){
 }
 
 export const hipMotion={
+  pose:t=>poseName(swing(t)),
   measure:t=>bendDegrees(swing(t)),
   guide:hipGuide,
   name:'hip',label:'Swing leg',mid:[.08,.48,.205],yaw:-1.31,
@@ -50,7 +51,7 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress}){
 }
 
 function hipGuide(viewer){
-  const guide=restGuide(viewer,hip,heel,swing,.14)
+  const guide=restGuide(viewer,hip,heel,swing,hipMotion.pose,.08)
   const detail=document.createElementNS('http://www.w3.org/2000/svg','g')
   detail.innerHTML=`
     <defs>

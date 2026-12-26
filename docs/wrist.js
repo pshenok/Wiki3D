@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,muscleLayer,restGuide,tipArc,wrist} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,tipArc,wrist} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -30,6 +30,7 @@ export function wristScene(parts,softTissue=[]){
 }
 
 export const wristMotion={
+  pose:t=>poseName(bend(t)),
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
   name:'wrist',label:'Bend wrist',mid:[.25,.852,.048],yaw:-1.16,
@@ -51,7 +52,7 @@ export function palmAt(t){
 }
 
 function wristGuide(viewer){
-  const guide=restGuide(viewer,wrist,[.278,.733,.093],bend)
+  const guide=restGuide(viewer,wrist,[.278,.733,.093],bend,wristMotion.pose)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffeecc" stroke-width="1.5"/>'+
     '<text fill="#ffeecc" font-size="14" font-weight="600">Palm</text>'

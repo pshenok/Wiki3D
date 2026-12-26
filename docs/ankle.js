@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,muscleLayer,restGuide} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -29,6 +29,7 @@ export function ankleScene(parts,lowerLeg=[]){
 }
 
 export const ankleMotion={
+  pose:t=>poseName(tilt(t),'Toes up','Toes down'),
   measure:t=>bendDegrees(tilt(t)),
   guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
@@ -45,7 +46,7 @@ export const ankleMotion={
 
 // Follow the highlighted muscle only while its shape is readable in profile.
 function ankleGuide(viewer){
-  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt)
+  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
     '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'
