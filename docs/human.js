@@ -4,7 +4,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {pelvicOrgans,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -252,6 +252,12 @@ function detailControls(){
        if(value)sex=value
        if(history.state?.pelvicView)history.replaceState({...history.state,pelvicView:null},'')
      }
+     if(inBody&&pairedArticles.has(focus)&&['','l','r'].includes(value)){
+       selection=value
+       spin(false)
+       sync()
+       return
+     }
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
@@ -335,17 +341,23 @@ function sync(){
  $('#fit').title=$('#fit').ariaLabel=full?ui.torso:ui.full
  for(const b of $$('.mode'))setPressed(b,b.dataset.mode===layer)
  article.hidden=!focus
- locator.select(inBody?A[focus].name:'')
+ const side=inBody&&pairedArticles.has(focus)&&['l','r'].includes(selection)?selection:''
+ const sideLabel=side==='l'?ui.leftSide:ui.rightSide
+ locator.select(inBody?A[focus].name+(side?' · '+sideLabel:''):'')
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
  const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody,body)
- anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
+ const pair=side?pairedContext(items,focus,side):null
+ const hint=locatorHints[focus]||spots[focus]
+ const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
+ anchor=inBody&&surfacePoint(pair?.selected??items,focus,preferred)
  makeTags()
  const details=article.querySelector('.anatomy-detail')
  if(details)details.hidden=!!(breath?.active||demo?.active)
- const visible=breath?.active||inBody&&body==='female'?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
+ const visible=pair??(breath?.active||inBody&&body==='female'
+   ?{parts:items,selection:''}:detailView(items,focus,selection,inBody))
  if(comparingPelvis()){
    visible.selection=selection
    visible.parts=pelvicOrgans(sex)
@@ -381,7 +393,7 @@ function sync(){
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
- frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
+ frame=breath?.active?bounds(breathingParts):focus?bounds(focus,!inBody&&visible.selection&&focus!=='heart'?items:undefined):null
  if(comparingPelvis()){
    // Keep the small organs at the same scale on both sides of the comparison.
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}

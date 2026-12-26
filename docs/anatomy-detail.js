@@ -43,6 +43,17 @@ export function pelvicOrgans(sex){
     ...bones.map(d=>({...d,style:[1,'bdd6eb',.115,2]}))
   ]
 }
+// Keep the opposite side as a translucent landmark. Only the selected
+// side contributes vertices to the locator, including numbered lung lobes.
+export function pairedContext(items,key,side){
+  const selected=[],other=[],context=[]
+  for(const d of items){
+    if(d.key!==key)context.push(d)
+    else if(d.name.endsWith('_'+side)||lobes[d.name]?.[0]===side)selected.push(d)
+    else other.push({...d,style:[d.style[0],d.style[1],.17,1]})
+  }
+  return {parts:[...selected,...other,...context],selected,selection:side}
+}
 export function detailView(items,key,selection,inBody){
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
     // Render the opaque coils first. Only the outer frame becomes translucent.

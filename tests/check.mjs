@@ -8,7 +8,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pelvicOrgans,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -424,7 +424,15 @@ for(const [key,initial] of pairedArticles){
       assert.deepEqual(both.map(d=>d.style),original)
     }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
     assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
-    assert.equal(detailView(context,key,side,true).parts,context,key)
+    for(const sex of ['male','female']){
+      const scene=sceneParts(layer,key,true,sex)
+      const pair=pairedContext(scene,key,side)
+      assert.equal(pair.parts.length,scene.length)
+      assert.deepEqual(pair.selected.map(d=>d.name).sort(),parts.map(d=>d.name).sort(),key)
+      assert.ok(pair.selected.every(d=>d.style[2]===1))
+      assert.ok(pair.parts.filter(d=>d.key===key&&!pair.selected.includes(d)).every(d=>d.style[2]<.2))
+      assert.ok(scene.filter(d=>d.key===key).every(d=>d.style[2]===1))
+    }
     assert.equal(detailView(context,'',side,false).parts,context,key)
     return parts
   })
