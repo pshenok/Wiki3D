@@ -15,14 +15,14 @@ export function stepTarget(steps,progress,direction){
 
 // Keep the slider in model coordinates. Stretch short stages so a child
 // can read the caption while the corresponding movement is still visible.
-export function advanceMotion(steps,progress,ms){
+export function advanceMotion(steps,progress,ms,stop=1){
   let index=stepIndex(steps,progress)
-  while(ms>0&&progress<1){
+  while(ms>0&&progress<stop){
     const end=steps[index+1]?.from??1
     const rate=Math.min(1/6000,(end-steps[index].from)/3000)
     const remaining=(end-progress)/rate
-    if(ms<remaining)return progress+ms*rate
-    progress=end
+    if(ms<remaining)return Math.min(stop,progress+ms*rate)
+    progress=Math.min(stop,end)
     ms-=remaining
     index++
   }
@@ -43,12 +43,23 @@ export function motionControls(article,icon,motion,change){
     '<button hidden aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
     '<button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" aria-label="'+motion.label+' progress">'+
+    '<button aria-pressed="false" title="Pause at each step to read the explanation">Auto-pause</button>'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div><p></p>'
   article.querySelector('.latin').after(box)
-  const [play,back,step,exit]=box.querySelectorAll('button'),note=box.lastElementChild
+  const [play,back,step,autoPause,exit]=box.querySelectorAll('button'),note=box.lastElementChild
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=false,playing=false,progress=0,previous
+  let stop=1
+  function updateStop(){
+    stop=autoPause.getAttribute('aria-pressed')==='true'
+      ?motion.steps.find(step=>step.at>progress)?.at??1
+      :1
+  }
+  autoPause.onclick=()=>{
+    autoPause.setAttribute('aria-pressed',String(autoPause.getAttribute('aria-pressed')!=='true'))
+    updateStop()
+  }
   function paint(){
     const percent=motionPercent(progress)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
@@ -64,6 +75,8 @@ export function motionControls(article,icon,motion,change){
   function set(on,run){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
+    if(!on)autoPause.setAttribute('aria-pressed','false')
+    if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1?'Replay':'Resume')
     back.hidden=count.hidden=slider.parentElement.hidden=note.hidden=!active
     note.setAttribute('aria-live',run?'off':'polite')
@@ -93,8 +106,8 @@ export function motionControls(article,icon,motion,change){
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){
-        progress=advanceMotion(motion.steps,progress,Math.min(160,time-previous))
-        if(progress===1)set(true,false)
+        progress=advanceMotion(motion.steps,progress,Math.min(160,time-previous),stop)
+        if(progress===stop)set(true,false)
         else paint()
       }
       previous=running&&playing?time:undefined

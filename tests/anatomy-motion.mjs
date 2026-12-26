@@ -129,6 +129,12 @@ for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotio
   assert.equal(advanceMotion(steps,.42,0),.42)
   assert.equal(new Set(steps.map(step=>step.text)).size,steps.length)
   for(const [i,{at,from}] of steps.entries()){
+    if(i){
+      const start=steps[i-1].at
+      assert.equal(advanceMotion(steps,start,60000,at),at)
+      assert.equal(advanceMotion(steps,at-.00001,160,at),at)
+      assert.equal(advanceMotion(steps,at,160,at),at)
+    }
     assert.equal(stepIndex(steps,at),i)
     assert.equal(stepIndex(steps,from),i)
     assert.equal(stepTarget(steps,stepTarget(steps,at,1),-1),at)
