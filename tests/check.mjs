@@ -108,6 +108,26 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
   assert.deepEqual(markerInsets(other,markers),[0,7,0,0])
   assert.deepEqual(markerInsets(aorta,[aorta,{x:196,y:92}]),[0,0,0,0])
 }
+// A translucent rib must not intercept a visible vessel, but the rib is
+// still selectable in the gap beside the vessel.
+{
+  const {pick}=await import('../docs/renderer.js')
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  function triangle(key,z,r){
+    const part=sceneParts('vessels','').find(d=>d.key===key)
+    return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
+      vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
+  }
+  const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
+  const branch=triangle('arteries',.08,.03)
+  for(const parts of [[ribs,branch,heart],[heart,branch,ribs]]){
+    assert.equal(pick(parts,view,0,0,'vessels'),'arteries')
+    assert.equal(pick(parts,view,0,.06,'vessels'),'heart')
+    assert.equal(pick(parts,view,0,.12,'vessels'),'ribs')
+    assert.equal(pick(parts,view,0,.25,'vessels'),'')
+    assert.equal(pick(parts,view,0,0,'skeleton'),'ribs')
+  }
+}
 const landmarks=new Set()
 for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.entries(labels)){
   const visible=sceneParts(layer,'')
