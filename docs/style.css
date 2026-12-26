@@ -125,7 +125,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .urine-flow button{min-width:44px;min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
 .urine-flow button:first-child{flex:1;color:var(--cyan)}
 .urine-flow p{margin:6px 0;min-height:3.4em}
-.urine-dot{position:absolute;top:0;left:0;width:13px;height:13px;border-radius:50%;background:#ffce53;border:2px solid #fff;box-shadow:0 0 0 2px #102030,0 0 12px #ffcc56}
+.urine-dot{position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:#ffce53;border:2px solid #fff;box-shadow:0 0 0 1.5px #102030}
+.urine-dot svg{display:none}
+.urine-dot.directed{width:18px;height:20px;background:none;border:0;box-shadow:none}
+.urine-dot.directed svg{display:block;fill:#ffce53;stroke:white;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #07121f)}
 .lung-speed{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
 .lung-speed span{margin-right:auto}
 .lung-speed button{padding:0 10px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}

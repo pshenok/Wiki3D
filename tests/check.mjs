@@ -9,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -382,6 +382,15 @@ for(const [i,side] of ['l','r'].entries()){
   const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
   assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
   assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
+  const front=([x,y])=>[x*1000,-y*1000]
+  assert.equal(urineDirection(i,0,front),null)
+  assert.equal(urineDirection(i,1,front),null)
+  assert.equal(urineDirection(i,.5,()=>[20,20]),null)
+  for(const progress of [.01,.5,.99]){
+    const angle=urineDirection(i,progress,front)
+    assert.ok(angle!==null&&Math.cos(angle)>0)
+    assert.equal(urineDirection(i,progress,([x,y])=>[-x*1000,-y*1000]),-angle)
+  }
   let previous=Infinity
   for(let j=0;j<=100;j++){
     const point=urinePoint(i,j/100)

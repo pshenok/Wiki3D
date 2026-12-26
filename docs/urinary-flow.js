@@ -1,5 +1,5 @@
 // Illustrative paths sampled from the two ureter meshes, in model mm.
-// The dots show direction only. The two sides share a teaching clock.
+// Markers show direction only. The two sides share a teaching clock.
 // Follow the center of the connected tube at successive heights, starting
 // below the branching region. Keep extra samples around the pelvic bends.
 const paths=[
@@ -39,6 +39,15 @@ export function urinePoint(side,progress){
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 
+// Sample both sides of the marker to follow the bend even after rotation.
+// Use a dot at the endpoints or when looking straight down the tube.
+export function urineDirection(side,progress,project){
+  if(progress<=0||progress>=1)return null
+  const [x,y]=project(urinePoint(side,Math.max(0,progress-.035)))
+  const [u,v]=project(urinePoint(side,Math.min(1,progress+.035)))
+  return Math.hypot(u-x,v-y)<1?null:Math.atan2(x-u,v-y)
+}
+
 // Seek by distance so every slider movement advances the dots.
 // The initial explanation plays only when starting from the kidneys.
 export function urineTime(percent){
@@ -76,6 +85,7 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
     dot.className='urine-dot'
+    dot.innerHTML='<svg viewBox="0 0 18 20"><path d="M6 2h6v8l5-2-8 10L1 8l5 2Z"/></svg>'
     dot.hidden=true
     dot.setAttribute('aria-hidden','true')
     viewer.append(dot)
@@ -155,7 +165,9 @@ export function urinaryFlow(group,viewer,ui,icon,request){
         dot.hidden=!active
         if(!active)return
         const [x,y]=project(urinePoint(i,progress))
-        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+        const angle=urineDirection(i,progress,project)
+        dot.classList.toggle('directed',angle!==null)
+        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad)'
       })
     }
   }
