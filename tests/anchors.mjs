@@ -43,7 +43,8 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const octopus=(await import('../docs/octopus/index.js')).create()
+  const {create,pumpFrame}=await import('../docs/octopus/index.js')
+  const octopus=create()
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
   for(const id of ['','siphon','mantle','suckers']){
@@ -97,6 +98,16 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   camera.lookAt(target)
   camera.updateMatrixWorld()
   const bulb=octopus.targets.mantle.children[0]
+  // The cutaway and the moving mantle must always agree on the stroke.
+  for(let i=0;i<120;i++){
+    const t=octopus.interval*i/60
+    const {q,rate}=pumpFrame(t)
+    octopus.update(t,'mantle')
+    assert.ok(q>=0&&q<=1)
+    assert.equal(bulb.scale.x,1-.074*q)
+    assert.equal(octopus.status(t),rate>0?0:1)
+    if(Math.abs(rate)>.001)assert.equal(pumpFrame(t+.001).q>q,rate>0)
+  }
   const pumpWidths=[]
   for(let i=0;i<6;i++){
     const time=i*octopus.interval

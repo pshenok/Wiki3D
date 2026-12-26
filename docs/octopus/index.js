@@ -1,3 +1,4 @@
+import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
 import {Color,ConeGeometry} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
@@ -76,8 +77,11 @@ function flexArm(line,limb,cups,rows,phase){
 // Slow the pump for reading. Step samples the latter part of each
 // stroke so the mantle widths differ and the jet is still visible.
 const interval=3
-const stroke=t=>PI*(t/interval+.2)
-const status=t=>cos(stroke(t))>0?0:1
+export function pumpFrame(t){
+  const angle=PI*(t/interval+.2)
+  return {q:(1+sin(angle))*.5,rate:cos(angle)}
+}
+const status=t=>pumpFrame(t).rate>0?0:1
 
 // Captions change before the representative pose. If playback has already
 // reached that caption, advance to the following pose on the first press.
@@ -206,7 +210,7 @@ export function create(){
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
-    const angle=stroke(t),q=(1+sin(angle))*.5,rate=cos(angle)
+    const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     for(const {a,arm,cups,bend} of swivel){
       if(arms.visible)bend(t)
@@ -240,6 +244,10 @@ export function create(){
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   function articleDiagram(article,id){
+    if(id==='mantle'||id==='siphon'){
+      const draw=jetDiagram(article)
+      return t=>draw(pumpFrame(t))
+    }
     if(id!=='suckers')return
     const draw=gripDiagram(article)
     return t=>draw(t/interval)
