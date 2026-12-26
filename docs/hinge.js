@@ -26,3 +26,28 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
     }
   }
 }
+
+// Landmark shared by the forearm and hand demonstrations.
+export const wrist=[.256,.886,.017]
+
+// Keep the resting position visible in profile, behind the moving bones.
+export function restGuide(viewer,joint,tip){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('aria-hidden','true')
+  svg.setAttribute('width','100%')
+  svg.setAttribute('height','100%')
+  svg.innerHTML='<path stroke="#ffda87" stroke-dasharray="3 5" stroke-width="1.5"/>'+
+    '<circle stroke="#ffda87" stroke-width="2" fill="none" r="7"/>'
+  const [line,ring]=svg.children
+  viewer.prepend(svg)
+  return {
+    remove:()=>svg.remove(),
+    draw(project,scale,{rot}){
+      svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
+      const [x,y]=project(tip)
+      line.setAttribute('d','M'+project(joint)+'L'+x+','+y)
+      ring.setAttribute('cx',x)
+      ring.setAttribute('cy',y)
+    }
+  }
+}

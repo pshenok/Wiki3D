@@ -1,4 +1,4 @@
-import {hingeScene} from './hinge.js'
+import {hingeScene,wrist} from './hinge.js'
 // A simplified hinge through the distal end of the left humerus.
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
@@ -25,7 +25,7 @@ export const elbowMotion={
 
 // Project the same wrist landmark as the bones move. The guide sits
 // behind the model so it never covers the radius or ulna.
-export const wrist=[.256,.886,.017]
+export {wrist}
 export function wristAt(angle){
   const y=wrist[1]-elbow[1],z=wrist[2]-elbow[2]
   return [wrist[0],elbow[1]+Math.cos(angle)*y+Math.sin(angle)*z,

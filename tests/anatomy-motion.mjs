@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
+import {wristMotion,wristScene} from '../docs/wrist.js'
 import {ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 const {stepTarget,stepIndex,advanceMotion,motionPercent}=await import('../docs/anatomy-motion.js')
@@ -102,7 +103,7 @@ for(let i=0;i<=100;i++){
     assert.ok(Math.abs(joints.items[0].vertices[offset+2]-z)<1e-6)
   }
 }
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion]){
+for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
@@ -178,4 +179,16 @@ for(let i=0;i<=100;i++){
   if(i%50===0)assert.deepEqual(front,toe.vertices)
   else if(i<50)assert.ok(front[1]>toe.vertices[1]&&back[1]<heel.vertices[1])
   else assert.ok(front[1]<toe.vertices[1]&&back[1]>heel.vertices[1])
+}
+
+const finger=point('hands',[.278,.733,.093])
+const movingHand=wristScene([lower,finger,point('hands',wrist)])
+for(let i=0;i<=100;i++){
+  movingHand.move(i/100)
+  const [fixed,tip,pivot]=movingHand.items.map(d=>d.vertices)
+  assert.equal(fixed,lower.vertices)
+  assert.ok(distance(pivot,wrist)<1e-6)
+  assert.ok(Math.abs(distance(tip,wrist)-distance(finger.vertices,wrist))<1e-6)
+  if(i%50===0)assert.deepEqual(tip,finger.vertices)
+  else assert.equal(tip[2]>finger.vertices[2],i<50)
 }
