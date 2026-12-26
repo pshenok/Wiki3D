@@ -1,5 +1,5 @@
 import {exhibit} from '../lib/exhibit.js'
-import {T,metal} from '../lib/forms.js'
+import {T,metal,ink} from '../lib/forms.js'
 import {group,box,bar,plate,cyl,tau,light,dark,steel} from '../gears/parts.js'
 const {PI}=Math
 const red=metal(0xd6492b),glass=metal(0x153854),cream=metal(0xffdfa1),wood=metal(0x925535),black=metal(0x192332)
@@ -31,21 +31,63 @@ function cabin(p,x,y,length,beam){
   }
 }
 export function create(){
-  const w=exhibit([0,1.08,0,9.76,5.64,0.41,0.31])
-  const a=w.detail('paddles',[-3.41,0.173,0.86],[-3.41,0.173,0.86,3.53,2.9299,-0.77,0.38])
-  const b=w.detail('decks',[0.11,0.91,0.93],[0.11,0.91,0.93,5.22,4.3326,0.46,0.32])
+  const w=exhibit([-.42,1.08,0,10.96,6.1,.295,.29])
+  const a=w.detail('paddles',[-3.41,0.173,0.86],[-3.57,.05,0,4.34,3.12,-.18,.13])
+  const b=w.detail('decks',[1.17,.91,1.08],[0.11,0.91,0.93,5.22,4.3326,0.46,0.32])
   const c=w.detail('pilot',[1.58,2.42,0],[1.58,2.42,0,3.66,3.0378,0.46,0.32])
 
+  const speed=1.26,surface=-.34
+  w.interval=tau/(12*speed)
   const p=group(a,null,-3.46,.17,0)
+  p.name='wheel'
   cyl(p,dark,.134,2.61)
+  const gold=ink(0xffca28)
   for(let i=0;i<12;i++){
     const arm=group(p)
     arm.rotation.z=i*tau/12
-    for(const z of [-.92,0,.92])bar(arm,red,.042,[0,0,z],[0,.834,z])
-    box(arm,red,.264,.078,2.11,0,.88,0)
+    for(const z of [-.92,0,.92])bar(arm,red,.042,[0,0,z],[0,.708,z])
+    // The broad face pushes aft at the bottom of the rotation.
+    const board=box(arm,i===6?gold:red,.078,.285,2.11,0,.841,0)
+    if(i===6){
+      box(arm,dark,.161,.31,.025,0,.841,1.067)
+      box(arm,gold,.124,.276,.025,0,.841,1.086)
+    }
+    board.name=i===6?'markedPaddle':'paddle'
   }
-  w.motion.push(t=>p.rotation.z=-1.26*t)
-  for(const s of [-1,1])bar(a,wood,.074,[-2.41,.33,1.2*s],[-3.46,.17,1.2*s])
+  for(const s of [-1,1]){
+    bar(a,wood,.074,[-2.04,.18,1.14*s],[-3.46,.17,1.2*s])
+    box(a,steel,.29,.16,.29,-2.08,.18,s*1.08)
+  }
+
+  // The side of the river stays clear enough to follow a submerged blade.
+  const river=group(w.root)
+  const blue=ink(0x188ade,.46)
+  blue.side=T.FrontSide
+  const water=box(river,blue,10,.74,3.4,-.58,surface-.37,0)
+  water.name='water'
+  const white=ink(0xc9f6ff)
+  box(river,white,10,.018,.018,-.58,surface,1.7)
+  const wake=Array.from({length:12},()=>box(river,white,.31,.014,.028,0,surface+.012,0))
+  const arrows=group(a)
+  arrows.name='directions'
+  for(const side of [-1,1]){
+    const arrow=group(arrows,null,side<0?-4.64:-2.42,side<0?-.66:.02,1.78)
+    arrow.name=side<0?'waterMotion':'boatMotion'
+    const color=side<0?white:gold
+    box(arrow,color,.73,.068,.046,0,0,0)
+    for(const k of [-1,1])box(arrow,color,.287,.073,.048,side*.263,k*.075,0).rotation.z=-side*k*.64
+  }
+  w.motion.push((t,id)=>{
+    p.rotation.z=-speed*t
+    arrows.visible=id==='paddles'
+    blue.opacity=arrows.visible?.29:.46
+    wake.forEach((mark,i)=>{
+      const u=(t*.96+i/12)%1
+      mark.position.x=-4.04-1.45*u
+      mark.position.z=((i*5)%7-3)*(.26+.13*u)
+      mark.scale.x=Math.sin(PI*u)
+    })
+  })
   const ship=group(b,null,.77,0,0)
   hull(ship,wood,6.14,2.33)
   for(const y of [.64,1.49]){
@@ -61,5 +103,6 @@ export function create(){
     cyl(c,black,.156,1.31,-.67,2.58,s*.63,24,'y')
     cyl(c,red,.185,.154,-.67,3.09,s*.63,24,'y')
   }
+  w.update()
   return w
 }

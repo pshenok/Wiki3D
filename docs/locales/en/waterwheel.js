@@ -13,7 +13,7 @@ export const articles = {
   "buckets": {
     "name": "Buckets",
     "subtitle": "Water on the descending side",
-    "body": "Follow a pocket as it passes under the stream. The blue fill represents water collected between the rims. The extra weight on this side produces a turning effect about the axle.\n\nAs the pocket tips toward the bottom it empties. The rising side carries much less water back up.",
+    "body": "Find the bucket outlined in red. Press Step to follow it around the wheel. Where does it fill with water? Where does it empty?\n\nThe front rim is cut away so you can see inside. The bucket fills under the stream at the top and tips out the water near the bottom. The extra weight on the descending side helps turn the wheel.",
     "source": "Salisbury Historical Society · The Power of Water",
     "url": "https://salisburyhistoricalsociety.org/the-power-of-water/",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "axle": {
     "name": "Axle",
     "subtitle": "Passing the rotation onward",
-    "body": "Trace a spoke from the rim to the central hub. The metal shaft through the hub turns with the wheel.\n\nA mill can pass this rotation through gears to other machinery. The gold mark on the shaft shows that it takes just as long to turn once as the rim does.",
+    "body": "Trace a spoke from the rim to the central hub. The metal shaft through the hub turns with the wheel.\n\nA mill can pass this rotation through gears to other machinery. Watch the two gold dots, one on the end of the shaft and one on a spoke. Press Step to pause at a spoke, then count eight more steps. Both dots complete one turn together, even though the dot on the spoke travels farther.",
     "source": "Salisbury Historical Society · The Power of Water",
     "url": "https://salisburyhistoricalsociety.org/the-power-of-water/",
     "related": [

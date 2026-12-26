@@ -13,7 +13,7 @@ export const articles = {
   "spoons": {
     "name": "Split buckets",
     "subtitle": "Sending water back",
-    "body": "Look across a bucket from the side to see its paired curved surfaces. The ridge between them divides the arriving jet, allowing water to leave on both sides of the runner.\n\nThe bowls turn much of the flow back toward the direction it came from. That change in water momentum gives the bucket a push in the direction of rotation.",
+    "body": "This view holds one bucket still. Follow the white marks from the nozzle to the gold ridge. The ridge splits the jet into two streams, one for each curved half of the bucket.\n\nWhich way do the blue arrows point? The bowls turn much of the water back toward the nozzle. That change in water momentum gives the bucket a push in the direction of rotation.",
     "source": "Penn State · Turbines",
     "url": "https://www.me.psu.edu/cimbala/me320web_Fall_2012/pdf/Turbines_lecture.pdf#page=3",
     "related": [
@@ -24,7 +24,7 @@ export const articles = {
   "shaft": {
     "name": "Runner shaft",
     "subtitle": "Impulse becomes rotation",
-    "body": "Follow one spoke as it passes the bottom of the circle. The jet pushes the buckets one after another, and the spokes carry that turning effect to the center.\n\nThe rim travels farther per revolution than the surface of the narrow shaft. Both parts share the same angular speed. In a power station the shaft can drive a generator.",
+    "body": "Press Step and compare the gold dots on the shaft and the spoke. They turn through the same angle. The jet pushes the buckets one after another, and the spokes carry that turning effect to the center.\n\nThe rim travels farther per revolution than the surface of the narrow shaft. Both parts share the same angular speed. In a power station the shaft can drive a generator.",
     "source": "Penn State · Turbines",
     "url": "https://www.me.psu.edu/cimbala/me320web_Fall_2012/pdf/Turbines_lecture.pdf#page=3",
     "related": [

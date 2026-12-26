@@ -24,7 +24,7 @@ export const articles = {
   "pockets": {
     "name": "Water pockets",
     "subtitle": "Climbing at the bottom",
-    "body": "Track one blue marker. It stays near the bottom of the trough even while the screw turns around it. The inclined blade and the enclosing surface create a series of small basins.\n\nAs those basins move uphill they carry water toward the open upper end. The water can spill into a higher channel there.",
+    "body": "Find the turquoise pool above the white bar. Press Step to watch it climb. Each quarter turn moves the water uphill while the metal shaft stays in place.\n\nThe screw and trough form small basins. Each pool stays at the bottom of its basin, with a level surface. The white ticks are one full turn apart. As the highlighted pool drains at the top, the bar returns to a new pool at the bottom.",
     "url": "https://www.smith.edu/bigbad/historyscitech/museum/ancient_inventions/hsc14b.htm",
     "source": "Smith College · Museum of Ancient Inventions",
     "related": [
