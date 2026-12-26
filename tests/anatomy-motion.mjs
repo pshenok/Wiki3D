@@ -90,11 +90,22 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask,jawPose,chinAt}=await import('../docs/jaw.js')
+const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
 assert.deepEqual(jawPose(1),restPose)
+const startJoint=jointDetail(restPose)
+assert.deepEqual(startJoint,{x:14,y:-20,turn:15})
+for(let i=0;i<=100;i++){
+  const pose=jawPose(i/100)
+  const {x,y,turn}=jointDetail(pose)
+  assert.ok(Math.abs((startJoint.x-x)/3200-(pose.z-restPose.z))<1e-10)
+  assert.ok(Math.abs((y-startJoint.y)/3200-(restPose.y-pose.y))<1e-10)
+  assert.ok(Math.abs((startJoint.turn-turn)*Math.PI/180-pose.angle)<1e-10)
+  const a=turn*Math.PI/180
+  assert.ok(Math.hypot(x-42*Math.sin(a),y+42*Math.cos(a))+5.5<46)
+}
 assert.ok(widePose.z>restPose.z&&widePose.y<restPose.y)
 assert.deepEqual(chinAt(0),chinAt(1))
 assert.ok(chinAt(.5)[1]<chinAt(0)[1])

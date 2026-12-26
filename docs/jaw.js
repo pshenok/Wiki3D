@@ -87,6 +87,12 @@ export function chinAt(progress){
 }
 const chinPath=Array.from({length:21},(_,i)=>chinAt(i/40))
 
+// Side-view detail in local SVG units. Reflect the entire diagram when
+// viewing the other side so both the glide and rotation change direction.
+export function jointDetail({angle,y,z}){
+  return {x:14-(z-pivotZ)*3200,y:-20+(pivotY-y)*3200,turn:15-angle*180/Math.PI}
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer){
@@ -104,14 +110,33 @@ function jawGuide(viewer){
         <path stroke-width="1.5" stroke-dasharray="2 4" opacity=".6"/>
         <path d="M-5 -5L0 0L-5 5M-14 0H0" stroke-width="2.5"/>
       </g>
+      <g>
+        <path stroke="#ffda87" stroke-dasharray="2 4"/>
+        <g>
+          <circle r="46" fill="#102338" stroke="#ffda87" stroke-opacity=".65"/>
+          <g>
+            <path d="M14 -20L3 21" stroke="#95b2c5" stroke-width="2" stroke-dasharray="3 5"/>
+            <g>
+              <path d="M0 0V42" stroke="#5dd6ce" stroke-width="11"/>
+              <path d="M0 10V35" stroke="#143849" stroke-width="2"/>
+              <circle r="9" fill="#142839" stroke="#ffda87" stroke-width="3"/>
+              <circle r="3" fill="#ffda87"/>
+            </g>
+            <circle cx="14" cy="-20" r="11" stroke="#ffda87" stroke-width="1.5" stroke-dasharray="2 4"/>
+          </g>
+          <text y="63" fill="#ffda87" font-size="15" text-anchor="middle">Jaw joint</text>
+        </g>
+      </g>
     </g>`
   const group=svg.firstElementChild
-  const [rest,edge,ring,guide]=group.children
+  const [rest,edge,ring,guide,detail]=group.children
+  const [leader,dial]=detail.children
+  const diagram=dial.children[1],lever=diagram.children[1]
   const [path,arrow]=guide.children
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress,rot}){
+    draw(project,scale,{progress,rot,w,h}){
       const side=rot[6]
       const opacity=Math.min(1,Math.max(0,(Math.abs(side)-.45)*4))
       group.setAttribute('opacity',opacity)
@@ -119,6 +144,23 @@ function jawGuide(viewer){
       const x=Math.sign(side)*.045,pose=jawPose(progress)
       const radius=Math.max(9,.012*scale)
       const start=project([x,pivotY,pivotZ]),now=project([x,pose.y,pose.z])
+      const sign=Math.sign(side)
+      const factor=Math.min(1.4,w/420,h/335)
+      const dx=w/2+sign*Math.min(w/2-56*factor,scale*.15)
+      const dy=h-76*factor
+      const distance=Math.hypot(dx-now[0],dy-now[1])
+      const show=factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
+        sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor
+      detail.setAttribute('display',show?'inline':'none')
+      if(show){
+        const {x,y,turn}=jointDetail(pose)
+        const u=radius/distance
+        leader.setAttribute('d',`M${now[0]+(dx-now[0])*u} ${now[1]+(dy-now[1])*u}L${dx} ${dy}`)
+        dial.setAttribute('transform',`translate(${dx} ${dy}) scale(${factor})`)
+        dial.lastElementChild.setAttribute('font-size',Math.max(14,13/factor))
+        diagram.setAttribute('transform',`scale(${sign} 1)`)
+        lever.setAttribute('transform',`translate(${x} ${y}) rotate(${turn})`)
+      }
       // Shift the entire track into clear space in front of the teeth.
       const shift=-Math.sign(side)*Math.max(34,.045*scale)
       guide.setAttribute('transform',`translate(${shift} 0)`)
