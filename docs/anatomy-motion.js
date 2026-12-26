@@ -36,7 +36,7 @@ export function motionPercent(progress){
   return nearest/100>progress?nearest-1:nearest
 }
 
-export function motionControls(article,icon,motion,change){
+export function motionControls(article,icon,motion,change,initialPercent=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
   box.innerHTML='<div><button></button>'+
@@ -49,7 +49,7 @@ export function motionControls(article,icon,motion,change){
   const [play,back,step,autoPause,exit]=box.querySelectorAll('button'),note=box.lastElementChild
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
-  let active=false,playing=false,progress=0,previous
+  let active=initialPercent!==null,playing=false,progress=(initialPercent??0)/100,previous
   let stop=1,guided=true
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
@@ -100,12 +100,11 @@ export function motionControls(article,icon,motion,change){
   back.onclick=()=>jump(-1)
   step.onclick=()=>jump(1)
   exit.onclick=()=>{progress=0;set(false,false);play.focus()}
-  set(false,false)
+  set(active,false)
   return {
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
-    restore(percent){progress=percent/100;set(true,false)},
     get percent(){return motionPercent(progress)},
     get guided(){return guided},
     showGuides(show){guided=show;paint()},

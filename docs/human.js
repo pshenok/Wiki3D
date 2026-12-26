@@ -397,24 +397,25 @@ function select(key){
  }else{
    let saved
    const motion=motions.get(key)
+   function enterMotion(){
+     saved={cam,inBody}
+     cam={...pose(),yaw:motion.yaw};inBody=false
+   }
    demo=motion?motionControls(article,icon,motion,reframe=>{
      if(!reframe){request();return}
      if(demo.active){
-       saved={cam,inBody}
-       cam={...pose(),yaw:motion.yaw};inBody=false
+       enterMotion()
      }else{
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   }):null
+   },sharedPosition(location.hash,key)):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();cam.yaw=angles(key);layer=articleLayer(key)
    inBody=false;full=false
+   if(demo?.active)enterMotion()
  }
- spin(false);highlight('')
- const percent=demo?sharedPosition(location.hash,key):null
- if(percent!==null)demo.restore(percent)
- else sync()
+ spin(false);highlight('');sync()
 }
 function keyboard(e){
  if(e.key==='Escape'&&autoplay)spin(false)

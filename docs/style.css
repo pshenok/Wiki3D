@@ -282,6 +282,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion button{padding-inline:7px}
   #article .anatomy-motion p{font-size:15px;line-height:1.4;min-height:2.8em}
 }
+/* Keep the joint close-up clear of the controls in narrow viewers. */
+@media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+  .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin{width:42px;padding:0}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin .icon{display:block}
+  .reading #bar:has(#motionGuides:not([hidden])) #spin span,#motionGuides .toggle{display:none}
+  .reading #bar #motionGuides{padding:0 9px;font-size:13px}
+  .reading #bar #motionGuides[aria-pressed=true]{background:var(--cyan);color:#0c2030}
+}
 .immersive header{display:none}
 #article h2:focus{outline:none}
 #bar{width:max-content}
@@ -294,14 +303,4 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
  .reading #bar{width:46%}.reading #bar button{padding:0 6px;font-size:11px}.reading #bar button .icon{display:none}
-}
-
-/* Keep the joint close-up clear of the controls in narrow viewers. */
-@media(max-width:760px),(max-width:1024px) and (orientation:portrait){
-  .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
-  .reading #bar:has(#motionGuides:not([hidden])) #spin{width:42px;padding:0}
-  .reading #bar:has(#motionGuides:not([hidden])) #spin .icon{display:block}
-  .reading #bar:has(#motionGuides:not([hidden])) #spin span,#motionGuides .toggle{display:none}
-  .reading #bar #motionGuides{padding:0 9px;font-size:13px}
-  .reading #bar #motionGuides[aria-pressed=true]{background:var(--cyan);color:#0c2030}
 }
