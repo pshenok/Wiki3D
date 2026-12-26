@@ -500,7 +500,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -569,6 +569,16 @@ assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
 for(const side of ['Right','Left']){
   const centered=([x,y])=>[160+1000*(x-.024),90-1000*(y-1.365)]
   assert.ok(vesselInView(side,centered,front,beatPhone))
+  const origin=vesselZoomOrigin(side,centered,front,320,267)
+  assert.equal(origin.length,2)
+  assert.deepEqual(vesselZoomOrigin('',centered,front,320,267),[])
+  assert.deepEqual(vesselZoomOrigin(side,face,front,320,267),[])
+  assert.deepEqual(vesselZoomOrigin(side,centered,[...front.slice(0,8),-1],320,267),[])
+  const zoomed=p=>centered(p).map((x,i)=>origin[i]+5*(x-origin[i]))
+  for(const phase of [0,.2,.4,.7,1]){
+    const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
+    assert.ok(x>0&&x<320&&y>0&&y<267)
+  }
   assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))
   assert.ok(!vesselInView(side,face,front,beatPhone))
 }

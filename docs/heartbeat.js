@@ -79,6 +79,15 @@ export function vesselArrow(side,{out,travel,pulse},fast,project,rot){
     opacity:(fast||active?1:.32)*Math.min(1,(rot[8]-.78)*10)}
 }
 
+// Zoom around the middle of the visible vessel. A fixed half-contraction
+// keeps a zoom in and back out reversible even while the arrow is moving.
+export function vesselZoomOrigin(side,project,rot,w,h){
+  const point=vesselArrow(side,flowFrame(true,.5),true,project,rot)
+  if(!point)return []
+  const [x,y]=point.centre
+  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+}
+
 // Keep the text still while the arrow travels. Leave room for the camera
 // controls and hide the caption when zooming pushes the vessel out of view.
 export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile}){
@@ -199,6 +208,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   update()
   return {
     pause,start,
+    zoomOrigin(project,rot,w,h){return vesselZoomOrigin(selected,project,rot,w,h)},
     get position(){
       if(!studying)return null
       return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')}

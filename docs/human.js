@@ -580,7 +580,10 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- zoomBy(factor,...locator.zoomOrigin())
+ if(heart&&showsHeartbeat()){
+   camera()
+   zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
+ }else zoomBy(factor,...locator.zoomOrigin())
 }
 function zoomBy(f,x=cx,y=cy){
  applyZoom(f,x,y)
