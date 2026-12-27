@@ -219,7 +219,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   update()
   return {
     pause,start,
-    zoomOrigin(project,rot,w,h){return vesselZoomOrigin(selected,project,rot,w,h)},
+    zoomOrigin(project,rot,w,h){
+      // A paused step has a stable guide even without a pinned route.
+      // During playback only a pinned vessel stays the same across phases.
+      const side=beatGuide(selected,beatFrame(phase).out,studying&&!playing,false)
+      return vesselZoomOrigin(side,project,rot,w,h)
+    },
     get position(){
       if(!studying)return null
       return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')}
