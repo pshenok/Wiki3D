@@ -39,8 +39,10 @@ export function detailView(items,key,selection,inBody){
     const parts=sceneParts('organs','small').map(d=>({...d,style:[1,'ffba75',1,0]}))
     const seeThrough=selection==='inside'
     for(const d of sceneParts('organs','colon')){
-      parts.push({...d,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
+      parts.push({...d,cutaway:seeThrough,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
     }
+    // Reuse both smooth surfaces when switching the outer wall on and off.
+    for(const part of parts)part.surfaceKey='intestines'
     return {selection,parts}
   }
   if(!inBody&&selection==='urinary'&&(key==='kidneys'||key==='bladder')){
