@@ -92,7 +92,17 @@ export function vesselArrow(side,{out,travel,pulse},fast,project,rot){
   }
   const end=c||b,length=Math.hypot(end[0]-a[0],end[1]-a[1])
   if(length<14)return null
-  return {centre,angle:Math.atan2(tangent[1],tangent[0]),size:Math.min(32,length*.57),
+  // In close-ups, trace the part of the vessel already traversed.
+  // Rebuild the curve at the current contraction so a reverse seek
+  // keeps the trail on the vessel. The quadratic ends along the arrow.
+  let trail=null
+  if(active&&!fast&&t>.3&&length>48){
+    const start=centre.map((_,i)=>c ? .49*a[i]+.42*b[i]+.09*c[i]:.7*a[i]+.3*b[i])
+    const control=c?centre.map((v,i)=>v-(t-.3)*tangent[i]):null
+    const distance=Math.hypot(centre[0]-start[0],centre[1]-start[1])
+    if(distance>14)trail={start,control,opacity:Math.min(1,(distance-14)/12)}
+  }
+  return {centre,trail,angle:Math.atan2(tangent[1],tangent[0]),size:Math.min(32,length*.57),
     opacity:(fast||active?1:.32)*Math.min(1,(rot[8]-.78)*10)}
 }
 
@@ -160,6 +170,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     '<text fill="currentColor" text-anchor="end">Superior<tspan x="0" dy="16">vena cava</tspan></text>'+
     '<text fill="currentColor" dy="5">Aorta</text>'
   const [leader,vein,artery]=label.children
+  const trace=document.createElementNS(label.namespaceURI,'path')
+  trace.setAttribute('fill','none')
+  trace.setAttribute('stroke','currentColor')
+  trace.setAttribute('stroke-linecap','round')
+  trace.setAttribute('stroke-width','3')
+  label.prepend(trace)
   viewer.append(label,marker)
   const panel=document.createElement('section')
   panel.className='heartbeat'
@@ -305,6 +321,22 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
           ?`M${tx-76} ${ty+4}L${Math.max(123,x+point.size)} 49L${x+point.size*.4} ${y-point.size*.4}`
           :`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`
         leader.setAttribute('d',path)
+        trace.setAttribute('display',point.trail?'inline':'none')
+        if(point.trail){
+          let {start,control,opacity}=point.trail
+          // The straight vein can extend under Overview on narrow phones.
+          // Trim the tail without moving the arrow or changing its slope.
+          if(right&&viewport.mobile&&start[0]<128&&start[1]<54){
+            const [u,v]=start
+            if(y<=54)opacity=0
+            else{
+              start=[u+(x-u)*(54-v)/(y-v),54]
+              opacity*=Math.min(1,(y-54)/20)
+            }
+          }
+          trace.setAttribute('opacity',opacity)
+          trace.setAttribute('d','M'+start+(control?'Q'+control+' ':'L')+point.centre)
+        }
       }
       if(point){
         const {centre:[x,y],angle,size,opacity}=point

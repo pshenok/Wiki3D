@@ -873,6 +873,26 @@ for(const side of ['Left','Right']){
   const arrow=vesselArrow(side,active,false,face,front)
   assert.ok(arrow.opacity>vesselArrow(side,idle,false,face,front).opacity)
   assert.ok(left?arrow.angle<0:arrow.angle>0)
+  assert.equal(arrow.trail,null)
+  const close=p=>face(p).map(x=>6*x)
+  assert.equal(vesselArrow(side,active,true,close,front).trail,null)
+  assert.equal(vesselArrow(side,idle,false,close,front).trail,null)
+  // The trail must follow the same vessel, including the bend of the
+  // ascending aorta. Compare points at a fixed amount of contraction.
+  for(const travel of [1,.5,.75]){
+    const at=t=>vesselArrow(side,{...active,travel:t},false,close,front)
+    const {centre,trail}=at(travel)
+    assert.ok(trail&&trail.opacity>0&&trail.opacity<=1)
+    assert.equal(!!trail.control,left)
+    for(const t of [0,.25,.5,.75,1]){
+      const point=at(t*travel).centre
+      for(const [i,x] of point.entries()){
+        const a=trail.start[i],b=centre[i],u=1-t
+        const y=left?u*u*a+2*u*t*trail.control[i]+t*t*b:u*a+t*b
+        assert.ok(Math.abs(x-y)<1e-8)
+      }
+    }
+  }
   let lastY
   for(let i=1;i<=40;i++){
     const frame=beatFrame(left?squeezed*i/40:squeezed+(1-squeezed)*i/40)
