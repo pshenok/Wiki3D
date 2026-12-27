@@ -168,7 +168,7 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
+const {eggMotion,eggPoint,eggLabel,eggTrail}=await import('../docs/egg-path.js')
 {
   const {transform,project}=await import('../docs/renderer.js')
   const rot=transform(eggMotion.yaw,0)
@@ -191,6 +191,14 @@ const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
     })
     assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])
   }
+}
+assert.deepEqual(eggTrail(.1),[])
+assert.deepEqual(eggTrail(1),eggTrail(.9))
+for(let i=11;i<=100;i++){
+  const route=eggTrail(i/100)
+  assert.deepEqual(route[0],eggPoint(0))
+  assert.deepEqual(route.at(-1),eggPoint(i/100))
+  assert.deepEqual(route.slice(0,-1),eggTrail(1).slice(0,route.length-1))
 }
 assert.deepEqual(eggPoint(0),eggPoint(.1))
 assert.deepEqual(eggPoint(.9),eggPoint(1))

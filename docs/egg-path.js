@@ -15,12 +15,25 @@ for(let i=1;i<path.length;i++){
   const delta=path[i].map((x,k)=>x-path[i-1][k])
   lengths.push(lengths[i-1]+Math.hypot(...delta))
 }
-export function eggPoint(progress){
+function segment(progress){
   const distance=lengths.at(-1)*Math.max(0,Math.min(1,(progress-.1)/.8))
   let i=1
   while(i<path.length-1&&lengths[i]<distance)i++
   const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1])
+  return {i,t}
+}
+export function eggPoint(progress){
+  const {i,t}=segment(progress)
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
+}
+// Rebuild from the centreline so scrubbing backwards and shared steps
+// show exactly the same route as continuous playback.
+export function eggTrail(progress){
+  if(progress<=.1)return []
+  const {i}=segment(progress)
+  const points=path.slice(0,i).map(p=>p.map(v=>v/1000))
+  points.push(eggPoint(progress))
+  return points
 }
 export const eggMotion={
   guide:eggGuide,name:'egg transport',label:'Follow an egg',keywords:'ovary ovaries fallopian tube uterus',
@@ -76,9 +89,16 @@ function eggGuide(viewer){
   const [line,text]=svg.children
   // Put the line behind the mesh so it ends cleanly at the silhouette.
   viewer.prepend(svg)
+  // Draw the travelled route over the tube, under the moving marker.
+  const trail=svg.cloneNode(false)
+  trail.classList.replace('egg-guide','egg-trail')
+  trail.innerHTML='<polyline fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/>'
+  viewer.querySelector('.egg-marker').before(trail)
   return {
-    remove(){svg.remove()},
+    remove(){svg.remove();trail.remove()},
     draw(project,scale,view){
+      const points=eggTrail(view.progress).map(project)
+      trail.firstElementChild.setAttribute('points',points.join(' '))
       const tag=eggLabel(project,scale,view)
       svg.setAttribute('display',tag?'inline':'none')
       if(!tag)return
