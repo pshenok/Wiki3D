@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
+import {rounds,subdivide,splitEdge} from '../docs/anatomy-surface.js'
 import {meshes} from '../docs/model.js'
 import {bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
@@ -388,6 +389,9 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   }
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
+  assert.ok(skull.every(d=>(d.surfaceKey??d.key)==='brain'))
+  assert.deepEqual(skull.filter(rounds),whole)
+  assert.ok(skullParts.every(d=>!d.surfaceKey))
   assert.deepEqual(skull.slice(3).map(d=>d.name).sort(),['mandible','skull','teeth'])
   assert.ok(skull.slice(3).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   const context=sceneParts('organs','brain',true)
@@ -522,7 +526,6 @@ for(const key of ['kidneys','bladder']){
   assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
   assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
 }
-const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)

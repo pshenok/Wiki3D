@@ -63,8 +63,9 @@ export function detailView(items,key,selection,inBody){
     // Group the three original meshes as one article for close-up rendering.
     const parts=[...items,{...cerebellum,key:'brain'}]
     if(selection==='skull'){
+      // Keep the same smooth brain when the translucent bones are added.
       for(const bone of sceneParts('skeleton','skull')){
-        parts.push({...bone,cutaway:true,style:[1,'94c6e0',.24,1]})
+        parts.push({...bone,surfaceKey:'brain',cutaway:true,style:[1,'94c6e0',.24,1]})
       }
       return {selection,parts}
     }
