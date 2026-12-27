@@ -56,7 +56,12 @@ export function pairedContext(items,key,side){
   }
   return {parts:[...selected,...other,...context],selected,selection:side}
 }
+export const eggPathOrgans=['uterus','ovaries','tubes']
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&selection==='together'&&eggPathOrgans.includes(key)){
+    const parts=eggPathOrgans.flatMap(id=>sceneParts('organs',id))
+    return {selection,parts}
+  }
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
     // Render the opaque coils first. Only the outer frame becomes translucent.
     const parts=sceneParts('organs','small').map(d=>({...d,style:[1,'ffba75',1,0]}))

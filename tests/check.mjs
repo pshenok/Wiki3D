@@ -670,6 +670,15 @@ assert.equal(female.fallopian_tube_l.bytes[4]+female.fallopian_tube_r.bytes[4],1
 assert.ok(female.fallopian_tube_l.min[0]>0&&female.fallopian_tube_r.max[0]<0)
 assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
 assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
+for(const key of ['uterus','ovaries','tubes']){
+  const source=sceneParts('organs',key)
+  const view=detailView(source,key,'together',false)
+  assert.equal(view.selection,'together')
+  assert.deepEqual(view.parts.map(d=>d.name).sort(),['fallopian_tube_l','fallopian_tube_r','ovary_l','ovary_r','uterus'])
+  assert.deepEqual(detailView(source,key,'',false).parts,source)
+  const body=sceneParts('organs',key,true,'female')
+  assert.equal(detailView(body,key,'together',true).parts,body)
+}
 for(const sex of ['female','male']){
   const model=sceneParts('organs','',false,sex)
   const comparison=pelvicOrgans(sex)

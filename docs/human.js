@@ -5,7 +5,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {eggPathOrgans,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -45,7 +45,7 @@ const demonstrations=[
     marker.className='egg-marker'
     marker.setAttribute('aria-hidden','true')
     $('#viewer').append(marker)
-    const items=['uterus','ovaries','tubes'].flatMap(key=>sceneParts('organs',key))
+    const items=eggPathOrgans.flatMap(key=>sceneParts('organs',key))
       .filter(d=>!d.name.endsWith('_r'))
     return {items,marker,move:eggPoint}
   }},
@@ -196,6 +196,7 @@ function detailControls(){
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
  selection=pairedArticles.get(focus)??''
+ const eggPath=eggPathOrgans.includes(focus)
  const lungs=focus==='lungs'
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
  const intestine=focus==='small'||focus==='colon'
@@ -238,6 +239,10 @@ function detailControls(){
  }else if(spine){
    group.ariaLabel=ui.spineRegion
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
+ }else if(eggPath){
+   group.ariaLabel='View the uterus, ovaries and fallopian tubes'
+   options=focus==='uterus'?[['',A.uterus.name]]:[['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]
+   options.push(['together',focus==='uterus'?'With tubes':'With uterus'])
  }else if(pairedArticles.has(focus)){
    group.ariaLabel=lungs?ui.lungView:ui.bodySide
    options=[['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
@@ -318,7 +323,18 @@ function detailControls(){
    }
    group.after(speed)
  }
- if(heart||regions||intestine||lungs||focus==='pelvis'){
+ if(eggPath){
+   const note=document.createElement('p')
+   note.className='egg-context'
+   const name=(key,text)=>{
+     const span=document.createElement('span')
+     span.style.color='#'+sceneParts('organs',key)[0].color
+     span.textContent=text
+     return span
+   }
+   note.append('Find the ',name('uterus','uterus'),' in the center and an ',name('ovaries','ovary'),' near each ',name('tubes','fallopian tube'),'.')
+   group.after(note)
+ }else if(heart||regions||intestine||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
@@ -397,6 +413,8 @@ function sync(){
    flow?.remove()
    flow=null
  }
+ const eggContext=article.querySelector('.egg-context')
+ if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')
  if(note&&focus==='pelvis'&&note.dataset.reference!==sex){
    note.dataset.reference=sex
