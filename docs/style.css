@@ -378,6 +378,21 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion button{padding-inline:7px}
   #article .anatomy-motion p{font-size:15px;line-height:1.4;min-height:2.8em}
 }
+/* Keep the entire lesson visible on a short landscape phone. Restore
+   the article metadata when the reader closes the demonstration. */
+@container motion-article (max-height:280px){
+  #article :is(.eyebrow,.latin):has(~ .anatomy-motion>div:last-child:not([hidden])){display:none}
+  #article .anatomy-motion p{font-size:14px;line-height:1.35}
+  .anatomy-motion input{height:36px}
+}
+@container motion-article (max-width:260px){
+  #article h2{font-size:21px}
+  .anatomy-motion>div{gap:3px}
+  .anatomy-motion button{font-size:13px;padding-inline:3px}
+  .anatomy-motion>div:first-child button:is(:first-child,:last-child) .icon{display:none}
+  .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
+  .anatomy-motion>div:last-child button:first-child{flex:1.6}
+}
 /* Keep the joint close-up clear of the controls in narrow viewers. */
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
   .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
