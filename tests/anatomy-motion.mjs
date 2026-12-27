@@ -1,5 +1,6 @@
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
+import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
@@ -232,6 +233,20 @@ const socketAt=(progress,side)=>socketView([402+side*120,107],550,
 assert.equal(socketAt(.25,0),null)
 assert.equal(socketView([60,100],550,profile),null)
 assert.equal(socketView([-50,100],550,profile),null)
+// Button zoom must keep the joint visible even when the leg swings
+// completely away from the centre of the original full-leg view.
+assert.equal(hipMotion.target(null,1),hipMotion.mid)
+for(const [w,h,mobile] of [[320,267,true],[390,361,true],[804,724,false]]){
+  const scale=hipMotion.scale(w,h,mobile)
+  for(const zoom of [1.27,2,4,6]){
+    const center=hipMotion.target(null,zoom)
+    for(const yaw of [hipMotion.yaw,0,Math.PI/2]){
+      const rot=transform(yaw,0)
+      const [x,y]=project(hip,{rot,center},scale*zoom,w/2,h/2)
+      assert.ok(x>54&&x<w-54&&y>50&&y<h-60)
+    }
+  }
+}
 const stride=hipScene([pelvis,thigh,knee,foot])
 assert.deepEqual(hipMotion.steps.map(({at})=>hipMotion.measure(at)),['0°','42°','0°','12°','0°'])
 for(let i=0;i<=100;i++){
