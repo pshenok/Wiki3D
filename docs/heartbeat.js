@@ -281,6 +281,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         marker.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${size/24})`
         marker.style.opacity=opacity
       }
+      // Keep the words steady at full speed. During study, emphasize
+      // where each side receives blood from or sends it to.
+      panel.classList.toggle('beat-study',studying&&!fast)
       panel.classList.toggle('pumping',out)
       panel.style.setProperty('--travel',travel)
       describe(side,out,fast)
