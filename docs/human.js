@@ -644,6 +644,9 @@ function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
 function articlePose(){
+ // The breathing lesson starts in the default pose with both lungs visible.
+ // Restore the individual lung angle only when leaving the lesson.
+ if(breath?.active)return
  cam.yaw=angles(focus)
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
  if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
