@@ -268,8 +268,16 @@ export function software(canvas) {
       // Canvas ImageData expects straight alpha.
       if(refine){
         resolve(samples,image,region)
-        if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
-          textureSurface(image,depth,view,items[0],region)
+        // Only opaque parts write depth. A transparent skull or lung
+        // should not switch off the texture of the structures inside it.
+        const surface=items.find(d=>d.style[3]===0)
+        if(surface&&!items.some(d=>d.dynamic)){
+          const type=tissue(surface)
+          // Both brain regions share a material, as do the airway branches.
+          // Muscles can have different fibre directions across articles.
+          if(items.every(d=>d.style[3]!==0||tissue(d)===type&&(type===0||type===4||d.key===surface.key)))
+            textureSurface(image,depth,view,surface,region)
+        }
       }
       else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]

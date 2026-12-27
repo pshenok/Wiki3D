@@ -1310,6 +1310,25 @@ console.log('Subject and progress filters OK')
       assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
   }
   assert.notDeepEqual(textures[1],textures[2])
+  // A translucent shell behind an opaque surface cannot affect its grain.
+  const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
+    vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}
+  view.center[0]=0
+  engine.draw([plane,shell],view)
+  assert.deepEqual(frame,textures[0])
+  const brain={...plane,key:'brain'}
+  engine.draw([brain],view)
+  const brainTexture=frame
+  engine.draw([brain,{...brain,key:'cerebellum'},shell],view)
+  assert.deepEqual(frame,brainTexture)
+  engine.draw([shell],view)
+  assert.ok(frame[3]>0&&frame[3]<255)
+  assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  const airway={...plane,key:'trachea'}
+  engine.draw([airway],view)
+  const alone=frame
+  engine.draw([airway,{...airway,key:'bronchi'},shell],view)
+  assert.deepEqual(frame,alone)
 }
 
 // Compare a tightly bounded organ with the same vertices inside a box that
