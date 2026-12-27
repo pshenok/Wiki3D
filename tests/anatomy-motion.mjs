@@ -172,7 +172,7 @@ const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
 {
   const {transform,project}=await import('../docs/renderer.js')
   const rot=transform(eggMotion.yaw,0)
-  for(const [w,h,mobile] of [[320,267,true],[390,360,true],[812,720,false]]){
+  for(const [w,h,mobile,compactLandscape] of [[250,272,true,true],[295,272,true,true],[320,235,true],[320,267,true],[390,360,true],[812,720,false]]){
     const scale=eggMotion.scale(w,h)
     const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
     for(const zoom of [1,1.27,3,6]){
@@ -184,9 +184,9 @@ const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
       }
     }
     const names=eggMotion.steps.map(({at:progress})=>{
-      const tag=eggLabel(screen,scale,{progress,w,h,mobile,rot})
+      const tag=eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot})
       assert.ok(tag&&tag.ty>60&&tag.ty<h-70)
-      assert.equal(eggLabel(screen,scale,{progress,w,h,mobile,rot:transform(Math.PI/2,0)}),null)
+      assert.equal(eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot:transform(Math.PI/2,0)}),null)
       return tag.label
     })
     assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])

@@ -549,7 +549,7 @@ function camera(){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
  }
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,rot})
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,compactLandscape:compactLandscape.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as

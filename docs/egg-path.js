@@ -31,7 +31,9 @@ export const eggMotion={
     if(!point||zoom<=1)return this.mid
     return point.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
   },
-  scale:(w,h)=>Math.min(w/.148,h/.108),
+  // The top of the bend is 31 mm above the camera target. Leave room
+  // for the marker above it, even with a short portrait viewport.
+  scale:(w,h)=>Math.min(w/.148,h/.108,Math.max(h*.24,h*.437-41)/.031),
   steps:[
     {from:0,at:0,text:'The enlarged dot marks an egg released by the left ovary.'},
     {from:.1,at:.22,text:'The egg can enter the wide end of the nearby tube.'},
@@ -47,18 +49,20 @@ const landmarks={
   tube:{label:'Fallopian tube',point:[.0361,.9286,-.0035],color:'#99f6f1'},
   uterus:{label:'Uterus',point:[-.0055,.92756,.00044],color:'#ffafa2'}
 }
-export function eggLabel(project,scale,{progress,w,h,mobile,rot}){
+export function eggLabel(project,scale,{progress,w,h,mobile,compactLandscape,rot}){
   // A side view can put the tube in front of the ovary.
   if(rot[8]<.74||rot[2]<-.15||Math.abs(rot[7])>.45)return null
   const key=progress<eggMotion.steps[1].from?'ovary':progress<eggMotion.steps[3].from?'tube':'uterus'
   const {label,point,color}=landmarks[key]
   const [x,y]=project(point)
-  const left=mobile?12:Math.max(70,w*.035+54),right=w-(mobile?54:12)
+  // The zoom controls move to the left in the split landscape layout.
+  const left=mobile?(compactLandscape?54:12):Math.max(70,w*.035+54)
+  const right=w-(mobile&&!compactLandscape?54:12)
   if(x<left||x>right||y<56||y>h-64)return null
   const tx=key==='ovary'?x-Math.max(74,.032*scale):x
   const offset=Math.max(40,.022*scale)
   const ty=key==='tube'?y+offset:Math.max(68,y-offset)
-  if(Math.abs(ty-y)<22)return null
+  if(Math.hypot(tx-x,ty-y)<22)return null
   const half=key==='tube'?53:40
   if(tx-half<left||tx+half>right||ty<67||ty>h-77)return null
   return {label,color,x,y,tx,ty}
