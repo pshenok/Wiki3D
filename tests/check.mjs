@@ -279,6 +279,13 @@ for(const phase of [.25,.75]){
   assert.ok(Math.cos(a.angle)*direction<0&&Math.cos(b.angle)*direction>0)
   assert.ok(Math.sin(a.angle)*direction>0&&Math.sin(b.angle)*direction>0)
 }
+// Keep both branches legible at the start of inhalation and end of exhalation.
+for(const phase of [.1,.9]){
+  const [a,b]=branchFlow(phase,fork)
+  assert.ok(a.opacity>.95&&b.opacity>.95)
+  assert.ok(b.x-a.x>(a.size+b.size)/2)
+  assert.ok(a.y>0&&a.y<branchFlow(.25,fork)[0].y)
+}
 assert.deepEqual(branchFlow(.25,[[0,0],[1,24],[2,26]]),[null,null])
 assert.deepEqual(branchFlow(.5,fork),[null,null])
 // Follow the dome through a full breath. At equal lung sizes the

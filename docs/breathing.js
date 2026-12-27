@@ -263,7 +263,7 @@ export function airwayZoomOrigin(key,project,w,h){
 
 // At high zoom, animate along the visible part of the airway. Keep
 // half an arrow's width clear of the header and the rotation controls.
-export function airflow(phase,[x,y],[endX,endY],minLength=20,bottom=Infinity){
+export function airflow(phase,[x,y],[endX,endY],minLength=20,bottom=Infinity,start=.18){
  if(Number.isFinite(bottom)){
    const low=14,high=bottom-14
    if(high<=low||Math.max(y,endY)<low||Math.min(y,endY)>high)return null
@@ -279,7 +279,7 @@ export function airflow(phase,[x,y],[endX,endY],minLength=20,bottom=Infinity){
  const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
  const flow=Math.sin(2*Math.PI*phase)
  if(length<minLength||!hasFlow(phase))return null
- const t=.18+.64*expansion(phase)
+ const t=start+(.82-start)*expansion(phase)
  return {
    x:x+t*dx,y:y+t*dy,
    angle:Math.atan2(dy,dx)+(flow<0?Math.PI:0),
@@ -291,7 +291,11 @@ export function airflow(phase,[x,y],[endX,endY],minLength=20,bottom=Infinity){
 // Centres of the main bronchi before the smaller branches fan out.
 export const bronchialTree=[[0,1.365,-.017],[-.036,1.323,-.025],[.053,1.327,-.028]]
 export function branchFlow(phase,[fork,right,left],bottom){
- const arrows=[right,left].map(end=>airflow(phase,fork,end,13,bottom))
+ // On small screens, start farther along each bronchus so the arrows
+ // stay distinct near the fork. At close range use the full travel.
+ const spread=Math.hypot(left[0]-right[0],left[1]-right[1])
+ const start=Math.max(.18,Math.min(.46,32/spread))
+ const arrows=[right,left].map(end=>airflow(phase,fork,end,13,bottom,start))
  const [a,b]=arrows
  // When viewed side-on the arrows can coincide or point across each other.
  if(!a||!b)return [null,null]
