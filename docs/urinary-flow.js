@@ -136,7 +136,7 @@ export function urinePercent(ms){
 }
 
 // Point to one example on the side opposite the zoom controls. The
-// ureter landmark stays fixed while the two arrows move past it.
+// ureter landmark stays at mid-length until a close-up crops it.
 const landmarks=[
   [[.063,1.108,-.02],[-.061,1.094,-.012]],
   [urinePoint(0,.5),urinePoint(1,.5)],
@@ -145,12 +145,31 @@ const landmarks=[
 export function urineLabel(stage,project,{w,h,scale,rot,left}){
   if(Math.abs(rot[8])<.8||Math.abs(rot[7])>.4)return null
   const sign=left?-1:1
-  const [x,y]=landmarks[stage].map(project).sort((a,b)=>sign*(b[0]-a[0]))[0]
+  const points=landmarks[stage].map(project)
+  const side=points.length===2&&sign*(points[1][0]-points[0][0])>0?1:0
+  let [x,y]=points[side]
+  const ty=Math.max(left?68:20,Math.min(h-66,y))
+  if(stage===1&&ty!==y){
+    // Intersect the projected tube with the nearest clear label row.
+    // Extending a leader to the cropped midpoint can cross Overview.
+    const path=metres[side]
+    let [a,b]=project(path[0]),found=false
+    for(let i=1;i<path.length;i++){
+      const [u,v]=project(path[i])
+      if(b<=ty&&ty<=v&&v>b){
+        x=a+(u-a)*(ty-b)/(v-b)
+        y=ty
+        found=true
+        break
+      }
+      a=u;b=v
+    }
+    if(!found)return null
+  }
   const room=left?x:w-x
   const clearance=stage===1?16:.041*scale
   if(room<clearance+69||room>w||y<12||y>h-48)return null
   const tx=x+sign*Math.min(room-69,clearance+Math.max(26,.04*scale))
-  const ty=Math.max(left?68:20,Math.min(h-66,y))
   return {x,y,tx,ty}
 }
 

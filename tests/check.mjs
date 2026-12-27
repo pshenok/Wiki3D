@@ -517,6 +517,20 @@ for(const key of ['small','colon']){
           assert.ok(target.every((x,i)=>Math.abs(x-actual[i])<1e-9))
         }
       }
+      // A close-up at either end still labels a visible part of the tube.
+      for(const progress of [.1,.9]){
+        const [cx,cy]=urineZoomOrigin(progress,screen,view)
+        const deep=p=>screen(p).map((v,i)=>v*4-3*(i?cy:cx))
+        const tag=urineLabel(1,deep,{...view,scale:4*scale})
+        if(w===250){assert.equal(tag,null);continue}
+        assert.ok(tag&&tag.y===tag.ty&&tag.y>=(left?68:20)&&tag.y<=h-66,JSON.stringify({w,h,yaw,progress}))
+        const near=Array.from({length:2},(_,side)=>urineTrail(side,1).map(deep))
+        assert.ok(near.some(path=>path.some(([x,y],i)=>{
+          if(!i)return false
+          const [a,b]=path[i-1]
+          return b<=tag.y&&tag.y<=y&&Math.abs(tag.x-a-(x-a)*(tag.y-b)/(y-b))<1e-6
+        })))
+      }
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){
