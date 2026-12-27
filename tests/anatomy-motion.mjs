@@ -1,3 +1,4 @@
+import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
@@ -450,4 +451,29 @@ export function checkLimbMuscle(name,raw){
   assert.deepEqual(vertices,original)
   assert.deepEqual(v,original)
   assert.equal(style[1],'da5441')
+}
+
+export function checkSwallowMesh(vertices,indices){
+  // Test the actual wall faces against the moving ellipsoid up to
+  // the open ring. The source tube ends in a closed cap there.
+  const scene=swallowScene({vertices,indices,key:'esophagus'}, {})
+  const [food,,wall]=scene.items
+  const triangle=new Triangle(),zero=new Vector3(),hit=new Vector3()
+  const ids=wall.indices
+  const height=food.vertices[1]
+  let width=0
+  for(let k=0;k<food.vertices.length;k+=7)width=Math.max(width,food.vertices[k])
+  const points=Array.from({length:wall.vertices.length/7},()=>new Vector3())
+  for(let step=0;step<=88;step++){
+    const [x,y,z]=scene.move(step/100),v=wall.vertices
+    const sx=(food.vertices[0]-x)/height,sz=(food.vertices[2]-z)/height
+    for(let k=0;k<points.length;k++){
+      const j=k*7,dy=v[j+1]-y
+      points[k].set((v[j]-x-dy*sx)/width,dy/height,(v[j+2]-z-dy*sz)/width)
+    }
+    for(let j=0;j<ids.length;j+=3){
+      triangle.set(points[ids[j]],points[ids[j+1]],points[ids[j+2]])
+      assert.ok(triangle.closestPointToPoint(zero,hit).lengthSq()>1,'Bite crosses wall at '+step+'%')
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
-import {checkJawMesh,checkLimbMuscle} from './anatomy-motion.mjs'
+import {checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {rounds,subdivide,splitEdge} from '../docs/anatomy-surface.js'
@@ -951,6 +951,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         vertices[k*7+6]=raw[k*12+9]/255
       }
+      if(name==='esophagus')checkSwallowMesh(vertices,new Uint16Array(indices.buffer))
       if(name==='arch')smoothArch(vertices)
       let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
       for(let level=0;level<levels;level++){

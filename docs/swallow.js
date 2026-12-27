@@ -1,9 +1,12 @@
+import {subdivide} from './anatomy-surface.js'
+
 // Approximate centreline in model coordinates, sampled from the esophagus
 // and continued through the stomach entrance for the teaching view.
 const path=[
-  [0,1.468,-.007],[0,1.435,-.012],[.001,1.405,-.018],
-  [.001,1.375,-.026],[.001,1.34,-.029],[.001,1.30,-.027],
-  [.002,1.27,-.020],[.006,1.24,-.007],[.009,1.225,.001],
+  [.0007,1.468,-.007],[.0008,1.435,-.0126],[.0011,1.405,-.0185],
+  [.0011,1.375,-.0255],[.001,1.355,-.0288],[.001,1.34,-.029],
+  [.0011,1.325,-.0291],[.0014,1.30,-.0268],
+  [.0026,1.27,-.020],[.0055,1.24,-.008],[.009,1.225,.001],
   [.013,1.21,.011],[.017,1.2,.016],[.029,1.193,.022],[.055,1.18,.035]
 ]
 export function centre(y){
@@ -16,14 +19,14 @@ const squeezeOffset=.029
 export function wave(y,food){
   // The tube opens around the bite and narrows just behind it.
   const offset=y-food
-  return 1+.65*Math.exp(-((offset/.017)**2))-.55*Math.exp(-(((offset-squeezeOffset)/.012)**2))
+  return 1+1.05*Math.exp(-((offset/.017)**2))-.58*Math.exp(-(((offset-squeezeOffset)/.012)**2))
 }
 
 const biteRadius=.013
 function bite(){
   // Use a single vertex at each pole. Smooth the silhouette at close
   // range and derive the normals from the ellipsoid's two radii.
-  const width=.009,rows=32,columns=48
+  const width=.007,rows=32,columns=48
   const vertices=[0,biteRadius,0,0,1,0,1],indices=[]
   for(let j=1;j<rows;j++){
     const a=Math.PI*j/rows
@@ -50,8 +53,10 @@ function bite(){
 
 export function swallowScene(tube,stomach){
   const food=bite(),offsets=food.vertices.slice()
-  const source=tube.vertices
-  const wall={...tube,vertices:source.slice(),dynamic:true,cutaway:true,style:[1,'ffac92',.59,1],
+  // Split the long wall faces once so the travelling bulge bends smoothly.
+  const surface=tube.indices?subdivide(tube):tube
+  const source=surface.vertices
+  const wall={...tube,indices:surface.indices,vertices:source.slice(),dynamic:true,cutaway:true,style:[1,'ffac92',.40,1],
     min:[-.02,1.19,-.05],max:[.04,1.47,.04]}
   const axis=[]
   for(let i=0;i<source.length;i+=7)axis.push(centre(source[i+1]))
@@ -59,8 +64,20 @@ export function swallowScene(tube,stomach){
     items:[food,{...stomach,cutaway:true,style:[1,'ffa389',.51,1]},wall],
     move(progress){
       const y=biteHeight(progress),position=centre(y)
+      // Follow the local slope of the tube while keeping horizontal
+      // slices circular for the ring diagram. Release the tilt at entry.
+      const top=centre(y+biteRadius),bottom=centre(y-biteRadius)
+      const tilt=Math.min(1,Math.max(0,(.93-progress)/.08))/(2*biteRadius)
+      const sx=(top[0]-bottom[0])*tilt,sz=(top[2]-bottom[2])*tilt
+      const bite=food.vertices
       for(let i=0;i<offsets.length;i+=7){
-        for(let k=0;k<3;k++)food.vertices[i+k]=offsets[i+k]+position[k]
+        const dy=offsets[i+1]
+        bite[i]=position[0]+offsets[i]+sx*dy
+        bite[i+1]=y+dy
+        bite[i+2]=position[2]+offsets[i+2]+sz*dy
+        const nx=offsets[i+3],nz=offsets[i+5],ny=offsets[i+4]-sx*nx-sz*nz
+        const length=Math.hypot(nx,ny,nz)
+        bite[i+3]=nx/length;bite[i+4]=ny/length;bite[i+5]=nz/length
       }
       const v=wall.vertices,strength=Math.min(1,(1-progress)*24)
       for(let i=0;i<v.length;i+=7){
