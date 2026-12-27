@@ -39,6 +39,15 @@ export function urinePoint(side,progress){
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 
+// Keep every bend already passed, even when seeking or rotating while paused.
+const metres=paths.map(path=>path.map(point=>point.map(x=>x/1000)))
+export function urineTrail(side,progress){
+  if(progress<=0)return []
+  const lengths=distances[side],distance=lengths.at(-1)*progress
+  const stop=lengths.findIndex(length=>length>=distance)
+  return [...metres[side].slice(0,stop),urinePoint(side,progress)]
+}
+
 // Sample both sides of the marker to follow the bend even after rotation.
 // Use a dot at the endpoints or when looking straight down the tube.
 export function urineDirection(side,progress,project){
@@ -109,6 +118,11 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
   const [line,label]=guide.children
   // The organ covers the inner end of the leader.
   viewer.prepend(guide)
+  // Draw the travelled route above the model but below the moving markers.
+  const trail=guide.cloneNode(false)
+  trail.classList.add('urine-trail')
+  trail.innerHTML='<path fill="none" stroke="#ffe47c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'.repeat(paths.length)
+  viewer.append(trail)
   const landscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
@@ -175,7 +189,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
       controls()
       play.focus({preventScroll:true})
     },
-    remove(){guide.remove();box.remove();dots.forEach(dot=>dot.remove())},
+    remove(){guide.remove();trail.remove();box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
     draw(time,running,project){
       if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
@@ -205,10 +219,15 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
         line.setAttribute('x2',x)
         line.setAttribute('y2',y)
       }
+      trail.setAttribute('display',active&&progress>0?'inline':'none')
       dots.forEach((dot,i)=>{
         dot.hidden=!active
         if(!active)return
         const [x,y]=project(urinePoint(i,progress))
+        if(progress>0){
+          const points=urineTrail(i,progress).map(point=>project(point).slice(0,2))
+          trail.children[i].setAttribute('d','M'+points.join('L'))
+        }
         const angle=urineDirection(i,progress,project)
         dot.classList.toggle('directed',angle!==null)
         dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad)'

@@ -9,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -441,6 +441,15 @@ for(const [i,side] of ['l','r'].entries()){
   let previous=Infinity
   for(let j=0;j<=100;j++){
     const point=urinePoint(i,j/100)
+    const trail=urineTrail(i,j/100)
+    if(j===0)assert.deepEqual(trail,[])
+    else{
+      assert.deepEqual(trail[0],urinePoint(i,0))
+      assert.deepEqual(trail.at(-1),point)
+      assert.ok(trail.every((p,k)=>!k||p[1]<trail[k-1][1]))
+      const bends=urineTrail(i,(j-1)/100).slice(0,-1)
+      assert.deepEqual(trail.slice(0,bends.length),bends)
+    }
     assert.ok(point[1]<previous)
     assert.ok(point.every((x,k)=>x>=tube.min[k]&&x<=tube.max[k]))
     previous=point[1]
