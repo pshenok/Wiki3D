@@ -38,12 +38,16 @@ export function pelvicOrgans(sex,inBody=false){
   const bones=sceneParts('skeleton','pelvis',inBody,sex)
   const skin=inBody?sceneParts('organs','pelvis',true,sex).filter(d=>d.group==='skin'):[]
   const keys=sex==='female'?['uterus','ovaries','tubes','vagina']:['prostate']
-  return [
+  const comparison=[
     ...parts.filter(d=>keys.includes(d.key)),
     ...parts.filter(d=>d.key==='bladder').map(d=>({...d,style:[1,'62bcfa',.37,1]})),
     ...bones.map(d=>({...d,style:[1,'bdd6eb',d.key==='pelvis'?.115:.075,2]})),
     ...skin
   ]
+  // Each reference has a different bladder mesh with the same name.
+  // Keep their display surfaces separate and leave body context untouched.
+  if(!inBody)for(const part of comparison)part.surfaceKey='pelvis-'+sex
+  return comparison
 }
 // Keep the opposite side as a translucent landmark. Only the selected
 // side contributes vertices to the locator, including numbered lung lobes.

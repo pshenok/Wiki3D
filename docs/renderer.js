@@ -322,7 +322,8 @@ export async function renderer(canvas,forceCPU=false) {
     const dense=key==='brain'||key==='lungs'||key==='liver'
     // Keep the original thin tubular meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
-    const tubePreview=!gpu&&(key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
+    const pelvicStudy=key==='pelvis-female'||key==='pelvis-male'
+    const tubePreview=!gpu&&(pelvicStudy||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
     const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)

@@ -654,8 +654,8 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.ok(light<full*.4)
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
-  for(const part of parts.filter(d=>referenceFor(d.key))){
-    assert.equal(rounds(part)||0,({ovaries:2,prostate:2,tubes:1})[part.key]??0)
+  for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
+    assert.equal(rounds(part)||0,({ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){
@@ -718,7 +718,11 @@ for(const sex of ['female','male']){
   const comparison=pelvicOrgans(sex)
   const located=pelvicOrgans(sex,true)
   const organs=parts=>parts.filter(d=>d.group==='organs')
-  assert.deepEqual(organs(located),organs(comparison))
+  assert.ok(comparison.every(d=>d.surfaceKey==='pelvis-'+sex))
+  assert.ok(located.every(d=>!d.surfaceKey))
+  assert.deepEqual(organs(located),organs(comparison).map(({surfaceKey,...d})=>d))
+  assert.equal(rounds(comparison.find(d=>d.key==='bladder')),2)
+  assert.ok(comparison.filter(d=>d.group==='skeleton').every(d=>!rounds(d)))
   for(const group of ['skeleton','skin']){
     const context=located.filter(d=>d.group===group)
     assert.ok(context.length>1&&context.every(d=>d.style[2]<.4))
