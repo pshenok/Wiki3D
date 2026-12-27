@@ -16,7 +16,7 @@ The source groups both fallopian tubes in one mesh. After simplification, the bu
 
 **Follow an egg** shows one example of the [route through a fallopian tube](https://www.cancer.gov/publications/dictionaries/cancer-terms/def/fallopian-tube). The animation uses the left side of the female reference. The enlarged marker follows a path sampled from this mesh. Its size and travel time are illustrative. Rotate the paused model to see the bend above the ovary.
 
-The software renderer requests `female-lite.bin` on first motion in a large female scene. Each optional `motion` record holds the byte offset, retained vertex count, compressed index byte length and index count. A little-endian 16-bit lookup selects the original decoded vertices, followed by meshoptimizer indices. WebGL, picking, stationary views and isolated organs retain the full reference. The preview is optional if the download fails.
+The software renderer requests `female-lite.bin` at low priority when it first displays a large female scene. With browser data saving enabled, it waits for movement. If the background request fails, movement triggers one retry. Each optional `motion` record holds the byte offset, retained vertex count, compressed index byte length and index count. A little-endian 16-bit lookup selects the original decoded vertices, followed by meshoptimizer indices. WebGL, picking, stationary views and isolated organs retain the full reference. The preview is optional if the download fails.
 
 To rebuild only these additions, use Node 22 or newer and make `meshoptimizer@0.24.0` available to the build script. Supply the two GLBs from the revision linked in [CREDITS.md](CREDITS.md) in male, female order.
 

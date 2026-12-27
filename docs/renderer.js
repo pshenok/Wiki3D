@@ -142,18 +142,24 @@ export function motionGeometry(part,file){
   MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),count,2,new Uint8Array(file,start+2*n,size))
   return {vertices,indices}
 }
-let previews,previewRequest
-function movingReference(items){
-  if(!previewRequest){
-    previewRequest=fetch('./female-lite.bin').then(async response=>{
-      if(!response.ok)return
+let previews,previewRequest,prefetched=false
+function referenceDetail(items,moving){
+  // Give the first drag a chance to use the light meshes. On metered
+  // connections with data saving enabled, wait for actual movement.
+  if(!previewRequest&&(moving||(!prefetched&&!globalThis.navigator?.connection?.saveData))){
+    prefetched=true
+    previewRequest=fetch('./female-lite.bin',{priority:moving?'auto':'low'}).then(async response=>{
+      if(!response.ok)throw Error(response.status)
       const file=await response.arrayBuffer()
       const ready=new Map()
       for(const part of femaleParts)if(part.motion)ready.set(part.name,motionGeometry(part,file))
       previews=ready
-    }).catch(()=>{}) // Full detail remains usable offline.
+    }).catch(()=>{
+      // Allow one on-demand retry without issuing requests every frame.
+      if(!moving)previewRequest=null
+    })
   }
-  if(!previews)return items
+  if(!moving||!previews)return items
   return items.map(d=>d.motion?{...d,...previews.get(d.name)}:d)
 }
 let femaleRequest
@@ -320,7 +326,7 @@ export async function renderer(canvas,forceCPU=false) {
     const largeReference=items.length>10&&items.some(d=>d.motion)
     if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
       selectSurface(null)
-      if(!gpu&&moving&&largeReference)items=movingReference(items)
+      if(!gpu&&largeReference)items=referenceDetail(items,moving)
       return engine.draw(items,view,moving)
     }
     const light=moving&&preview&&items.length>10
