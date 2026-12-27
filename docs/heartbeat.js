@@ -184,7 +184,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     single.classList.toggle('active',once&&phase<1)
     scrub.hidden=playing&&!slow
     note.setAttribute('aria-live',playing&&slow?'off':'polite')
-    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+'Play'
+    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+(once&&phase===1?'Loop':'Play')
     speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
@@ -203,22 +203,19 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     update()
   }
   speed.onclick=()=>{slow=!slow;update()}
-  step.onclick=()=>{
+  // Seeking pauses the current lesson. Only playing past its end
+  // switches a single beat to a loop.
+  function seek(next){
     playing=false
-    once=false
-    phase=nextBeatStop(phase)
+    phase=next
     update()
   }
+  step.onclick=()=>seek(nextBeatStop(phase))
   function pause(){
     if(playing){playing=false;update()}
   }
   slider.onpointerdown=pause
-  slider.oninput=()=>{
-    pause()
-    once=false
-    phase=slider.valueAsNumber/100
-    update()
-  }
+  slider.oninput=()=>seek(slider.valueAsNumber/100)
   update()
   return {
     pause,start,
