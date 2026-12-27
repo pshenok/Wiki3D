@@ -926,3 +926,23 @@ console.log('Subject and progress filters OK')
     assert.equal(result.some(Boolean),x!==120)
   }
 }
+
+// GitHub Mobile previews use local Markdown images. Check exact casing even
+// on case-insensitive filesystems and catch truncated or placeholder files.
+{
+  const readme=await fs.readFile(new URL('../README.md',import.meta.url),'utf8')
+  const folder=new URL('../.github/readme/',import.meta.url)
+  const files=await fs.readdir(folder)
+  const previews=[...readme.matchAll(/!\[([^\]]*)\]\(\.github\/readme\/([^)]+)\)/g)]
+  for(const [file,header,trailer] of [
+    ['canal-lock.gif','GIF89a','3b'],
+    ['collection.jpg','\xff\xd8\xff','ffd9']
+  ]){
+    const preview=previews.find(([,alt,name])=>name===file && alt.trim())
+    assert.ok(preview,'Missing README preview or alt text for '+file)
+    assert.ok(files.includes(file),'Missing README image or incorrect case for '+file)
+    const data=await fs.readFile(new URL(file,folder))
+    assert.equal(data.toString('latin1',0,header.length),header,file)
+    assert.equal(data.subarray(-trailer.length/2).toString('hex'),trailer,file)
+  }
+}
