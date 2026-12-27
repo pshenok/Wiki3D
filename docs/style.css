@@ -509,7 +509,8 @@ header #bodyReference{margin:0 auto;flex:none}
   #rail:has(#bodyReference){top:4px}
   #rail:has(#bodyReference) #layers{margin-top:4px}
 }
-#referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px;z-index:4}
+/* Cover the previous model while keeping the reference picker usable. */
+#referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px}
 .pelvic-return{min-height:44px;gap:2px;padding:0 8px;font-size:14px;color:var(--cyan)}
 .pelvic-return+.cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #article .pelvic-key{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px}

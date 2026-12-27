@@ -707,7 +707,8 @@ function renderFrame(t,autoplay){
 let rear=false,rows
 function makeTags(){
  labels.replaceChildren();tagCache.clear()
- if(focus)return
+ // Unpositioned buttons would stack at the origin and remain focusable.
+ if(focus||!loadingReference.hidden)return
  rows=(rear?rearLabels:frontLabels)[layer]
  if(sex==='female'&&femaleReady){
    rows=rows.map(([key,side,bend,landmark])=>[key,side,bend,
