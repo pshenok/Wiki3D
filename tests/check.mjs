@@ -133,12 +133,20 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansionPercent,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 for(const phase of [0,.001,.499,.5,.501,.999]){
+  assert.equal(comparisonLabel(phase),'Compare halfway')
   assert.equal(compareBreath(phase,false),.25)
   assert.equal(compareBreath(phase,true),.75)
+}
+// Switching direction at a chosen expansion keeps the same readout.
+for(let percent=1;percent<100;percent++){
+  const inhale=phaseForExpansion(percent,0)
+  const exhale=compareBreath(inhale,true)
+  assert.equal(comparisonLabel(inhale),'Compare at '+percent+'% expansion')
+  assert.equal(comparisonLabel(exhale),comparisonLabel(inhale))
 }
 for(let i=1;i<50;i++){
   const phase=i/100

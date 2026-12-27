@@ -34,6 +34,11 @@ export function compareBreath(phase,exhaling){
  if(!hasFlow(phase))return exhaling ? .75 : .25
  return (phase>.5)===exhaling?phase:1-phase
 }
+// Describe the comparison pose, not the amount of air in the lungs.
+// At either pause the buttons jump to the middle of the stroke.
+export function comparisonLabel(phase){
+ return hasFlow(phase)?'Compare at '+expansionPercent(phase)+'% expansion':'Compare halfway'
+}
 export function breathPosition(phase,branches,guided=true,once=false,elapsed=0){
  const percent=expansionPercent(phase)
  // The first and last poses have the same size. Only the last one
@@ -127,9 +132,10 @@ export function breathingControls(article,icon,initialBranches,change){
    const percent=expansionPercent(phase)
    compare.hidden=!active
    const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
+   const hint=comparisonLabel(phase)
+   if(compare.firstElementChild.textContent!==hint)compare.firstElementChild.textContent=hint
    if(comparison!==direction){
      comparison=direction
-     compare.firstElementChild.textContent=direction?'Same lung size':'Compare halfway'
      inhale.setAttribute('aria-pressed',String(direction==='in'))
      exhale.setAttribute('aria-pressed',String(direction==='out'))
    }
@@ -143,8 +149,8 @@ export function breathingControls(article,icon,initialBranches,change){
      phase===0?'Airflow stops. Some air remains in the lungs.':
      phase===.5?'Full inhale. Airflow stops with the diaphragm low.':
      showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
-     phase<.5?'Inhale. The diaphragm moves down and air flows in.':
-     'Exhale. The diaphragm rises and air flows out.'
+     phase<.5?'As the diaphragm drops, the lungs expand and draw air in.':
+     'As the diaphragm rises, the lungs recoil and air flows out.'
    const value=percent+'% expansion, step '+stage+' of 4. '+text
    if(bar.getAttribute('aria-valuetext')!==value)bar.setAttribute('aria-valuetext',value)
    if(caption.textContent!==text)caption.innerHTML=text.replace('diaphragm','<strong>diaphragm</strong>')
