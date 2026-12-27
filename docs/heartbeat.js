@@ -97,6 +97,16 @@ export function vesselZoomOrigin(side,project,rot,w,h){
   return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
 }
 
+// When Step changes the example vessel, compensate for magnification
+// so zooming back out restores the original view of the heart.
+export function vesselStepPan(from,to,project,rot,zoom){
+  if(zoom<=1||from===to)return [0,0]
+  const a=vesselArrow(from,flowFrame(true,.5),true,project,rot)
+  const b=vesselArrow(to,flowFrame(true,.5),true,project,rot)
+  if(!a||!b)return [0,0]
+  return a.centre.map((v,i)=>(v-b.centre[i])*(1-1/zoom))
+}
+
 // Keep the text still while the arrow travels. Leave room for the camera
 // controls and hide the caption when zooming pushes the vessel out of view.
 export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split}){
@@ -206,6 +216,11 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   // Seeking pauses the current lesson. Only playing past its end
   // switches a single beat to a loop.
   function seek(next){
+    if(!selected&&studying&&!playing){
+      const from=beatGuide('',beatFrame(phase).out,true,false)
+      const to=beatGuide('',beatFrame(next).out,true,false)
+      if(from!==to)locate(to,from)
+    }
     playing=false
     phase=next
     update()
@@ -218,7 +233,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   slider.oninput=()=>seek(slider.valueAsNumber/100)
   update()
   return {
-    pause,start,
+    pause,start,stepPan:vesselStepPan,
     zoomOrigin(project,rot,w,h){
       // A paused step has a stable guide even without a pinned route.
       // During playback only a pinned vessel stays the same across phases.

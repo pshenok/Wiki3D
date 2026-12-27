@@ -591,7 +591,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
@@ -696,6 +696,12 @@ for(const side of ['Right','Left']){
     const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
     assert.ok(x>0&&x<320&&y>0&&y<267)
   }
+  const other=side==='Left'?'Right':'Left'
+  const shift=vesselStepPan(side,other,zoomed,front,5)
+  const target=vesselZoomOrigin(other,centered,front,320,267)
+  for(const [i,x] of target.entries())assert.ok(Math.abs(shift[i]-4*(origin[i]-x))<1e-8)
+  assert.deepEqual(vesselStepPan(side,other,zoomed,front,1),[0,0])
+  assert.deepEqual(vesselStepPan(side,other,zoomed,[...front.slice(0,8),-1],5),[0,0])
   assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))
   assert.ok(!vesselInView(side,face,front,beatPhone))
 }

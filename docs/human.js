@@ -769,8 +769,15 @@ const splitHeart=matchMedia('(max-width:760px) and (orientation:landscape) and (
 function vesselViewport(){
  return {w:W,h:H,scale,mobile:mobile.matches,split:splitHeart.matches}
 }
-function locateVessel(side){
+function locateVessel(side,from){
  camera()
+ if(from){
+   const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom)
+   cam.dx+=dx
+   cam.dy+=dy
+   limit()
+   return
+ }
  if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)
 }
