@@ -49,6 +49,15 @@ export const kneeMotion={
   ]
 }
 
+// Both anchors sit above the deforming tendon region. Only name the
+// pulling muscle while its highlight and the direction arrow are visible.
+export function kneePull(t){
+  const speed=Math.sin(2*Math.PI*t)
+  if(Math.abs(speed)<.01)return null
+  return speed>0?{name:'Hamstrings',anchor:[.1,.58,-.055]}:
+    {name:'Quadriceps',anchor:[.09,.58,.025]}
+}
+
 function kneeGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -63,10 +72,15 @@ function kneeGuide(viewer){
   const trail=svg.children[1]
   const [curve,arrow]=trail.children
   const [label,angle]=svg.lastElementChild.children
+  const pull=document.createElementNS(svg.namespaceURI,'g')
+  pull.innerHTML='<path fill="none" stroke="#ffbea6" stroke-width="1.5"/>'+
+    '<circle r="3" fill="#ffbea6"/><text fill="#ffbea6" font-size="14" font-weight="600" y="5"/>'
+  svg.append(pull)
+  const [pointer,,name]=pull.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress:t,rot,w,h}){
+    draw(project,scale,{progress:t,rot,w,h,muscles,mobile}){
       const side=-Math.sign(rot[6])
       const [x,y]=project(tipArc(knee,front,glide(t)).at(-1))
       const [jx,jy]=project(knee)
@@ -97,8 +111,25 @@ function kneeGuide(viewer){
       // The same bend occurs twice. Show the direction of the next movement.
       const speed=Math.sin(2*Math.PI*t)
       trail.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+      pull.style.display='none'
       if(Math.abs(speed)<.01)return
       const sign=Math.sign(speed)
+      const active=muscles&&kneePull(t)
+      if(active&&!landscapePhone?.matches&&Math.abs(rot[6])>.9){
+        const [px,py]=project(active.anchor)
+        const dir=-side*sign
+        const tx=px+dir*(.022*scale+10)
+        const room=dir>0?w-tx-(mobile&&py<136?54:8):tx-(mobile?8:w*.0335+56)
+        if(px>8&&px<w-8&&room>86&&py>64&&py<jy-38&&py<h-68){
+          pull.style.display=''
+          pull.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+          pull.setAttribute('transform','translate('+px+' '+py+')')
+          pointer.setAttribute('d','M0 0H'+(tx-px-dir*5))
+          name.setAttribute('x',tx-px)
+          name.setAttribute('text-anchor',dir>0?'start':'end')
+          if(name.textContent!==active.name)name.textContent=active.name
+        }
+      }
       const begin=radians-sign*.21
       const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,.018).map(project)
       const [a,b]=points[11],[c,d]=points[12]

@@ -2,7 +2,7 @@ import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
-import {knee as kneePivot,kneeMotion,kneeScene} from '../docs/knee-motion.js'
+import {knee as kneePivot,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -390,6 +390,15 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
   assert.ok(distance(outgoing[0],returning[0])>.03)
 }
 
+
+// The same knee angle needs a different cue on the way back.
+assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
+  [undefined,'Hamstrings',undefined,'Quadriceps',undefined])
+for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
+  const {anchor}=kneePull(t)
+  assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
+  assert.ok(anchor[1]>=.58)
+}
 
 // The shin and foot stay together while the kneecap follows a shorter arc.
 {
