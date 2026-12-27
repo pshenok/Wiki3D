@@ -63,6 +63,18 @@ export function kneePull(t){
     {name:'Quadriceps',anchor:[.09,.58,.025]}
 }
 
+// Leave room for two digits and the degree sign. At high zoom the
+// slider still shows the bend when the model fills the available space.
+export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
+  if(y<62||y>h-64)return null
+  const left=compactLandscape?52:mobile?8:w*.0335+56
+  const right=w-(mobile&&!compactLandscape&&y<140?54:8)
+  if(jx<left||jx>right)return null
+  const room=(side>0?jx-left:right-jx)-30
+  const offset=Math.min(.07*scale+12,room)
+  return offset>=.05*scale+6?jx-side*offset:null
+}
+
 function kneeGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -108,7 +120,9 @@ function kneeGuide(viewer){
         label.setAttribute('y',point.ty)
         label.setAttribute('text-anchor',side>0?'start':'end')
       }
-      angle.setAttribute('x',jx-side*(.07*scale+12))
+      const ax=kneeAngleX(jx,jy-10,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
+      angle.setAttribute('display',ax===null?'none':'inline')
+      if(ax!==null)angle.setAttribute('x',ax)
       angle.setAttribute('y',jy-10)
       angle.setAttribute('text-anchor',side>0?'end':'start')
       const degrees=bendDegrees(radians)
@@ -137,6 +151,11 @@ function kneeGuide(viewer){
       }
       const begin=radians-sign*.21
       const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,.018).map(project)
+      // A clipped arrowhead leaves a line with no direction.
+      if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
+        trail.setAttribute('opacity',0)
+        return
+      }
       const [a,b]=points[11],[c,d]=points[12]
       curve.setAttribute('d','M'+points.join('L'))
       arrow.setAttribute('transform','translate('+c+' '+d+') rotate('+Math.atan2(d-b,c-a)*180/Math.PI+')')

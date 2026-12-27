@@ -3,12 +3,18 @@ import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
-import {knee as kneePivot,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
+import {knee as kneePivot,kneeAngleX,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 // Labels at the narrowest tested landscape size must clear the tools.
+const narrowKnee={w:320,h:267,mobile:true}
+assert.equal(kneeAngleX(160,80,-1,1300,narrowKnee),236)
+assert.equal(kneeAngleX(160,80,-1,3000,narrowKnee),null)
+assert.equal(Math.round(kneeAngleX(160,80,1,1300,narrowKnee)),57)
+assert.equal(kneeAngleX(160,80,1,1300,{...narrowKnee,compactLandscape:true}),82)
+assert.equal(kneeAngleX(160,220,1,500,narrowKnee),null)
 const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
 assert.ok(kneecap.tx>=69&&kneecap.ty>=60&&kneecap.ty<80)
 assert.deepEqual(landscapeLabel(110,65,105,-1,34,250,272),{tx:86,ty:105})
