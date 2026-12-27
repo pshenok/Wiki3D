@@ -199,8 +199,11 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan){
       return urineZoomOrigin(urineFrame(elapsed).progress,project,viewport())
     },
     get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
-    restore({percent=0,still=false}){
-      elapsed=urineTime(percent)
+    // A local return can preserve time within the initial three-second hold.
+    // Shared links continue to use a rounded distance along the ureters.
+    get bookmark(){return active?{time:elapsed}:null},
+    restore({percent=0,still=false,time=urineTime(percent)}){
+      elapsed=time
       active=!still
       playing=false
       controls()

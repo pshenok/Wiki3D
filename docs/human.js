@@ -116,7 +116,7 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
-let selection='',frame,flow
+let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
 function setRate(rate){
@@ -270,7 +270,13 @@ function sync(){
        camera()
        if(!engine.gpu)previewMotion()
      })
+   if(flowBookmark)flow.restore(flowBookmark)
+   flowBookmark=null
  }else{
+   // In body temporarily replaces the trace. Leave it paused on return.
+   if(inBody&&selection==='urinary'){
+     if(flow)flowBookmark=flow.bookmark
+   }else flowBookmark=null
    flow?.remove()
    flow=null
  }
@@ -772,6 +778,7 @@ function select(key){
  const lesson=key&&sharedLesson(location.hash,key)
  flow?.remove()
  flow=null
+ flowBookmark=null
  let beforeBreath
  breath=breathingParts.includes(key)?breathingControls(article,icon,key==='bronchi',reframe=>{
    if(reframe){
