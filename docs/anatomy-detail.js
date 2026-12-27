@@ -166,18 +166,21 @@ export function heartbeat(){
   }
 }
 
-// Keep the other vertebrae visible as landmarks in the full body.
-export function spineContext(items,region){
-  if(!Object.hasOwn(spineRegions,region))return null
-  const selected=items.filter(d=>d.key==='spine'&&d.name==='spine_'+region)
-  if(!selected.length)return null
+// Keep nearby bones as muted landmarks. Reuse the close-up colours
+// without applying its extra surface subdivision to the full body.
+export function boneContext(items,key,selection){
+  if(!selection||!['spine','skull'].includes(key))return null
+  const bones=items.filter(d=>d.key===key||key==='skull'&&d.key==='mandible')
+  const detail=detailView(bones,key,selection,false)
+  if(!detail.selection||!detail.parts.length)return null
+  const colours=new Map(detail.parts.map(d=>[d.name,d.style[1]]))
   const parts=items.map(d=>{
-    if(d.key!=='spine')return d
+    if(!bones.includes(d))return d
     const style=d.style.slice()
-    style[1]=selected.includes(d)?spineRegions[region]:'738595'
+    style[1]=colours.get(d.name)??'738595'
     return {...d,style}
   })
-  return {parts,selected}
+  return {parts,selected:detail.parts}
 }
 
 // Bring the highlighted vein nearer the centre as magnification rises.

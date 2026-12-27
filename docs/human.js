@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {spineContext,veinZoomOrigin} from './anatomy-detail.js'
+import {boneContext,veinZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -332,13 +332,22 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
- const region=inBody&&focus==='spine'&&spineContext(items,selection)
+ const region=inBody&&boneContext(items,focus,selection)
  if(region){
-   // Preserve the full spine framing while marking the selected region.
+   // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
-   anchor=surfacePoint(region.selected,focus,bounds(focus,region.selected).mid)
-   locator.select(ui.spineParts[selection][1]+' spine')
+   const {mid,size}=bounds(focus,region.selected)
+   // Point to the lower jaw itself or the front row of teeth.
+   if(selection==='jaws'){
+     mid[0]+=size[0]/2
+     mid[1]-=size[1]/3
+     anchor=surfacePoint(region.selected,'mandible',mid)
+   }else{
+     if(selection==='teeth')mid[2]+=size[2]/2
+     anchor=surfacePoint(region.selected,focus,mid)
+   }
+   locator.select(focus==='skull'?ui[selection]:ui.spineParts[selection][1]+' spine')
  }
  if(demo?.active){
    $('#context').hidden=true
