@@ -166,6 +166,25 @@ export function heartbeat(){
   }
 }
 
+// Draw the selected structure first so the surrounding brain can
+// remain visible as a translucent reference from any viewing angle.
+export function brainContext(items,selection){
+  if(selection!=='brainstem'&&selection!=='cerebellum')return null
+  const target=items.find(d=>d.name===selection)
+  if(!target)return null
+  const selected=[{...target,style:[1,selection==='brainstem'?'ffbe74':'ff8368',1,0]}]
+  const parts=items.filter(d=>d!==target).map(d=>{
+    if(d.name==='head'||d.name==='skull'){
+      const style=d.style.slice()
+      style[2]*=.45
+      return {...d,style}
+    }
+    if(d.key!=='brain'&&d.key!=='cerebellum')return d
+    return {...d,cutaway:true,style:[1,'b2c8dc',.24,1]}
+  })
+  return {parts:[...selected,...parts],selected}
+}
+
 // Keep nearby bones as muted landmarks. Reuse the close-up colours
 // without applying its extra surface subdivision to the full body.
 export function boneContext(items,key,selection){

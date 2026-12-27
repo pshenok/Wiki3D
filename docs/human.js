@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {boneContext,veinZoomOrigin} from './anatomy-detail.js'
+import {boneContext,brainContext,veinZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -332,7 +332,7 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
- const region=inBody&&boneContext(items,focus,selection)
+ const region=inBody&&(focus==='brain'?brainContext(items,selection):boneContext(items,focus,selection))
  if(region){
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
@@ -345,9 +345,11 @@ function sync(){
      anchor=surfacePoint(region.selected,'mandible',mid)
    }else{
      if(selection==='teeth')mid[2]+=size[2]/2
-     anchor=surfacePoint(region.selected,focus,mid)
+     anchor=surfacePoint(region.selected,region.selected[0].key,mid)
    }
-   locator.select(focus==='skull'?ui[selection]:ui.spineParts[selection][1]+' spine')
+   const label=focus==='spine'?ui.spineParts[selection][1]+' spine':
+     selection==='cerebellum'?A.cerebellum.name:ui[selection]
+   locator.select(label)
  }
  if(demo?.active){
    $('#context').hidden=true
@@ -757,7 +759,9 @@ function articlePose(){
  cam.yaw=angles(focus)
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
  if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
- if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){
+   cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ }
  if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
