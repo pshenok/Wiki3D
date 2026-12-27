@@ -197,6 +197,7 @@ function detailControls(){
  article.querySelector('.detail-note')?.remove()
  selection=pairedArticles.get(focus)??''
  const eggPath=eggPathOrgans.includes(focus)
+ const paired=pairedArticles.has(focus)
  const lungs=focus==='lungs'
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
  const intestine=focus==='small'||focus==='colon'
@@ -243,7 +244,7 @@ function detailControls(){
    group.ariaLabel='View the uterus, ovaries and fallopian tubes'
    options=focus==='uterus'?[['',A.uterus.name]]:[['l',ui.leftSide],['',ui.bothSides],['r',ui.rightSide]]
    options.push(['together',focus==='uterus'?'With tubes':'With uterus'])
- }else if(pairedArticles.has(focus)){
+ }else if(paired){
    group.ariaLabel=lungs?ui.lungView:ui.bodySide
    options=[['l',ui.leftSide,lungs&&ui.leftLobes],['',ui.bothSides],['r',ui.rightSide,lungs&&ui.rightLobes]]
    if(lungs){
@@ -273,7 +274,8 @@ function detailControls(){
          return
        }
      }
-     if(inBody&&pairedArticles.has(focus)&&['','l','r'].includes(value)){
+     if(!inBody&&(paired||eggPath)&&value===selection)return
+     if(inBody&&paired&&['','l','r'].includes(value)){
        spin(false)
        if(selection===value)return
        selection=value
@@ -292,7 +294,10 @@ function detailControls(){
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
-     const keepAngle=!inBody&&(airway||intestine)
+     // Compare sides from the same angle. Lung lobes and the urinary tract
+     // have dedicated viewing angles that reveal otherwise hidden details.
+     const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
+     const keepAngle=!inBody&&(airway||intestine||eggPath||compareSides)
      selection=value
      inBody=false
      // Fit the new extent without losing the viewing angle.
