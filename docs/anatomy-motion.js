@@ -118,6 +118,14 @@ export function motionControls(article,icon,motion,change,initial=null){
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
+  // Keep the angle readable when the camera crops or hides the 3D guide.
+  // The slider already announces the same measurement to screen readers.
+  const angle=motion.measure?document.createElement('span'):null
+  if(angle){
+    angle.className='motion-angle'
+    angle.setAttribute('aria-hidden','true')
+    slider.after(angle)
+  }
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
@@ -145,7 +153,13 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(count.textContent!==position)count.textContent=position
     const step=motion.steps[index]
     const text=motionCaption(step,guided,muscles)
-    const measurement=motion.measure?', '+motion.measure(progress)+' '+(motion.pose?.(progress)??'bend'):''
+    let measurement=''
+    if(angle){
+      const degrees=motion.measure(progress),pose=motion.pose?.(progress)
+      const value=pose?degrees+'\n'+pose:degrees
+      if(angle.textContent!==value)angle.textContent=value
+      measurement=', '+degrees+' '+(pose??'bend')
+    }
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
     if(note.textContent!==text)note.textContent=text
