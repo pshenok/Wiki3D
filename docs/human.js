@@ -327,8 +327,8 @@ function detailControls(){
 }
 // Keep a comparison local to this history entry. A fresh organ link
 // should still open independently of the route used to explore it.
-function openPelvicOrgan(key){
- const pelvicView={sex,inBody,cam:{...cam}}
+function openPelvicOrgan(key,keyboard=false){
+ const pelvicView={sex,inBody,cam:{...cam},returnOrgan:keyboard?key:null}
  history.replaceState({...history.state,pelvicView},'','#pelvis')
  openPart(key,true,{fromPelvis:true})
 }
@@ -410,7 +410,7 @@ function sync(){
      button.dataset.organ=key
      button.onmouseenter=button.onfocus=()=>highlight(key)
      button.onmouseleave=button.onblur=()=>highlight('')
-     button.onclick=()=>openPelvicOrgan(key)
+     button.onclick=event=>openPelvicOrgan(key,event.detail===0)
      note.append(button)
    }
    const text=document.createElement('span')
