@@ -261,7 +261,10 @@ export function software(canvas) {
         project(item,view,width*factor,height*factor,projected)
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
       }
-      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,items.every(d=>tissue(d)===1))
+      if(!moving){
+        const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
+        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth)
+      }
       // Canvas ImageData expects straight alpha.
       if(refine){
         resolve(samples,image,region)
@@ -281,12 +284,12 @@ export function software(canvas) {
 
 // Opposing depth samples cancel flat slopes. The distance cutoff avoids
 // dark outlines from unrelated surfaces far in front of the current one.
-function shadeCreases(depth,pixels,w,h,scale,bones){
+function shadeCreases(depth,pixels,w,h,scale,smooth){
   const r=Math.min(9,Math.max(2,Math.round(.004*scale)))
   const k=scale/r
-  // Magnified bone surfaces have shallow changes of slope between
+  // Magnified bones and heart vessels have shallow changes of slope between
   // triangles. Reserve crease shadows for deeper folds and joint gaps.
-  const close=bones?step(1600,3200,scale):0
+  const close=smooth?step(1600,3200,scale):0
   function occlusion(d){
     if(d<=0||d>=3)return 0
     const weight=close?1-close*(1-step(.45,1.2,d)):1

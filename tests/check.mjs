@@ -764,6 +764,13 @@ const front=[1,0,0,0,1,0,0,0,1]
 const face=([x,y])=>[x*1000,-y*1000]
 // Labels stay still as the flow arrow moves, clear of the camera buttons.
 const beatPhone={w:320,h:267,mobile:true,scale:1000}
+// At high magnification the vena cava caption used to sit behind Zoom.
+for(const toolEdge of [90,121]){
+  const view={w:804,h:724,scale:12000,mobile:false,toolEdge}
+  const tag=vesselLabel('Right',[264,255],[410,259],view)
+  assert.ok(tag.tx-72>=toolEdge+6&&tag.tx<264-24)
+  assert.equal(vesselLabel('Right',[toolEdge+90,255],[410,259],view),null)
+}
 const vesselAnchor=[160,70]
 for(const [side,x] of [['Right',119],['Left',146]]){
   const tag=vesselLabel(side,[x,65],vesselAnchor,beatPhone)
@@ -1029,10 +1036,10 @@ assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
     putImageData:image=>{red=image.data[4*(32*65+32)]}
   })})
   const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[100,100],articulating:true}
-  function groove(slope,group='skeleton'){
+  function groove(slope,group='skeleton',surfaceKey){
     const vertices=[-.012,0,.012].flatMap(x=>[-.012,.012].flatMap(y=>
       [x,y,Math.abs(x)*slope,0,0,1,1]))
-    engine.draw([{group,vertices,style:[1,'bc9876',1,0],
+    engine.draw([{group,surfaceKey,vertices,style:[1,'bc9876',1,0],
       indices:[0,2,1,1,2,3,2,4,3,3,4,5]}],view)
     return red
   }
@@ -1040,6 +1047,9 @@ assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
   assert.ok(flat>0)
   assert.equal(groove(.08),flat)
   assert.ok(groove(.7)<flat-10)
+  const vessel=slope=>groove(slope,'vessels','heart')
+  assert.equal(vessel(.08),vessel(0))
+  assert.ok(vessel(.7)<vessel(0)-10)
   assert.ok(groove(.08,'muscles')<groove(0,'muscles'))
 }
 

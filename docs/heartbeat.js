@@ -117,7 +117,7 @@ export function vesselStepPan(from,to,project,rot,zoom){
 
 // Keep the text still while the arrow travels. Leave room for the camera
 // controls and hide the caption when zooming pushes the vessel out of view.
-export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split}){
+export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split,toolEdge=0}){
   const right=side==='Right'
   const ty=Math.max(right?78:56,cy)
   // Landscape phones put the zoom controls on the left. Route the
@@ -126,7 +126,7 @@ export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split}){
     if(w<218||x<54||x>w-112||y<50||y>h-60)return null
     return {tx:w-12,ty:21,above:true}
   }
-  const gutter=mobile?10:72
+  const gutter=mobile?10:Math.max(72,toolEdge+6)
   const tx=right?Math.max(gutter+72,cx-.085*scale):
     Math.min(w-(mobile&&!split&&ty<136?105:60),cx+.085*scale)
   if(x<12||x>w-12||y<12||y>h-12||ty>h-76)return null
