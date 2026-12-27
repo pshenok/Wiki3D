@@ -239,9 +239,18 @@ export const airway=[[0,1.473,.002],[0,1.386,-.012]]
 // animation never changes the zoom target. The lower end of the windpipe
 // keeps the split and both main branches in view together.
 const windpipeMiddle=airway[0].map((v,i)=>(v+airway[1][i])/2)
+function domePoint(amount){
+ const [,scale,offset]=breathTransform('diaphragm',amount)
+ return [-.005,1.257*scale+offset,.080]
+}
+// Keep both ends of the diaphragm's travel in view at high magnification.
+const zoomTargets=new Map([
+ ['trachea',windpipeMiddle],['bronchi',airway[1]],['diaphragm',domePoint(.5)]
+])
 export function airwayZoomOrigin(key,project,w,h){
- if(key!=='trachea'&&key!=='bronchi')return []
- const [x,y]=project(key==='trachea'?windpipeMiddle:airway[1])
+ const target=zoomTargets.get(key)
+ if(!target)return []
+ const [x,y]=project(target)
  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
 }
 
@@ -274,9 +283,8 @@ export function branchFlow(phase,[fork,right,left]){
 // Track a point on the front of the dome with the same stretch as the
 // mesh. Keep its starting height in view while the muscle moves.
 export function domeGuide(phase,project,width,height,split=false){
- const [,scale,offset]=breathTransform('diaphragm',expansion(phase))
- const [x,y]=project([-.005,1.257*scale+offset,.080])
- const [,rest]=project([-.005,1.257,.080])
+ const [x,y]=project(domePoint(expansion(phase)))
+ const [,rest]=project(domePoint(0))
  // In split view the zoom buttons occupy the left margin.
  const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
    Math.max(104,project([-.16,1.257,.080])[0])
