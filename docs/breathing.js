@@ -34,9 +34,12 @@ export function compareBreath(phase,exhaling){
  if(!hasFlow(phase))return exhaling ? .75 : .25
  return (phase>.5)===exhaling?phase:1-phase
 }
-export function breathPosition(phase,branches,guided=true){
+export function breathPosition(phase,branches,guided=true,once=false,elapsed=0){
  const percent=expansionPercent(phase)
- return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')+(guided?'':'-plain')}
+ // The first and last poses have the same size. Only the last one
+ // should offer Replay when the reader opens a single-breath link.
+ const out=phase>.5||(once&&elapsed===breathEnd)
+ return {percent,suffix:(out?'-out':'-in')+(branches?'-airways':'')+(guided?'':'-plain')+(once?'-once':'')}
 }
 // Hold both turning points in the teaching animation so the caption
 // stays readable and airflow stops before reversing direction.
@@ -130,10 +133,12 @@ export function breathingControls(article,icon,initialBranches,change){
      exhale.setAttribute('aria-pressed',String(direction==='out'))
    }
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
-   const stage=breathStage(phase)
+   const starting=once&&elapsed===0
+   const stage=starting?1:breathStage(phase)
    const position=stage+'/4'
    if(count.textContent!==position)count.textContent=position
-   const text=once&&elapsed===breathEnd?'One breath complete. Some air stays in the lungs.':
+   const text=starting?'Ready to inhale. Watch the diaphragm move down.':
+     once&&elapsed===breathEnd?'One breath complete. Some air stays in the lungs.':
      phase===0?'Airflow stops. Some air remains in the lungs.':
      phase===.5?'Full inhale. Airflow stops with the diaphragm low.':
      showBranches?(phase<.5?'Inhale. Air flows through the bronchi into both lungs.':'Exhale. Air from both lungs returns to the windpipe.'):
@@ -165,10 +170,10 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  // Preserve the clock on pause. Many elapsed times map to the
  // same pose during a hold, so rebuilding time on resume skips it.
- function seek(next,on=true){
+ function seek(next,on=true,starting=false){
    if(!on)once=false
    phase=next
-   elapsed=once&&next===0?breathEnd:timeAt(next)
+   elapsed=once&&next===0&&!starting?breathEnd:timeAt(next)
    playing=false
    setActive(on)
  }
@@ -194,11 +199,12 @@ export function breathingControls(article,icon,initialBranches,change){
  update()
  return {
    pause,start:playOnce,
-   get position(){return breathPosition(phase,showBranches,this.guided)},
-   restore({percent,exhaling,branches,guided=true}){
+   get position(){return breathPosition(phase,showBranches,this.guided,once,elapsed)},
+   restore({percent,exhaling,branches,guided=true,once:singleBreath=false}){
+     once=singleBreath
      guides.setAttribute('aria-pressed',String(guided))
      showBranches=branches
-     seek(phaseForExpansion(percent,exhaling ? .5 : 0))
+     seek(phaseForExpansion(percent,exhaling ? .5 : 0),true,!exhaling)
    },
    get branches(){return showBranches},
    toggleBranches(){

@@ -225,9 +225,10 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     zoomOrigin(project,rot,w,h){return vesselZoomOrigin(selected,project,rot,w,h)},
     get position(){
       if(!studying)return null
-      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')}
+      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')}
     },
-    restore({percent,side}){
+    restore({percent,side,once:singleBeat=false}){
+      once=singleBeat
       studying=slow=true
       playing=false
       phase=percent/100

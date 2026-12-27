@@ -33,17 +33,19 @@ export function sharedLesson(hash,key){
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
   const breathing=['lungs','diaphragm','trachea','bronchi'].includes(key)
+  const once=(breathing||key==='heart')&&hash.endsWith('-once')
+  if(once)hash=hash.slice(0,-5)
   const guided=!(breathing&&hash.endsWith('-plain'))
   const [position,mode,option,...extra]=(guided?hash:hash.slice(0,-6)).split('-')
   const percent=sharedPosition(position,key)
   if(percent===null||extra.length)return null
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
-    return {percent,side:option==='left'?'Left':option==='right'?'Right':''}
+    return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}
   }
   if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
   if(breathing&&['in','out'].includes(mode)&&
      (option===undefined||option==='airways')){
-    return {percent,guided,exhaling:mode==='out',branches:option==='airways'}
+    return {percent,once,guided,exhaling:mode==='out',branches:option==='airways'}
   }
   return null
 }
