@@ -408,6 +408,13 @@ for(const [key,regions] of Object.entries(vesselRegions)){
   assert.equal(detailView(source,key,'unknown',false).parts,source)
 }
 for(const [key,initial] of pairedArticles){
+  for(const [selection,word] of [['l','left'],['r','right'],['','both']]){
+    const suffix=studySuffix(key,selection)
+    assert.equal(suffix,selection===initial?'':'@'+word)
+    assert.equal(sharedStudy('#'+key+suffix,key)??initial,selection)
+  }
+  assert.equal(sharedStudy('#'+key+'@60',key),undefined)
+  assert.equal(studySuffix(key,'urinary'),'')
   const layer=articleLayer(key)
   const both=sceneParts(layer,key)
   assert.ok(['l','r',''].includes(initial))

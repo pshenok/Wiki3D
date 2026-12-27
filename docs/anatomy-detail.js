@@ -58,13 +58,18 @@ export function pairedContext(items,key,side){
 }
 export const eggPathOrgans=['uterus','ovaries','tubes']
 // Keep static comparisons distinct from numeric animation positions.
-const sides={l:'left',r:'right'}
 const studyViews={
   pelvis:{male:'male',female:'female'},
   uterus:{together:'together'},
-  ovaries:{...sides,together:'together'},
-  tubes:{...sides,together:'together'},
-  mammary:sides
+  ovaries:{together:'together'},
+  tubes:{together:'together'}
+}
+// A plain link opens the default view. For hands and feet that is the
+// left side, so the view showing both sides needs its own link.
+for(const [key,initial] of pairedArticles){
+  const choices={l:'left',r:'right','':'both',...studyViews[key]}
+  delete choices[initial]
+  studyViews[key]=choices
 }
 export function studySuffix(key,selection){
   const views=studyViews[key]
