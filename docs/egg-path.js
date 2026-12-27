@@ -25,6 +25,12 @@ export function eggPoint(progress){
 export const eggMotion={
   guide:eggGuide,name:'egg transport',label:'Follow an egg',keywords:'ovary ovaries fallopian tube uterus',
   mid:[.012,.931,-.009],yaw:.42,
+  // At close range move the camera along the tube. The marker's
+  // screen offset from the centre shrinks in proportion to 1 / zoom.
+  target(point,zoom){
+    if(!point||zoom<=1)return this.mid
+    return point.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
+  },
   scale:(w,h)=>Math.min(w/.148,h/.108),
   steps:[
     {from:0,at:0,text:'The enlarged dot marks an egg released by the left ovary.'},

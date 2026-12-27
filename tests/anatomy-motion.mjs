@@ -175,6 +175,14 @@ const {eggMotion,eggPoint,eggLabel}=await import('../docs/egg-path.js')
   for(const [w,h,mobile] of [[320,267,true],[390,360,true],[812,720,false]]){
     const scale=eggMotion.scale(w,h)
     const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
+    for(const zoom of [1,1.27,3,6]){
+      for(let i=0;i<=100;i++){
+        const point=eggPoint(i/100)
+        const center=eggMotion.target(point,zoom)
+        const [x,y]=project(point,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+        assert.ok(x>12&&x<w-54&&y>40&&y<h-64)
+      }
+    }
     const names=eggMotion.steps.map(({at:progress})=>{
       const tag=eggLabel(screen,scale,{progress,w,h,mobile,rot})
       assert.ok(tag&&tag.ty>60&&tag.ty<h-70)

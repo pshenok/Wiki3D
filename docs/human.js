@@ -506,7 +506,7 @@ function camera(){
  const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
-   const target=demo.motion.mid
+   const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
@@ -614,7 +614,7 @@ function renderFrame(t,autoplay){
    const beat=wholeHeart&&(heart?running:phase!==null)
    const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
-   const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   const next=[focus,layer,inBody,full,moving,...view.center,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    const amount=breath?.active?expansion(breath.phase):0
@@ -752,7 +752,7 @@ function spin(on){
 function zoomAtMarker(factor){
  zoomBy(factor,...locator.zoomOrigin())
 }
-function zoomBy(f,x=cx,y=cy){
+function zoomBy(f,x,y){
  applyZoom(f,x,y)
  limit();request()
 }
@@ -761,8 +761,15 @@ function applyZoom(f,x,y){
  cam.zoom=clamp(cam.zoom*f,.5,6)
  if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
- cam.dx=cam.dx*mul+(x-cx)*(1-mul)
- cam.dy=cam.dy*mul+(y-cy)*(1-mul)
+ cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
+ cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
+ // Wheel and pinch keep the chosen point fixed even as the camera follows the egg.
+ if(x!==undefined&&motionScene&&demo.motion.target){
+   const target=z=>demo.motion.target(motionScene.point,z)
+   const [dx,dy]=project(target(cam.zoom),{rot:transform(cam.yaw,cam.pitch),center:target(old)},baseScale*cam.zoom,0,0)
+   cam.dx+=dx
+   cam.dy+=dy
+ }
 }
 function limit(){
  const z=cam.zoom
