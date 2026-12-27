@@ -75,7 +75,7 @@ export function detailView(items,key,selection,inBody){
   if(!inBody&&key==='lungs'&&selection==='withHeart'){
     const parts=sceneParts('organs','heart')
     for(const lung of items){
-      if(lobes[lung.name])parts.push({...lung,cutaway:true,style:[1,'89bedc',.34,1]})
+      if(lobes[lung.name])parts.push({...lung,surfaceKey:'heart',cutaway:true,style:[1,'89bedc',.34,1]})
     }
     return {selection,parts}
   }

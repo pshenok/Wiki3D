@@ -250,6 +250,8 @@ export async function renderer(canvas,forceCPU=false) {
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
+    // Refine the heart between the lungs only when the heartbeat and camera are still.
+    if((moving||view.beating)&&items.some(d=>d.cutaway&&d.key==='lungs'))return engine.draw(items,view,moving)
     if(moving&&['intestines','airways','urinary'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
     const key=items[0]?.surfaceKey??items[0]?.key
     const dense=key==='brain'||key==='lungs'||key==='liver'

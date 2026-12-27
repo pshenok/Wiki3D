@@ -235,7 +235,8 @@ function detailControls(){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
-   group.after(note)
+   const lastControl=article.querySelector('.lung-speed')??group
+   lastControl.after(note)
  }
 }
 function sync(){
