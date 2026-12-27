@@ -183,13 +183,13 @@ export function urineLabel(stage,project,{w,h,scale,rot,left}){
   return {x,y,tx,ty}
 }
 
-export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
+export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLessonKeys){
   const box=document.createElement('section')
   box.className='urine-flow'
   // Add playback controls to the left so Step stays under the finger.
   box.innerHTML='<div><button aria-label="End urine flow demonstration">'+icon('X')+'</button>'+
     '<button class="urine-play"></button>'+
-    '<button aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
+    '<button data-lesson-back aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
     '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
     '</div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
@@ -227,7 +227,10 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
     if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+    // The trace can open or close without rebuilding the article.
+    const changed=back.hidden===active
     slider.parentElement.hidden=note.hidden=end.hidden=back.hidden=!active
+    if(changed)syncLessonKeys()
     note.setAttribute('aria-live',playing?'off':'polite')
     request()
   }

@@ -40,7 +40,7 @@ airways.onclick=()=>{
 }
 let model=$('#model')
 const cameraKeys=model.getAttribute('aria-keyshortcuts')
-let lessonStep
+let lessonStep,lessonBack
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
   {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
@@ -310,7 +310,7 @@ function sync(){
      ()=>{
        Object.assign(cam,{zoom:1,dx:0,dy:0})
        camera()
-     })
+     },syncLessonKeys)
    if(flowBookmark)flow.restore(flowBookmark)
    flowBookmark=null
  }else{
@@ -344,14 +344,19 @@ function sync(){
      items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
+ syncLessonKeys()
+ size()
+}
+function syncLessonKeys(){
  // The heart between the lungs has its own step control. Prefer it
  // over starting a new breathing lesson while this view is visible.
  const candidates=[...article.querySelectorAll('[data-lesson-step]')]
  lessonStep=candidates.find(button=>!button.closest('[hidden]'))
- model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' .':''))
- if(lessonStep)model.setAttribute('aria-description',ui.stepKey)
+ const back=lessonStep?.parentElement.querySelector('[data-lesson-back]')
+ lessonBack=back&&!back.hidden?back:null
+ model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' .':'')+(lessonBack?' ,':''))
+ if(lessonStep)model.setAttribute('aria-description',lessonBack?ui.stepKey+' '+ui.backKey:ui.stepKey)
  else model.removeAttribute('aria-description')
- size()
 }
 let articleSize,airflowBottom,toolEdge
 function size(){
@@ -932,9 +937,10 @@ function pan(dx,dy){
  limit()
 }
 function keyboard(e){
- if(e.key==='.'&&!e.shiftKey&&e.target===model&&lessonStep){
+ const step=e.key==='.'?lessonStep:e.key===','?lessonBack:null
+ if(step&&!e.shiftKey&&e.target===model){
    e.preventDefault()
-   if(!e.repeat)lessonStep.click()
+   if(!e.repeat)step.click()
    return
  }
  if(e.repeat&&(['=','+','-','_'].includes(e.key)||
