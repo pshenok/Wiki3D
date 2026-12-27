@@ -404,7 +404,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=world.nextStep?.(time,wholeModel?'':focus)??
+      time=world.nextStep?.(time,wholeModel?'':focus,focus)??
         (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }

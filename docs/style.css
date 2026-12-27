@@ -195,10 +195,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 /* Change exposure only on the eye model, keeping controls and captions legible. */
 #stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
 .pupil-study>div{display:flex;gap:6px;margin-top:14px}
-.jet-stage{display:flex;gap:6px;margin-bottom:6px}
-.jet-stage+span{display:block;min-height:2.7em}
-.jet-stage button,.pupil-study button{flex:1;min-height:44px;border-radius:12px;font-size:15px;background:#193044}
-.jet-stage button[aria-pressed=true],.pupil-study button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.grip-stages{display:flex;gap:6px;margin-bottom:6px}
+.grip-stages+span{display:block;min-height:2.7em}
+.grip-stages button,.pupil-study button{flex:1;min-height:44px;border-radius:12px;font-size:15px;background:#193044}
+.grip-stages button[aria-pressed=true],.pupil-study button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article .pupil-study .pupil-phase{margin:7px 0;color:var(--cyan);line-height:1.45;font-size:16px}
 .arm-count{display:flex;align-items:center;gap:12px;margin-top:14px;color:var(--cyan);font-size:14px}
 .arm-count span:last-child{color:var(--muted)}
@@ -206,19 +206,30 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article:has(.grip){container:grip-article / size}
 .grip{margin:12px 0 0;color:#d7e9fa;font-size:15px;line-height:1.35}
-.grip strong{color:var(--cyan);margin-right:.25em}
+.grip-stages:has(button:nth-child(4)) button{flex:1 0 auto;font-size:14px}
+@container grip-article (max-width:300px){
+  .grip-stages{gap:3px}
+  .grip-stages:has(button:nth-child(4)) button{font-size:13px}
+}
+@container grip-article (max-width:196px){
+  .grip-stages:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+}
 .grip figcaption{min-height:2.7em}
 .grip svg{display:block;width:100%;max-width:340px;margin:0 auto}
 @container grip-article (max-height:340px){
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article .eyebrow{font-size:11px;line-height:1.4}
-  #article h2{font-size:24px;margin:3px 0}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
   #article .latin{font-size:14px}
   .grip{margin-top:6px}
   .grip svg{max-height:94px}
-  #article .eyebrow:has(~ .grip .jet-stage){display:none}
-  #article h2:has(+ .latin + .grip .jet-stage){display:inline-block;margin-right:8px}
-  #article .latin:has(+ .grip .jet-stage){display:inline}
+  #article .eyebrow:has(~ .grip){display:none}
+  #article h2:has(+ .latin + .grip){display:inline-block;margin-right:8px}
+  #article .latin:has(+ .grip){display:inline}
+}
+@container grip-article (max-width:240px) and (max-height:280px){
+  #article .latin:has(+ .grip){display:none}
+  .grip{font-size:14px}
 }
 #article .fact p{color:#d3e3f2}
 #article .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}

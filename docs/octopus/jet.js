@@ -5,7 +5,7 @@ export function jetDiagram(article,pauseAt){
   figure.className='grip'
   figure.innerHTML=`
     <figcaption>
-      <div class="jet-stage" role="group" aria-label="Choose a water jet stage and pause">
+      <div class="grip-stages" role="group" aria-label="Choose a water jet stage and pause">
         <button>Refill</button><button>Squeeze</button>
       </div>
       <span></span>

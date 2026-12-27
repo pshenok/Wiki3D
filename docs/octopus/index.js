@@ -92,11 +92,12 @@ const status=t=>pumpFrame(t).rate>0?0:1
 
 // Captions change before the representative pose. If playback has already
 // reached that caption, advance to the following pose on the first press.
-function nextStep(time,id){
+function nextStep(time,id,article=id){
   const next=(Math.floor(time/interval)+1)*interval
   if(id==='arms')return next
   if(id==='eyes')return pupilFrame(time).dim===pupilFrame(next).dim?next+interval:next
-  const stage=id==='suckers'?t=>grip(t/interval).index:status
+  // The sucker diagram stays visible while viewing the whole animal.
+  const stage=article==='suckers'?t=>grip(t/interval).index:status
   return stage(time)===stage(next)?next+interval:next
 }
 
@@ -351,7 +352,7 @@ export function create(){
       return t=>draw(pumpFrame(t))
     }
     if(id!=='suckers')return
-    const draw=gripDiagram(article)
+    const draw=gripDiagram(article,index=>refresh(true,index*interval))
     return t=>draw(t/interval)
   }
   return {root,targets,update,view,interval,status,nextStep,articleDiagram}

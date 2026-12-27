@@ -95,6 +95,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
+      if(id==='suckers')assert.equal(octopus.nextStep(t,'',id),next)
       assert.ok(next>t&&next<=t+2*octopus.interval)
       assert.equal(next%octopus.interval,0)
       assert.equal(stage(next),(stage(t)+1)%count)
