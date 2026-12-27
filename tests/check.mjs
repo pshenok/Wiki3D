@@ -1029,6 +1029,22 @@ console.log('Subject and progress filters OK')
   assert.equal(frame[27],0)
   engine.draw([airway],view)
   assert.equal(frame[27],128)
+  // A translucent lung must blend with the narrow bronchus at each
+  // sample before resolve. During motion only the lung covers the pixel.
+  const branch={...airway,key:'bronchi'}
+  const lobe={key:'lungs',style:[1,'89bedc',.28,1],indices:strip.indices,
+    vertices:[-3,-2,.1,0,0,1,1, 3,-2,.1,0,0,1,1,
+              -3, 2,.1,0,0,1,1, 3, 2,.1,0,0,1,1]}
+  const cutaway=[branch,lobe]
+  for(const moving of [false,true]){
+    engine.draw(cutaway,{...view,breathing:true},moving)
+    assert.equal(frame[27],71)
+  }
+  engine.draw(cutaway,view,true)
+  assert.equal(frame[27],71)
+  engine.draw(cutaway,view)
+  assert.equal(frame[27],163)
+  assert.ok(frame[24]>frame[26])
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }
