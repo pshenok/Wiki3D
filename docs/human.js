@@ -383,7 +383,12 @@ function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
 function sync(){
- if(focus==='pelvis')highlight('')
+ if(focus==='pelvis'){
+   highlight('')
+   // Swing leg teaches hip mechanics in the Bones view.
+   const hipControls=article.querySelector('.anatomy-motion')
+   if(hipControls)hipControls.hidden=comparingPelvis()
+ }
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
  picker.hidden=compare.hidden=!!focus
  loadingReference.hidden=sex!=='female'||femaleReady
