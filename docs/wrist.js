@@ -39,9 +39,9 @@ export const wristMotion={
   keywords:'flexion extension palm fingers forearm tendons hand muscles',
   steps:[
     {from:0,at:0,plain:'Watch the fingertips while the forearm stays still.',text:'Gold marks where the fingertips start in side view.'},
-    {from:.12,at:.25,text:'The palm bends toward the forearm (flexion).'},
-    {from:.30,at:.50,text:'Tendons link forearm muscles to bones in the hand.'},
-    {from:.51,at:.75,text:'The hand bends back at the wrist (extension).'},
+    {from:.12,at:.25,bones:'The hand tilts toward the palm side of the wrist.',text:'The palm bends toward the forearm (flexion).'},
+    {from:.30,at:.50,bones:'The hand lines up with the forearm again.',text:'Tendons link forearm muscles to bones in the hand.'},
+    {from:.51,at:.75,bones:'The hand bones tilt back while the forearm stays still.',text:'The hand bends back at the wrist (extension).'},
     {from:.80,at:1,text:'The fingers return to their starting position.'}
   ]
 }

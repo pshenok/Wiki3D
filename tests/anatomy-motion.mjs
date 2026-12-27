@@ -14,7 +14,19 @@ assert.deepEqual(landscapeLabel(165,188,91,1,32,250,272),{tx:188,ty:91})
 assert.equal(landscapeLabel(55,25,120,-1,61,250,272),null)
 assert.equal(landscapeLabel(226,249,90,1,32,250,272),null)
 
-const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
+const {motionCaption,stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
+for(const {steps} of [ankleMotion,wristMotion,kneeMotion]){
+  for(const step of steps){
+    if(step.at===.25||step.at===.75)assert.ok(step.bones)
+    for(const guided of [true,false]){
+      const original=guided?step.text:step.plain??step.text
+      assert.equal(motionCaption(step,guided,true),original)
+      const bones=motionCaption(step,guided,false)
+      assert.equal(bones,step.bones??original)
+      assert.doesNotMatch(bones,/muscles|hamstrings|quadriceps|calf|tendons/i)
+    }
+  }
+}
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)

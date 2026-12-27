@@ -42,9 +42,9 @@ export const kneeMotion={
   measure:t=>bendDegrees(flex(t)),guide:kneeGuide,
   steps:[
     {from:0,at:0,plain:'Watch the small bone at the front of the knee.',text:'Find the gold kneecap in front of the straight leg.'},
-    {from:.10,at:.25,text:'Hamstrings at the back of the thigh bend the knee.'},
+    {from:.10,at:.25,bones:'The shin swings back while the thighbone stays still.',text:'Hamstrings at the back of the thigh bend the knee.'},
     {from:.43,at:.50,text:'The kneecap has slid down a groove in the thighbone.'},
-    {from:.56,at:.75,text:'Quadriceps at the front pull the kneecap up to straighten the leg.'},
+    {from:.56,at:.75,bones:'The shin swings forward as the kneecap slides up.',text:'Quadriceps at the front pull the kneecap up to straighten the leg.'},
     {from:1,at:1,text:'The shin is back in line with the thighbone.'}
   ]
 }

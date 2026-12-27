@@ -37,9 +37,9 @@ export const ankleMotion={
   keywords:'dorsiflexion plantar flexion toes calf achilles tendon shin muscles',
   steps:[
     {from:0,at:0,plain:'Watch the toes while the shin stays still.',text:'In side view, gold marks where the toes start.'},
-    {from:.12,at:.25,text:'Shin muscles lift the foot toward the leg (dorsiflexion).'},
+    {from:.12,at:.25,bones:'The toes tilt up toward the shin (dorsiflexion).',text:'Shin muscles lift the foot toward the leg (dorsiflexion).'},
     {from:.30,at:.50,text:'The foot returns. The lower leg stays still.'},
-    {from:.51,at:.75,text:'The calf lifts the heel to point the foot down (plantar flexion).'},
+    {from:.51,at:.75,bones:'The heel rises and the toes point down (plantar flexion).',text:'The calf lifts the heel to point the foot down (plantar flexion).'},
     {from:.80,at:1,text:'The toes rise back to the starting position.'}
   ]
 }

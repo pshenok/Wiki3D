@@ -96,6 +96,11 @@ export function motionPercent(progress){
   return nearest/100>progress?nearest-1:nearest
 }
 
+export function motionCaption(step,guided,muscles){
+  if(!muscles&&step.bones)return step.bones
+  return guided?step.text:step.plain??step.text
+}
+
 export function motionControls(article,icon,motion,change,initial=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
@@ -139,7 +144,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     const position=(index+1)+'/'+motion.steps.length
     if(count.textContent!==position)count.textContent=position
     const step=motion.steps[index]
-    const text=guided?step.text:step.plain??step.text
+    const text=motionCaption(step,guided,muscles)
     const measurement=motion.measure?', '+motion.measure(progress)+' '+(motion.pose?.(progress)??'bend'):''
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
@@ -184,7 +189,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
     get position(){return motionPosition(motionPercent(progress),guided,muscles)},
     get muscles(){return muscles},
-    showMuscles(show){muscles=show},
+    showMuscles(show){muscles=show;paint()},
     get guided(){return guided},
     showGuides(show){guided=show;paint()},
     get active(){return active},
