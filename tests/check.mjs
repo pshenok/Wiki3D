@@ -948,6 +948,11 @@ console.log('Subject and progress filters OK')
     engine.draw([vessel],view,true)
     assert.equal(frame[27],0)
   }
+  const airway={...strip,stretch:breathTransform('trachea',1)}
+  engine.draw([airway],{...view,breathing:true})
+  assert.equal(frame[27],0)
+  engine.draw([airway],view)
+  assert.equal(frame[27],128)
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }
@@ -984,6 +989,7 @@ console.log('Subject and progress filters OK')
 // forces full-frame sampling. Move across all four crop edges and off screen.
 {
   const {software}=await import('../docs/software.js')
+  const {transform}=await import('../docs/renderer.js')
   const width=89,height=67
   function makeRenderer(){
     let frame
@@ -998,6 +1004,16 @@ console.log('Subject and progress filters OK')
     vertices:[-.004,-.003,0,0,0,1,1, .004,-.003,0,0,0,1,1,
               -.004, .003,0,0,0,1,1, .004, .003,0,0,0,1,1]}
   const wide={...tile,min:[-1,-1,-1],max:[1,1,1]}
+  // Stretch can move an entire mesh outside its undeformed bounds.
+  for(const key of ['lungs','diaphragm']){
+    const stretch=breathTransform(key,1)
+    for(const angle of [0,.7,1.4]){
+      const view={rot:transform(angle,.23),center:[0,stretch[2],0],extent:[80,100]}
+      const result=cropped([{...tile,stretch}],view)
+      assert.ok(result.some(Boolean))
+      assert.deepEqual(result,full([{...wide,stretch}],view))
+    }
+  }
   // A smoothed edge can extend beyond the source mesh bounds. When only
   // this edge remains visible, the visibility test must still admit it.
   const inset={...tile,min:[-.0036,-.0026,0],max:[.0036,.0026,0]}

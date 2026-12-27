@@ -461,6 +461,8 @@ function renderFrame(t,autoplay){
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    view.beating=running
+   // The two holds reuse the same frame until airflow changes direction.
+   view.breathing=breathing&&breath.phase!==0&&breath.phase!==.5
    engine.draw(items,view,moving)
    drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true

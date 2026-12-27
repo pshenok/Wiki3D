@@ -156,13 +156,16 @@ function visible(item,view,cache,region) {
     cache.set(v,bounds)
   }
   const p=item.pulse||0, m=view.rot
-  const x=bounds[0]*(1+p)-view.center[0]-.024*p
-  const y=bounds[1]*(1+p)-view.center[1]-1.306*p
-  const z=bounds[2]*(1+p)-view.center[2]-.03*p
+  // Match project() before cropping a paused breath. Lung expansion
+  // changes both the centre and the projected radius of each lobe.
+  const wide=(item.stretch?.[0]??1)+p,tall=(item.stretch?.[1]??1)+p
+  const x=bounds[0]*wide-view.center[0]-.024*p
+  const y=bounds[1]*tall-view.center[1]-1.306*p+(item.stretch?.[2]??0)
+  const z=bounds[2]*wide-view.center[2]-.03*p
   let left,right
   for (let i=0;i<2;i++) {
     const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
-    const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
+    const radius=bounds[3]*Math.abs(a*wide)+bounds[4]*Math.abs(b*tall)+bounds[5]*Math.abs(c*wide)
     const center=(a*x+b*y+c*z)*(i?-1:1)
     // Smoothed display meshes can extend past the source bounds.
     const padded=radius+.001
@@ -216,15 +219,14 @@ export function software(canvas) {
         image=ctx.createImageData(width,height)
         samples=depth=null
       }
-      // Keep interaction, transparent body layers and the heartbeat at native
-      // resolution. Limit scratch storage even on large, high-DPI displays.
-      // Pulse is a pose, so a paused contraction can still be refined.
-      const refine=!moving && !view.beating && width*height<=1650000 && items.every(d=>
-        d.style && d.style[3]===0 && d.style[2]===1 && !d.stretch)
+      // Paused contractions and held breaths keep their deformed geometry.
+      // Use native resolution during motion and for translucent layers.
+      const refine=!moving && !view.beating && !view.breathing && width*height<=1650000 &&
+        items.every(d=>d.style && d.style[3]===0 && d.style[2]===1)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
       const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
-      const parts=items.filter(d=>d.style&&d.style[2]>0&&(d.stretch||visible(d,view,cache,region)))
+      const parts=items.filter(d=>d.style&&d.style[2]>0&&visible(d,view,cache,region))
       if(!parts.length){
         image.data.fill(0)
         ctx.putImageData(image,0,0)
