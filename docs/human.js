@@ -831,7 +831,7 @@ function applyZoom(f,x,y){
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
  cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
- // Wheel and pinch keep the chosen point fixed even as the camera follows the egg.
+ // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
  if(x!==undefined&&motionScene&&demo.motion.target){
    const target=z=>demo.motion.target(motionScene.point,z)
    const [dx,dy]=project(target(cam.zoom),{rot:transform(cam.yaw,cam.pitch),center:target(old)},baseScale*cam.zoom,0,0)
