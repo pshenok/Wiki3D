@@ -492,12 +492,20 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing button{padding-inline:7px}
   .breathing>div{gap:4px}
 }
+/* Keep Step in place as the heartbeat phase name changes. */
+@container breath-article (max-width:280px){
+  .lung-speed{gap:1px;font-size:12px}
+  .lung-speed button{padding-inline:1px;font-size:13px}
+}
 /* Keep the heart, its step button and the explanation together on short phones. */
 @container breath-article (max-height:355px){
   #article h2:has(~ .lung-speed:not([hidden])){display:inline-block;margin-right:8px}
   .latin:has(~ .lung-speed:not([hidden])){display:inline}
   .anatomy-detail:has(+ .lung-speed:not([hidden])){margin-block:6px}
   #article .lung-speed:not([hidden]) + p.detail-note{font-size:15px;line-height:1.35;min-height:2.7em}
+}
+@container breath-article (max-width:268px) and (max-height:355px){
+  #article .lung-speed:not([hidden]) + p.detail-note{font-size:14px}
 }
 @container breath-article (max-height:315px){
   #article .article-controls{padding-block:2px;margin-bottom:0}

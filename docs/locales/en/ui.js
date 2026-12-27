@@ -15,7 +15,7 @@ export const ui = {
   urinaryView:'Urinary system', withUreters:'With ureters',
   brainView:'Brain structures', inSkull:'In skull', brainstem:'Brainstem',
   lungView:'Lung view', withHeart:'With heart',
-  heartNotch:'Watch the heart beat between the lungs. The notch in the left lung makes room for it.',
+  heartNotch:'A notch in the left lung makes room for the beating heart.',
   airwayView:'Airway view', airways:'Airways', withLungs:'With lungs',
   heartbeat:'Heartbeat',
   heartView:'Heart layers', wholeHeart:'Heart', traceHeart:'See-through heart', coronaryArteries:'Coronary arteries',
