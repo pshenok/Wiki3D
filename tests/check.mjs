@@ -673,6 +673,13 @@ assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<fema
 for(const sex of ['female','male']){
   const model=sceneParts('organs','',false,sex)
   const comparison=pelvicOrgans(sex)
+  const located=pelvicOrgans(sex,true)
+  const organs=parts=>parts.filter(d=>d.group==='organs')
+  assert.deepEqual(organs(located),organs(comparison))
+  for(const group of ['skeleton','skin']){
+    const context=located.filter(d=>d.group===group)
+    assert.ok(context.length>1&&context.every(d=>d.style[2]<.4))
+  }
   assert.equal(model.filter(d=>d.name.startsWith('lobe')).length,5)
   for(const key of ['uterus','ovaries','tubes','vagina','mammary','prostate']){
     const expected=referenceFor(key)===sex
@@ -709,6 +716,8 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
       vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
   }
   const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
+  pelvic[0].group='skeleton'
+  pelvic.push({...triangle('heart',.19,.3),key:'skin',group:'skin'})
   for(const parts of [pelvic,pelvic.slice().reverse()]){
     assert.equal(pick(parts,view,0,0,'pelvic'),'uterus')
     assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')

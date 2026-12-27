@@ -358,7 +358,7 @@ function nearest(items,o,dir,layer,background) {
     if(!articles[part.key])continue
     // In a pelvic comparison the translucent bladder is a landmark.
     // Reach the solid organs through it and ignore the surrounding bones.
-    if(layer==='pelvic'&&(part.key==='pelvis'||(part.key==='bladder')!==background))continue
+    if(layer==='pelvic'&&(part.group==='skeleton'||part.group==='skin'||(part.key==='bladder')!==background))continue
     if(layer==='vessels'&&(part.group==='skeleton')!==background)continue
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2

@@ -261,6 +261,12 @@ function detailControls(){
      if(focus==='pelvis'){
        if(value)sex=value
        if(history.state?.pelvicView)history.replaceState({...history.state,pelvicView:null},'')
+       if(inBody){
+         selection=value
+         spin(false)
+         sync()
+         return
+       }
      }
      if(inBody&&pairedArticles.has(focus)&&['','l','r'].includes(value)){
        spin(false)
@@ -322,7 +328,7 @@ function detailControls(){
 // Keep a comparison local to this history entry. A fresh organ link
 // should still open independently of the route used to explore it.
 function openPelvicOrgan(key){
- const pelvicView={sex,cam:{...cam}}
+ const pelvicView={sex,inBody,cam:{...cam}}
  history.replaceState({...history.state,pelvicView},'','#pelvis')
  openPart(key,true,{fromPelvis:true})
 }
@@ -331,6 +337,7 @@ function restoreComparison(){
  if(focus==='pelvis'&&state?.pelvicView){
    const {pelvicView}=state
    sex=selection=pelvicView.sex
+   inBody=!!pelvicView.inBody
    cam={...pelvicView.cam}
  }else if(state?.fromPelvis&&state.key===focus){
    const back=document.createElement('button')
@@ -342,7 +349,7 @@ function restoreComparison(){
  }
 }
 function comparingPelvis(){
- return focus==='pelvis'&&!!selection&&!inBody&&!demo?.active
+ return focus==='pelvis'&&!!selection&&!demo?.active
 }
 function sync(){
  if(focus==='pelvis')highlight('')
@@ -363,7 +370,8 @@ function sync(){
  article.hidden=!focus
  const side=inBody&&pairedArticles.has(focus)&&['l','r'].includes(selection)?selection:''
  const sideLabel=side==='l'?ui.leftSide:ui.rightSide
- locator.select(inBody?A[focus].name+(side?' · '+sideLabel:''):'')
+ const locate=inBody&&!comparingPelvis()
+ locator.select(locate?A[focus].name+(side?' · '+sideLabel:''):'')
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
@@ -372,7 +380,7 @@ function sync(){
  const pair=side?pairedContext(items,focus,side):null
  const hint=locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
- anchor=inBody&&surfacePoint(pair?.selected??items,focus,preferred)
+ anchor=locate&&surfacePoint(pair?.selected??items,focus,preferred)
  makeTags()
  const details=article.querySelector('.anatomy-detail')
  if(details)details.hidden=!!(breath?.active||demo?.active)
@@ -380,7 +388,7 @@ function sync(){
    ?{parts:items,selection:''}:detailView(items,focus,selection,inBody))
  if(comparingPelvis()){
    visible.selection=selection
-   visible.parts=pelvicOrgans(sex)
+   visible.parts=pelvicOrgans(sex,inBody)
  }
  items=visible.parts
  if(visible.selection==='urinary'){

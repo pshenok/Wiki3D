@@ -33,14 +33,16 @@ export const vesselRegions={
   }
 }
 
-export function pelvicOrgans(sex){
+export function pelvicOrgans(sex,inBody=false){
   const parts=sceneParts('organs','',false,sex)
-  const bones=sceneParts('skeleton','pelvis',false,sex)
+  const bones=sceneParts('skeleton','pelvis',inBody,sex)
+  const skin=inBody?sceneParts('organs','pelvis',true,sex).filter(d=>d.group==='skin'):[]
   const keys=sex==='female'?['uterus','ovaries','tubes','vagina']:['prostate']
   return [
     ...parts.filter(d=>keys.includes(d.key)),
     ...parts.filter(d=>d.key==='bladder').map(d=>({...d,style:[1,'62bcfa',.37,1]})),
-    ...bones.map(d=>({...d,style:[1,'bdd6eb',.115,2]}))
+    ...bones.map(d=>({...d,style:[1,'bdd6eb',d.key==='pelvis'?.115:.075,2]})),
+    ...skin
   ]
 }
 // Keep the opposite side as a translucent landmark. Only the selected
