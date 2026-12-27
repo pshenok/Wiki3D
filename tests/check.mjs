@@ -245,6 +245,11 @@ for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds
   const inside=breathingScene(sceneParts,true)
   const order=items=>items.map(d=>d.name).sort()
   assert.deepEqual(order(solid),order(inside))
+  for(const part of [...solid,...inside]){
+    assert.equal(part.surfaceKey,'breathing')
+    assert.equal(rounds(part),{lungs:0,diaphragm:1,trachea:2,bronchi:2}[part.key])
+  }
+  for(const key of breathingParts)assert.ok(sceneParts('organs',key).every(d=>!d.surfaceKey))
   assert.ok(solid.every(d=>d.style[2]===1))
   assert.ok(inside.every(d=>d.key==='lungs'?d.cutaway&&d.style[2]<.2:d.style[2]===1))
   assert.equal(inside.at(-1).key,'lungs')

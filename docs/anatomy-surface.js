@@ -6,6 +6,8 @@ const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
 const guarded=new Set([...limbBones,'brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part){
+  // Keep the surrounding lung layers at source resolution in the lesson.
+  if(part?.surfaceKey==='breathing'&&part.key==='lungs')return 0
   if(part?.surfaceKey==='airways'&&part.cutaway)return 0
   // Refine the wall and large vessels in the isolated heart. Keep the
   // coronary branches at source resolution to preserve their separation.

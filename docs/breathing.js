@@ -75,6 +75,7 @@ export const breathingParts=['lungs','diaphragm','trachea','bronchi']
 export function breathingScene(sceneParts,branches){
  const items=breathingParts.flatMap(key=>sceneParts('organs',key))
  for(const d of items){
+   d.surfaceKey='breathing'
    if(d.key==='diaphragm')d.style[1]='49c7c8'
    if(branches&&d.key==='bronchi')d.style[1]='ffd8a0'
    if(branches&&d.key==='lungs'){
