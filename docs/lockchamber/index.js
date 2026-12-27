@@ -54,14 +54,30 @@ export const waterStages=[
   ['High',6,'The water levels match across the upper gates.'],
   ['Drain',9,'Water drains into the lower canal and the boat moves down.']
 ]
+// Compare the same gap between the upper leaves in both directions.
+const midSwing=(hold+closed)/2
+export const gateStages=[
+  ['Closed',4.5,'The water levels match. The upper gates can open.'],
+  ['Opening',6-midSwing,'The leaves swing toward the walls. The gap widens.'],
+  ['Open',6,'Both leaves lie along the walls. The way is clear.'],
+  ['Closing',6+midSwing,'The leaves swing together to form a V.']
+]
+export function upperStage(t){
+  const delta=6-cycle(t).distance
+  if(delta>=closed)return 0
+  if(delta<=hold)return 2
+  return t%12<6?1:3
+}
 function levelComparison(article,id,refresh){
   // The guided journey already has its own prediction prompt.
-  if(id!=='water'||article.classList.contains('guided'))return
+  const gates=id==='gates'
+  if((!gates&&id!=='water')||article.classList.contains('guided'))return
+  const stages=gates?gateStages:waterStages
   const panel=document.createElement('div')
-  panel.className='lock-levels'
+  panel.className=gates?'lock-levels lock-gates':'lock-levels'
   panel.innerHTML='<div role="group" aria-label="Choose a lock stage and pause"></div><span></span>'
   const [controls,caption]=panel.children
-  const buttons=waterStages.map(([name,time])=>{
+  const buttons=stages.map(([name,time])=>{
     const button=document.createElement('button')
     button.textContent=name
     button.onclick=()=>refresh(true,time)
@@ -72,10 +88,12 @@ function levelComparison(article,id,refresh){
   let previous
   return t=>{
     const {phase}=cycle(t)
-    if(phase===previous)return
-    previous=phase
-    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===phase)))
-    caption.textContent=waterStages[phase][2]
+    const index=gates?upperStage(t):phase
+    const text=gates&&phase!==2?'The upper gates stay shut while the levels differ.':stages[index][2]
+    if(text===previous)return
+    previous=text
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+    caption.textContent=text
   }
 }
 
@@ -141,8 +159,7 @@ export function create(){
   w.articleDiagram=levelComparison
   // The gate camera only sees the upper pair. Skip the lower gate holds
   // and spend those two steps on the opening and closing swings instead.
-  const midSwing=(hold+closed)/2
-  const stops=[3,4.5,6-midSwing,6,6+midSwing,7.5,9,12]
+  const stops=[3,...gateStages.map(([,time])=>time),7.5,9,12]
   w.nextStep=(t,id)=>{
     const elapsed=t%12
     // The hull stays at the same height throughout each gate swing.

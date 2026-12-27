@@ -10,7 +10,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -289,6 +289,21 @@ for(const gate of gates){
     const ray=new Raycaster(origin,new Vector3(0,0,-1).transformDirection(frame.matrixWorld))
     assert.equal(ray.intersectObject(frame).length>0,j%2===0)
   }
+}
+// The gate comparison shows the same water level and the same opening
+// angle in both swing directions, with the arrows reversed.
+const angles=gateStages.map(([,time],i)=>{
+  canal.update(time,'gates')
+  assert.equal(upperStage(time),i)
+  assert.equal(canal.status(time),[2,8,7,9][i])
+  return gates.map(g=>g.rotation.y)
+})
+assert.notDeepEqual(angles[0],angles[1])
+assert.notDeepEqual(angles[1],angles[2])
+angles[1].forEach((a,i)=>close(a,angles[3][i]))
+for(let i=0;i<=2400;i++){
+  const time=i/100
+  assert.equal(upperStage(time),({7:2,8:1,9:3})[canal.status(time)]??0)
 }
 // In close-up, each arrow must point along the actual path of its leaf.
 for(const id of ['','water'])assert.equal(canal.nextStep(3,id),undefined)

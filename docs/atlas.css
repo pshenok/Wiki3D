@@ -158,3 +158,9 @@ h1{max-width:6.4em;text-wrap:balance}
   .lock-levels{margin-top:6px;font-size:14px}
   .lock-levels span{min-height:4.2em}
 }
+@container lock-article (max-width:295px){
+  .lock-gates>div{grid-template-columns:repeat(2,1fr)}
+}
+@container lock-article (max-height:305px) and (max-width:295px){
+  #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
+}
