@@ -143,3 +143,18 @@ h1{max-width:6.4em;text-wrap:balance}
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
  [data-section=moon] .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }
+
+.lock-levels{margin-top:12px;font-size:15px;line-height:1.4;color:#d7e9fa}
+.lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
+.lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
+.lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.lock-levels span{display:block;min-height:3em}
+#article:has(.lock-levels){container:lock-article / size}
+@container lock-article (max-height:340px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .eyebrow{font-size:11px}
+  #article .latin{font-size:14px}
+  .lock-levels{margin-top:6px;font-size:14px}
+  .lock-levels span{min-height:4.2em}
+}

@@ -46,6 +46,39 @@ function cycle(t){
   return {distance,fraction,phase}
 }
 
+// Compare opposite flows at the same height, then check each end with
+// the matching gates open. Step still visits the closed-gate holds.
+export const waterStages=[
+  ['Low',0,'The water levels match across the lower gates.'],
+  ['Fill',3,'Water enters from the upper canal and lifts the boat.'],
+  ['High',6,'The water levels match across the upper gates.'],
+  ['Drain',9,'Water drains into the lower canal and the boat moves down.']
+]
+function levelComparison(article,id,refresh){
+  // The guided journey already has its own prediction prompt.
+  if(id!=='water'||article.classList.contains('guided'))return
+  const panel=document.createElement('div')
+  panel.className='lock-levels'
+  panel.innerHTML='<div role="group" aria-label="Choose a lock stage and pause"></div><span></span>'
+  const [controls,caption]=panel.children
+  const buttons=waterStages.map(([name,time])=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>refresh(true,time)
+    controls.append(button)
+    return button
+  })
+  article.querySelector('.latin').after(panel)
+  let previous
+  return t=>{
+    const {phase}=cycle(t)
+    if(phase===previous)return
+    previous=phase
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===phase)))
+    caption.textContent=waterStages[phase][2]
+  }
+}
+
 // Both halfway snapshots have the same height. Show which way it is moving.
 function motionArrow(parent,name,x,y,z){
   const arrow=group(parent,null,x,y,z)
@@ -105,6 +138,7 @@ export function create(){
   const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
+  w.articleDiagram=levelComparison
   // The gate camera only sees the upper pair. Skip the lower gate holds
   // and spend those two steps on the opening and closing swings instead.
   const midSwing=(hold+closed)/2

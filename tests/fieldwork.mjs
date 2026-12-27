@@ -10,7 +10,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -258,6 +258,17 @@ for(const t of [3,9]){
     canal.update(t,id)
     assert.ok(!passage.visible)
   }
+}
+// Direct comparisons preserve both open-gate poses and reverse flow
+// at exactly the same water and vessel heights.
+const poses=waterStages.map(([,t])=>{
+  canal.update(t,'water')
+  return [canal.status(t),middle.position.y,canal.targets.vessel.userData.anchor[1]]
+})
+assert.deepEqual(poses.map(p=>p[0]),[4,1,7,3])
+for(const i of [1,2]){
+  close(poses[1][i],poses[3][i])
+  assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
