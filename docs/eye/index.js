@@ -65,23 +65,46 @@ export function create(){
     [retina,2.255,2.16,0xe97047,0xffc08c]
   ]){
     surface(g,41,40,(u,v)=>polar(r,phi*u,PI*v),c)
-    surface(g,41,40,(u,v)=>polar(inner,phi*u,PI*v),c)
+    surface(g,41,40,(u,v)=>polar(inner,phi*u,PI*v),c,g===retina?{roughness:.79}:undefined)
     for(const a of [0,PI])surface(g,56,1,(u,v)=>polar(inner+(r-inner)*v,phi*u,a),edge)
     surface(g,42,1,(u,v)=>polar(r+(inner-r)*v,phi,PI*u),edge)
   }
-  // The disc is offset from the optical axis. Retinal vessels run out
-  // across the inner face and branch toward the edge of the cutaway.
-  const site=(a,b,r=2.125)=>[r*cos(a)*cos(b),r*sin(a),-r*cos(a)*sin(b)]
-  for(const sign of [-1,1])for(const j of [0,1]){
-    const path=(u,div=0)=>site(-.22+sign*(u*1.39-.51*u*u+j*.085*u+div),.19+1.97*u+j*.08+.073*sin(11*u))
-    const hue=j?0xae263b:0x962550
-    tube(retina,series(34,u=>path(u)),.026,hue)
-    for(let i=1;i<5;i++){
-      const split=i*.183
-      tube(retina,series(13,u=>path(split+.24*u,sign*(j?.43:-.38)*u)),.012,hue,13)
+  // Keep each fork on the inner wall, offset from the optical axis.
+  const site=(a,b,r=2.12)=>[r*cos(a)*cos(b),r*sin(a),-r*cos(a)*sin(b)]
+  // The optic disc follows the lining, just beneath the vessel roots.
+  const disc=surface(retina,6,40,(u,v)=>site(-.22+.115*u*sin(2*PI*v),
+    .19+.104*u*cos(2*PI*v),2.14+.01*u*u),0xffd9a4,{roughness:.78})
+  disc.name='optic disc'
+  function vessel(path,n,radius,color){
+    const mesh=tube(retina,series(n,path),radius,color,n,{roughness:.7})
+    mesh.name='retinal vessel'
+    // TubeGeometry stores distance along the tube in the U coordinate.
+    const {position,normal,uv}=mesh.geometry.attributes
+    const p=new T.Vector3(),axis=new T.Vector3()
+    for(let k=0;k<position.count;k++){
+      const shrink=radius*.72*uv.getX(k)
+      p.fromBufferAttribute(position,k).addScaledVector(axis.fromBufferAttribute(normal,k),-shrink)
+      position.setXYZ(k,p.x,p.y,p.z)
     }
   }
-  ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
+  for(const sign of [-1,1])for(const side of [-1,1]){
+    const hue=side>0?0xb12431:0x802345
+    const bend=sign>0?.99:.77
+    const path=(u,div=0)=>site(
+      -.22+sign*(bend*sin(1.91*u)+side*.066*sin(2.4*u)+.023*sin(15*u)+div),
+      .19+1.98*u-.075*sin(6*u)+side*.023*cos(10*u))
+    if(sign>0)ellipsoid(retina,path(0),[.038,.038,.038],hue,{roughness:.7})
+    vessel(u=>path(u),48,.038,hue)
+    for(let i=1;i<=4;i++){
+      const split=(i*9+(side>0?0:3))/48
+      const spread=(side>0?.39:-.43)*(1-.07*i)
+      const fork=(u,div=0)=>path(split+(.23+.022*sin(i+sign))*u,
+        spread*(.72*u+.28*u*u)+.016*sin(8*u)+div)
+      vessel(u=>fork(u),16,.021,hue)
+      if(i<4)vessel(u=>fork(.5+.39*u,-spread*.53*u),8,.012,hue)
+    }
+  }
+  const cap=ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
   const cord=t=>[2.08+1.70*t,-.47-.62*t+.106*sin(PI*t),-.39-.21*t]
   tube(nerve,series(16,cord),.324,0xe39c54,28)
   for(let j=0;j<13;j++){
@@ -157,10 +180,11 @@ export function create(){
   const frame={
     lens:[-1.52,0,0,4.16,-.59],cornea:[-2.39,0,0,3.85,-.85],
     iris:[-1.94,0,0,3.82,-1.09],nerve:[2.96,-.72,-.45,2.96,-.14],
-    retina:[.18,0,-.64,6,-.25],sclera:[.22,0,-.45,6.3,-.32]
+    retina:[.18,0,-.64,5.5,-.38],sclera:[.22,0,-.45,6.3,-.32]
   }
   function update(t=0,id=''){
     for(const [key,g] of Object.entries(targets))g.visible=!id||key===id
+    cap.visible=id==='nerve'
     beams.visible=!id
     for(const mesh of fullIris)mesh.visible=!!id
     for(const mesh of cutIris)mesh.visible=!id

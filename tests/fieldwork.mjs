@@ -27,6 +27,27 @@ for(const s of [-1,1]){
 // of the lens. No ray may finish beyond the inner retinal surface.
 {
   const model=humanEye()
+  const retina=model.targets.retina
+  const disc=retina.getObjectByName('optic disc')
+  const vessels=retina.children.filter(m=>m.name==='retinal vessel')
+  assert.ok(disc&&vessels.length)
+  // Keep the entire branching network inside the lining and away from
+  // the light path in the exposed plane, including after tapering.
+  const vertex=new Vector3()
+  for(const mesh of [disc,...vessels]){
+    const {position}=mesh.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i)
+      assert.ok(vertex.length()>2.08&&vertex.length()<2.16&&vertex.z<0)
+    }
+  }
+  for(const mesh of vessels){
+    const {position}=mesh.geometry.attributes
+    const stride=mesh.geometry.parameters.radialSegments+1
+    const width=i=>vertex.fromBufferAttribute(position,i).distanceTo(
+      new Vector3().fromBufferAttribute(position,i+Math.floor(stride/2)))
+    assert.ok(width(position.count-stride)<width(0))
+  }
   const beam=model.root.getObjectByName('light path')
   const markers=beam.children.filter(m=>m.name==='light marker')
   assert.equal(markers.length,3)
