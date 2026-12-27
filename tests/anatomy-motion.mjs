@@ -81,6 +81,22 @@ const [bite,stomachOverlay,wall]=demo.items
 assert.ok(stomachOverlay.cutaway&&wall.cutaway)
 assert.equal(bite.style[2],1)
 assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
+// Each edge is shared and all faces point outwards, including the caps.
+{
+  const edges=new Map(),v=bite.vertices
+  for(let i=0;i<bite.indices.length;i+=3){
+    const face=bite.indices.subarray(i,i+3)
+    const [a,b,c]=Array.from(face,k=>k*7)
+    const [x,y,z]=[0,1,2].map(j=>v[b+j]-v[a+j])
+    const [u,w,t]=[0,1,2].map(j=>v[c+j]-v[a+j])
+    assert.ok((y*t-z*w)*v[a+3]+(z*u-x*t)*v[a+4]+(x*w-y*u)*v[a+5]>0)
+    for(let j=0;j<3;j++){
+      const key=[face[j],face[(j+1)%3]].sort().join(',')
+      edges.set(key,(edges.get(key)??0)+1)
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2))
+}
 for(let step=0;step<=100;step++){
   const t=step/100
   const tracked=demo.move(t)

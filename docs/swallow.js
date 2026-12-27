@@ -21,15 +21,27 @@ export function wave(y,food){
 
 const biteRadius=.013
 function bite(){
-  const vertices=[],indices=[]
-  for(let j=0;j<=12;j++){
-    const a=Math.PI*j/12
-    for(let k=0;k<20;k++){
-      const b=Math.PI*k/10,x=Math.sin(a)*Math.cos(b),y=Math.cos(a),z=Math.sin(a)*Math.sin(b)
-      const n=Math.hypot(x,y*.7,z)
-      vertices.push(.009*x,biteRadius*y,.009*z,x/n,.7*y/n,z/n,1)
-      const i=j*20+k,h=j*20+(k+1)%20
-      if(j<12)indices.push(i,h,i+20,h,h+20,i+20)
+  // Use a single vertex at each pole. Smooth the silhouette at close
+  // range and derive the normals from the ellipsoid's two radii.
+  const width=.009,rows=32,columns=48
+  const vertices=[0,biteRadius,0,0,1,0,1],indices=[]
+  for(let j=1;j<rows;j++){
+    const a=Math.PI*j/rows
+    for(let k=0;k<columns;k++){
+      const b=2*Math.PI*k/columns,x=Math.sin(a)*Math.cos(b),y=Math.cos(a),z=Math.sin(a)*Math.sin(b)
+      const ny=y*width/biteRadius,n=Math.hypot(x,ny,z)
+      vertices.push(width*x,biteRadius*y,width*z,x/n,ny/n,z/n,1)
+    }
+  }
+  const south=vertices.length/7
+  vertices.push(0,-biteRadius,0,0,-1,0,1)
+  for(let j=0;j<rows-1;j++){
+    const start=1+j*columns
+    for(let k=0;k<columns;k++){
+      const i=start+k,h=start+(k+1)%columns
+      if(j===0)indices.push(0,h,i)
+      if(j===rows-2)indices.push(i,h,south)
+      else indices.push(i,h,i+columns,h,h+columns,i+columns)
     }
   }
   return {name:'bite',style:[1,'ffdc56',1,0],vertices:new Float32Array(vertices),indices:new Uint16Array(indices),dynamic:true,
