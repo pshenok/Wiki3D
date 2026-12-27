@@ -8,10 +8,10 @@ header{gap:clamp(16px,2.5vw,56px);padding-inline:3%}
 #search .icon{flex:none}
 #rail{max-width:min(27vw,470px)}
 h1{max-width:6.4em;text-wrap:balance}
-.iris-light>div{display:flex;gap:7px;margin:12px 0 6px}
-.iris-light button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
-.iris-light button[aria-pressed=true]{background:#66ebee;color:#041424}
-.iris-light span{font-size:15px;color:#bceef2}
+.eye-comparison>div{display:flex;gap:7px;margin:12px 0 6px}
+.eye-comparison button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+.eye-comparison button[aria-pressed=true]{background:#66ebee;color:#041424}
+.eye-comparison span{font-size:15px;color:#bceef2}
 #article .detail{margin-top:14px}
 .src a{display:inline;line-height:1.65;overflow-wrap:anywhere}
 .src svg{display:inline;margin-left:5px;vertical-align:middle}

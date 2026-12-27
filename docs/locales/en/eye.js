@@ -12,7 +12,7 @@ export const articles={
   },
   lens:{
     name:'Lens',subtitle:'Fine focus for near and far',
-    body:'Turn the lens edge-on to see its two curved faces. The small strands around its rim are fibers called zonules. They suspend it from the ciliary body.\n\nTo focus on something nearby, the ciliary muscle contracts and the fibers slacken. The lens becomes rounder, bending the light more strongly.',
+    body:'Switch between Far away and Up close. Watch the two curved faces of the lens. The small strands around its rim are fibers called zonules. They suspend it from the ciliary body.\n\nTo focus on something nearby, the ciliary muscle contracts and the fibers slacken. The lens becomes rounder, bending the light more strongly. The model exaggerates the change so you can see it.',
     source:'Cleveland Clinic · Eye Lens',url:'https://my.clevelandclinic.org/health/body/eye-lens-crystalline-lens',related:['iris','retina']
   },
   retina:{

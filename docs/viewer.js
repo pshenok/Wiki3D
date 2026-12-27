@@ -304,7 +304,7 @@ export async function mount({$,openPart,icon,setPressed}){
   }
   function updateWholeButton(){
     if(world.statusInWhole){
-      $('#step').hidden=!!focus&&!wholeModel&&focus!==world.stepInArticle
+      $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
     }
     locator.select(wholeModel?A[focus].name:'')

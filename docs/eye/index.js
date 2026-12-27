@@ -41,12 +41,12 @@ const interval=1.6
 const progress=t=>t/interval+1e-9
 const status=t=>Math.floor(progress(t))%5
 
-// Alternate a still comparison with a gradual response to the new light.
-function irisPhase(t){
+// Alternate a still comparison with a gradual response to the new setting.
+function comparisonPhase(t){
   const phase=progress(t)%4
   const u=Math.max(0,phase%2-1)
   const change=u*u*(3-2*u)
-  return {dim:phase>=1&&phase<3,opening:phase<2?change:1-change}
+  return {index:phase>=1&&phase<3?1:0,amount:phase<2?change:1-change}
 }
 
 // Move the rim, disk and radial fibers together. Retain the outer attachment
@@ -87,26 +87,41 @@ function aperture(meshes){
   }
 }
 
+const comparisons={
+  iris:{
+    label:'Choose lighting and pause',options:['Bright light','Dim light'],
+    notes:['The pupil narrows to let in less light.','The pupil widens to let in more light.']
+  },
+  lens:{
+    label:'Choose a distance and pause',options:['Far away','Up close'],
+    notes:['Tight fibers pull the lens flatter.','The fibers loosen and the lens rounds.']
+  }
+}
 function articleDiagram(article,id,refresh){
-  if(id!=='iris')return
+  const choice=comparisons[id]
+  if(!choice)return
   const panel=document.createElement('div')
-  panel.className='iris-light'
-  panel.innerHTML='<div role="group" aria-label="Choose lighting and pause"><button>Bright light</button><button>Dim light</button></div><span></span>'
+  panel.className='eye-comparison'
+  panel.innerHTML='<div role="group"></div><span></span>'
+  const [group,note]=panel.children
+  group.setAttribute('aria-label',choice.label)
+  const buttons=choice.options.map((text,i)=>{
+    const button=document.createElement('button')
+    button.textContent=text
+    button.onclick=()=>refresh(true,i*2*interval)
+    group.append(button)
+    return button
+  })
   article.querySelector('.latin').after(panel)
-  const [bright,dim]=panel.querySelectorAll('button')
-  const note=panel.lastElementChild
-  bright.onclick=()=>refresh(true,0)
-  dim.onclick=()=>refresh(true,2*interval)
   let previous
   return (time,shown)=>{
     const hidden=!shown
     if(panel.hidden!==hidden)panel.hidden=hidden
-    const state=irisPhase(time)
-    if(previous===state.dim)return
-    previous=state.dim
-    bright.setAttribute('aria-pressed',String(!state.dim))
-    dim.setAttribute('aria-pressed',String(state.dim))
-    note.textContent=state.dim?'The pupil widens to let in more light.':'The pupil narrows to let in less light.'
+    const {index}=comparisonPhase(time)
+    if(previous===index)return
+    previous=index
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+    note.textContent=choice.notes[index]
   }
 }
 
@@ -213,12 +228,70 @@ export function create(){
   // Lens, suspensory fibers and a cut ciliary body.
   const crystal=ellipsoid(lens,[-1.51,0,0],[.46,1.01,1.01],0x8ddff7,
     {transparent:true,opacity:.74,depthWrite:false,roughness:.17})
-  tube(lens,series(56,t=>[-1.51+.462*cos(t*2*PI),1.01*sin(t*2*PI),0]),.032,0xa9ecff,62)
-  tube(lens,series(44,t=>[-1.65,1.39*cos(t*PI),-1.39*sin(t*PI)]),.184,0xae4141,48)
+  crystal.name='crystalline lens'
+  const outline=tube(lens,series(56,t=>[.462*cos(t*2*PI),1.01*sin(t*2*PI),0]),.032,0xa9ecff,62)
+  outline.position.copy(crystal.position)
+  const ring=new T.Group()
+  lens.add(ring)
+  // In profile the back of the ring would show through the transparent
+  // lens. Keep two short sections and their attached fibers in that view.
+  const edge=3
+  const arc=(start,end)=>{
+    const geo=new T.TorusGeometry(1.39,.184,16,2*(end-start),(end-start)*PI/26)
+    geo.rotateZ(start*PI/26)
+    geo.rotateX(-PI/2)
+    geo.rotateZ(PI/2)
+    const piece=add(ring,geo,0xae4141)
+    piece.position.x=-1.65
+    return piece
+  }
+  arc(0,edge)
+  const rear=arc(edge,26-edge)
+  arc(26-edge,26)
+  function cutFace(j){
+    const angle=j*PI/26
+    const cap=add(ring,new T.CircleGeometry(.184,16),0xe88970)
+    cap.position.set(-1.65,1.39*cos(angle),-1.39*sin(angle))
+    cap.rotation.x=-angle
+    return cap
+  }
+  cutFace(0)
+  cutFace(26)
+  const rearCuts=[cutFace(edge),cutFace(26-edge)]
+  let lastProfile
+  ring.name='ciliary body'
+  const fibers=[]
+  const strand=new T.CylinderGeometry(.013,.013,1,7).translate(0,.5,0)
   for(let j=0;j<=26;j++){
     const a=j*PI/26
     for(const dx of [-.126,.126]){
-      tube(lens,[[-1.62,1.32*cos(a),-1.32*sin(a)],[-1.51+dx,.959*cos(a),-.959*sin(a)]],.013,0xffddbd,2)
+      const fiber=add(lens,strand,0xffddbd)
+      fiber.name='zonule'
+      fibers.push({fiber,dx,y:cos(a),z:-sin(a),back:j>edge&&j<26-edge})
+    }
+  }
+  const up=new T.Vector3(0,1,0),direction=new T.Vector3()
+  let lastFocus
+  function accommodate(near,profile){
+    if(lastProfile!==profile){
+      lastProfile=profile
+      for(const cut of rearCuts)cut.visible=profile
+      rear.visible=!profile
+      for(const {fiber,back} of fibers)if(back)fiber.visible=!profile
+    }
+    if(near===lastFocus)return
+    lastFocus=near
+    // Exaggerate the profile change while keeping the lens volume fixed.
+    // The ring moves inward farther than the lens edge, reducing tension.
+    const depth=1+.3*near,radius=1/Math.sqrt(depth),muscle=1-.175*near
+    crystal.scale.set(.46*depth,1.01*radius,1.01*radius)
+    outline.scale.set(depth,radius,radius)
+    ring.scale.set(1,muscle,muscle)
+    for(const {fiber,dx,y,z} of fibers){
+      fiber.position.set(-1.62,1.32*muscle*y,1.32*muscle*z)
+      direction.set(-1.51+dx*depth,.959*radius*y,.959*radius*z).sub(fiber.position)
+      fiber.scale.y=direction.length()
+      fiber.quaternion.setFromUnitVectors(up,direction.normalize())
     }
   }
   // Extend the cut through the iris and lens so their front surfaces
@@ -254,13 +327,15 @@ export function create(){
     flashes.push({pulse,curve,stops})
   }
   const frame={
-    lens:[-1.52,0,0,4.16,-.59],cornea:[-2.39,0,0,3.85,-.85],
+    lens:[-1.52,0,0,3.85,-.2],cornea:[-2.39,0,0,3.85,-.85],
     iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.96,-.14],
     retina:[.18,0,-.64,5.5,-.38],sclera:[.22,0,-.45,6.3,-.32]
   }
   function update(t=0,id=''){
     for(const [key,g] of Object.entries(targets))g.visible=!id||key===id
-    resizePupil(id==='iris'?-.14+.53*irisPhase(t).opening:0)
+    const amount=comparisons[id]?comparisonPhase(t).amount:0
+    resizePupil(id==='iris'?-.14+.53*amount:0)
+    accommodate(id==='lens'?amount:0,id==='lens')
     cap.visible=id==='nerve'
     beams.visible=!id
     for(const mesh of fullIris)mesh.visible=!!id
@@ -275,16 +350,16 @@ export function create(){
     }
     crystal.material.opacity=id?.87:.74
     glass.material.opacity=id?.64:.24
-    root.rotation.y=id&&id!=='iris'?.033*sin(.39*t):0
+    root.rotation.y=id&&!comparisons[id]?.033*sin(.39*t):0
   }
   function view(id,aspect=1){
     const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.085]
-    return {center:pt([x,y,z]).applyEuler(root.rotation).toArray(),span,yaw,pitch:.12}
+    return {center:pt([x,y,z]).applyEuler(root.rotation).toArray(),span,yaw,pitch:id==='lens'?.035:.12}
   }
   update()
   function nextStep(t,id){
-    if(id==='iris')return (Math.floor(progress(t)/2)+1)*2*interval
+    if(comparisons[id])return (Math.floor(progress(t)/2)+1)*2*interval
   }
   return {root,targets,view,update,interval,status,nextStep,articleDiagram,
-    statusInWhole:true,stepInArticle:'iris'}
+    statusInWhole:true,stepInArticle:id=>!!comparisons[id]}
 }

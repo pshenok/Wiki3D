@@ -97,7 +97,39 @@ for(const s of [-1,1]){
   model.update(dim)
   assert.deepEqual(inner.array,original)
   assert.equal(model.nextStep(dim,''),undefined)
+  // Both ends of each zonule remain embedded as the lens thickens.
+  const lens=model.targets.lens
+  const crystal=lens.getObjectByName('crystalline lens')
+  const muscle=lens.getObjectByName('ciliary body')
+  const fibers=lens.children.filter(o=>o.name==='zonule')
+  const near=model.nextStep(0,'lens')
+  const far=model.nextStep(near,'lens')
+  const originalScale=crystal.scale.clone()
+  const lengths=fibers.map(f=>f.scale.y)
+  assert.ok(fibers.length>0)
+  for(let i=0;i<=100;i++){
+    const t=far*i/100
+    model.update(t,'lens')
+    const {x,y,z}=crystal.scale
+    close(x*y*z,originalScale.x*originalScale.y*originalScale.z)
+    if(i===50){
+      assert.ok(x>originalScale.x&&y<originalScale.y&&muscle.scale.y<1)
+      assert.ok(fibers.every((f,j)=>f.scale.y<lengths[j]))
+    }
+    for(const f of fibers){
+      const start=f.position.clone().divide(muscle.scale)
+      assert.ok(Math.hypot(start.x+1.65,Math.hypot(start.y,start.z)-1.39)<.184)
+      const end=new Vector3(0,f.scale.y,0).applyQuaternion(f.quaternion).add(f.position)
+      const r=end.sub(crystal.position).divide(crystal.scale).length()
+      assert.ok(r>.98&&r<=1)
+    }
+  }
+  assert.deepEqual(crystal.scale,originalScale)
+  model.update(near,'lens')
+  assert.ok(fibers.some(f=>!f.visible))
   model.update(5*model.interval)
+  assert.deepEqual(crystal.scale,originalScale)
+  assert.ok(fibers.every(f=>f.visible))
   assert.equal(beam.visible,true)
   assert.equal(model.status(5*model.interval),0)
 }
