@@ -58,12 +58,19 @@ export function pairedContext(items,key,side){
 }
 export const eggPathOrgans=['uterus','ovaries','tubes']
 // Keep static comparisons distinct from numeric animation positions.
+const namedViews=(...ids)=>Object.fromEntries(ids.map(id=>[id,id]))
 const studyViews={
-  pelvis:{male:'male',female:'female'},
-  uterus:{together:'together'},
-  ovaries:{together:'together'},
-  tubes:{together:'together'}
+  pelvis:namedViews('male','female'),
+  brain:namedViews('skull','brainstem','cerebellum'),
+  skull:namedViews('jaws','teeth'),
+  spine:namedViews(...Object.keys(spineRegions)),
+  heart:{trace:'trace',isolated:'coronary'},
+  lungs:{withHeart:'heart'}
 }
+for(const [key,regions] of Object.entries(vesselRegions))studyViews[key]=namedViews(...Object.keys(regions))
+for(const key of eggPathOrgans)studyViews[key]=namedViews('together')
+for(const key of ['small','colon'])studyViews[key]=namedViews('together','inside')
+for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
 for(const [key,initial] of pairedArticles){

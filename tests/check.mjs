@@ -681,7 +681,13 @@ assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
 assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
 for(const [key,choices] of Object.entries({
   pelvis:['male','female'],tubes:['l','r','together'],ovaries:['l','r','together'],
-  uterus:['together'],mammary:['l','r']
+  uterus:['together'],mammary:['l','r'],
+  brain:['skull','brainstem','cerebellum'],skull:['jaws','teeth'],
+  heart:['trace','isolated'],lungs:['withHeart'],
+  small:['together','inside'],colon:['together','inside'],
+  trachea:['airways','lungs'],bronchi:['airways','lungs'],
+  spine:Object.keys(spineRegions),arteries:Object.keys(vesselRegions.arteries),
+  veins:Object.keys(vesselRegions.veins)
 })){
   for(const choice of choices){
     const suffix=studySuffix(key,choice)
@@ -693,6 +699,9 @@ for(const [key,choices] of Object.entries({
     assert.equal(sharedStudy('#'+key+suffix,key),undefined)
   }
 }
+assert.equal(sharedStudy('#veins@head','veins'),undefined)
+assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
+assert.equal(sharedStudy('#lungs@40-in-airways','lungs'),undefined)
 assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
 assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
 for(const key of ['uterus','ovaries','tubes']){
