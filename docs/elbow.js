@@ -1,4 +1,4 @@
-import {hingeScene,wrist,landscapePhone} from './hinge.js'
+import {hingeScene,jointTarget,wrist,landscapePhone} from './hinge.js'
 // A simplified hinge through the distal end of the left humerus.
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
@@ -14,6 +14,7 @@ export const elbowMotion={
   measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
+  target:jointTarget(elbow),
   keywords:'flexion extension straightening biceps triceps brachialis muscles',
   steps:[
     {from:0,at:0,plain:'Start with the arm straight. Watch the forearm.',text:'Start at 0°. Gold shows how far the elbow bends.'},

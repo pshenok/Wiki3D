@@ -233,17 +233,20 @@ const socketAt=(progress,side)=>socketView([402+side*120,107],550,
 assert.equal(socketAt(.25,0),null)
 assert.equal(socketView([60,100],550,profile),null)
 assert.equal(socketView([-50,100],550,profile),null)
-// Button zoom must keep the joint visible even when the leg swings
-// completely away from the centre of the original full-leg view.
-assert.equal(hipMotion.target(null,1),hipMotion.mid)
-for(const [w,h,mobile] of [[320,267,true],[390,361,true],[804,724,false]]){
-  const scale=hipMotion.scale(w,h,mobile)
-  for(const zoom of [1.27,2,4,6]){
-    const center=hipMotion.target(null,zoom)
-    for(const yaw of [hipMotion.yaw,0,Math.PI/2]){
-      const rot=transform(yaw,0)
-      const [x,y]=project(hip,{rot,center},scale*zoom,w/2,h/2)
-      assert.ok(x>54&&x<w-54&&y>50&&y<h-60)
+// Button zoom must keep the pivot in frame even as the limb swings
+// away from the centre of the opening view.
+for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wrist],[ankleMotion,ankle]]){
+  assert.equal(motion.target(null,1),motion.mid)
+  for(const [w,h,mobile] of [[320,267,true],[390,361,true],[804,724,false]]){
+    const scale=motion.scale(w,h,mobile)
+    for(const zoom of [1.27,2,4,6]){
+      const center=motion.target(null,zoom)
+      for(const yaw of [motion.yaw,0,Math.PI/2]){
+        const rot=transform(yaw,0)
+        const [x,y]=project(pivot,{rot,center},scale*zoom,w/2,h/2)
+        assert.ok(x>54&&x<w-54&&y>50&&y<h-60,motion.name)
+        if(zoom===6)assert.ok(Math.hypot(x-w/2,y-h/2)<h*.08,motion.name)
+      }
     }
   }
 }

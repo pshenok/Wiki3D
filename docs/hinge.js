@@ -27,6 +27,15 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
   }
 }
 
+// Ease from a view of the whole limb toward the fixed joint on zoom.
+// Keep the camera still while the limb moves in either direction.
+export function jointTarget(pivot){
+  return function(_,zoom){
+    if(zoom<=1)return this.mid
+    return pivot.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
+  }
+}
+
 // Shared landmarks for the limb demonstrations.
 export const heel=[.075,.015,-.066]
 export const wrist=[.256,.886,.017]

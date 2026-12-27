@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,restGuide,heel,landscapePhone} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,jointTarget,restGuide,heel,landscapePhone} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
@@ -23,12 +23,7 @@ export const hipMotion={
   guide:hipGuide,
   name:'hip',label:'Swing leg',mid:[.08,.48,.205],yaw:-1.31,
   scale:(w,h,mobile)=>Math.min(w/1.22,h*(mobile?.69:.76),Math.max(h*.45,(h-105)*.90)),
-  // Bring the fixed pivot toward the centre as the leg outgrows the
-  // viewport. The same framing works for both directions of the swing.
-  target(_,zoom){
-    if(zoom<=1)return this.mid
-    return hip.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
-  },
+  target:jointTarget(hip),
   keywords:'hip joint leg swing flexion extension thigh socket',
   steps:[
     {from:0,at:0,text:'The round top of the thigh bone fits in a hip socket.'},

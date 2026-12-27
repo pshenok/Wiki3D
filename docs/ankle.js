@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,jointTarget,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -34,6 +34,7 @@ export const ankleMotion={
   measure:t=>bendDegrees(tilt(t)),
   guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,
   scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
+  target:jointTarget(ankle),
   keywords:'dorsiflexion plantar flexion toes calf achilles tendon shin muscles',
   steps:[
     {from:0,at:0,plain:'Watch the toes while the shin stays still.',text:'In side view, gold marks where the toes start.'},
