@@ -5,7 +5,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {studySuffix,sharedStudy,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {studySuffix,sharedStudy,sharedPair,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -203,7 +203,9 @@ function detailControls(){
  article.querySelector('.lung-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
- selection=sharedStudy(location.hash,focus)??pairedArticles.get(focus)??''
+ const pair=sharedPair(location.hash,focus)
+ if(pair){sex=pair.sex;inBody=true}
+ selection=pair?.selection??sharedStudy(location.hash,focus)??pairedArticles.get(focus)??''
  if(focus==='pelvis'&&selection)sex=selection
  const eggPath=eggPathOrgans.includes(focus)
  const paired=pairedArticles.has(focus)
@@ -433,7 +435,7 @@ function sync(){
    flow=null
  }
  const copy=article.querySelector('.copyLink')
- if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,visible.selection)
+ if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,visible.selection,inBody&&sex)
  const eggContext=article.querySelector('.egg-context')
  if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')

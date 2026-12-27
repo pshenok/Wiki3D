@@ -1,4 +1,4 @@
-import {sceneParts} from './renderer.js'
+import {referenceFor,sceneParts} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
@@ -85,12 +85,27 @@ for(const key of ['small','colon'])studyViews[key]=namedViews('together','inside
 for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
+const sides={l:'left',r:'right','':'both'}
 for(const [key,initial] of pairedArticles){
-  const choices={l:'left',r:'right','':'both',...studyViews[key]}
+  const choices={...sides,...studyViews[key]}
   delete choices[initial]
   studyViews[key]=choices
 }
-export function studySuffix(key,selection){
+// In body includes the reference and an explicit side, even when the
+// standalone article would default to that side without a suffix.
+export function sharedPair(hash,key){
+  const prefix='#'+key+'@body-'
+  if(!pairedArticles.has(key)||!hash.startsWith(prefix))return
+  const [sex,word,...extra]=hash.slice(prefix.length).split('-')
+  if(extra.length||!['male','female'].includes(sex))return
+  if((referenceFor(key)??sex)!==sex)return
+  const selection=Object.keys(sides).find(id=>sides[id]===word)
+  if(selection!==undefined)return {sex,selection}
+}
+export function studySuffix(key,selection,body){
+  if(body&&pairedArticles.has(key)&&Object.hasOwn(sides,selection)){
+    return '@body-'+body+'-'+sides[selection]
+  }
   const views=studyViews[key]
   return views&&Object.hasOwn(views,selection)?'@'+views[selection]:''
 }

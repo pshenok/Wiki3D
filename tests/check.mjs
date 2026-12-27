@@ -8,7 +8,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {studySuffix,sharedStudy,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {studySuffix,sharedStudy,sharedPair,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -414,9 +414,20 @@ for(const [key,regions] of Object.entries(vesselRegions)){
   }
   assert.equal(detailView(source,key,'unknown',false).parts,source)
 }
+for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
+  '#feet@body-male-right-extra','#hands@body-male-both'])assert.equal(sharedPair(hash,'feet'),undefined)
+assert.equal(sharedPair('#heart@body-male-left','heart'),undefined)
+assert.equal(sharedPair('#ovaries@body-male-right','ovaries'),undefined)
 assert.equal(pairedArticles.get('patella'),'l')
 for(const [key,initial] of pairedArticles){
   for(const [selection,word] of [['l','left'],['r','right'],['','both']]){
+    for(const sex of ['male','female']){
+      if(referenceFor(key)&&referenceFor(key)!==sex)continue
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+word)
+      assert.deepEqual(sharedPair(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+    }
     const suffix=studySuffix(key,selection)
     assert.equal(suffix,selection===initial?'':'@'+word)
     assert.equal(sharedStudy('#'+key+suffix,key)??initial,selection)
