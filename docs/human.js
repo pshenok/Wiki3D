@@ -126,7 +126,16 @@ picker.id='bodyReference'
 picker.setAttribute('role','group')
 picker.ariaLabel='Adult anatomy reference'
 picker.innerHTML='<button data-reference="male">Male</button><button data-reference="female">Female</button>'
-$('.heading').append(picker)
+// The layer rail has no heading on short landscape phones.
+const compactLandscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+function placePicker(){
+  const active=document.activeElement
+  if(compactLandscape.matches)$('header .brand').after(picker)
+  else $('.heading').append(picker)
+  if(picker.contains(active))active.focus({preventScroll:true})
+}
+compactLandscape.addEventListener('change',placePicker)
+placePicker()
 for(const button of picker.children)button.onclick=()=>{
   sex=button.dataset.reference
   spin(false)
@@ -376,7 +385,7 @@ function comparingPelvis(){
 function sync(){
  if(focus==='pelvis')highlight('')
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
- compare.hidden=!!focus
+ picker.hidden=compare.hidden=!!focus
  loadingReference.hidden=sex!=='female'||femaleReady
  if(!loadingReference.hidden)ensureFemale()
  heart?.setContext(!showsHeartbeat())
