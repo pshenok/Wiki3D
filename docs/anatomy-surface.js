@@ -18,6 +18,7 @@ export function rounds(part,view){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
     return part.name==='heart'?1:0
   }
+  if(part?.surfaceKey==='veins'&&part.name.startsWith('vena_cava_'))return 2
   if(part?.key==='mandible')return part.cutaway?0:2
   if(limbBones.has(part?.key))return 1
   return part ? levels[part.key] : 0

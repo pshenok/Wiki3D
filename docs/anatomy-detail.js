@@ -92,7 +92,14 @@ export function detailView(items,key,selection,inBody){
   }
   if(!inBody&&Object.hasOwn(vesselRegions,key)&&Object.hasOwn(vesselRegions[key],selection)){
     const names=vesselRegions[key][selection]
-    return {selection,parts:items.filter(d=>names.includes(d.name))}
+    // Highlight the main return vessel only in its regional close-up.
+    const parts=items.filter(d=>names.includes(d.name)).map(d=>{
+      if(!d.name.startsWith('vena_cava_'))return d
+      const style=d.style.slice()
+      style[1]='61e5eb'
+      return {...d,style,surfaceKey:'veins'}
+    })
+    return {selection,parts}
   }
   if(key==='skull'&&!inBody){
     const part=selection==='teeth'||selection==='jaws'?selection:''

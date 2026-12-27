@@ -322,6 +322,7 @@ function sync(){
  }
  const note=article.querySelector('.detail-note')
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null

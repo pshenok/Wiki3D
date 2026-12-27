@@ -117,6 +117,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .paired-context button:last-child{grid-column:1/-1}
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
 .vessel-regions{flex-wrap:wrap}
+#article:has(.vessel-regions){container:vessel-article / size}
+@container vessel-article (max-height:370px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2[tabindex]{display:inline-block;font-size:23px;margin:2px 8px 2px 0}
+  #article .latin{display:inline;font-size:14px}
+  .anatomy-detail.vessel-regions{margin-block:6px}
+  #article .vessel-regions + p.detail-note{font-size:15px;line-height:1.35}
+}
 .vessel-regions button{flex-basis:22%;min-width:max-content;padding:0 5px}
 .vessel-regions:has(>:nth-child(6):last-child) button{flex-basis:29%}
 .urine-flow>div{display:flex;gap:6px}

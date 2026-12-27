@@ -679,7 +679,15 @@ for(const [key,regions] of Object.entries(vesselRegions)){
     const {parts,selection}=detailView(source,key,region,false)
     assert.equal(selection,region)
     assert.deepEqual(parts.map(d=>d.name).sort(),names.slice().sort())
-    assert.ok(parts.every(d=>source.includes(d)))
+    for(const d of parts){
+      if(!d.name.startsWith('vena_cava_')){assert.ok(source.includes(d));continue}
+      assert.equal(rounds(d),2)
+      assert.equal(d.style[1],'61e5eb')
+      assert.match(ui.venaCava[region],/to the heart/)
+      const original=source.find(p=>p.name===d.name)
+      assert.notEqual(original.style[1],d.style[1])
+      assert.ok(!rounds(original))
+    }
     assert.ok(bounds(key,parts).size[1]<bounds(key).size[1]*.6)
     const body=detailView(context,key,region,true)
     assert.equal(body.parts,context)
@@ -1061,7 +1069,8 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(['quadriceps_l','hamstrings_l','calf_l','shin_muscles_l','hand_muscles_l','forearm_muscles_l'].includes(name))checkLimbMuscle(name,raw)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
-    const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
+    const levels=rounds(name.startsWith('vena_cava_')?{...part,name,surfaceKey:'veins'}:
+      heartParts.find(d=>d.name===name)??{...part,name})
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
     const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
