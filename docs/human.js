@@ -228,7 +228,10 @@ function detailControls(){
    }
    group.append(button)
  }
- article.querySelector('.latin').after(group)
+ // Side selection disappears during a demonstration. Keep Step above
+ // it so a second tap at the same position advances the lesson.
+ const controls=article.querySelector('.anatomy-motion')??article.querySelector('.latin')
+ controls.after(group)
  if(lungs){
    const speed=document.createElement('div')
    speed.className='lung-speed'

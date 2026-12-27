@@ -405,10 +405,13 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion button{padding-inline:7px}
   #article .anatomy-motion p{font-size:15px;line-height:1.4;min-height:2.8em}
 }
-/* Keep the entire lesson visible on a short landscape phone. Restore
-   the article metadata when the reader closes the demonstration. */
+/* Keep the title and Latin name in the same place when playback starts. */
 @container motion-article (max-height:280px){
-  #article :is(.eyebrow,.latin):has(~ .anatomy-motion>div:last-child:not([hidden])){display:none}
+  #article h2[tabindex]{display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin{display:inline;font-size:13px}
+  #article .article-controls{padding-block:0}
+  .anatomy-motion{margin:2px 0}
+  .anatomy-motion>div:last-child{margin-top:3px}
   #article .anatomy-motion p{font-size:14px;line-height:1.35}
   .anatomy-motion input{height:36px}
 }
