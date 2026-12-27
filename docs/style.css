@@ -514,6 +514,16 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing button{font-size:13px;padding-inline:5px}
   .breathing>div>span{width:3ch}
 }
+/* Keep Step in place and both airflow comparisons visible on short phones. */
+@media (orientation:portrait){
+ @container breath-article (max-height:300px){
+   #article h2[tabindex]{display:inline-block;font-size:22px;margin:0 8px 0 0}
+   #article .latin{display:inline}
+   .breathing{margin-top:2px}
+   .breathing>div+div{margin-block:2px}
+   .breathing>span{line-height:1.35;min-height:2.7em}
+ }
+}
 @media (orientation:landscape){
  @container breath-article (max-height:300px){
    #article .eyebrow:has(~ .breathing .breath-back:not([hidden])),#article .latin:has(~ .breathing .breath-back:not([hidden])){display:none}
