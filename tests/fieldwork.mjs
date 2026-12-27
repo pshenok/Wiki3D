@@ -68,8 +68,35 @@ for(const s of [-1,1]){
       }
     }
   }
+  // Only the pupil changes size. The outer rim stays anchored and
+  // switching back to the light path restores the original geometry.
+  const iris=model.targets.iris
+  const edge=name=>iris.getObjectByName(name).geometry.attributes.position
+  const outer=edge('iris edge').array.slice()
+  const inner=edge('pupil edge'),original=inner.array.slice()
+  const radius=()=>Math.hypot(inner.getY(0),inner.getZ(0))
+  const resting=radius()
   model.update(0,'iris')
+  const narrow=radius()
+  assert.ok(narrow<resting)
   assert.equal(beam.visible,false)
+  const dim=model.nextStep(0,'iris')
+  const bright=model.nextStep(dim,'iris')
+  let previous=narrow
+  for(let i=1;i<=200;i++){
+    const t=bright*i/200
+    model.update(t,'iris')
+    const r=radius()
+    assert.ok(t<=dim?r>=previous:r<=previous)
+    if(t===dim)assert.ok(r>resting)
+    previous=r
+    assert.deepEqual(edge('iris edge').array,outer)
+  }
+  close(radius(),narrow)
+  model.update(dim,'iris')
+  model.update(dim)
+  assert.deepEqual(inner.array,original)
+  assert.equal(model.nextStep(dim,''),undefined)
   model.update(5*model.interval)
   assert.equal(beam.visible,true)
   assert.equal(model.status(5*model.interval),0)

@@ -40,6 +40,76 @@ function surface(g,nu,nv,at,color,opt){
 const interval=1.6
 const progress=t=>t/interval+1e-9
 const status=t=>Math.floor(progress(t))%5
+
+// Alternate a still comparison with a gradual response to the new light.
+function irisPhase(t){
+  const phase=progress(t)%4
+  const u=Math.max(0,phase%2-1)
+  const change=u*u*(3-2*u)
+  return {dim:phase>=1&&phase<3,opening:phase<2?change:1-change}
+}
+
+// Move the rim, disk and radial fibers together. Retain the outer attachment
+// and the curved profile. Always start from the original mesh to avoid drift.
+function aperture(meshes){
+  const parts=meshes.map(({geometry})=>{
+    // Include the largest displacement in the culling bounds, even if
+    // the first frame happens to be the smallest opening.
+    geometry.computeBoundingSphere()
+    geometry.boundingSphere.radius+=.41
+    const {position}=geometry.attributes
+    const base=position.array.slice(),delta=new Float32Array(base.length)
+    for(let k=0;k<base.length;k+=3){
+      const y=base[k+1],z=base[k+2],r=Math.hypot(y,z)
+      const weight=T.MathUtils.clamp((1.36-r)/.86,0,1)
+      delta[k]=r
+      delta[k+1]=weight*y/r
+      delta[k+2]=weight*z/r
+    }
+    return {position,base,delta}
+  })
+  let previous=0
+  return shift=>{
+    if(previous===shift)return
+    previous=shift
+    for(const {position,base,delta} of parts){
+      const out=position.array
+      if(shift===0)out.set(base)
+      else for(let k=0;k<base.length;k+=3){
+        const y=base[k+1]+shift*delta[k+1]
+        const z=base[k+2]+shift*delta[k+2]
+        out[k+1]=y
+        out[k+2]=z
+        out[k]=base[k]+.095*(y*y+z*z-delta[k]*delta[k])
+      }
+      position.needsUpdate=true
+    }
+  }
+}
+
+function articleDiagram(article,id,refresh){
+  if(id!=='iris')return
+  const panel=document.createElement('div')
+  panel.className='iris-light'
+  panel.innerHTML='<div role="group" aria-label="Choose lighting and pause"><button>Bright light</button><button>Dim light</button></div><span></span>'
+  article.querySelector('.latin').after(panel)
+  const [bright,dim]=panel.querySelectorAll('button')
+  const note=panel.lastElementChild
+  bright.onclick=()=>refresh(true,0)
+  dim.onclick=()=>refresh(true,2*interval)
+  let previous
+  return (time,shown)=>{
+    const hidden=!shown
+    if(panel.hidden!==hidden)panel.hidden=hidden
+    const state=irisPhase(time)
+    if(previous===state.dim)return
+    previous=state.dim
+    bright.setAttribute('aria-pressed',String(!state.dim))
+    dim.setAttribute('aria-pressed',String(state.dim))
+    note.textContent=state.dim?'The pupil widens to let in more light.':'The pupil narrows to let in less light.'
+  }
+}
+
 export function create(){
   const root=new T.Group(),targets={}
   function part(name,anchor){
@@ -114,8 +184,8 @@ export function create(){
   const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xffeba9)
   tip.rotation.z=-.48
 
-  // A glassy full cornea in front of a textured iris. The iris aperture
-  // stays fixed so the same three paraxial rays clear it in each frame.
+  // Keep the aperture fixed in the cutaway so all three rays clear it.
+  // Only the isolated iris changes shape in response to light.
   const dome=(r,a)=>[-2.86+.84*r*r,1.465*r*cos(a),1.465*r*sin(a)]
   const glass=surface(cornea,23,72,(u,v)=>dome(u,2*PI*v),0x70ebff,
     {transparent:true,opacity:.21,depthWrite:false,roughness:.17})
@@ -127,12 +197,15 @@ export function create(){
   const frontFibers=[]
   for(let j=0;j<86;j++){
     const a=j*2*PI/86
-    const r0=.455+.06*(1+sin(51*a))
+    const r0=.458+.07*(1+sin(51*a))
+    const width=.013+.005*cos(37*a)
+    const tone=[0x6fcbd0,0x245283,0x419fae,0x408bb4,0xa0cfbe,0x246082,0x3ca3ae][j%7]
     const fiber=tube(iris,series(7,u=>{
-      const p=pupil(r0+u*(1.28-r0+.085*sin(33*a)),a+.022*sin(u*4))
-      p[0]-=.012
+      const twist=.012*sin(u*7+13*a)+.009*sin(u*11+7*a)
+      const p=pupil(r0+u*(1.28-r0+.085*sin(33*a)),a+twist)
+      p[0]-=width*.7
       return p
-    }),.016,[0x69dfe7,0x214371,0x39b0cf,0x468fc2][j%4],7)
+    }),width,tone,7,{roughness:.66})
     if(j<=43)frontFibers.push(fiber)
   }
   const innerRim=tube(iris,series(64,u=>pupil(.447,2*PI*u)),.047,0x082744,68)
@@ -151,6 +224,9 @@ export function create(){
   // Extend the cut through the iris and lens so their front surfaces
   // cannot hide the pupil or the markers. Keep the complete close-ups.
   const fullIris=[irisDisk,innerRim,outerRim,...frontFibers]
+  const resizePupil=aperture(iris.children.filter(mesh=>mesh!==outerRim))
+  innerRim.name='pupil edge'
+  outerRim.name='iris edge'
   const cutIris=[
     surface(iris,8,39,(u,v)=>pupil(.438+.98*u,-v*PI),0x126791),
     ...[.447,1.38].map(r=>tube(iris,series(32,u=>pupil(r,-PI*u)),.05,0x082744,34))
@@ -179,11 +255,12 @@ export function create(){
   }
   const frame={
     lens:[-1.52,0,0,4.16,-.59],cornea:[-2.39,0,0,3.85,-.85],
-    iris:[-1.94,0,0,3.82,-1.09],nerve:[2.96,-.72,-.45,2.96,-.14],
+    iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.96,-.14],
     retina:[.18,0,-.64,5.5,-.38],sclera:[.22,0,-.45,6.3,-.32]
   }
   function update(t=0,id=''){
     for(const [key,g] of Object.entries(targets))g.visible=!id||key===id
+    resizePupil(id==='iris'?-.14+.53*irisPhase(t).opening:0)
     cap.visible=id==='nerve'
     beams.visible=!id
     for(const mesh of fullIris)mesh.visible=!!id
@@ -198,12 +275,16 @@ export function create(){
     }
     crystal.material.opacity=id?.87:.74
     glass.material.opacity=id?.64:.24
-    root.rotation.y=id?.033*sin(.39*t):0
+    root.rotation.y=id&&id!=='iris'?.033*sin(.39*t):0
   }
   function view(id,aspect=1){
     const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.085]
     return {center:pt([x,y,z]).applyEuler(root.rotation).toArray(),span,yaw,pitch:.12}
   }
   update()
-  return {root,targets,view,update,interval,status,stepWholeOnly:true}
+  function nextStep(t,id){
+    if(id==='iris')return (Math.floor(progress(t)/2)+1)*2*interval
+  }
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,
+    statusInWhole:true,stepInArticle:'iris'}
 }

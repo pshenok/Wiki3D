@@ -157,13 +157,13 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const inArticle=focus&&(focus===world.statusArticle||(wholeModel&&world.stepWholeOnly))
+      const inArticle=focus&&(focus===world.statusArticle||(wholeModel&&world.statusInWhole))
       const label=inArticle?$('#article .latin'):$('#status')
       let txt=current.phases[world.status(time)]
       if(inArticle&&!playing&&world.illuminatedFraction){
         txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
       }
-      if(world.statusArticle||world.stepWholeOnly){
+      if(world.statusArticle||world.statusInWhole){
         const live=playing?'off':'polite'
         if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
       }
@@ -289,8 +289,8 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
-    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
-      if(restart){playing=false;last=time=0}
+    diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
+      if(restart){playing=false;last=0;time=position}
       buttons()
     }):null
     hovering=false
@@ -303,8 +303,8 @@ export async function mount({$,openPart,icon,setPressed}){
     size()
   }
   function updateWholeButton(){
-    if(world.stepWholeOnly){
-      $('#step').hidden=!!focus&&!wholeModel
+    if(world.statusInWhole){
+      $('#step').hidden=!!focus&&!wholeModel&&focus!==world.stepInArticle
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
     }
     locator.select(wholeModel?A[focus].name:'')
