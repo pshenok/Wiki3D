@@ -11,6 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
+import {beatFrame,beatAction,nextBeatStop,flowNote} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -119,10 +120,16 @@ function setLayer(id){
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
-function setRate(rate){
+function setRate(rate,step=false){
  beatRate=rate
- phaseAt(0,0)
- for(const button of $$('.lung-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ const current=phaseAt(0,0)??0
+ const phase=step?phaseAt(0,0,nextBeatStop(current%1)):current%1
+ const speed=article.querySelector('.lung-speed')
+ if(speed){
+   for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,Number(button.dataset.rate)===rate)
+   speed.querySelector('span').textContent=step?beatAction(phase):ui.heartbeat
+   article.querySelector('.detail-note').textContent=step?flowNote('',beatFrame(phase).out,false):ui.heartNotch
+ }
  lastDraw=''
  request()
 }
@@ -229,12 +236,18 @@ function detailControls(){
      button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
      speed.append(button)
    }
+   const step=document.createElement('button')
+   step.textContent=ui.discover.step
+   step.ariaLabel='Next heartbeat step'
+   step.onclick=()=>{pausedByUser=true;setRate(0,true)}
+   speed.append(step)
    group.after(speed)
  }
  if(heart||regions||intestine||lungs){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   if(lungs)note.setAttribute('aria-live','polite')
    const lastControl=article.querySelector('.lung-speed')??group
    lastControl.after(note)
  }
@@ -465,7 +478,7 @@ function renderFrame(t,autoplay){
    const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
    const beat=wholeHeart&&(heart?running:phase!==null)
-   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
    const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}

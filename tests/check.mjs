@@ -610,6 +610,16 @@ for(const [key,initial] of pairedArticles){
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
 const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
+{
+  const clock=heartbeat()
+  const step=()=>clock(0,0,nextBeatStop((clock(0,0)??0)%1))
+  for(const stop of [squeezed,1,squeezed,1]){
+    assert.equal(step(),stop)
+    assert.equal(clock(5000,0),stop)
+    assert.equal(beatFrame(stop%1).pulse,beatFrame(stop).pulse)
+    assert.equal(clock(6000,1),stop)
+  }
+}
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
