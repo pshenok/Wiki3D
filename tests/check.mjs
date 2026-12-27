@@ -670,6 +670,22 @@ for(const key of ['trachea','bronchi']){
     assert.equal(detailView(context,key,mode,true).parts,context)
   }
 }
+// The chest contains a short vessel above the centre of the rib cage.
+// Button zoom should not carry it out of frame or drift on a round trip.
+{
+  const {veinZoomOrigin}=await import('../docs/anatomy-detail.js')
+  const view={w:320,h:267,cx:160,cy:117}
+  const start=[152,76]
+  let point=start,zoom=1
+  for(const next of [1.27,3.3,6,6,2,1.1,.9,.5,1]){
+    const origin=veinZoomOrigin(point,{...view,zoom},next)
+    point=point.map((v,i)=>origin[i]+(v-origin[i])*next/zoom)
+    assert.ok(Math.abs(point[1]-(view.cy-41/Math.max(1,next)))<1e-8)
+    zoom=next
+  }
+  assert.ok(point.every((v,i)=>Math.abs(v-start[i])<1e-8))
+  assert.deepEqual(veinZoomOrigin([152,-1],{...view,zoom},2),[])
+}
 for(const [key,regions] of Object.entries(vesselRegions)){
   const source=sceneParts('vessels',key)
   const context=sceneParts('vessels',key,true)

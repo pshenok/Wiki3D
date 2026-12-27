@@ -165,3 +165,13 @@ export function heartbeat(){
     return phase
   }
 }
+
+// Bring the highlighted vein nearer the centre as magnification rises.
+// Scale the screen offset by the inverse zoom so zooming out undoes
+// the shift, including when a button press crosses the starting scale.
+export function veinZoomOrigin([x,y],{w,h,cx,cy,zoom},next){
+  if(x<0||x>w||y<0||y>h)return []
+  if(next===zoom)return [x,y]
+  const shift=(Math.max(1,zoom)/Math.max(1,next)-1)/(1-next/zoom)
+  return [x+(x-cx)*shift,y+(y-cy)*shift]
+}

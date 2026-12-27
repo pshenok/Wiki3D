@@ -11,6 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
+import {veinZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -661,6 +662,15 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
+ if(focus==='veins'&&!inBody){
+   const vessel=items.find(d=>d.surfaceKey==='veins')
+   if(vessel){
+     camera()
+     const point=project(bounds(focus,[vessel]).mid,view,scale,cx,H/2)
+     const origin=veinZoomOrigin(point,{w:W,h:H,cx,cy,zoom:cam.zoom},clamp(cam.zoom*factor,.5,6))
+     return zoomBy(factor,...origin)
+   }
+ }
  if(heart&&showsHeartbeat()){
    camera()
    return zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
