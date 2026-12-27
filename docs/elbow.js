@@ -79,7 +79,10 @@ export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.mat
     return {cx,cy:y,size,offset:54}
   }
   const gutter=reverse?(mobile?65:12):mobile?6:w*.0335+68
-  const size=Math.min(1.4,h/320,((reverse?w-x:x)-.415*scale-gutter)/104)
+  // Below 263 px of viewer height the drawings still fit between
+  // Overview and the bottom bar. Retain clearance for the wrist sweep.
+  const heightScale=mobile?Math.max(.84,h/320):h/320
+  const size=Math.min(1.4,heightScale,((reverse?w-x:x)-.415*scale-gutter)/104)
   if(size<=.82)return null
   const inset=gutter+48*size
   return {cx:reverse?w-inset:inset,cy:h*.52,size,offset:41}

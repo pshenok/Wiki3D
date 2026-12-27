@@ -289,6 +289,16 @@ for(let i=0;i<=100;i++){
 const pelvis=point('pelvis',[.10,.96,-.02])
 const thigh=point('femur',hip),knee=point('patella',[.082,.46,.01]),foot=point('feet',hipHeel)
 const profile={w:804,h:724,mobile:false,rot:[0,0,0,0,0,0,1]}
+// A short portrait screen still has room to show which muscle pulls.
+for(const [w,h,x] of [[320,234,195],[360,249,217]]){
+  const layout={...profile,w,h,mobile:true,split:false}
+  const scale=elbowMotion.scale(w,h,true)
+  const pair=muscleLayout(x,h*.4,scale,layout)
+  assert.ok(pair.cy-(pair.offset+17)*pair.size-14>48)
+  assert.ok(pair.cy+(pair.offset+22)*pair.size<h-56)
+  assert.ok(pair.cx+43*pair.size<x-.415*scale)
+  assert.equal(muscleLayout(x,h*.4,scale*2,layout),null)
+}
 // Landscape phones place the zoom toolbar on the left.
 for(const [w,x] of [[250,166],[333,208],[374,229]]){
   const layout={...profile,w,h:272,mobile:true,split:true,progress:.25}
