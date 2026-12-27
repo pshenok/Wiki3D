@@ -993,6 +993,30 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
 assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
+// Equal normals across a shallow facet should not leave a dark line on
+// magnified bone. A deeper groove still needs a visible contact shadow.
+{
+  const {software}=await import('../docs/software.js')
+  let red
+  const engine=software({width:65,height:65,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{red=image.data[4*(32*65+32)]}
+  })})
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[100,100],articulating:true}
+  function groove(slope,group='skeleton'){
+    const vertices=[-.012,0,.012].flatMap(x=>[-.012,.012].flatMap(y=>
+      [x,y,Math.abs(x)*slope,0,0,1,1]))
+    engine.draw([{group,vertices,style:[1,'bc9876',1,0],
+      indices:[0,2,1,1,2,3,2,4,3,3,4,5]}],view)
+    return red
+  }
+  const flat=groove(0)
+  assert.ok(flat>0)
+  assert.equal(groove(.08),flat)
+  assert.ok(groove(.7)<flat-10)
+  assert.ok(groove(.08,'muscles')<groove(0,'muscles'))
+}
+
 // Highlighting a label must leave the neighbouring tissue unchanged.
 {
   const {software}=await import('../docs/software.js')

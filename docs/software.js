@@ -261,7 +261,7 @@ export function software(canvas) {
         project(item,view,width*factor,height*factor,projected)
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
       }
-      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5)
+      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,items.every(d=>tissue(d)===1))
       // Canvas ImageData expects straight alpha.
       if(refine){
         resolve(samples,image,region)
@@ -281,10 +281,17 @@ export function software(canvas) {
 
 // Opposing depth samples cancel flat slopes. The distance cutoff avoids
 // dark outlines from unrelated surfaces far in front of the current one.
-function shadeCreases(depth,pixels,w,h,scale){
+function shadeCreases(depth,pixels,w,h,scale,bones){
   const r=Math.min(9,Math.max(2,Math.round(.004*scale)))
   const k=scale/r
-  const occlusion=d=>d>0&&d<3?d*(1-d/3):0
+  // Magnified bone surfaces have shallow changes of slope between
+  // triangles. Reserve crease shadows for deeper folds and joint gaps.
+  const close=bones?step(1600,3200,scale):0
+  function occlusion(d){
+    if(d<=0||d>=3)return 0
+    const weight=close?1-close*(1-step(.45,1.2,d)):1
+    return d*(1-d/3)*weight
+  }
   for(let y=r;y<h-r;y++)for(let x=r,i=y*w+r;x<w-r;x++,i++){
     const z=depth[i]
     if(z===-Infinity)continue
