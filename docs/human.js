@@ -284,6 +284,15 @@ function sync(){
  anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
  const details=article.querySelector('.anatomy-detail')
+ // Keep the breathing buttons above the view selector that disappears
+ // on the first step. With heart has its own controls and keyboard step.
+ if(breath&&details){
+   const panel=article.querySelector('.breathing')
+   if(selection==='withHeart'){
+     const note=article.querySelector('.detail-note')
+     if(panel.previousElementSibling!==note)note.after(panel)
+   }else if(panel.nextElementSibling!==details)details.before(panel)
+ }
  if(details)details.hidden=!!(breath?.active||demo?.active)
  const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
  items=visible.parts

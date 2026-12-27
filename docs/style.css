@@ -529,11 +529,12 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 @media (orientation:landscape){
  @container breath-article (max-height:300px){
-   #article .eyebrow:has(~ .breathing .breath-back:not([hidden])),#article .latin:has(~ .breathing .breath-back:not([hidden])){display:none}
-   #article h2[tabindex]{font-size:21px;line-height:24px;margin:2px 0}
+   #article .article-controls{padding-block:0}
+   #article h2[tabindex]{display:inline-block;font-size:21px;line-height:24px;margin:0 7px 0 0}
+   #article .latin{display:inline;font-size:13px}
    .breathing{margin-top:2px}
    .breathing>div+div{margin-block:3px}
-   .breathing>span{font-size:13px;line-height:1.3;min-height:3.9em}
+   .breathing>span{font-size:13px;line-height:1.3;min-height:2.6em}
  }
 }
 .windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
