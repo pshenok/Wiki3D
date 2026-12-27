@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -35,7 +35,7 @@ export const wristMotion={
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
   name:'wrist',label:'Bend wrist',mid:[.25,.852,.048],yaw:-1.16,
-  scale:(w,h,mobile)=>Math.min(w/.44,h*(mobile?1.95:2.14)),
+  scale:(w,h,mobile)=>Math.min(w/.44,mobile?Math.min(h*1.95,sweepScale(h,.137,15)):h*2.14),
   target:jointTarget(wrist),
   keywords:'flexion extension palm fingers forearm tendons hand muscles',
   steps:[

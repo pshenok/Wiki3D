@@ -40,6 +40,14 @@ export function jointTarget(pivot){
 export const heel=[.075,.015,-.066]
 export const wrist=[.256,.886,.017]
 
+// On phones the joint view is centred at 43.7% of the viewer height.
+// Keep the lowest point of the fingertip or toe sweep above the 56 px
+// toolbar area, with space for the arrow shaft and its head.
+export function sweepScale(h,reach,arrow){
+  const room=Math.max(.2*h,.563*h-56-arrow-6)
+  return room/reach
+}
+
 // Show the last part of the motion, including when a reader pauses.
 // These demonstrations reverse at one quarter and three quarters.
 export function tipTrail(joint,tip,rotation,t,extra=0){

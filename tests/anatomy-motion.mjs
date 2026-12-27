@@ -328,6 +328,21 @@ const socketAt=(progress,side)=>socketView([402+side*120,107],550,
 assert.equal(socketAt(.25,0),null)
 assert.equal(socketView([60,100],550,profile),null)
 assert.equal(socketView([-50,100],550,profile),null)
+// A whole sweep, including the arrowhead, must clear the phone toolbar.
+for(const [motion,joint,tip,rotation] of [
+  [wristMotion,wrist,[.278,.733,.093],bend],
+  [ankleMotion,ankle,[.117,.013,.135],tilt]
+]){
+  for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
+    const scale=motion.scale(w,h,true)
+    for(let i=0;i<=100;i++){
+      for(const p of tipTrail(joint,tip,rotation,i/100,15/scale)){
+        const y=.437*h+(motion.mid[1]-p[1])*scale
+        assert.ok(y+6<=h-56,motion.name)
+      }
+    }
+  }
+}
 // Button zoom must keep the pivot in frame even as the limb swings
 // away from the centre of the opening view.
 for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wrist],[ankleMotion,ankle]]){
