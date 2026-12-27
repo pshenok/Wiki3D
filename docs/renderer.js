@@ -27,6 +27,8 @@ function webgl(canvas, gl) {
   gl.uniform1i(u.grain,1)
   gl.uniform1i(u.depths,0)
   const animated=new Map()
+  const originals=new Map()
+  const restPos=gl.getAttribLocation(program,'restPos')
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
@@ -38,11 +40,28 @@ function webgl(canvas, gl) {
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
+    // Sample the grain in the rest pose so it follows the tissue. Most
+    // movements reuse the original mesh. Refined surfaces need their own
+    // matching coordinates, uploaded once for the lifetime of the lesson.
+    if(d.rest){
+      const original=originals.get(d.rest)
+      if(original)gl.bindBuffer(gl.ARRAY_BUFFER,original)
+      else{
+        d.restBuffer=gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER,d.restBuffer)
+        gl.bufferData(gl.ARRAY_BUFFER,d.rest,gl.STATIC_DRAW)
+      }
+    }
+    gl.enableVertexAttribArray(restPos)
+    gl.vertexAttribPointer(restPos,3,gl.FLOAT,false,28,0)
     d.indexBuffer=gl.createBuffer()
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
-  for(const d of data)upload(d)
+  for(const d of data){
+    upload(d)
+    originals.set(d.vertices,d.vertexBuffer)
+  }
   gl.enable(gl.DEPTH_TEST)
   gl.enable(gl.CULL_FACE)
   gl.enable(gl.BLEND)
@@ -62,13 +81,14 @@ function webgl(canvas, gl) {
       if(items.includes(item))continue
       gl.deleteVertexArray(geo.vao)
       gl.deleteBuffer(geo.vertexBuffer)
+      if(geo.restBuffer)gl.deleteBuffer(geo.restBuffer)
       gl.deleteBuffer(geo.indexBuffer)
       animated.delete(item)
     }
     for(const d of items)if(d.dynamic){
       let geo=animated.get(d)
       if(!geo){
-        geo={dynamic:true,vertices:d.vertices,indices:d.indices,pose:d.pose}
+        geo={dynamic:true,rest:d.rest,vertices:d.vertices,indices:d.indices,pose:d.pose}
         upload(geo)
         animated.set(d,geo)
       }else if(geo.pose!==d.pose){

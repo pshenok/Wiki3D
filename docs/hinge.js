@@ -5,7 +5,7 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
     if(part.key===fixed)return part
     const vertices=part.vertices.slice()
     groups.push({vertices,source:part.vertices})
-    return {...part,vertices,dynamic:true,style:[1,'65d8d4',1,0],min,max}
+    return {...part,vertices,rest:part.vertices,dynamic:true,style:[1,'65d8d4',1,0],min,max}
   })
   return {
     items,
@@ -192,7 +192,7 @@ export function muscleLayer(part,joint,rotation,{low,span,sign,min,max}){
     const slope=u<=0?0:-6*u*(1-u)/span
     weights.push({i,weight,slope})
   }
-  const item={...part,vertices,dynamic:true,style:part.style.slice(),min,max}
+  const item={...part,vertices,rest:source,dynamic:true,style:part.style.slice(),min,max}
   return {
     item,
     move(t){

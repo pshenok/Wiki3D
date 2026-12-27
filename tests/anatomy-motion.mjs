@@ -110,6 +110,9 @@ const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
 const originalWall=wallPoint.slice()
 const demo=swallowScene({vertices:wallPoint},{})
 const [bite,stomachOverlay,wall]=demo.items
+assert.equal(wall.rest,wallPoint)
+assert.deepEqual(bite.rest,bite.vertices)
+assert.notEqual(bite.rest,bite.vertices)
 assert.ok(stomachOverlay.cutaway&&wall.cutaway)
 assert.equal(bite.style[2],1)
 assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
@@ -171,6 +174,8 @@ const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
 const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
+assert.equal(arm.items[1].rest,lower.vertices)
+assert.equal(arm.items[2].rest,hand.vertices)
 const reach=distance(lower.vertices,hand.vertices)
 for(let i=0;i<=40;i++){
   const t=i/40
@@ -398,6 +403,8 @@ export function checkJawMesh(name,raw,indices){
   const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
   const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
   const rest=moved.slice()
+  assert.deepEqual(scene.items[0].rest,rest)
+  assert.notEqual(scene.items[0].rest,moved)
   assert.deepEqual(rest.subarray(0,original.length),original)
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
@@ -548,6 +555,8 @@ export function checkLimbMuscle(name,raw){
   const scene=build([],[{name,key:meshes[name].key,vertices,style}])
   const [item]=scene.items
   const v=item.vertices
+  assert.equal(item.rest,vertices)
+  assert.notEqual(item.rest,v)
   for(let i=0;i<=20;i++){
     const t=i/20
     scene.move(t)

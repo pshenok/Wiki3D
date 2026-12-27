@@ -57,10 +57,11 @@ function bite(){
 
 export function swallowScene(tube,stomach){
   const food=bite(),offsets=food.vertices.slice()
+  food.rest=offsets
   // Split the long wall faces once so the travelling bulge bends smoothly.
   const surface=tube.indices?subdivide(tube):tube
   const source=surface.vertices
-  const wall={...tube,indices:surface.indices,vertices:source.slice(),dynamic:true,cutaway:true,style:[1,'ffac92',.40,1],
+  const wall={...tube,indices:surface.indices,vertices:source.slice(),rest:source,dynamic:true,cutaway:true,style:[1,'ffac92',.40,1],
     min:[-.02,1.19,-.05],max:[.04,1.47,.04]}
   const axis=[],gradient={slope:0}
   for(let i=0;i<source.length;i+=7){

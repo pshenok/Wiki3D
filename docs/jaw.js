@@ -49,6 +49,7 @@ export function jawScene(parts){
       mask=refined
     }
     const source=moved.vertices
+    moved.rest=source
     moved.vertices=source.slice()
     groups.push({source,vertices:moved.vertices,mask})
     return moved
