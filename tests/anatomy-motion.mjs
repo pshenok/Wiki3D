@@ -109,8 +109,17 @@ for(let step=0;step<=100;step++){
     const target=swallowMotion.target(point,zoom)
     for(const [i,v] of point.entries()){
       const original=v-swallowMotion.mid[i]
-      assert.ok(Math.abs((v-target[i])*zoom-original/zoom)<1e-9)
+      const shift=original/zoom-(v-target[i])*zoom
+      if(i===1&&t<.8)assert.ok(shift>=-1e-9&&shift<.015*zoom)
+      else assert.ok(Math.abs(shift)<1e-9)
     }
+  }
+  // At the squeeze step, clear Overview above and Guides below on a small phone.
+  if(t===.4){
+    const h=267,scale=swallowMotion.scale(320,h,true)*6
+    const projectY=y=>h/2+(swallowMotion.target(point,6)[1]-y)*scale
+    assert.ok(projectY(squeezeAt(t).point[1])>64)
+    assert.ok(projectY(point[1]-.013)<h-56)
   }
   const organ=t<.9?meshes.esophagus:meshes.stomach
   point.forEach((n,k)=>assert.ok(n>=organ.min[k]&&n<=organ.max[k]))

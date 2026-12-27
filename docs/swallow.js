@@ -102,7 +102,12 @@ export const swallowMotion={
   // opening view unchanged and some visible travel along the tube.
   target(point,zoom){
     if(!point||zoom<=1)return this.mid
-    return point.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
+    // Frame the contraction and bite together in close-up, easing back
+    // to the bite alone as it reaches the stomach entrance.
+    const target=point.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
+    const t=Math.max(0,Math.min(1,(point[1]-biteHeight(.8))/(biteHeight(.62)-biteHeight(.8))))
+    target[1]+=squeezeOffset*.5*(1-1/zoom)*t*t*(3-2*t)
+    return target
   },
   keywords:'food bite peristalsis oesophagus',
   steps:[
@@ -199,9 +204,12 @@ export function swallowGuide(viewer){
         squeeze.setAttribute('transform',`translate(${sx} ${sy})`)
         arrows.firstElementChild.setAttribute('transform',`translate(${-gap} 0)`)
         arrows.lastElementChild.setAttribute('transform',`translate(${gap} 0)`)
-        label.setAttribute('x',gap+23)
         const limit=rightInset&&visible?cx-43*size:w-(mobile&&sy<132?58:0)
-        label.style.display=right+76<limit?'':'none'
+        const start=visible&&!rightInset?cx+43*size:gutter
+        const onLeft=right+76>=limit&&left>start+76&&(!mobile||sy>64)
+        label.setAttribute('text-anchor',onLeft?'end':'start')
+        label.setAttribute('x',onLeft?-gap-23:gap+23)
+        label.style.display=onLeft||right+76<limit?'':'none'
       }
       if(!visible)return
       const angle=Math.atan2(y-cy,x-cx)
