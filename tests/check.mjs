@@ -613,17 +613,19 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     // After entering the hollow tube, a ray from the route should meet
     // both the inner and outer surfaces, including around the tight bend.
     const {eggPoint}=await import('../docs/egg-path.js')
-    const tube=parts.find(d=>d.name==='fallopian_tube_l')
-    const points=Array.from({length:tube.vertices.length/7},(_,i)=>new Vector3().fromArray(tube.vertices,i*7))
-    const ray=new Ray(new Vector3(),new Vector3(.01,.03,1).normalize()),hit=new Vector3()
-    const ids=tube.indices
-    for(let i=20;i<400;i++){
-      ray.origin.fromArray(eggPoint(.1+i*.002))
-      let crossings=0
-      for(let j=0;j<ids.length;j+=3){
-        if(ray.intersectTriangle(points[ids[j]],points[ids[j+1]],points[ids[j+2]],false,hit))crossings++
+    const original=parts.find(d=>d.name==='fallopian_tube_l')
+    for(const tube of [original,subdivide(original)]){
+      const points=Array.from({length:tube.vertices.length/7},(_,i)=>new Vector3().fromArray(tube.vertices,i*7))
+      const ray=new Ray(new Vector3(),new Vector3(.01,.03,1).normalize()),hit=new Vector3()
+      const ids=tube.indices
+      for(let i=20;i<400;i++){
+        ray.origin.fromArray(eggPoint(.1+i*.002))
+        let crossings=0
+        for(let j=0;j<ids.length;j+=3){
+          if(ray.intersectTriangle(points[ids[j]],points[ids[j+1]],points[ids[j+2]],false,hit))crossings++
+        }
+        assert.ok(crossings>=2&&crossings%2===0,'Egg marker off route at sample '+i)
       }
-      assert.ok(crossings>=2&&crossings%2===0,'Egg marker off route at sample '+i)
     }
     const blob=await fs.readFile(new URL('../docs/female-lite.bin',import.meta.url))
     const buffer=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.length)
@@ -646,7 +648,7 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
   for(const part of parts.filter(d=>referenceFor(d.key))){
-    assert.equal(rounds(part)||0,['ovaries','prostate'].includes(part.key)?2:0)
+    assert.equal(rounds(part)||0,({ovaries:2,prostate:2,tubes:1})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){

@@ -1,10 +1,10 @@
 // Only meshes checked for consistent face winding at each level.
 const limbBones=new Set(['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'])
-const levels={ovaries:2,prostate:2,
+const levels={tubes:1,ovaries:2,prostate:2,
   stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,pancreas:2,liver:1,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set([...limbBones,'ovaries','prostate','brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
+const guarded=new Set([...limbBones,'tubes','ovaries','prostate','brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part){
   // Refine the wall and large vessels in the isolated heart. Keep the
@@ -34,6 +34,8 @@ export function splitEdge(name,v,a,b){
 export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   // Limit rounding to a quarter millimetre on the limb and shoulder bones.
   if(limbBones.has(key))limit=Math.min(limit,.00025)
+  // Keep the thin tube walls and the fringes at the opening close to the source.
+  if(key==='tubes')limit=Math.min(limit,.00005)
   const count=v.length/7
   // At most three new vertices per face. The brain exceeds 16-bit indices.
   const capacity=count+ids.length
