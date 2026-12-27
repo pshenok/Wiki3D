@@ -120,6 +120,13 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
     assert.deepEqual(point,new Float32Array([side*.1,2,0]))
   }
   assert.equal(surfacePoint([{key:'scapula'}],'scapula'),undefined)
+  for(const side of [-1,1]){
+    const x=.12*side,edge=.10*side
+    const cap={key:'patella',min:[x-.02,.49,.02],max:[x+.02,.53,.04],
+      vertices:new Float32Array([edge,.51,.03,0,0,1,1,x,.51,.04,0,0,1,1,x,.51,.02,0,0,-1,1])}
+    assert.deepEqual(surfacePoint([cap],'patella'),new Float32Array([x,.51,.04]))
+    assert.deepEqual(surfacePoint([cap],'patella',[edge,.51,.03]),new Float32Array([edge,.51,.03]))
+  }
 }
 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them

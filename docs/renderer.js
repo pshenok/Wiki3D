@@ -213,7 +213,15 @@ export function bounds(key,source) {
 }
 // A bounding box can center on empty space between paired structures.
 // Snap the preferred label position to the selected anatomy once per view.
-export function surfacePoint(items,key,preferred=bounds(key).mid){
+export function surfacePoint(items,key,preferred){
+  // For a single selected side, aim at the front of that reference's
+  // mesh. The midpoint of both sides pulls the ring to the inner edge.
+  if(!preferred){
+    const part=items.length===1&&items[0].key===key?items[0]:null
+    preferred=part?.min&&part.max
+      ?[(part.min[0]+part.max[0])/2,(part.min[1]+part.max[1])/2,part.max[2]]
+      :bounds(key).mid
+  }
   let best=Infinity,vertices,index
   for(const part of items){
     if(part.key!==key||!part.vertices)continue
