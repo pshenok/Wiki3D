@@ -196,7 +196,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail}=await import('../docs/jaw.js')
+const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -218,6 +218,15 @@ for(const [w,h] of [[320,267],[390,361]]){
       }
     }
   }
+}
+// At the same jaw position the glide cue reverses on closing.
+for(const t of [0,.5,1])assert.ok(glideArrow(t).opacity<1e-10)
+for(const t of [.25,.75])assert.equal(glideArrow(t).opacity,1)
+for(let i=1;i<50;i++){
+  const t=i/100,out=glideArrow(t),back=glideArrow(1-t)
+  assert.ok(out.turn>90&&out.turn<180)
+  assert.ok(Math.abs(out.turn-back.turn-180)<1e-6)
+  assert.ok(Math.abs(out.opacity-back.opacity)<1e-9)
 }
 const startJoint=jointDetail(restPose)
 assert.deepEqual(startJoint,{x:14,y:-20,turn:15})

@@ -84,7 +84,7 @@ export const jawMotion={
   keywords:'opening closing mouth chewing',
   steps:[
     {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, gold marks the jaw joint.'},
-    {from:0.15,at:.25,text:'The chin drops as the lower jaw pivots.'},
+    {from:0.15,at:.25,text:'The chin drops as the jaw pivots and slides forward.'},
     {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'The joint slides forward from the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower jaw returns to its starting position.'}
@@ -105,6 +105,16 @@ const chinPath=Array.from({length:21},(_,i)=>chinAt(i/40))
 // viewing the other side so both the glide and rotation change direction.
 export function jointDetail({angle,y,z}){
   return {x:14-(z-pivotZ)*3200,y:-20+(pivotY-y)*3200,turn:15-angle*180/Math.PI}
+}
+
+// Follow translation alone. The chin also swings about the joint and
+// its direction arrow would give the wrong slope for the sliding pivot.
+export function glideArrow(progress){
+  const before=jointDetail(jawPose(progress-.015))
+  const after=jointDetail(jawPose(progress+.015))
+  const dx=after.x-before.x,dy=after.y-before.y
+  const speed=Math.hypot(dx,dy)
+  return {turn:Math.atan2(dy,dx)*180/Math.PI,opacity:Math.min(1,speed/2)}
 }
 
 // Track the near condyle in profile. Fade the marker as the
@@ -137,6 +147,7 @@ function jawGuide(viewer){
               <circle r="3" fill="#ffda87"/>
             </g>
             <circle cx="14" cy="-20" r="11" stroke="#ffda87" stroke-width="1.5" stroke-dasharray="2 4"/>
+            <path d="M-12 0H12M6 -6L12 0L6 6" stroke="#ffda87" stroke-width="3" stroke-linejoin="round"/>
           </g>
           <text y="63" fill="#ffda87" font-size="15" text-anchor="middle">Jaw joint</text>
         </g>
@@ -145,7 +156,7 @@ function jawGuide(viewer){
   const group=svg.firstElementChild
   const [rest,edge,ring,guide,detail]=group.children
   const [leader,dial]=detail.children
-  const diagram=dial.children[1],lever=diagram.children[1]
+  const diagram=dial.children[1],lever=diagram.children[1],slide=diagram.lastElementChild
   const [path,arrow]=guide.children
   viewer.append(svg)
   return {
@@ -168,6 +179,9 @@ function jawGuide(viewer){
       detail.setAttribute('display',show?'inline':'none')
       if(show){
         const {x,y,turn}=jointDetail(pose)
+        const glide=glideArrow(progress)
+        slide.setAttribute('opacity',glide.opacity)
+        slide.setAttribute('transform',`translate(-12 -31) rotate(${glide.turn})`)
         const u=radius/distance
         leader.setAttribute('d',`M${now[0]+(dx-now[0])*u} ${now[1]+(dy-now[1])*u}L${dx} ${dy}`)
         dial.setAttribute('transform',`translate(${dx} ${dy}) scale(${factor})`)
