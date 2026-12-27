@@ -1,5 +1,5 @@
 import {rounds,subdivide} from './anatomy-surface.js'
-import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
+import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
 import { human as articles } from './locale.js'
@@ -273,6 +273,7 @@ export async function renderer(canvas,forceCPU=false) {
         if(!geo){
           geo=subdivide(source)
           if(levels===2)geo=subdivide(geo,.000125)
+          if(d.name==='arch')alignArchRims(geo)
           surfaces.set(d.name,geo)
         }
       }

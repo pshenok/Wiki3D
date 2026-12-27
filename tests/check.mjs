@@ -674,7 +674,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(body,'heart','trace',true).parts,body)
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
-const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
+const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
 const {advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   const clock=heartbeat()
@@ -1020,6 +1020,25 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         assert.equal(offset,next.indices.length)
         mesh=next
+      }
+      if(name==='arch'){
+        const before={...mesh,vertices:mesh.vertices.slice()}
+        alignArchRims(mesh)
+        let changed=0
+        const v=mesh.vertices
+        for(let i=0;i<v.length;i+=7){
+          const d=Math.hypot(v[i]-before.vertices[i],v[i+2]-before.vertices[i+2])
+          if(!d)continue
+          changed++
+          assert.ok(d<.0008)
+          assert.equal(v[i+1],Math.fround(1.359))
+          assert.ok(Math.abs(Math.hypot(v[i]-.006,v[i+2]-.0245)-.012)<1e-8)
+        }
+        for(let j=0;j<mesh.indices.length;j+=3){
+          const a=faceNormal(before,j),b=faceNormal(mesh,j)
+          if(a.some(x=>x!==0))assert.ok(a.reduce((sum,x,k)=>sum+x*b[k],0)>0,'arch rim winding')
+        }
+        assert.ok(changed>0)
       }
     }
   }
