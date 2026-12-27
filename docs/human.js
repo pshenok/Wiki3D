@@ -450,12 +450,35 @@ function sync(){
      button.dataset.organ=key
      button.onmouseenter=button.onfocus=()=>highlight(key)
      button.onmouseleave=button.onblur=()=>highlight('')
-     button.onclick=event=>openPelvicOrgan(key,event.detail===0)
+     // Touch has no hover. Preview while pressed, keeping quick taps
+     // and keyboard activation as direct links to the organ.
+     let pressedAt,previewed=false
+     button.onpointerdown=event=>{
+       previewed=false
+       if(event.pointerType!=='touch'||!event.isPrimary)return
+       pressedAt=event.timeStamp
+       highlight(key)
+     }
+     button.onpointerup=button.onpointercancel=event=>{
+       if(event.pointerType!=='touch'||!event.isPrimary)return
+       previewed=event.type==='pointerup'&&event.timeStamp-pressedAt>=400
+       highlight('')
+     }
+     button.onclick=event=>{
+       if(previewed&&event.detail){
+         previewed=false
+         highlight('')
+         return
+       }
+       openPelvicOrgan(key,event.detail===0)
+     }
      note.append(button)
    }
    const text=document.createElement('span')
    text.textContent=female?'Find an ovary on each side of the uterus.':'Rotate the model to see the prostate below the bladder.'
-   text.textContent+=' Select an organ on the model or by name.'
+   text.textContent+=navigator.maxTouchPoints
+     ?' Hold a name to highlight it. Tap to open.'
+     :' Select an organ on the model or by name.'
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
