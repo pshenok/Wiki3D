@@ -69,7 +69,7 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc,musclePair}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
@@ -148,6 +148,21 @@ for(let i=0;i<=100;i++){
 const pelvis=point('pelvis',[.10,.96,-.02])
 const thigh=point('femur',hip),knee=point('patella',[.082,.46,.01]),foot=point('feet',hipHeel)
 const profile={w:804,h:724,mobile:false,rot:[0,0,0,0,0,0,1]}
+// Landscape phones place the zoom toolbar on the left.
+for(const [w,x] of [[250,166],[333,208],[374,229]]){
+  const layout={...profile,w,h:272,mobile:true,split:true,progress:.25}
+  const pair=muscleLayout(x,107,247,layout)
+  assert.ok(pair.cx-43*pair.size>x&&pair.cx+43*pair.size<w)
+  assert.ok(pair.cy-(pair.offset+32)*pair.size>0)
+  const reverse={...layout,rot:[0,0,0,0,0,0,-1]}
+  const mirrored=muscleLayout(182,135,247,reverse)
+  assert.ok(mirrored.cx-43*mirrored.size>=52)
+  assert.equal(muscleLayout(70,107,247,reverse),null)
+  if(w>=333){
+    const socket=socketView([x-10,57],150,layout)
+    assert.ok(socket.cx-43*socket.size>=52)
+  }
+}
 const socketAt=(progress,side)=>socketView([402+side*120,107],550,
   {...profile,progress,rot:[0,0,0,0,0,0,side]})
 assert.equal(socketAt(.25,0),null)

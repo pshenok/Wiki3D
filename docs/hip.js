@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,restGuide} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,restGuide,landscapePhone} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
@@ -36,13 +36,13 @@ export const hipMotion={
 // Schematic section through the joint. Its centre stays fixed while the
 // ball turns with the shaft. The socket belongs to the stationary pelvis.
 // https://openstax.org/books/anatomy-and-physiology/pages/9-6-anatomy-of-selected-synovial-joints
-export function socketView([x,y],scale,{w,h,mobile,rot,progress}){
+export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapePhone?.matches}){
   const sign=Math.sign(rot[6])
-  const size=Math.min(w/396,h/330,1.55)
+  const size=Math.min(w/396,h/330,split?.76:1.55)
   if(size<=.69||Math.abs(rot[6])<=.78||x<0||x>w||y<0||y>h)return null
   // Leave room for Overview above the diagram and the zoom toolbar
   // beside it. Hide the cutaway when it would cover the leg's sweep.
-  const gutter=mobile?(sign<0?68:8):(sign>0?w*.0335+68:12)
+  const gutter=split?(sign>0?54:8):mobile?(sign<0?68:8):(sign>0?w*.0335+68:12)
   const inset=Math.max(gutter+45*size,w*(mobile?.18:.22))
   const cx=sign>0?inset:w-inset
   const cy=Math.max(h*.26,(mobile?56:79)+64*size)

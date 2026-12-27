@@ -1,4 +1,4 @@
-import {hingeScene,wrist} from './hinge.js'
+import {hingeScene,wrist,landscapePhone} from './hinge.js'
 // A simplified hinge through the distal end of the left humerus.
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
@@ -64,8 +64,28 @@ export function musclePair(progress){
   }))
 }
 
-function muscleDiagram(name,y){
-  return `<g transform="translate(0 ${y})">
+// Keep both muscles outside the wrist sweep. On short phones the
+// angle fits between the drawings, opposite the moving forearm.
+export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.matches}){
+  if(Math.abs(rot[6])<=.72||h<=228)return null
+  const reverse=rot[6]<0
+  if(split){
+    const room=reverse?x-52:w-x
+    const size=Math.min(1,h/300,(room-14)/94)
+    const cx=reverse?52+46*size:w-8-46*size
+    const top=cx-46*size<115?48:0
+    if(size<=.68||y<top+88*size||y>h-83*size-40)return null
+    return {cx,cy:y,size,offset:54}
+  }
+  const gutter=reverse?(mobile?65:12):mobile?6:w*.0335+68
+  const size=Math.min(1.4,h/320,((reverse?w-x:x)-.415*scale-gutter)/104)
+  if(size<=.82)return null
+  const inset=gutter+48*size
+  return {cx:reverse?w-inset:inset,cy:h*.52,size,offset:41}
+}
+
+function muscleDiagram(name){
+  return `<g>
     <text text-anchor="middle" y="-17" font-weight="600">${name}</text>
     <g>
       <path d="M-43 0H43" stroke="#f9e1c5" stroke-width="4"/>
@@ -94,8 +114,8 @@ export function elbowGuide(viewer){
     </g>
     <circle stroke="#ffda87" stroke-width="2" fill="none"/>
     <g stroke-linecap="round">
-      ${muscleDiagram('Biceps',-41)}
-      ${muscleDiagram('Triceps',41)}
+      ${muscleDiagram('Biceps')}
+      ${muscleDiagram('Triceps')}
     </g>
     <defs>
       <linearGradient id="armFibres" x2="0" y2="1">
@@ -110,18 +130,16 @@ export function elbowGuide(viewer){
     remove:()=>svg.remove(),
     draw(project,scale,{progress,rot,w,h,mobile}){
       const [x,y]=project(elbow)
-      // Keep the comparison outside the hand's full sweep and zoom controls.
-      const reverse=rot[6]<0
-      const gutter=reverse?(mobile?65:12):mobile?6:w*.0335+68
-      const size=Math.min(1.4,h/320,((reverse?w-x:x)-.415*scale-gutter)/104)
-      const show=size>.82&&Math.abs(rot[6])>.72&&h>228
-      pair.setAttribute('display',show?'inline':'none')
-      if(show){
-        const inset=gutter+48*size
-        pair.setAttribute('transform',`translate(${reverse?w-inset:inset} ${h*.52}) scale(${size})`)
+      const layout=muscleLayout(x,y,scale,{rot,w,h,mobile})
+      pair.setAttribute('display',layout?'inline':'none')
+      if(layout){
+        const {cx,cy,size,offset}=layout
+        pair.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
         pair.setAttribute('font-size',Math.max(14,13/size))
         musclePair(progress).forEach(({length,pull},i)=>{
-          const [name,body,arrows]=pair.children[i].children
+          const row=pair.children[i]
+          row.setAttribute('transform',`translate(0 ${i?offset:-offset})`)
+          const [name,body,arrows]=row.children
           name.setAttribute('fill',pull>.2?'#83fff5':'#d2deeb')
           body.setAttribute('transform',`scale(${length} ${1/Math.sqrt(length)})`)
           arrows.setAttribute('opacity',pull)
@@ -133,7 +151,7 @@ export function elbowGuide(viewer){
       const side=Math.sign(rot[6])
       const offset=Math.max(18,scale*.035+7)
       const tx=x+side*offset
-      const fits=side>0?tx+42<w:tx-42>0
+      const fits=side>0?tx+42<w:tx-42>(landscapePhone?.matches?52:0)
       // A foreshortened sector is misleading when viewed along the arm.
       const visible=fits&&y>12&&y<h-12&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')

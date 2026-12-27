@@ -61,6 +61,9 @@ export function poseName(angle,positive='Flexion',negative='Extension'){
   return bendDegrees(angle)==='0°'?'Neutral':angle>0?positive:negative
 }
 
+// On short landscape screens the zoom toolbar moves from right to left.
+export const landscapePhone=globalThis.matchMedia?.('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+
 // Keep the resting position visible in profile, behind the moving bones.
 export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -85,7 +88,7 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
       const tx=jx+side*(12+labelOffset*scale)
-      const edge=side>0?w-(mobile&&jy<132?54:6):6
+      const edge=landscapePhone?.matches?(side>0?w-6:52):side>0?w-(mobile&&jy<132?54:6):6
       const space=side*(edge-tx)
       const fits=space>32
       const visible=fits&&jy>14&&jy<h-14&&Math.abs(rot[6])>.72
