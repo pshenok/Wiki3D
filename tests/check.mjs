@@ -547,13 +547,28 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,nextBeatStop}=await import('../docs/heartbeat.js')
 for(const [side,oxygen,from,to] of [['Right','oxygen-poor','body','lungs'],['Left','oxygen-rich','lungs','aorta']]){
   const filling=flowNote(side,false,false).toLowerCase()
   assert.ok(filling.includes(oxygen)&&filling.includes(from))
   assert.ok(flowNote(side,true,false).includes(to))
   assert.ok(flowNote(side,false,true).includes(oxygen))
   assert.equal(flowNote(side,true,true),flowNote(side,false,true))
+}
+// A shared stop shows the same example as the original lesson, even
+// when rounding a frame immediately before or after contraction.
+for(let i=0;i<=1000;i++){
+  const phase=i/1000,{out}=beatFrame(phase)
+  const side=beatGuide('',out,true,false)
+  assert.equal(side,out?'Left':'Right')
+  assert.equal(beatGuide('',beatFrame(beatPercent(phase)/100).out,true,false),side)
+  assert.ok(flowNote(side,out,false).includes(out?'aorta':'vena cava'))
+  assert.equal(beatGuide('',out,false,false),'')
+  assert.equal(beatGuide('',out,true,true),'')
+  for(const pinned of ['Left','Right']){
+    assert.equal(beatGuide(pinned,out,true,false),pinned)
+    assert.equal(beatGuide(pinned,out,true,true),pinned)
+  }
 }
 assert.equal(slowBeatMs*squeezed,3000)
 // One beat ends on the fully refilled pose even if a frame overshoots.

@@ -34,6 +34,15 @@ function flowFrame(out,travel){
   return {out,travel,pulse:-.057*(out?travel:1-travel)}
 }
 
+// In a teaching beat, point out one example vessel per phase. Keep the
+// ordinary model clear and avoid switching labels at full speed. A route
+// chosen by the reader stays pinned through both phases.
+export function beatGuide(selected,out,studying,fast){
+  if(selected)return selected
+  if(!studying||fast)return ''
+  return out?'Left':'Right'
+}
+
 // Let readers follow one circuit without stopping the other side.
 export function flowNote(side,out,fast){
   if(side==='Right'){
@@ -162,13 +171,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     selected=selected===route.dataset.side?'':route.dataset.side
     if(selected)locate(selected)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
-    describe(beatFrame(phase).out)
     redraw()
   }
-  function describe(out){
+  function describe(side,out,fast){
     const text=once&&phase===1&&!selected
       ?'One beat complete. Both ventricles have filled again.'
-      :flowNote(selected,out,playing&&!slow)
+      :flowNote(side,out,fast)
     if(note.textContent!==text)note.textContent=text
   }
   function update(){
@@ -246,13 +254,17 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
         if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       }
-      const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
-      marker.hidden=!point
-      const tag=point&&vesselLabel(selected,point.centre,project([.024,1.365,.03]),viewport)
+      const fast=playing&&!slow
+      // Phase zero is also the last filled pose. Avoid flashing the vein
+      // on the initial frame when a slow contraction is about to start.
+      const side=beatGuide(selected,out,studying&&!(playing&&phase===0),fast)
+      const point=vesselArrow(side,frame,fast,project,rot)
+      const tag=point&&vesselLabel(side,point.centre,project([.024,1.365,.03]),viewport)
+      marker.hidden=!point||(!selected&&!tag)
       label.setAttribute('display',tag?'inline':'none')
       if(tag){
         const {tx,ty}=tag,[x,y]=point.centre
-        const right=selected==='Right',sign=right?-1:1
+        const right=side==='Right',sign=right?-1:1
         label.style.color=right?'#92efff':'#ffb4a4'
         label.style.opacity=Math.min(1,(rot[8]-.78)*10)
         vein.setAttribute('display',right?'inline':'none')
@@ -271,7 +283,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       }
       panel.classList.toggle('pumping',out)
       panel.style.setProperty('--travel',travel)
-      describe(out)
+      describe(side,out,fast)
       return pulse
     }
   }
