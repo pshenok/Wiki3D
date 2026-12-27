@@ -184,6 +184,24 @@ assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
 assert.deepEqual(jawPose(1),restPose)
+// Both the fixed and sliding rings must clear the mobile guide bar
+// and zoom controls when examining the joint from either side.
+assert.equal(jawMotion.target(null,1),jawMotion.mid)
+for(const [w,h] of [[320,267],[390,361]]){
+  for(const zoom of [1,2,4,6]){
+    const center=jawMotion.target(null,zoom)
+    const scale=jawMotion.scale(w,h,true)*zoom
+    const radius=Math.max(9,.012*scale)+2
+    for(const sign of [1,-1]){
+      const rot=transform(sign*jawMotion.yaw,0)
+      for(const pose of [restPose,widePose]){
+        const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
+        assert.ok(x-radius>0&&x+radius<w-50)
+        assert.ok(y-radius>50&&y+radius<h-56)
+      }
+    }
+  }
+}
 const startJoint=jointDetail(restPose)
 assert.deepEqual(startJoint,{x:14,y:-20,turn:15})
 for(let i=0;i<=100;i++){

@@ -1,3 +1,5 @@
+import {jointTarget} from './hinge.js'
+
 // Approximate joint axis between the condyles of the source mandible.
 // Illustrate the combined pivot and glide described by NIDCR (page 2).
 // https://www.nidcr.nih.gov/sites/default/files/2022-02/tmj-disorders-archived.pdf
@@ -64,8 +66,12 @@ export function jawScene(parts){
   }
 }
 
+const mid=[0,1.595,-.014]
 export const jawMotion={
-  guide:jawGuide,name:'jaw',label:'Move jaw',mid:[0,1.595,-.014],yaw:-1.16,
+  guide:jawGuide,name:'jaw',label:'Move jaw',mid,yaw:-1.16,
+  // Centre the vertical glide at high zoom. Keep the same depth so
+  // the near joint clears the zoom buttons in either side view.
+  target:jointTarget([0,(pivotY+jawPose(.5).y)/2,mid[2]]),
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   keywords:'opening closing mouth chewing',
   steps:[
@@ -166,6 +172,9 @@ function jawGuide(viewer){
       guide.setAttribute('transform',`translate(${shift} 0)`)
       path.setAttribute('d','M'+chinPath.map(project).join('L'))
       const [cx,cy]=project(chinAt(progress))
+      // Fade the track as the moving arrow approaches the viewport edge.
+      const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
+      guide.setAttribute('opacity',Math.max(0,Math.min(1,(margin-6)/12)))
       const [ax,ay]=project(chinAt(progress-.015))
       const [bx,by]=project(chinAt(progress+.015))
       const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI
