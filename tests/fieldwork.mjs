@@ -708,18 +708,47 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   const {yaw,pitch}=ear.view('balance')
   const eye=ear.root.position.clone().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
   assert.equal(new Set(colors()).size,3)
-  for(const loop of loops){
-    const path=loop.geometry.parameters.path.getPoints(36)
-    const area=path.reduce((sum,p,i)=>sum+p.clone().cross(path[(i+1)%path.length]).dot(eye),0)/2
-    assert.ok(Math.abs(area)>.5)
+  const chamber=ear.targets.balance.getObjectByName('vestibule')
+  const normals=loops.map(loop=>{
+    // Both open ends of the tube must disappear into the chamber.
+    const {position}=loop.geometry.attributes
+    const ring=loop.geometry.parameters.radialSegments+1
+    for(const start of [0,position.count-ring])for(let i=0;i<ring;i++){
+      const p=new Vector3().fromBufferAttribute(position,start+i)
+      assert.ok(p.sub(chamber.position).divide(chamber.scale).length()<1)
+    }
+    const path=loop.geometry.parameters.path.getPoints(96)
+    const area=path.reduce((sum,p,i)=>sum.add(p.clone().cross(path[(i+1)%path.length])),new Vector3())
+    assert.ok(Math.abs(area.dot(eye))/2>.5)
+    return area.normalize()
+  })
+  for(let i=0;i<3;i++)assert.ok(Math.abs(normals[i].dot(normals[(i+1)%3]))<.05)
+  // At each pause only one loop is edge-on. A full tour restores the
+  // starting camera, and other ear articles retain the fine time step.
+  let stop=0
+  for(const edge of [0,2,1]){
+    stop=ear.nextStep(stop,'balance')
+    ear.update(stop,'balance')
+    const view=ear.view('balance')
+    const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-view.pitch,view.yaw)
+    normals.forEach((normal,i)=>{
+      const projection=Math.abs(normal.dot(direction))
+      assert.ok(i===edge?projection<.01:projection>.4)
+    })
+    ear.update(stop+.5,'balance')
+    assert.deepEqual(ear.view('balance'),view)
   }
+  stop=ear.nextStep(stop,'balance')
+  ear.update(stop,'balance')
+  close(ear.view('balance').yaw,yaw)
+  close(ear.view('balance').pitch,pitch)
+  assert.equal(ear.nextStep(stop,'cochlea'),undefined)
   ear.update(8*ear.interval,'balance')
   close(ear.root.rotation.y,0)
   ear.update(0,'')
   assert.deepEqual(colors(),overview)
   const membrane=ear.root.getObjectByName('membrane')
   const bones=ear.root.getObjectByName('boneChain')
-  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
   const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
   const original=parts.map(o=>o.material)
   // Cast from both sides of a contact point. The actual bone surface

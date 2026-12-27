@@ -10,6 +10,26 @@ export const pitchStops=[
   ['Low pitch',15,'Near the narrow tip']
 ]
 
+// Each stop after the opening view looks along a different canal plane.
+// Hold still before turning so the outline can be compared at each stop.
+const canalViews=[
+  [1.07,.91,'Find all three openings'],
+  [1.738,.848,'Watch the teal loop'],
+  [.833,.18,'Watch the violet loop'],
+  [-.140,.94,'Watch the orange loop']
+]
+const viewDuration=3.2
+function canalView(time){
+  const phase=time/viewDuration+1e-9
+  const index=Math.floor(phase)%canalViews.length
+  const [yaw,pitch,label]=canalViews[index]
+  const [nextYaw,nextPitch]=canalViews[(index+1)%canalViews.length]
+  const u=Math.max(0,(phase%1-.45)/.55)
+  const f=u*u*(3-2*u)
+  return {yaw:yaw+f*(nextYaw-yaw),pitch:pitch+f*(nextPitch-pitch),
+    label:u>0?'Compare the openings':label}
+}
+
 function pitchDiagram(article,id,refresh){
   if(id!=='cochlea'||article.classList.contains('guided'))return
   const panel=document.createElement('div')
@@ -125,6 +145,16 @@ export function create(){
   let selected=-1
   function articleDiagram(article,id,refresh){
     selected=-1
+    if(id==='balance'){
+      const caption=article.querySelector('.latin')
+      const subtitle=caption.textContent
+      return (time,shown,playing)=>{
+        const label=shown?balanceView.label:subtitle
+        const live=playing?'off':'polite'
+        if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+        if(caption.textContent!==label)caption.textContent=label
+      }
+    }
     if(id!=='ossicles')return pitchDiagram(article,id,refresh)
     if(article.classList.contains('guided'))return
     const panel=document.createElement('div')
@@ -207,19 +237,20 @@ export function create(){
     part.mesh.name=part.name
   }
 
-  // Loops rising from the vestibule extend in three spatial planes.
-  oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22)
+  // Each end enters the vestibule. The three curved loops lie in
+  // approximately perpendicular planes, with some depth along each arc.
+  oval(balance,[1.64,.131,-.12],[.49,.49,.49],0x269caa,22).name='vestibule'
   const loops=[
-    [[1.37,.41,.07],[1.12,.98,-.08],[1.25,1.68,-.20],[1.88,1.98,-.26],[2.38,1.46,-.32],[2.18,.69,-.43],[1.72,.31,-.40]],
-    [[1.83,.52,-.33],[2.32,1.14,-.61],[2.68,1.34,-1.18],[2.76,.935,-1.57],[2.47,.27,-1.25],[1.87,.12,-.41]],
-    [[1.43,.46,.14],[1.789,.75,.74],[2.58,.83,.99],[2.948,.61,.38],[2.64,.44,-.41],[2.08,.34,-.47],[1.80,.28,-.27]]
+    [[1.338,0.372,-0.287],[1.133,0.899,-0.503],[1.281,1.576,-0.683],[1.893,1.902,-0.664],[2.393,1.429,-0.451],[2.243,0.668,-0.299],[1.802,0.275,-0.272]],
+    [[1.693,0.484,-0.342],[1.791,1.219,-0.833],[1.876,1.446,-1.492],[1.921,1.038,-1.881],[1.879,0.354,-1.489],[1.731,0.146,-0.478]],
+    [[1.495,0.383,0.096],[1.817,0.623,0.797],[2.605,0.653,1.06],[2.971,0.468,0.438],[2.669,0.295,-0.346],[2.106,0.244,-0.415],[1.819,0.282,-0.267]]
   ]
   // Keep a single color family in the overview. In the close-up each
   // canal gets its own color so the paths stay distinct when rotated.
   const canals=loops.map((path,i)=>{
     const normal=paint([0x57d7d0,0x1aa8b9,0x91eee1][i])
     const detail=paint([0x57d7d0,0xffa036,0x9884ee][i])
-    const loop=tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),normal,36,11)
+    const loop=tube(balance,path,t=>.098+.078*exp(-220*(t-.10)**2),normal,64,16)
     loop.name='canalLoop'
     return {loop,normal,detail}
   })
@@ -271,19 +302,21 @@ export function create(){
   const frames={
     pinna:[-4.29,.08,0,6.05,-.23],canal:[-2.16,-.39,.07,4.45,-.38,.24],
     eardrum:[.03,-.06,0,2.22,.56,.10],ossicles:[.14,-.06,.05,2.35,.08,.24],
-    balance:[2.11,1.02,-.44,3.09,1.07,.91],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
+    cochlea:[2.411,-.92,.23,3.47,-.31,.32],
     nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
   const trail=tube(cochlea,ridge,.031,ink(0xffd54a),192,6)
   trail.name='coilTrail'
   // Each transverse ring joins the next with two triangles per side.
   const {tubularSegments,radialSegments}=trail.geometry.parameters
+  let balanceView=canalView(0)
   function update(t=0,id='',aspect=1){
     parts.forEach((part,i)=>{
       const detail=selected<0||selected===i?part.detail:subdued
       part.mesh.material=id==='ossicles'?detail:part.normal
     })
     const comparing=id==='balance'
+    if(comparing)balanceView=canalView(t)
     for(const {loop,normal,detail} of canals)loop.material=comparing?detail:normal
     const passage=id==='canal'
     const middle=id==='eardrum'||id==='ossicles'
@@ -327,9 +360,13 @@ export function create(){
     root.rotation.z=!id&&aspect<.83?-1.19:0
   }
   function view(id,aspect=1){
+    if(id==='balance')return camera([2.05,.97,-.39,3.38,balanceView.yaw,balanceView.pitch])
     const span=13.21/Math.min(1.69,Math.max(1,aspect))
     return camera(frames[id]||[-.05,.06,.06,aspect<.83?10.86:span,-.17,.15])
   }
   update()
-  return {root,targets,update,view,interval,articleDiagram}
+  function nextStep(t,id){
+    if(id==='balance')return (Math.floor(t/viewDuration+1e-9)+1)*viewDuration
+  }
+  return {root,targets,update,view,interval,articleDiagram,nextStep}
 }

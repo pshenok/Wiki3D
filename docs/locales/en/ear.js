@@ -33,7 +33,7 @@ export const articles={
   },
   balance:{
     name:'Semicircular canals',subtitle:'Sensing head movement',
-    body:'Find the three openings. Trace each colored loop back to the round chamber. Now rotate the model until one loop looks like a line. Can you still see through the other two?\n\nEach canal curves in a different plane. Together they help you sense turns in different directions. When your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. Switch to the full ear to find the blue spiral nearby. It serves hearing.',
+    body:'Pause and press Reset. Find the three openings. Press Step to turn the model until one loop looks almost like a line. Can you still see through the other two? Press Step again to compare the next loop.\n\nEach canal curves in a different plane. Together they help you sense turns in different directions. When your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. Switch to the full ear to find the blue spiral nearby. It serves hearing.',
     ...anatomy,related:['cochlea','nerve']
   }
 }
