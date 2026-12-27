@@ -1,3 +1,4 @@
+import {kneeScene,knee} from '../docs/knee-motion.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import {checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
@@ -975,7 +976,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
     const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
-    if(field==='bytes'&&levels){
+    if(field==='bytes'&&(levels||name==='patella_l')){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
       for(let k=0;k<n;k++){
         for(let j=0;j<3;j++){
@@ -987,6 +988,28 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       if(name==='esophagus')checkSwallowMesh(vertices,new Uint16Array(indices.buffer))
       if(name==='arch')smoothArch(vertices)
       let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
+      if(name==='patella_l'){
+        const scene=kneeScene([mesh])
+        const [cap]=scene.items
+        const rest=cap.vertices.slice()
+        assert.deepEqual(rest.subarray(0,vertices.length),vertices)
+        assert.equal(cap.indices.length,mesh.indices.length*4)
+        for(let j=0;j<mesh.indices.length;j+=3){
+          const normal=faceNormal(mesh,j)
+          for(let k=0;k<12;k+=3){
+            const child=faceNormal(cap,j*4+k)
+            assert.ok(normal.reduce((sum,x,i)=>sum+x*child[i],0)>0,'patella face winding')
+          }
+        }
+        for(const t of [.25,.5,.75,0]){
+          scene.move(t)
+          for(let j=vertices.length;j<rest.length;j+=7){
+            const radius=v=>Math.hypot(v[j+1]-knee[1],v[j+2]-knee[2])
+            assert.ok(Math.abs(radius(cap.vertices)-radius(rest))<1e-6)
+          }
+        }
+        assert.deepEqual(cap.vertices,rest)
+      }
       for(let level=0;level<levels;level++){
         const original=mesh.vertices.slice()
         const next=subdivide(mesh,level?.000125:.0005)
