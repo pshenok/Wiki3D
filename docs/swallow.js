@@ -9,11 +9,23 @@ const path=[
   [.0026,1.27,-.020],[.0055,1.24,-.008],[.009,1.225,.001],
   [.013,1.21,.011],[.017,1.2,.016],[.029,1.193,.022],[.055,1.18,.035]
 ]
+// Interpolate by height so the bite, wall and ring keep their timing.
+// A shared tangent avoids a camera jerk at each bend. Use the harmonic
+// mean of adjacent slopes to avoid overshooting the sampled coordinates.
+const slopes=path.slice(1).map((p,i)=>p.map((v,k)=>(v-path[i][k])/(p[1]-path[i][1])))
+const tangents=path.map((p,i)=>p.map((_,k)=>{
+  if(!i)return slopes[0][k]
+  if(i===slopes.length)return slopes[i-1][k]
+  const a=slopes[i-1][k],b=slopes[i][k]
+  return a*b<=0?0:2*a*b/(a+b)
+}))
 export function centre(y){
   const i=path.findIndex(p=>p[1]<=y)
   if(i<=0)return path[i===0?0:path.length-1]
-  const a=path[i-1],b=path[i],t=(a[1]-y)/(a[1]-b[1])
-  return [a[0]+t*(b[0]-a[0]),y,a[2]+t*(b[2]-a[2])]
+  const a=path[i-1],b=path[i],span=b[1]-a[1],t=(y-a[1])/span,u=1-t
+  const axis=k=>a[k]+(b[k]-a[k])*t*t*(3-2*t)
+    +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])
+  return [axis(0),y,axis(2)]
 }
 const squeezeOffset=.029
 export function wave(y,food,gradient){

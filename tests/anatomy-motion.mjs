@@ -87,7 +87,14 @@ assert.deepEqual(centre(1.18),[.055,1.18,.035])
 assert.deepEqual(centre(1.34),[.001,1.34,-.029])
 for(let k=1;k<=274;k++){
   const point=centre(1.454-k*.001),previous=centre(1.454-(k-1)*.001)
-  assert.ok(Math.hypot(...point.map((n,i)=>n-previous[i]))<.003)
+  const delta=point.map((n,i)=>n-previous[i])
+  assert.ok(Math.hypot(...delta)<.003)
+  // At one millimetre of descent per sample, the lateral step should
+  // change gradually even at the sharp turn into the stomach.
+  if(k>1){
+    const before=centre(1.454-(k-2)*.001)
+    assert.ok(Math.hypot(...delta.map((v,i)=>v-(previous[i]-before[i])))<.0005)
+  }
 }
 assert.ok(wave(1.32,1.32)>1)
 assert.ok(wave(1.349,1.32)<.5)
