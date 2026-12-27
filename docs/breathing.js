@@ -303,17 +303,17 @@ export function branchFlow(phase,[fork,right,left],bottom){
 
 // Track a point on the front of the dome with the same stretch as the
 // mesh. Keep its starting height in view while the muscle moves.
-export function domeGuide(phase,project,width,height,split=false){
+export function domeGuide(phase,project,width,height,split=false,left=0){
  const [x,y]=project(domePoint(expansion(phase)))
  const [,rest]=project(domePoint(0))
  // In split view the zoom buttons occupy the left margin.
  const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
-   Math.max(104,project([-.16,1.257,.080])[0])
+   Math.max(left+104,project([-.16,1.257,.080])[0])
  if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
  // Lift the reference label when the two lines approach each other.
  // Leave the windpipe caption clear on shallow landscape views.
  const lift=Math.max(0,21-(y-rest))
- const wind=flowGuide(phase,project,width,height,split)
+ const wind=flowGuide(phase,project,width,height,split,left)
  const restLabel=y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
  return {x,y,rest,edge,lift,restLabel,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
 }
@@ -340,11 +340,11 @@ function diaphragmMarker(space){
 
 // Hold the caption beside the windpipe while the arrows move. At both
 // turning points lung size is momentarily steady and airflow stops.
-export function flowGuide(phase,project,width,height,split=false){
+export function flowGuide(phase,project,width,height,split=false,left=0){
  const [top,bottom]=airway.map(project)
  const x=(top[0]+bottom[0])/2,y=Math.max(split?50:66,(top[1]+bottom[1])/2)
  const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
-   Math.max(104,project([-.16,1.43,0])[0])
+   Math.max(left+104,project([-.16,1.43,0])[0])
  const gap=split?edge-x:x-edge
  if(gap<36||(split?x<55:x>width-55)||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
  const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
@@ -372,9 +372,9 @@ export function airflowMarker(space){
  const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
  const markers=[arrow(space),arrow(space),arrow(space)]
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
- return function draw(phase,showBranches,project,front,width,height,bottom){
-   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches):null)
-   dome(project&&front?domeGuide(phase,project,width,height,split.matches):null)
+ return function draw(phase,showBranches,project,front,width,height,bottom,left){
+   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left):null)
+   dome(project&&front?domeGuide(phase,project,width,height,split.matches,left):null)
    markers[0](project?airflow(phase,...airway.map(project),20,bottom):null)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]
    markers[1](pair[0])

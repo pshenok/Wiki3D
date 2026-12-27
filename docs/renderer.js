@@ -267,11 +267,12 @@ export async function renderer(canvas,forceCPU=false) {
       const source=byName.get(d.name)
       let geo=source.preview
       if(close){
-        if(!rounds(d))return d
+        const levels=rounds(d,view)
+        if(!levels)return d
         geo=surfaces.get(d.name)
         if(!geo){
           geo=subdivide(source)
-          if(rounds(d)===2)geo=subdivide(geo,.000125)
+          if(levels===2)geo=subdivide(geo,.000125)
           surfaces.set(d.name,geo)
         }
       }

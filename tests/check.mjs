@@ -256,6 +256,11 @@ for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds
   for(const part of [...solid,...inside]){
     assert.equal(part.surfaceKey,'breathing')
     assert.equal(rounds(part),{lungs:0,diaphragm:1,trachea:2,bronchi:2}[part.key])
+    if(part.key==='lungs'){
+      assert.equal(rounds(part,{extent:[5,6]}),0)
+      assert.equal(rounds(part,{extent:[8,10],breathing:true}),0)
+      assert.equal(rounds(part,{extent:[8,10]}),part.cutaway?0:1)
+    }
   }
   for(const key of breathingParts)assert.ok(sceneParts('organs',key).every(d=>!d.surfaceKey))
   assert.ok(solid.every(d=>d.style[2]===1))
@@ -302,6 +307,11 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.equal(flowGuide(.25,small,190,267),null)
   assert.equal(flowGuide(.25,small,320,110),null)
   assert.equal(flowGuide(.25,()=>[160,100],320,267),null)
+  // On desktop the zoom toolbar sits to the left of the magnified lungs.
+  const magnified=([x,y])=>[402+2300*x,3350-2300*y]
+  const enlarged=domeGuide(.5,magnified,804,724,false,90)
+  assert.ok(enlarged.restLabel&&enlarged.edge>=194)
+  assert.ok(flowGuide(.25,magnified,804,724,false,90).left>=194)
   // In landscape, place both labels on the side without zoom controls.
   for(const w of [250,295,333,395]){
     const landscape=([x,y])=>[w/2+400*x,630-400*y]
