@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls,sharedPosition,sharedLesson,organLessons} from './anatomy-motion.js'
+import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -789,7 +789,7 @@ function select(key){
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   },sharedPosition(location.hash,key)):null
+   },sharedMotion(location.hash,key,motion.guide)):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
@@ -860,7 +860,7 @@ for(const {article:key,label,terms} of organLessons){
  }})
 }
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
- if(demo?.active)return {percent:demo.percent}
+ if(demo?.active)return {percent:demo.percent,suffix:demo.guided?'':'-plain'}
  if(breath?.active)return breath.position
  if(heart&&showsHeartbeat())return heart.position
  return flow?.position

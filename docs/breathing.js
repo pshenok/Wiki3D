@@ -34,9 +34,9 @@ export function compareBreath(phase,exhaling){
  if(!hasFlow(phase))return exhaling ? .75 : .25
  return (phase>.5)===exhaling?phase:1-phase
 }
-export function breathPosition(phase,branches){
+export function breathPosition(phase,branches,guided=true){
  const percent=expansionPercent(phase)
- return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')}
+ return {percent,suffix:(phase>.5?'-out':'-in')+(branches?'-airways':'')+(guided?'':'-plain')}
 }
 // Hold both turning points in the teaching animation so the caption
 // stays readable and airflow stops before reversing direction.
@@ -191,8 +191,9 @@ export function breathingControls(article,icon,initialBranches,change){
  update()
  return {
    pause,start:playOnce,
-   get position(){return breathPosition(phase,showBranches)},
-   restore({percent,exhaling,branches}){
+   get position(){return breathPosition(phase,showBranches,this.guided)},
+   restore({percent,exhaling,branches,guided=true}){
+     guides.setAttribute('aria-pressed',String(guided))
      showBranches=branches
      seek(phaseForExpansion(percent,exhaling ? .5 : 0))
    },

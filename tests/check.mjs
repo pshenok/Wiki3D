@@ -161,6 +161,9 @@ for(const key of breathingParts)for(const branches of [false,true]){
     }
     const saved=sharedLesson('#'+key+'@'+percent+suffix,key)
     assert.equal(saved.branches,branches)
+    assert.equal(saved.guided,true)
+    const plain=breathPosition(phase,branches,false)
+    assert.deepEqual(sharedLesson('#'+key+'@'+plain.percent+plain.suffix,key),{...saved,guided:false})
     const restored=phaseForExpansion(saved.percent,saved.exhaling ? .5 : 0)
     assert.equal(breathStage(restored),breathStage(phase))
     assert.ok(Math.abs(expansion(restored)-expansion(phase))<.011)
@@ -179,7 +182,7 @@ for(const side of ['','Left','Right']){
   assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side})
 }
 for(const hash of ['#heart','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
-  '#lungs@60-in-left','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
+  '#lungs@60-in-left','#heart@40-beat-plain','#lungs@50-out-plain-plain','#kidneys@50-flow-plain','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
   assert.equal(sharedLesson(hash,hash.slice(1).split('@')[0]),null)
 }
 assert.deepEqual([.05,.42,.5,.51,.99,0].map(breathStage),[1,1,2,3,3,4])

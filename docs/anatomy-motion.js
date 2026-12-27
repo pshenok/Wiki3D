@@ -11,22 +11,32 @@ export function sharedPosition(hash,key){
   return /^(100|[1-9]?[0-9])$/.test(value)?Number(value):null
 }
 
+// A plain view keeps the pose but omits the teaching overlays.
+export function sharedMotion(hash,key,canHide){
+  const guided=!hash.endsWith('-plain')
+  if(!guided&&!canHide)return null
+  const percent=sharedPosition(guided?hash:hash.slice(0,-6),key)
+  return percent===null?null:{percent,guided}
+}
+
 // Organ lessons share the same percentage format as joint movements,
 // with an explicit mode so a plain article link always keeps its meaning.
 export function sharedLesson(hash,key){
   // With ureters can be studied before starting the trace. At 0% the
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
-  const [position,mode,option,...extra]=hash.split('-')
+  const breathing=['lungs','diaphragm','trachea','bronchi'].includes(key)
+  const guided=!(breathing&&hash.endsWith('-plain'))
+  const [position,mode,option,...extra]=(guided?hash:hash.slice(0,-6)).split('-')
   const percent=sharedPosition(position,key)
   if(percent===null||extra.length)return null
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
     return {percent,side:option==='left'?'Left':option==='right'?'Right':''}
   }
   if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
-  if(['lungs','diaphragm','trachea','bronchi'].includes(key)&&['in','out'].includes(mode)&&
+  if(breathing&&['in','out'].includes(mode)&&
      (option===undefined||option==='airways')){
-    return {percent,exhaling:mode==='out',branches:option==='airways'}
+    return {percent,guided,exhaling:mode==='out',branches:option==='airways'}
   }
   return null
 }
@@ -74,7 +84,7 @@ export function motionPercent(progress){
   return nearest/100>progress?nearest-1:nearest
 }
 
-export function motionControls(article,icon,motion,change,initialPercent=null){
+export function motionControls(article,icon,motion,change,initial=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
   box.innerHTML='<div><button></button>'+
@@ -91,8 +101,8 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
-  let active=initialPercent!==null,playing=false,progress=(initialPercent??0)/100,previous
-  let stop=1,guided=true,speed=1,held=null
+  let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
+  let stop=1,guided=initial?.guided??true,speed=1,held=null
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
