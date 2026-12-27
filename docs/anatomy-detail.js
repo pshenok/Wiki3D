@@ -61,6 +61,14 @@ export function pairedContext(items,key,side){
   return {parts:[...selected,...other,...context],selected,selection:side}
 }
 export const eggPathOrgans=['uterus','ovaries','tubes']
+// The lesson moves a marker over the same static meshes as the comparison.
+// Share its display surfaces while keeping the measured route unchanged.
+export function eggPathParts(){
+  const parts=eggPathOrgans.flatMap(id=>sceneParts('organs',id))
+  for(const part of parts)part.surfaceKey='pelvis-female'
+  return parts
+}
+
 // Keep static comparisons distinct from numeric animation positions.
 const namedViews=(...ids)=>Object.fromEntries(ids.map(id=>[id,id]))
 const studyViews={
@@ -92,8 +100,7 @@ export function sharedStudy(hash,key){
 
 export function detailView(items,key,selection,inBody){
   if(!inBody&&selection==='together'&&eggPathOrgans.includes(key)){
-    const parts=eggPathOrgans.flatMap(id=>sceneParts('organs',id))
-    return {selection,parts}
+    return {selection,parts:eggPathParts()}
   }
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
     // Render the opaque coils first. Only the outer frame becomes translucent.

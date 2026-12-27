@@ -5,7 +5,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {studySuffix,sharedStudy,eggPathOrgans,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
+import {studySuffix,sharedStudy,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -45,8 +45,7 @@ const demonstrations=[
     marker.className='egg-marker'
     marker.setAttribute('aria-hidden','true')
     $('#viewer').append(marker)
-    const items=eggPathOrgans.flatMap(key=>sceneParts('organs',key))
-      .filter(d=>!d.name.endsWith('_r'))
+    const items=eggPathParts().filter(d=>!d.name.endsWith('_r'))
     return {items,marker,move:eggPoint}
   }},
   {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
