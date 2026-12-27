@@ -355,11 +355,18 @@ export function checkJawMesh(name,raw,indices){
   const source=new DataView(raw.buffer),vertices=new Float32Array(n*7)
   for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
     vertices[k*7+axis]=source.getInt16(k*12+axis*2,true)/36000+(axis===1?.86:0)
+    vertices[k*7+3+axis]=source.getInt8(k*12+6+axis)/127
   }
   const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
   const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+  const rest=moved.slice()
+  assert.deepEqual(rest.subarray(0,original.length),original)
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
+    const faces=scene.items[0].indices
+    assert.equal(faces.length,part.indices.filter(i=>mask[i]).length*16)
+    assert.ok(faces.every(i=>i>=n||mask[i]))
+    assert.ok(rest.length>original.length)
     let tip=0
     for(let k=7;k<vertices.length;k+=7)if(vertices[k+2]>vertices[tip+2])tip=k
     for(let frame=0;frame<=40;frame++){
@@ -381,8 +388,13 @@ export function checkJawMesh(name,raw,indices){
     assert.equal(mask[a],mask[b])
     assert.equal(mask[b],mask[c])
   }
+  // The added surface must rotate rigidly with the source landmarks.
+  for(let j=original.length;j<rest.length;j+=7){
+    const distance=(v,pose)=>Math.hypot(v[j+1]-pose.y,v[j+2]-pose.z)
+    assert.ok(Math.abs(distance(rest,restPose)-distance(moved,widePose))<1e-6)
+  }
   scene.move(1)
-  assert.deepEqual(moved,original)
+  assert.deepEqual(moved,rest)
   assert.deepEqual(vertices,original)
 }
 

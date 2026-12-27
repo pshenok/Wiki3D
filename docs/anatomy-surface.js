@@ -18,6 +18,7 @@ export function rounds(part,view){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
     return part.name==='heart'?1:0
   }
+  if(part?.key==='mandible')return part.cutaway?0:2
   if(limbBones.has(part?.key))return 1
   return part ? levels[part.key] : 0
 }
@@ -48,7 +49,7 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   const indices=new Index(ids.length*4)
   // A short altitude matters more than edge length on narrow triangles in
   // the folds. Bound displacements on both sides of every shared edge.
-  const clearance=guarded.has(key)?new Float32Array(count).fill(limit):null
+  const clearance=(key==='mandible'||guarded.has(key))?new Float32Array(count).fill(limit):null
   if(clearance)for(let i=0;i<ids.length;i+=3){
     const a=ids[i]*7,b=ids[i+1]*7,c=ids[i+2]*7
     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]

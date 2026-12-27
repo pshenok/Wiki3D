@@ -1,3 +1,4 @@
+import {subdivide} from './anatomy-surface.js'
 import {jointTarget} from './hinge.js'
 
 // Approximate joint axis between the condyles of the source mandible.
@@ -35,14 +36,21 @@ export function jawScene(parts){
   const groups=[]
   const items=parts.map(d=>{
     if(d.name!=='mandible'&&d.name!=='teeth')return d
-    const mask=jawMask(d),vertices=d.vertices.slice()
-    groups.push({source:d.vertices,vertices,mask})
-    const moved={...d,vertices,dynamic:true,min:[-.055,1.46,-.05],max:[.055,1.59,.09]}
+    let mask=jawMask(d)
+    const moved={...d,dynamic:true,min:[-.055,1.46,-.05],max:[.055,1.59,.09]}
     if(d.name==='mandible'){
       moved.style=[1,'5dd6ce',1,0]
-      // The separate hyoid below the jaw is not part of the hinge.
-      moved.indices=d.indices.filter(i=>mask[i])
+      // Exclude the separate hyoid before refining the moving surface.
+      // Subdivision appends vertices only on the retained jaw faces.
+      const jaw={...d,key:'mandible',indices:d.indices.filter(i=>mask[i])}
+      Object.assign(moved,subdivide(subdivide(jaw),.000125))
+      const refined=new Uint8Array(moved.vertices.length/7).fill(1)
+      refined.set(mask)
+      mask=refined
     }
+    const source=moved.vertices
+    moved.vertices=source.slice()
+    groups.push({source,vertices:moved.vertices,mask})
     return moved
   })
   return {
