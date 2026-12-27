@@ -18,12 +18,12 @@ export const articles={
   },
   ossicles:{
     name:'Middle ear bones',subtitle:'Malleus, incus and stapes',
-    body:'Find the long handle touching the blue eardrum. In this close-up, the peach bone is the malleus, or hammer. Follow it up to the gold incus, or anvil. Its long arm reaches the purple stapes, or stirrup. Can you see through the opening between its two arms?\n\nPress Step four times. Watch the handle and the flat foot of the stirrup move together.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
+    body:'Find the long handle of the hammer touching the blue eardrum. Follow it up to the anvil. The long arm of the anvil reaches the stirrup. Can you see through the opening between the two arms of the stirrup?\n\nPress Step four times. Watch the handle of the hammer and the flat foot of the stirrup move together.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
     source:'Cleveland Clinic · Ossicles',url:'https://my.clevelandclinic.org/health/body/ossicles',related:['cochlea','eardrum']
   },
   cochlea:{
     name:'Cochlea',subtitle:'From vibration to a nerve signal',
-    body:'Compare High pitch and Low pitch. Watch where the yellow dot stops. High pitches peak near the broad base and low pitches farther into the spiral.\n\nTo trace the spiral yourself, pause and press Reset. Press Step 16 times to reach the narrow tip. The gold trail shows your progress.\n\nThe cochlea is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.',
+    body:'Look for the broad base and the narrow tip of the spiral. High pitches peak near the base and low pitches farther into the spiral.\n\nTo trace the spiral yourself, pause and press Reset. Press Step 16 times to reach the narrow tip. The gold trail shows your progress.\n\nThe cochlea is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.',
     ...hearing,related:['nerve','ossicles','balance']
   },
   nerve:{

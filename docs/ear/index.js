@@ -10,7 +10,7 @@ export const pitchStops=[
   ['Low pitch',15,'Near the narrow tip']
 ]
 
-function articleDiagram(article,id,refresh){
+function pitchDiagram(article,id,refresh){
   if(id!=='cochlea'||article.classList.contains('guided'))return
   const panel=document.createElement('div')
   panel.className='coil-pitch'
@@ -121,23 +121,86 @@ export function create(){
     {name:'incus',normal:bone,detail:paint(0xf0ba53,{roughness:.72})},
     {name:'stapes',normal:foot,detail:paint(0xa699ee,{roughness:.72})}
   ]
+  const subdued=paint(0x697f91,{roughness:.88})
+  let selected=-1
+  function articleDiagram(article,id,refresh){
+    selected=-1
+    if(id!=='ossicles')return pitchDiagram(article,id,refresh)
+    if(article.classList.contains('guided'))return
+    const panel=document.createElement('div')
+    panel.className='bone-guide'
+    panel.innerHTML='<div role="group" aria-label="Highlight a middle ear bone"></div><span aria-live="polite"></span>'
+    const [row,note]=panel.children
+    const labels=[
+      ['Hammer','The malleus touches the eardrum.'],
+      ['Anvil','The incus links the other two bones.'],
+      ['Stirrup','The stapes pushes on the oval window.']
+    ]
+    function describe(){
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
+      note.textContent=selected<0?'Choose a bone to follow its motion.':labels[selected][1]
+    }
+    const buttons=labels.map(([name],i)=>{
+      const button=document.createElement('button')
+      button.textContent=name
+      button.onclick=()=>{
+        selected=selected===i?-1:i
+        describe()
+        refresh(false)
+      }
+      row.append(button)
+      return button
+    })
+    describe()
+    article.querySelector('.latin').after(panel)
+    return (t,shown)=>{
+      const hidden=!shown
+      if(panel.hidden!==hidden)panel.hidden=hidden
+    }
+  }
   const chain=group(bones,[0,.49,0])
   const oss=group(chain,[0,-.49,0])
   oss.name='boneChain'
-  tube(oss,[[-.41,-.41,.037],[-.31,-.03,.07],[-.35,.32,.07],[-.30,.59,.04]],u=>.064+.099*u,ivory,28,14)
-  oval(oss,[-.42,-.42,.04],.083,ivory)
-  oval(oss,[-.30,.59,.04],[.208,.242,.201],ivory,22)
-  tube(oss,[[-.32,.23,.09],[-.46,.25,.16]],u=>.085-.069*u,ivory,6,10)
-  oval(oss,[-.46,.25,.16],.016,ivory,8)
-  oval(oss,[.078,.53,.022],[.224,.249,.192],bone,22)
-  tube(oss,[[.09,.57,0],[.30,.68,-.07],[.54,.69,-.13]],u=>.147-.119*u,bone,18,12)
-  oval(oss,[.54,.69,-.13],.028,bone,10)
-  tube(oss,[[.132,.59,.04],[.33,.28,.085],[.48,-.12,.099],[.62,-.13,.107]],u=>.137-.080*u,bone,28,14)
-  oval(oss,[.64,-.13,.105],.094,foot,16)
-  for(const sign of [-1,1]){
-    tube(oss,[[.64,-.13,.105],[.838,-.13+sign*.148,.105],[1.089,-.13+sign*.171,.105]],.042,foot,14,10)
+  // Each section gives the center and two radii. Sweep the handle,
+  // neck and head as one surface so their junctions have no seams.
+  function profile(material,sections){
+    const center=curve(sections.map(([x,y,z])=>[x,y,z]))
+    const widths=curve(sections.map(([,,,rx,rz])=>[rx,rz,0]))
+    sheet(oss,24,48,(u,v)=>{
+      const p=center.getPoint(v),r=widths.getPoint(v)
+      return [p.x+r.x*cos(TAU*u),p.y,p.z-r.y*sin(TAU*u)]
+    },material,true)
   }
-  oval(oss,[1.096,-.13,.1],[.059,.245,.113],foot,20)
+  profile(ivory,[
+    [-.42,-.499,.04,0,0],[-.42,-.489,.04,.039,.037],
+    [-.42,-.465,.04,.064,.062],
+    [-.42,-.42,.04,.083,.081],[-.402,-.34,.042,.061,.052],
+    [-.345,-.08,.064,.069,.085],[-.33,.16,.081,.104,.105],
+    [-.353,.252,.068,.118,.114],[-.342,.366,.052,.092,.103],
+    [-.303,.49,.04,.17,.166],[-.29,.608,.04,.205,.193],
+    [-.303,.746,.05,.156,.147],[-.312,.812,.056,.075,.069],
+    [-.312,.825,.056,0,0]
+  ])
+  tube(oss,[[-.37,.23,.09],[-.49,.25,.16]],u=>.072-.056*u,ivory,6,10)
+  oval(oss,[-.49,.25,.16],.016,ivory,8)
+  profile(bone,[
+    [.49,-.18,.104,0,0],[.49,-.122,.101,.071,.065],
+    [.458,-.035,.098,.065,.06],[.398,.164,.09,.078,.072],
+    [.309,.284,.08,.112,.104],[.184,.393,.043,.171,.147],
+    [.091,.514,.022,.218,.181],[.092,.635,.019,.211,.179],
+    [.087,.723,.012,.141,.119],[.063,.757,.009,0,0]
+  ])
+  tube(oss,[[.12,.609,0],[.316,.657,-.066],[.54,.69,-.13]],u=>.128-.10*u,bone,18,12)
+  oval(oss,[.54,.69,-.13],.028,bone,10)
+  tube(oss,[[.47,-.098,.10],[.526,-.132,.105],[.615,-.13,.107]],u=>.061-.027*u,bone,12,10)
+  oval(oss,[.60,-.13,.107],[.03,.066,.061],bone,14)
+  oval(oss,[.666,-.13,.105],[.073,.088,.076],foot,16)
+  for(const sign of [-1,1]){
+    const rise=sign>0?.14:-.16
+    tube(oss,[[.67,-.13,.105],[.838,-.13+rise,.105],[1.089,-.13+sign*.171,.105]],
+      u=>.053-.018*sin(PI*u),foot,18,12)
+  }
+  oval(oss,[1.096,-.13,.1],[.049,.245,.113],foot,24)
   batch(oss)
   for(const part of parts){
     part.mesh=oss.children.find(m=>m.material===part.normal)
@@ -216,7 +279,10 @@ export function create(){
   // Each transverse ring joins the next with two triangles per side.
   const {tubularSegments,radialSegments}=trail.geometry.parameters
   function update(t=0,id='',aspect=1){
-    for(const part of parts)part.mesh.material=id==='ossicles'?part.detail:part.normal
+    parts.forEach((part,i)=>{
+      const detail=selected<0||selected===i?part.detail:subdued
+      part.mesh.material=id==='ossicles'?detail:part.normal
+    })
     const comparing=id==='balance'
     for(const {loop,normal,detail} of canals)loop.material=comparing?detail:normal
     const passage=id==='canal'

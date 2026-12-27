@@ -722,6 +722,15 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
   const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
   const original=parts.map(o=>o.material)
+  // Cast from both sides of a contact point. The actual bone surface
+  // must enclose it, even when the two parts are viewed edge-on.
+  function touches(mesh,point){
+    for(const sign of [-1,1]){
+      const dir=new Vector3(0,0,sign)
+      const ray=new Raycaster(point.clone().sub(dir),dir,0,1)
+      assert.ok(ray.intersectObject(mesh).length>0,mesh.name)
+    }
+  }
   const pose=ear.view('ossicles')
   const axis=new Vector3().setFromSphericalCoords(1,Math.PI/2-pose.pitch,pose.yaw)
   const surface=membrane.children[0].geometry.attributes.position
@@ -744,6 +753,15 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
       const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
       const center=point(0)
       assert.ok(center.distanceTo(tip)<.083)
+      if(id==='ossicles'){
+        touches(parts[0],center)
+        const joint=bones.localToWorld(new Vector3(-.097,.59,.032))
+        const stirrup=bones.localToWorld(new Vector3(.61,-.13,.105))
+        touches(parts[0],joint)
+        touches(parts[1],joint)
+        touches(parts[1],stirrup)
+        touches(parts[2],stirrup)
+      }
       centers.push(center)
       edges.push(point(12))
     }
