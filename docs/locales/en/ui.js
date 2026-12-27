@@ -10,7 +10,7 @@ export const ui = {
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',
   urineLabels:['Kidney','Ureter','Bladder'],
   urineStages:['1/3 · The kidneys filter blood and make urine.',
-    '2/3 · The gold trail follows urine down each ureter.',
+    '2/3 · Each ureter squeezes to push urine toward the bladder.',
     '3/3 · The bladder collects and stores urine.'],
   urinaryView:'Urinary system', withUreters:'With ureters',
   brainView:'Brain structures', inSkull:'In skull', brainstem:'Brainstem',

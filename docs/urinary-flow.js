@@ -254,6 +254,8 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
   end.onclick=()=>{
     elapsed=0
     active=playing=false
+    // Leave the close-up with the entire route visible at the chosen angle.
+    fit()
     controls()
     play.focus()
   }
