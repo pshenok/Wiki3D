@@ -64,6 +64,20 @@ export function poseName(angle,positive='Flexion',negative='Extension'){
 // On short landscape screens the zoom toolbar moves from right to left.
 export const landscapePhone=globalThis.matchMedia?.('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
 
+// Shorten a leader before it pushes a label under the landscape toolbar.
+// On very narrow screens, use the gap between Overview and the zoom stack.
+export function landscapeLabel(x,tx,ty,side,width,w,h){
+  if(side>0){
+    tx=Math.min(tx,w-width-6)
+    return tx>=x+14?{tx,ty}:null
+  }
+  const edge=52+width
+  if(x>=edge+14&&ty>=60)return {tx:Math.max(tx,edge),ty}
+  const above=Math.min(ty,h*.52-68)
+  if(above<60||x<width+22||ty-above>78)return null
+  return {tx:Math.max(width+8,tx),ty:above}
+}
+
 // Keep the resting position visible in profile, behind the moving bones.
 export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')

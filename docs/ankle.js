@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -61,13 +61,14 @@ function ankleGuide(viewer){
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)
-      const fits=side>0?tx+38<w-48:tx>48
-      const visible=muscles&&fits&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
+      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-5,side,32,w,h):
+        (side>0?tx+38<w-48:tx>48)?{tx,ty:y-5}:null
+      const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
-      line.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-9])
-      label.setAttribute('x',tx)
-      label.setAttribute('y',y-5)
+      line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+      label.setAttribute('x',point.tx)
+      label.setAttribute('y',point.ty)
       label.setAttribute('text-anchor',side>0?'start':'end')
       const name=front?'Shin':'Calf'
       if(label.textContent!==name)label.textContent=name

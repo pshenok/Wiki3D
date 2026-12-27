@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,muscleLayer,tipArc} from './hinge.js'
+import {bendDegrees,hingeScene,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -78,13 +78,17 @@ function kneeGuide(viewer){
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
-      const fits=side>0?tx+68<w:tx-68>0
+      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
+        (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
+      const fits=!!point
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
-      leader.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-12])
-      label.setAttribute('x',tx)
-      label.setAttribute('y',y-8)
-      label.setAttribute('text-anchor',side>0?'start':'end')
+      if(point){
+        leader.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+        label.setAttribute('x',point.tx)
+        label.setAttribute('y',point.ty)
+        label.setAttribute('text-anchor',side>0?'start':'end')
+      }
       angle.setAttribute('x',jx-side*(.07*scale+12))
       angle.setAttribute('y',jy-10)
       angle.setAttribute('text-anchor',side>0?'end':'start')

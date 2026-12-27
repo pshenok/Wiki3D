@@ -3,8 +3,16 @@ import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
-import {tipArc,tipTrail} from '../docs/hinge.js'
+import {tipArc,tipTrail,landscapeLabel} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+
+// Labels at the narrowest tested landscape size must clear the tools.
+const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
+assert.ok(kneecap.tx>=69&&kneecap.ty>=60&&kneecap.ty<80)
+assert.deepEqual(landscapeLabel(110,65,105,-1,34,250,272),{tx:86,ty:105})
+assert.deepEqual(landscapeLabel(165,188,91,1,32,250,272),{tx:188,ty:91})
+assert.equal(landscapeLabel(55,25,120,-1,61,250,272),null)
+assert.equal(landscapeLabel(226,249,90,1,32,250,272),null)
 
 const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
 for(let i=0;i<=100;i++){

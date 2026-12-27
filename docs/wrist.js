@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,tipArc,wrist} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -67,12 +67,14 @@ function wristGuide(viewer){
       const [x,y]=project(palmAt(progress))
       const side=-Math.sign(rot[6])
       const tx=x+side*(24+scale*.04)
-      const visible=Math.abs(rot[6])>.77&&y>56&&y<h-58&&tx>46&&tx<w-46
+      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-10,side,34,w,h):
+        tx>46&&tx<w-46?{tx,ty:y-10}:null
+      const visible=point&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
-      line.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-14])
-      label.setAttribute('x',tx)
-      label.setAttribute('y',y-10)
+      line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+      label.setAttribute('x',point.tx)
+      label.setAttribute('y',point.ty)
       label.setAttribute('text-anchor',side>0?'start':'end')
     }
   }
