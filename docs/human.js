@@ -464,11 +464,15 @@ function renderFrame(t,autoplay){
    view.beating=running
    // The two holds reuse the same frame until airflow changes direction.
    view.breathing=breathing&&breath.phase!==0&&breath.phase!==.5
+   // Moving joints use native coverage. At a step, pause or loop hold,
+   // draw the same pose once more with the full still-frame quality.
+   view.articulating=demo?.playing&&motionScene?.progress<1&&
+     !document.hidden&&!pop.open&&items.some(d=>d.dynamic)
    engine.draw(items,view,moving)
    drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true
-   // A pulsing frame cannot stand in for a still frame after motion stops.
-   if(beat)lastDraw=''
+   // A playback frame cannot stand in for a still frame after motion stops.
+   if(beat||view.articulating)lastDraw=''
    clearTimeout(beatTimer)
    if(running&&!autoplay)beatTimer=setTimeout(()=>{if(showsHeartbeat())request()},26)
  }

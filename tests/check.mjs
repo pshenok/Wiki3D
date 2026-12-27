@@ -1013,6 +1013,13 @@ console.log('Subject and progress filters OK')
   assert.ok(frame.every(v=>v===0))
   engine.draw([strip],view)
   assert.equal(frame[27],128)
+  // Stopping a joint demonstration restores coverage without moving
+  // the camera or changing the pose.
+  const joint={...strip,dynamic:true,group:'skeleton'}
+  for(const articulating of [true,false,true,false]){
+    engine.draw([joint],{...view,articulating})
+    assert.equal(frame[27],articulating?0:128)
+  }
   // A paused heartbeat retains its contraction. Thin branches should
   // regain coverage even if the heart stops at maximum contraction.
   for(const pulse of [0,-.025,-.057]){

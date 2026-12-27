@@ -227,7 +227,7 @@ export function software(canvas) {
       }
       // Paused contractions and held breaths keep their deformed geometry.
       // Blend each cutaway sample before resolving fine arteries and airways.
-      const refine=!moving && !view.beating && !view.breathing && width*height<=1650000 &&
+      const refine=!moving && !view.beating && !view.breathing && !view.articulating && width*height<=1650000 &&
         items.every(canRefine)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
