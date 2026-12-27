@@ -253,13 +253,15 @@ export function branchFlow(phase,[fork,right,left]){
 
 // Track a point on the front of the dome with the same stretch as the
 // mesh. Keep its starting height in view while the muscle moves.
-export function domeGuide(phase,project,width,height){
+export function domeGuide(phase,project,width,height,split=false){
  const [,scale,offset]=breathTransform('diaphragm',expansion(phase))
  const [x,y]=project([-.005,1.257*scale+offset,.080])
  const [,rest]=project([-.005,1.257,.080])
- const left=Math.max(104,project([-.16,1.257,.080])[0])
- if(x-left<30||x>width-8||rest<55||y>height-54)return null
- return {x,y,rest,left,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+ // In split view the zoom buttons occupy the left margin.
+ const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
+   Math.max(104,project([-.16,1.257,.080])[0])
+ if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
+ return {x,y,rest,edge,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
 }
 function diaphragmMarker(space){
  const guide=document.createElement('div')
@@ -271,9 +273,9 @@ function diaphragmMarker(space){
  return function draw(point){
    guide.hidden=!point
    if(!point)return
-   const {x,y,rest,left}=point
-   guide.style.transform='translate('+left+'px,'+y+'px)'
-   guide.style.width=(x-left)+'px'
+   const {x,y,rest,edge}=point
+   guide.style.transform='translate('+Math.min(edge,x)+'px,'+y+'px)'
+   guide.style.width=Math.abs(x-edge)+'px'
    guide.lastElementChild.style.top=(rest-y-2)+'px'
    guide.lastElementChild.hidden=y-rest<4
    if(direction.textContent!==point.direction)direction.textContent=point.direction
@@ -282,13 +284,15 @@ function diaphragmMarker(space){
 
 // Hold the caption beside the windpipe while the arrows move. At both
 // turning points lung size is momentarily steady and airflow stops.
-export function flowGuide(phase,project,width,height){
+export function flowGuide(phase,project,width,height,split=false){
  const [top,bottom]=airway.map(project)
- const x=(top[0]+bottom[0])/2,y=Math.max(66,(top[1]+bottom[1])/2)
- const left=Math.max(104,project([-.16,1.43,0])[0])
- if(x-left<36||x>width-55||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
+ const x=(top[0]+bottom[0])/2,y=Math.max(split?50:66,(top[1]+bottom[1])/2)
+ const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
+   Math.max(104,project([-.16,1.43,0])[0])
+ const gap=split?edge-x:x-edge
+ if(gap<36||(split?x<55:x>width-55)||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
  const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
- return {left,y,width:x-left-16,text}
+ return {left:split?x+16:edge,y,width:gap-16,text}
 }
 
 function windpipeMarker(space){
@@ -309,11 +313,12 @@ function windpipeMarker(space){
 }
 
 export function airflowMarker(space){
+ const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
  const markers=[arrow(space),arrow(space),arrow(space)]
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
  return function draw(phase,showBranches,project,front,width,height){
-   windpipe(project&&front?flowGuide(phase,project,width,height):null)
-   dome(project&&front?domeGuide(phase,project,width,height):null)
+   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches):null)
+   dome(project&&front?domeGuide(phase,project,width,height,split.matches):null)
    markers[0](project?airflow(phase,...airway.map(project)):null)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
    markers[1](pair[0])

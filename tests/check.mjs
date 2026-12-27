@@ -261,6 +261,18 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.equal(flowGuide(.25,small,190,267),null)
   assert.equal(flowGuide(.25,small,320,110),null)
   assert.equal(flowGuide(.25,()=>[160,100],320,267),null)
+  // In landscape, place both labels on the side without zoom controls.
+  for(const w of [250,295,333,395]){
+    const landscape=([x,y])=>[w/2+400*x,630-400*y]
+    for(const phase of [0,.25,.5,.75]){
+      const dome=domeGuide(phase,landscape,w,272,true)
+      const wind=flowGuide(phase,landscape,w,272,true)
+      assert.ok(dome.edge>=dome.x+30&&dome.edge+87<=w)
+      assert.ok(wind.left>w/2&&wind.left+wind.width+75<=w)
+      assert.ok(wind.y<dome.rest)
+      assert.equal(wind.text,windpipe(phase).text)
+    }
+  }
   const guide=phase=>domeGuide(phase,front,400,340)
   const start=guide(0),low=guide(.5)
   assert.equal(start.rest,start.y)
