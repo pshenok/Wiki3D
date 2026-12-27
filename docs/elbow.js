@@ -98,6 +98,19 @@ function muscleDiagram(name){
   </g>`
 }
 
+// Only keep the uninterrupted part of the trail leading to the wrist.
+// At high zoom a tail behind the controls can look like a second arrow.
+export function visibleWristTrail(points,w,h,bar){
+  let first=points.length
+  while(first){
+    const [x,y]=points[first-1]
+    if(x<8||x>w-8||y<8||y>h-8)break
+    if(y>=bar.top-8&&x>=bar.left-8&&x<=bar.right+8)break
+    first--
+  }
+  return first?points.slice(first):points
+}
+
 export function elbowGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -126,6 +139,7 @@ export function elbowGuide(viewer){
   const [trace,trail,gauge,pivot,pair]=svg.children
   const [sector,arc,label]=gauge.children
   const [line,arrow]=trail.children
+  let bar
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
@@ -166,16 +180,24 @@ export function elbowGuide(viewer){
         label.textContent=elbowMotion.measure(progress)
       }
       trace.setAttribute('d','M'+path.map(project).join('L'))
-      const points=wristTrail(progress).map(project)
-      const [a,b]=points[9],[c,d]=points[11]
-      const length=Math.hypot(c-a,d-b)*8
+      if(!bar||bar.w!==w||bar.h!==h){
+        const bounds=viewer.getBoundingClientRect()
+        const rect=document.getElementById('bar').getBoundingClientRect()
+        bar={w,h,left:rect.left-bounds.left,right:rect.right-bounds.left,top:rect.top-bounds.top}
+      }
+      const points=visibleWristTrail(wristTrail(progress).map(project),w,h,bar)
+      const last=points.length-1
+      if(last<2){trail.setAttribute('opacity',0);return}
+      const tip=Math.min(last-1,Math.round(last*.625))
+      const [a,b]=points[tip-1],[c,d]=points[tip+1]
+      const length=Math.hypot(c-a,d-b)*last/2
       // Fade out when the bend is seen edge-on or the arc is too short.
       const opacity=Math.min(1,Math.max(0,(length-18)/18),Math.abs(rot[6])*3)
       trail.setAttribute('opacity',opacity)
       if(!opacity)return
       line.setAttribute('d','M'+points.join('L'))
       const angle=Math.atan2(d-b,c-a)*180/Math.PI
-      arrow.setAttribute('transform',`translate(${points[10]}) rotate(${angle})`)
+      arrow.setAttribute('transform',`translate(${points[tip]}) rotate(${angle})`)
     }
   }
 }

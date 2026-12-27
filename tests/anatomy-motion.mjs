@@ -164,7 +164,7 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
@@ -204,6 +204,13 @@ for(let i=0;i<=40;i++){
   assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
   if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
 }
+const guideBar={left:103,right:217,top:211}
+const visibleTrail=points=>visibleWristTrail(points,320,267,guideBar)
+const shortTrail=[[90,222],[80,210],[70,196]]
+assert.deepEqual(visibleTrail([[240,250],[110,236],...shortTrail]),shortTrail)
+assert.deepEqual(visibleTrail([[0,210],...shortTrail]),shortTrail)
+assert.deepEqual(visibleTrail([...shortTrail,[99,221]]),[])
+assert.equal(visibleTrail(shortTrail),shortTrail)
 assert.ok(distance(wristTrail(.25).at(-1),wristTrail(.75).at(-1))<1e-6)
 assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
