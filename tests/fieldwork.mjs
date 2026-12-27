@@ -480,6 +480,10 @@ for(let step=0;step<=8;step++){
   const bottom=new Box3().setFromObject(hull).min.y
   close(h-bottom,draft)
   const line=new Box3().setFromObject(white),gap=new Box3().setFromObject(yellow)
+  const fraction=(h-waterline(lower))/(waterline(upper)-waterline(lower))
+  const lengths=canal.vesselMeasurements(fraction)
+  close(lengths.draft,line.max.y-line.min.y)
+  close(lengths.gap,gap.max.y-gap.min.y)
   close(line.max.y,h)
   close(line.min.y,bottom)
   close(gap.max.y,bottom)

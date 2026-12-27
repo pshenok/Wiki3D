@@ -164,3 +164,11 @@ h1{max-width:6.4em;text-wrap:balance}
 @container lock-article (max-height:305px) and (max-width:295px){
   #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
 }
+.lock-draft>div{display:grid;grid-template-columns:5.4em 1fr 4.9em;align-items:center;gap:6px;min-height:26px;color:#fff7e6}
+.lock-draft>div+div{color:#ffc342}
+.lock-draft i{height:6px;background:currentColor;transform-origin:left}
+.lock-draft b{font-weight:inherit}
+@container lock-article (max-width:240px){
+  .lock-draft{font-size:13px}
+  #article .eyebrow:has(~ .lock-levels .lock-draft){display:none}
+}
