@@ -195,8 +195,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 /* Change exposure only on the eye model, keeping controls and captions legible. */
 #stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
 .pupil-study>div{display:flex;gap:6px;margin-top:14px}
-.pupil-study button{flex:1;min-height:44px;border-radius:12px;font-size:15px;background:#193044}
-.pupil-study button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.jet-stage{display:flex;gap:6px;margin-bottom:6px}
+.jet-stage+span{display:block;min-height:2.7em}
+.jet-stage button,.pupil-study button{flex:1;min-height:44px;border-radius:12px;font-size:15px;background:#193044}
+.jet-stage button[aria-pressed=true],.pupil-study button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article .pupil-study .pupil-phase{margin:7px 0;color:var(--cyan);line-height:1.45;font-size:16px}
 .arm-count{display:flex;align-items:center;gap:12px;margin-top:14px;color:var(--cyan);font-size:14px}
 .arm-count span:last-child{color:var(--muted)}
@@ -214,6 +216,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .latin{font-size:14px}
   .grip{margin-top:6px}
   .grip svg{max-height:94px}
+  #article .eyebrow:has(~ .grip .jet-stage){display:none}
+  #article h2:has(+ .latin + .grip .jet-stage){display:inline-block;margin-right:8px}
+  #article .latin:has(+ .grip .jet-stage){display:inline}
 }
 #article .fact p{color:#d3e3f2}
 #article .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}

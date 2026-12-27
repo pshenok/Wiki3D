@@ -1,10 +1,15 @@
 // Side view of the mantle cavity. Exaggerate its change in width for
 // readability while keeping the funnel and the head fixed.
-export function jetDiagram(article){
+export function jetDiagram(article,pauseAt){
   const figure=document.createElement('figure')
   figure.className='grip'
   figure.innerHTML=`
-    <figcaption><strong></strong> <span></span></figcaption>
+    <figcaption>
+      <div class="jet-stage" role="group" aria-label="Choose a water jet stage and pause">
+        <button>Refill</button><button>Squeeze</button>
+      </div>
+      <span></span>
+    </figcaption>
     <svg viewBox="0 0 300 116" aria-hidden="true">
       <defs>
         <linearGradient id="mantle-wall" x2="0" y2="1">
@@ -34,14 +39,18 @@ export function jetDiagram(article){
     </svg>`
   article.querySelector('.latin').after(figure)
   const [header,svg]=figure.children
-  const [title,caption]=header.children
+  const [controls,caption]=header.children
+  const [refill,squeeze]=controls.children
+  refill.onclick=()=>pauseAt(false)
+  squeeze.onclick=()=>pauseAt(true)
   const [,water,wall]=svg.children
   const [jet,intake,outLabel,inLabel]=Array.from(svg.children).slice(-4)
   let last
   return ({q,rate})=>{
     const out=rate>0
     if(out!==last){
-      title.textContent=out?'Squeeze':'Refill'
+      refill.setAttribute('aria-pressed',String(!out))
+      squeeze.setAttribute('aria-pressed',String(out))
       caption.textContent=out?'Water jets out. The push on the octopus goes the other way.':'The mantle widens. Water enters around the head.'
       outLabel.setAttribute('opacity',out?1:0)
       inLabel.setAttribute('opacity',out?0:1)

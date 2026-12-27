@@ -347,7 +347,7 @@ export function create(){
       }
     }
     if(id==='mantle'||id==='siphon'){
-      const draw=jetDiagram(article)
+      const draw=jetDiagram(article,out=>refresh(true,out?0:interval))
       return t=>draw(pumpFrame(t))
     }
     if(id!=='suckers')return
