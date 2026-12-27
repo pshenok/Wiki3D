@@ -168,13 +168,27 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection}=await import('../docs/egg-path.js')
+const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection,ciliaPath,ciliaView}=await import('../docs/egg-path.js')
 {
   const {transform,project}=await import('../docs/renderer.js')
   const rot=transform(eggMotion.yaw,0)
+  const paused=ciliaPath(.6)
+  assert.notEqual(paused,ciliaPath(.65))
+  assert.equal(paused,ciliaPath(.6))
   for(const [w,h,mobile,compactLandscape] of [[250,272,true,true],[295,272,true,true],[320,235,true],[320,267,true],[390,360,true],[812,720,false]]){
     const scale=eggMotion.scale(w,h)
     const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
+    const view={w,h,mobile,compactLandscape,rot,progress:.6}
+    const panel=ciliaView(screen,scale,view)
+    if(w>=295&&h>=267){
+      assert.ok(panel)
+      assert.ok(panel.left>=(compactLandscape?52:12)&&panel.top>=54)
+      assert.ok(panel.left+124*panel.size<panel.x)
+      assert.ok(panel.top+46*panel.size<screen([0,.9339,0])[1])
+    }
+    for(const progress of [0,.22,.9,1])assert.equal(ciliaView(screen,scale,{...view,progress}),null)
+    assert.equal(ciliaView(screen,scale*3,view),null)
+    assert.equal(ciliaView(screen,scale,{...view,rot:transform(Math.PI/2,0)}),null)
     for(const zoom of [1,1.27,3,6]){
       for(let i=0;i<=100;i++){
         const point=eggPoint(i/100)

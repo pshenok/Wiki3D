@@ -79,7 +79,7 @@ export const eggMotion={
   steps:[
     {from:0,at:0,text:'The enlarged dot marks an egg released by the left ovary.'},
     {from:.1,at:.22,text:'The egg can enter the wide end of the nearby tube.'},
-    {from:.32,at:.6,text:'The egg travels along the curved fallopian tube.'},
+    {from:.32,at:.6,text:'Tiny hairs (cilia) and muscles help move the egg along the tube.'},
     {from:.9,at:1,text:'The tube opens into the uterus.'}
   ]
 }
@@ -119,12 +119,51 @@ export function eggLabel(project,scale,{progress,w,h,mobile,compactLandscape,rot
   return {label,color,x,y,tx,ty}
 }
 
+// Schematic of the tube lining. The longer sweep points toward the
+// uterus. Derive every stroke from playback so pause and seek also work.
+// https://my.clevelandclinic.org/health/body/23184-fallopian-tubes
+export function ciliaView(project,scale,{progress,w,h,mobile,compactLandscape,rot}){
+  if(progress<eggMotion.steps[2].from||progress>=eggMotion.steps[3].from)return null
+  if(rot[8]<.84||rot[2]<0||Math.abs(rot[7])>.25||scale>eggMotion.scale(w,h)*1.2)return null
+  const [x,y]=project(eggPoint(.1))
+  if(y<45||x>w-(mobile&&!compactLandscape?55:10))return null
+  const size=Math.max(.92,Math.min(1.5,w/365,h/325))
+  const left=x-150*size,top=Math.max(mobile?54:82,y-18*size)
+  if(left<(compactLandscape?52:mobile?12:w*.035+55)||top+46*size>h*.40)return null
+  // Keep the panel above the highest projected corner of the uterus.
+  const [,edge]=project([rot[3]>0?.0179:-.0296,.9339,rot[5]>0?.0035:-.0525])
+  if(top+46*size+5>edge)return null
+  return {x,y,left,top,size}
+}
+
+export function ciliaPath(progress){
+  let path=''
+  for(let i=0;i<10;i++){
+    const phase=(progress-.32)*32+i*.35
+    const x=56+i*6,dx=8*Math.cos(phase),lift=Math.sin(phase)
+    path+='M'+x+' 37q'+(dx*.2-3*(1-lift))+' -9 '+dx+' '+(-13-5*lift)
+  }
+  return path
+}
+
 function eggGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('egg-guide')
   svg.setAttribute('aria-hidden','true')
   svg.innerHTML='<line stroke="currentColor" stroke-width="1.5"/><text text-anchor="middle" fill="currentColor" dy="5"/>'
   const [line,text]=svg.children
+  const inset=document.createElementNS(svg.namespaceURI,'g')
+  inset.innerHTML=`
+    <line stroke="#99f6f1" stroke-dasharray="2 3"/>
+    <g>
+      <rect width="124" height="46" rx="12" fill="#102a3d" stroke="#67bcbf"/>
+      <text x="8" y="28" fill="#99f6f1">Cilia</text>
+      <path d="M49 39H115" stroke="#449eaa" stroke-width="5" stroke-linecap="round"/>
+      <path d="M105 10H62l5 -4M62 10l5 4" stroke="white" fill="none" stroke-width="2" stroke-linecap="round"/>
+      <path stroke="#99f6f1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>`
+  svg.append(inset)
+  const [leader,detail]=inset.children
   // Put the line behind the mesh so it ends cleanly at the silhouette.
   viewer.prepend(svg)
   // Draw the travelled route over the tube, under the moving marker.
@@ -147,6 +186,17 @@ function eggGuide(viewer){
       const points=eggTrail(view.progress).map(project)
       trail.firstElementChild.setAttribute('points',points.join(' '))
       const tag=eggLabel(project,scale,view)
+      const panel=tag&&ciliaView(project,scale,view)
+      inset.setAttribute('display',panel?'inline':'none')
+      if(panel){
+        const {x,y,left,top,size}=panel
+        leader.setAttribute('x1',left+124*size)
+        leader.setAttribute('y1',top+23*size)
+        leader.setAttribute('x2',x)
+        leader.setAttribute('y2',y)
+        detail.setAttribute('transform',`translate(${left} ${top}) scale(${size})`)
+        detail.lastElementChild.setAttribute('d',ciliaPath(view.progress))
+      }
       svg.setAttribute('display',tag?'inline':'none')
       if(!tag)return
       const {label,color,x,y,tx,ty}=tag
