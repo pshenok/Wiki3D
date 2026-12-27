@@ -186,6 +186,21 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .beat-controls button{padding-inline:8px}
   .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}
 }
+/* Leave enough space for the flow arrows and both circuit names when
+   the article shares a landscape phone screen with the model. */
+@container heart-article (max-width:268px){
+  .beat-controls{gap:4px}
+  .beat-controls button{min-width:44px;flex:1 1 44px;font-size:13px;padding-inline:2px}
+  .beat-controls .beat-once{flex-basis:55px}
+  .beat-route{font-size:12px;grid-template-columns:38px 1fr 70px 1fr 38px;gap:4px}
+}
+@media (orientation:landscape){
+ @container heart-article (max-height:285px){
+  #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
+  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
+  .beat-note{font-size:13px;line-height:1.3}
+ }
+}
 .bite-stage{margin-top:14px;color:var(--cyan);font-size:16px;line-height:1.4;min-height:2.8em}
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
 .anatomy-motion{margin:14px 0}
