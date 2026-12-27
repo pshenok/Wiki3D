@@ -214,6 +214,15 @@ const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection}=await import('../docs/
     assert.ok(Math.abs(Math.cos(angle-reverse)+1)<1e-8)
   }
 }
+// A sharp turn in the route also jolts the camera at high magnification.
+{
+  const route=eggTrail(1)
+  const direction=route.slice(1).map((p,i)=>p.map((x,k)=>(x-route[i][k])/distance(p,route[i])))
+  for(let i=1;i<direction.length;i++){
+    const dot=direction[i].reduce((sum,x,k)=>sum+x*direction[i-1][k],0)
+    assert.ok(dot>Math.cos(10*Math.PI/180),'Abrupt change in egg travel direction')
+  }
+}
 assert.deepEqual(eggTrail(.1),[])
 assert.deepEqual(eggTrail(1),eggTrail(.9))
 for(let i=11;i<=100;i++){

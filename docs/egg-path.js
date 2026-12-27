@@ -1,7 +1,7 @@
 // Illustrative centreline sampled from the left fallopian tube, in model mm.
 // The dot marks a route, not the size or travel speed of an egg.
 // https://www.cancer.gov/publications/dictionaries/cancer-terms/def/fallopian-tube
-const path=[
+const samples=[
   [42,951.6,-7],[41,954,-7.3],[41.3,956,-6.6],[41.8,958,-6.1],
   [42.5,960,-6],[44.5,961.8,-4.6],[46.55,961.58,-3.42],[47.7,960,-2.5],
   [48.7,958,-2.1],[49.3,956,-1.9],[49.9,954,-1.8],[50.2,952,-1.6],
@@ -10,10 +10,29 @@ const path=[
   [43.7,933,-.5],[40.4,931,-1.7],[36.1,928.6,-3.5],[33,926.8,-4.9],
   [30,925.7,-5.8],[27,925.1,-6.5],[24,925,-6.8],[21,924.2,-7],[17.6,924.1,-7.5]
 ]
+// Interpolate through the measured points before measuring travel distance.
+// A shared tangent at each sample keeps the close-up camera from changing
+// direction abruptly. Reuse the same curve for the marker and its trail.
+const chord=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k]))
+const tangents=samples.map((point,i)=>{
+  const a=samples[i-1]??point,b=samples[i+1]??point
+  const span=chord(a,point)+chord(point,b)
+  return b.map((v,k)=>(v-a[k])/span)
+})
+const path=[samples[0]]
+for(let i=1;i<samples.length;i++){
+  const a=samples[i-1],b=samples[i],span=chord(a,b)
+  for(let j=1;j<8;j++){
+    const t=j/8,u=1-t
+    path.push(a.map((v,k)=>v+(b[k]-v)*t*t*(3-2*t)
+      +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])))
+  }
+  path.push(b)
+}
+const route=path.map(p=>p.map(v=>v/1000))
 const lengths=[0]
 for(let i=1;i<path.length;i++){
-  const delta=path[i].map((x,k)=>x-path[i-1][k])
-  lengths.push(lengths[i-1]+Math.hypot(...delta))
+  lengths.push(lengths[i-1]+chord(path[i-1],path[i]))
 }
 function segment(progress){
   const distance=lengths.at(-1)*Math.max(0,Math.min(1,(progress-.1)/.8))
@@ -41,7 +60,7 @@ export function eggDirection(progress,project){
 export function eggTrail(progress){
   if(progress<=.1)return []
   const {i}=segment(progress)
-  const points=path.slice(0,i).map(p=>p.map(v=>v/1000))
+  const points=route.slice(0,i)
   points.push(eggPoint(progress))
   return points
 }
