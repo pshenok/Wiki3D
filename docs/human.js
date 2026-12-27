@@ -577,7 +577,12 @@ function draw(t){
    const progress=demo.tick(t,running)
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
+     const previousPoint=motionScene.point
      motionScene.point=motionScene.move(progress)
+     // While tracking a moving marker, defer software supersampling until
+     // the camera settles. The opening and closing holds stay sharp.
+     if(!engine.gpu&&cam.zoom>1&&demo.motion.target&&
+        previousPoint?.some((v,i)=>v!==motionScene.point[i]))previewMotion()
      motionScene.progress=progress
      for(const item of motionScene.items)if(item.dynamic)item.pose=progress
      if(!motionScene.marker)lastDraw=''
