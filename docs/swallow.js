@@ -16,10 +16,14 @@ export function centre(y){
   return [a[0]+t*(b[0]-a[0]),y,a[2]+t*(b[2]-a[2])]
 }
 const squeezeOffset=.029
-export function wave(y,food){
+export function wave(y,food,gradient){
   // The tube opens around the bite and narrows just behind it.
   const offset=y-food
-  return 1+1.05*Math.exp(-((offset/.017)**2))-.58*Math.exp(-(((offset-squeezeOffset)/.012)**2))
+  const bulge=1.05*Math.exp(-((offset/.017)**2))
+  const pinch=.58*Math.exp(-(((offset-squeezeOffset)/.012)**2))
+  // Differentiate both curves while their values are available.
+  if(gradient)gradient.slope=2*((offset-squeezeOffset)*pinch/.012**2-offset*bulge/.017**2)
+  return 1+bulge-pinch
 }
 
 const biteRadius=.013
@@ -58,8 +62,15 @@ export function swallowScene(tube,stomach){
   const source=surface.vertices
   const wall={...tube,indices:surface.indices,vertices:source.slice(),dynamic:true,cutaway:true,style:[1,'ffac92',.40,1],
     min:[-.02,1.19,-.05],max:[.04,1.47,.04]}
-  const axis=[]
-  for(let i=0;i<source.length;i+=7)axis.push(centre(source[i+1]))
+  const axis=[],gradient={slope:0}
+  for(let i=0;i<source.length;i+=7){
+    const y=source[i+1],[cx,,cz]=centre(y)
+    // The wall expands about a curved axis. Project its local tangent
+    // onto the horizontal normal once, averaging across path joins.
+    const a=centre(y-.0005),b=centre(y+.0005)
+    const tangent=((b[0]-a[0])*source[i+3]+(b[2]-a[2])*source[i+5])/.001
+    axis.push([cx,tangent,cz])
+  }
   return {
     items:[food,{...stomach,cutaway:true,style:[1,'ffa389',.51,1]},wall],
     move(progress){
@@ -81,12 +92,12 @@ export function swallowScene(tube,stomach){
       }
       const v=wall.vertices,strength=Math.min(1,(1-progress)*24)
       for(let i=0;i<v.length;i+=7){
-        const [cx,,cz]=axis[i/7],py=source[i+1]
-        const scale=1+(wave(py,y)-1)*strength,dx=source[i]-cx,dz=source[i+2]-cz
+        const [cx,tangent,cz]=axis[i/7],py=source[i+1]
+        const scale=1+(wave(py,y,gradient)-1)*strength,dx=source[i]-cx,dz=source[i+2]-cz
         v[i]=cx+dx*scale
         v[i+2]=cz+dz*scale
-        const slope=strength*(wave(py+.0005,y)-wave(py-.0005,y))/.001
-        const nx=source[i+3],nz=source[i+5],ny=source[i+4]*scale-slope*(nx*dx+nz*dz)
+        const slope=strength*gradient.slope
+        const nx=source[i+3],nz=source[i+5],ny=source[i+4]*scale+(scale-1)*tangent-slope*(nx*dx+nz*dz)
         const length=Math.hypot(nx,ny,nz)||1
         v[i+3]=nx/length;v[i+4]=ny/length;v[i+5]=nz/length
       }

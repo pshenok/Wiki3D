@@ -79,6 +79,20 @@ for(let k=1;k<=274;k++){
 assert.ok(wave(1.32,1.32)>1)
 assert.ok(wave(1.349,1.32)<.5)
 assert.ok(Math.abs(wave(1.25,1.32)-1)<.001)
+// On a bend near the stomach, a vertical strip moves relative to the
+// centreline. Check its normal against the deformed strip on both slopes.
+{
+  const y=1.233,z=centre(y)[2]+.007
+  const vertices=new Float32Array([y-.00005,y,y+.00005].flatMap(h=>[.007,h,z,0,0,1,1]))
+  const scene=swallowScene({vertices},{})
+  const v=scene.items[2].vertices
+  for(const t of [.79,.81,.84,.89,.92]){
+    scene.move(t)
+    const slope=(v[16]-v[2])/(v[15]-v[1])
+    assert.ok(Math.abs(v[11]+slope*v[12])<.0001)
+    assert.ok(Math.abs(Math.hypot(v[10],v[11],v[12])-1)<1e-6)
+  }
+}
 const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
 const originalWall=wallPoint.slice()
 const demo=swallowScene({vertices:wallPoint},{})
