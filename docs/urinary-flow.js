@@ -71,7 +71,26 @@ export function urinePercent(ms){
   return Math.max(1,Math.floor((ms-3000)/50))
 }
 
-export function urinaryFlow(group,viewer,ui,icon,request){
+// Point to one example on the side opposite the zoom controls. The
+// ureter landmark stays fixed while the two arrows move past it.
+const landmarks=[
+  [[.063,1.108,-.02],[-.061,1.094,-.012]],
+  [urinePoint(0,.5),urinePoint(1,.5)],
+  [[0,.887,.013]]
+]
+export function urineLabel(stage,project,{w,h,scale,rot,left}){
+  if(Math.abs(rot[8])<.8||Math.abs(rot[7])>.4)return null
+  const sign=left?-1:1
+  const [x,y]=landmarks[stage].map(project).sort((a,b)=>sign*(b[0]-a[0]))[0]
+  const room=left?x:w-x
+  const clearance=stage===1?16:.041*scale
+  if(room<clearance+69||room>w||y<12||y>h-48)return null
+  const tx=x+sign*Math.min(room-69,clearance+Math.max(26,.04*scale))
+  const ty=Math.max(left?68:20,Math.min(h-66,y))
+  return {x,y,tx,ty}
+}
+
+export function urinaryFlow(group,viewer,ui,icon,request,viewport){
   const box=document.createElement('section')
   box.className='urine-flow'
   box.innerHTML='<div><button></button>'+
@@ -82,6 +101,15 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   group.after(box)
   const [play,back,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
+  const guide=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  guide.classList.add('urine-guide')
+  guide.setAttribute('aria-hidden','true')
+  guide.setAttribute('display','none')
+  guide.innerHTML='<line stroke="currentColor" stroke-width="1.5"/><text fill="currentColor" dy="5"/>'
+  const [line,label]=guide.children
+  // The organ covers the inner end of the leader.
+  viewer.prepend(guide)
+  const landscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
     dot.className='urine-dot'
@@ -147,7 +175,7 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       controls()
       play.focus({preventScroll:true})
     },
-    remove(){box.remove();dots.forEach(dot=>dot.remove())},
+    remove(){guide.remove();box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
     draw(time,running,project){
       if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
@@ -161,6 +189,22 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       const description=percent+'%. '+text
       if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       if(note.textContent!==text)note.textContent=text
+      const view=viewport()
+      const left=view.mobile&&!landscape.matches
+      const tag=active&&urineLabel(stage,project,{...view,left})
+      guide.setAttribute('display',tag?'inline':'none')
+      if(tag){
+        const {x,y,tx,ty}=tag
+        const name=ui.urineLabels[stage]
+        if(label.textContent!==name)label.textContent=name
+        label.setAttribute('text-anchor',left?'end':'start')
+        label.setAttribute('x',tx+(left?-6:6))
+        label.setAttribute('y',ty)
+        line.setAttribute('x1',tx)
+        line.setAttribute('y1',ty)
+        line.setAttribute('x2',x)
+        line.setAttribute('y2',y)
+      }
       dots.forEach((dot,i)=>{
         dot.hidden=!active
         if(!active)return

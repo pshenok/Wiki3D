@@ -9,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineLabel} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -375,6 +375,25 @@ for(const key of ['small','colon']){
   assert.deepEqual(bounds(key,pair),bounds(key,cut))
   assert.equal(detailView(context,key,'inside',true).parts,context)
   assert.deepEqual(source.map(d=>d.style),styles)
+}
+// Keep the current organ name away from the zoom controls on either side.
+{
+  const {transform,project}=await import('../docs/renderer.js')
+  for(const [w,h,scale,left] of [[320,268,470,true],[250,272,450,false],[780,700,1350,false]]){
+    for(const yaw of [Math.PI-.15,0]){
+      const rot=transform(yaw,0)
+      const screen=p=>project(p,{rot,center:[0,.98,0]},scale,w/2,h*.45)
+      const view={w,h,scale,left,rot}
+      const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
+      assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
+      for(const {x,tx,ty} of tags){
+        assert.ok(left?tx<x&&tx>=69:tx>x&&tx<=w-69)
+        assert.ok(ty>=20&&ty<=h-66)
+      }
+      assert.equal(urineLabel(1,screen,{...view,rot:transform(Math.PI/2,0)}),null)
+      assert.equal(urineLabel(0,()=>[-20,100],view),null)
+    }
+  }
 }
 // Both paths start at kidney height and finish at the bladder.
 assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])

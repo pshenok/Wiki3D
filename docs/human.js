@@ -260,7 +260,8 @@ function sync(){
  const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
  items=visible.parts
  if(visible.selection==='urinary'){
-   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
+   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches}))
  }else{
    flow?.remove()
    flow=null

@@ -8,6 +8,7 @@ export const ui = {
   intestineNote:'The blue-green large intestine frames the orange coils of the small intestine.',
   kidneyStart:'Kidneys', bladderEnd:'Bladder', urinePosition:'Position along the ureters from kidneys to bladder',
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',
+  urineLabels:['Kidney','Ureter','Bladder'],
   urineStages:['1/3 · The kidneys filter blood and make urine.',
     '2/3 · Urine travels down the ureters, shown in gold.',
     '3/3 · The bladder collects and stores urine.'],
