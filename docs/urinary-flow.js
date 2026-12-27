@@ -134,7 +134,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
   box.className='urine-flow'
   box.innerHTML='<div><button></button>'+
     '<button aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
-    '<button aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
+    '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
     '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
   group.after(box)

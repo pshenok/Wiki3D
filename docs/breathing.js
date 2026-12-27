@@ -100,7 +100,7 @@ export function breathingControls(article,icon,initialBranches,change){
  box.innerHTML='<div><button class="breath-play"></button>'+
    '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
    '<button hidden class="breath-back" aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
-   '<button class="breath-step" aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
+   '<button class="breath-step" data-lesson-step aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
    '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
    '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
