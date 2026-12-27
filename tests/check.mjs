@@ -447,6 +447,19 @@ for(const key of ['small','colon']){
         assert.ok(Math.abs(shift[i]+reverse[i])<1e-9)
         assert.ok(Math.abs(shift[i]-2*(start[i]-end[i]))<1e-9)
       }
+      // Zoom during the trace, then advance. The midpoint should follow
+      // the same screen path as at the opening scale.
+      for(const from of [0,.2,.75]){
+        const anchor=urineZoomOrigin(from,screen,view)
+        const zoomed=p=>screen(p).map((x,i)=>anchor[i]+3*(x-anchor[i]))
+        for(const to of [from,from+.05,1]){
+          const offset=urinePan(from,to,zoomed,3)
+          const tracked=p=>zoomed(p).map((x,i)=>x+offset[i])
+          const target=urineZoomOrigin(to,screen,view)
+          const actual=urineZoomOrigin(to,tracked,view)
+          assert.ok(target.every((x,i)=>Math.abs(x-actual[i])<1e-9))
+        }
+      }
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){
