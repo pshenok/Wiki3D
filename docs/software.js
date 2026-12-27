@@ -207,8 +207,10 @@ function resolve(samples,image,region){
   }
 }
 
-function opaque(d){
-  return d.style?.[3]===0&&d.style[2]===1
+// Only isolated organ studies mark their translucent shells. Full body
+// context has many overlapping layers and stays at native resolution.
+function canRefine(d){
+  return (d.style?.[3]===0&&d.style[2]===1)||(d.cutaway&&d.style?.[3]===1)
 }
 
 export function software(canvas) {
@@ -224,14 +226,9 @@ export function software(canvas) {
         samples=depth=null
       }
       // Paused contractions and held breaths keep their deformed geometry.
-      // Resolve the airway cutaway with the same four coverage samples as
-      // opaque organs. Its thin branches sit behind translucent lung lobes.
-      // Leave motion and other layered scenes at native resolution.
+      // Blend each cutaway sample before resolving fine arteries and airways.
       const refine=!moving && !view.beating && !view.breathing && width*height<=1650000 &&
-        (items.every(opaque)||(
-          items.some(d=>d.key==='bronchi'&&opaque(d))&&
-          items.every(d=>opaque(d)||(d.key==='lungs'&&d.style?.[3]===1))
-        ))
+        items.every(canRefine)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
       const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null

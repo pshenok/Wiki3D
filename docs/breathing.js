@@ -74,7 +74,10 @@ export function breathingScene(sceneParts,branches){
  for(const d of items){
    if(d.key==='diaphragm')d.style[1]='49c7c8'
    if(branches&&d.key==='bronchi')d.style[1]='ffd8a0'
-   if(branches&&d.key==='lungs')d.style=[1,d.style[1],.135,1]
+   if(branches&&d.key==='lungs'){
+     d.cutaway=true
+     d.style=[1,d.style[1],.135,1]
+   }
  }
  // Draw the solid airways before the translucent lung surfaces.
  if(branches)items.sort((a,b)=>a.style[3]-b.style[3])

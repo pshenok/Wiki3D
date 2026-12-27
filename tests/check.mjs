@@ -236,7 +236,7 @@ for(const key of breathingParts)assert.ok(bounds(breathingParts).size[1]>=bounds
   const order=items=>items.map(d=>d.name).sort()
   assert.deepEqual(order(solid),order(inside))
   assert.ok(solid.every(d=>d.style[2]===1))
-  assert.ok(inside.every(d=>d.key==='lungs'?d.style[2]<.2:d.style[2]===1))
+  assert.ok(inside.every(d=>d.key==='lungs'?d.cutaway&&d.style[2]<.2:d.style[2]===1))
   assert.equal(inside.at(-1).key,'lungs')
   assert.deepEqual(breathingScene(sceneParts,false),solid)
   assert.ok(sceneParts('organs','lungs').every(d=>d.style[2]===1))
@@ -375,7 +375,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
   assert.deepEqual(skull.slice(3).map(d=>d.name).sort(),['mandible','skull','teeth'])
-  assert.ok(skull.slice(3).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.ok(skull.slice(3).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   const context=sceneParts('organs','brain',true)
   const body=detailView(context,'brain','skull',true)
   assert.equal(body.selection,'')
@@ -485,7 +485,7 @@ for(const key of ['kidneys','bladder']){
   assert.equal(selection,'withHeart')
   assert.deepEqual(parts.slice(0,4),sceneParts('organs','heart'))
   assert.equal(parts.length,9)
-  assert.ok(parts.slice(4).every(d=>d.name.startsWith('lobe')&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.ok(parts.slice(4).every(d=>d.cutaway&&d.name.startsWith('lobe')&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   assert.ok(source.every(d=>d.style[2]===1))
   assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
   assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
@@ -499,7 +499,7 @@ for(const key of ['trachea','bronchi']){
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
     assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
     assert.equal(parts.length,mode==='airways'?2:7)
-    assert.ok(parts.slice(2).every(d=>d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+    assert.ok(parts.slice(2).every(d=>d.cutaway&&d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
     const {size,mid}=bounds(key,parts)
     for(const d of parts)for(let i=0;i<3;i++){
       assert.ok(d.min[i]>=mid[i]-size[i]/2-1e-6&&d.max[i]<=mid[i]+size[i]/2+1e-6)
@@ -556,7 +556,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(trace.parts[0],isolated.parts[0])
   assert.deepEqual(trace.parts[0].style.slice(2),[1,0])
   assert.equal(trace.parts.length,original.length)
-  assert.ok(trace.parts.slice(1).every(d=>d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
+  assert.ok(trace.parts.slice(1).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   assert.deepEqual(original.map(d=>d.style),styles)
   const body=sceneParts('organs','heart',true)
   assert.equal(detailView(body,'heart','trace',true).parts,body)
@@ -1032,7 +1032,7 @@ console.log('Subject and progress filters OK')
   // A translucent lung must blend with the narrow bronchus at each
   // sample before resolve. During motion only the lung covers the pixel.
   const branch={...airway,key:'bronchi'}
-  const lobe={key:'lungs',style:[1,'89bedc',.28,1],indices:strip.indices,
+  const lobe={key:'lungs',cutaway:true,style:[1,'89bedc',.28,1],indices:strip.indices,
     vertices:[-3,-2,.1,0,0,1,1, 3,-2,.1,0,0,1,1,
               -3, 2,.1,0,0,1,1, 3, 2,.1,0,0,1,1]}
   const cutaway=[branch,lobe]
@@ -1045,6 +1045,16 @@ console.log('Subject and progress filters OK')
   engine.draw(cutaway,view)
   assert.equal(frame[27],163)
   assert.ok(frame[24]>frame[26])
+  // Use the real cutaway styles with a synthetic subpixel vessel.
+  const trace=detailView(sceneParts('organs','heart'),'heart','trace',false).parts
+  const artery={...trace[0],indices:strip.indices,vertices:strip.vertices}
+  const shell={...trace[1],indices:lobe.indices,vertices:lobe.vertices}
+  engine.draw([artery,shell],view)
+  assert.equal(frame[27],168)
+  engine.draw([artery,shell],{...view,beating:true})
+  assert.equal(frame[27],82)
+  engine.draw([artery,{...shell,cutaway:false}],view)
+  assert.equal(frame[27],82)
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }

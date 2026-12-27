@@ -62,7 +62,7 @@ export function detailView(items,key,selection,inBody){
     const parts=[...items,{...cerebellum,key:'brain'}]
     if(selection==='skull'){
       for(const bone of sceneParts('skeleton','skull')){
-        parts.push({...bone,style:[1,'94c6e0',.24,1]})
+        parts.push({...bone,cutaway:true,style:[1,'94c6e0',.24,1]})
       }
       return {selection,parts}
     }
@@ -71,7 +71,7 @@ export function detailView(items,key,selection,inBody){
   if(!inBody&&key==='lungs'&&selection==='withHeart'){
     const parts=sceneParts('organs','heart')
     for(const lung of items){
-      if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.34,1]})
+      if(lobes[lung.name])parts.push({...lung,cutaway:true,style:[1,'89bedc',.34,1]})
     }
     return {selection,parts}
   }
@@ -80,7 +80,7 @@ export function detailView(items,key,selection,inBody){
     const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]
     if(selection==='lungs'){
       for(const lung of sceneParts('organs','lungs')){
-        if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.28,1]})
+        if(lobes[lung.name])parts.push({...lung,cutaway:true,style:[1,'89bedc',.28,1]})
       }
     }
     return {selection,parts}
@@ -107,7 +107,7 @@ export function detailView(items,key,selection,inBody){
     const parts=items.filter(d=>d.name==='coronary_arteries')
     if(selection==='trace'){
       for(const d of items)if(d.name!=='coronary_arteries'){
-        parts.push({...d,style:[1,'719bb8',d.name==='heart'?.32:.2,1]})
+        parts.push({...d,cutaway:true,style:[1,'719bb8',d.name==='heart'?.32:.2,1]})
       }
     }
     return {selection,parts}
