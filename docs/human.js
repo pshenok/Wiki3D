@@ -338,6 +338,9 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    const {mid,size}=bounds(focus,region.selected)
+   const vessels=Object.hasOwn(vesselRegions,focus)
+   // Keep the head marker clear of the caption on short screens.
+   if(vessels&&selection==='head')frame.mid[1]+=.25
    // Point to the lower jaw itself or the front row of teeth.
    if(selection==='jaws'){
      mid[0]+=size[0]/2
@@ -347,7 +350,8 @@ function sync(){
      if(selection==='teeth'||focus==='heart')mid[2]+=size[2]/2
      anchor=surfacePoint(region.selected,region.selected[0].key,mid)
    }
-   const label=focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
+   const label=vessels?ui.vesselParts[selection]+' · '+A[focus].name:
+     focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
      selection==='cerebellum'?A.cerebellum.name:ui[selection]
    locator.select(label)
  }
@@ -686,11 +690,12 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- if(focus==='veins'&&!inBody){
-   const vessel=items.find(d=>d.surfaceKey==='veins')
-   if(vessel){
+ if(Object.hasOwn(vesselRegions,focus)){
+   const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
+   const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
+   if(target){
      camera()
-     const point=project(bounds(focus,[vessel]).mid,view,scale,cx,H/2)
+     const point=project(target,view,scale,cx,H/2)
      const origin=veinZoomOrigin(point,{w:W,h:H,cx,cy,zoom:cam.zoom},clamp(cam.zoom*factor,.5,6))
      return zoomBy(factor,...origin)
    }

@@ -169,6 +169,7 @@ export function heartbeat(){
 // Carry the chosen close-up into the body using its own reference meshes.
 export function structureContext(items,key,selection){
   if(!selection)return null
+  if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
   if(key==='brain')return brainContext(items,selection)
   if(key!=='heart')return boneContext(items,key,selection)
   if(selection!=='trace'&&selection!=='isolated')return null
@@ -181,6 +182,27 @@ export function structureContext(items,key,selection){
   const {parts}=detailView([...selected,...heart],key,selection,false)
   parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
   return {parts,selected}
+}
+
+// Draw the selected branches before the surrounding translucent network.
+// Keep unselected vessels in place so the route remains visible.
+function vesselContext(items,key,selection){
+  if(!Object.hasOwn(vesselRegions[key],selection))return null
+  const names=vesselRegions[key][selection]
+  const selected=[],background=[]
+  for(const d of items){
+    if(d.key!==key){background.push(d);continue}
+    const style=d.style.slice()
+    if(names.includes(d.name)){
+      style[1]=d.name.startsWith('vena_cava_')?'61e5eb':key==='veins'?'58aeff':'ff7356'
+      selected.push({...d,style})
+    }else{
+      style[2]=.25
+      style[3]=1
+      background.push({...d,style})
+    }
+  }
+  return selected.length?{parts:[...selected,...background],selected}:null
 }
 
 // Draw the selected structure first so the surrounding brain can
