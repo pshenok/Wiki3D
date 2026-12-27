@@ -485,3 +485,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .pelvic-key button::before{content:"";background:var(--organ);width:10px;height:10px;border-radius:50%}
 .pelvic-key button:hover,.pelvic-key button.lit{background:#224764;box-shadow:inset 0 0 0 1px var(--organ)}
 .pelvic-key span{display:block;width:100%;margin-top:6px}
+
+/* Keep every pelvic organ within reach on short phones. The Latin title
+   repeats “Pelvis” and the comparison uses the same controls as Bones. */
+@container motion-article (max-height:350px){
+  #article .eyebrow:has(~ .pelvic-key){float:right;margin-top:8px}
+  #article .latin:has(~ .pelvic-key){display:none}
+  .anatomy-detail:has(+ .pelvic-key){margin:6px 0}
+  #article .pelvic-key span{margin-top:2px;font-size:14px;line-height:1.35}
+}
+@container motion-article (max-width:320px){
+  .pelvic-key button{flex:auto;padding-inline:5px;gap:4px}
+}
