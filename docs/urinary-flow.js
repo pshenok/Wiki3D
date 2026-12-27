@@ -41,10 +41,21 @@ export function urinePoint(side,progress){
 
 // The two ureters have different lengths and heights. Anchor a paused
 // close-up halfway between the markers, even after rotating the model.
-export function urineZoomOrigin(progress,project,{w,h}){
+function markerCentre(progress,project){
   const [a,b]=paths.map((_,side)=>project(urinePoint(side,progress)))
-  const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2
+  return [(a[0]+b[0])/2,(a[1]+b[1])/2]
+}
+export function urineZoomOrigin(progress,project,{w,h}){
+  const [x,y]=markerCentre(progress,project)
   return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+}
+
+// Keep the markers moving at their original screen speed in a close-up.
+// Pan only by the extra distance introduced by magnification.
+export function urinePan(from,to,project,zoom){
+  if(zoom<=1||from===to)return [0,0]
+  const a=markerCentre(from,project),b=markerCentre(to,project)
+  return a.map((x,i)=>(x-b[i])*(1-1/zoom))
 }
 
 // Keep every bend already passed, even when seeking or rotating while paused.
@@ -107,7 +118,7 @@ export function urineLabel(stage,project,{w,h,scale,rot,left}){
   return {x,y,tx,ty}
 }
 
-export function urinaryFlow(group,viewer,ui,icon,request,viewport){
+export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan){
   const box=document.createElement('section')
   box.className='urine-flow'
   box.innerHTML='<div><button></button>'+
@@ -141,7 +152,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
     viewer.append(dot)
     return dot
   })
-  let elapsed=0,playing=false,active=false,last
+  let elapsed=0,playing=false,active=false,last,lastProgress
   function position(){
     return urinePercent(elapsed)
   }
@@ -209,6 +220,11 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
       last=playing&&running?time:undefined
       if(playing&&running)request()
       const {stage,progress}=urineFrame(elapsed)
+      if(active&&lastProgress!==undefined&&progress!==lastProgress){
+        const [dx,dy]=urinePan(lastProgress,progress,project,viewport().zoom)
+        if(dx||dy)pan(dx,dy)
+      }
+      lastProgress=active?progress:undefined
       const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
       const text=ui.urineStages[stage]

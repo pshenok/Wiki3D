@@ -262,7 +262,14 @@ function sync(){
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
-     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches}))
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom}),
+     (dx,dy)=>{
+       cam.dx+=dx
+       cam.dy+=dy
+       limit()
+       camera()
+       if(!engine.gpu)previewMotion()
+     })
  }else{
    flow?.remove()
    flow=null
