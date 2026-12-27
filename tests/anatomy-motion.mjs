@@ -272,6 +272,15 @@ for(const [w,x] of [[250,166],[333,208],[374,229]]){
     assert.ok(socket.cx-43*socket.size>=52)
   }
 }
+// A 568 × 320 phone leaves 296 × 272 for the moving leg.
+for(const progress of [.25,.50,.75]){
+  const layout={...profile,w:296,h:272,mobile:true,split:true,progress}
+  const socket=socketView([181,56],150,layout)
+  assert.ok(socket&&socket.cx-43*socket.size>=52)
+  assert.ok(socket.cy-64*socket.size>=54)
+  assert.ok(socket.cx+52*socket.size+(socket.cy-56)+15<181)
+  assert.equal(socketView([165,56],150,layout),null)
+}
 const socketAt=(progress,side)=>socketView([402+side*120,107],550,
   {...profile,progress,rot:[0,0,0,0,0,0,side]})
 assert.equal(socketAt(.25,0),null)

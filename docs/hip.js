@@ -44,11 +44,17 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
   // Leave room for Overview above the diagram and the zoom toolbar
   // beside it. Hide the cutaway when it would cover the leg's sweep.
   const gutter=split?(sign>0?54:8):mobile?(sign<0?68:8):(sign>0?w*.0335+68:12)
-  const inset=Math.max(gutter+45*size,w*(mobile?.18:.22))
-  const cx=sign>0?inset:w-inset
-  const cy=Math.max(h*.26,(mobile?56:79)+64*size)
-  if(sign*(x-cx)<=52*size+Math.max(0,cy-y)+.1*scale)return null
-  return {cx,cy,size,angle:sign*swing(progress)*180/Math.PI}
+  function fit(size,top){
+    const inset=Math.max(gutter+45*size,w*(mobile?.18:.22))
+    const cx=sign>0?inset:w-inset
+    const cy=Math.max(h*.26,top+64*size)
+    if(sign*(x-cx)<=52*size+Math.max(0,cy-y)+.1*scale)return null
+    return {cx,cy,size,angle:sign*swing(progress)*180/Math.PI}
+  }
+  // If the left toolbar narrows the gap, try a smaller diagram with
+  // the same leg clearance and minimum 13 px title before hiding it.
+  const view=fit(size,mobile?56:79)
+  return !view&&split&&sign>0?fit(Math.min(size,.70),54):view
 }
 
 function hipGuide(viewer){
