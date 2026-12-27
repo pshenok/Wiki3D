@@ -602,6 +602,9 @@ function zoomAtMarker(factor){
  }else if(flow){
    camera()
    zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2)))
+ }else if(breath?.active){
+   camera()
+   zoomBy(factor,...breath.zoomOrigin(focus,p=>project(p,view,scale,cx,H/2),W,H))
  }else zoomBy(factor,...locator.zoomOrigin())
 }
 function zoomBy(f,x=cx,y=cy){

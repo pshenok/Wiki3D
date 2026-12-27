@@ -198,7 +198,7 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  update()
  return {
-   pause,start:playOnce,
+   pause,start:playOnce,zoomOrigin:airwayZoomOrigin,
    get position(){return breathPosition(phase,showBranches,this.guided,once,elapsed)},
    restore({percent,exhaling,branches,guided=true,once:singleBreath=false}){
      once=singleBreath
@@ -235,6 +235,16 @@ export function breathingControls(article,icon,initialBranches,change){
 // Windpipe centreline sampled from the mesh, from the opening to just
 // above the split. The arrow shows direction, not the speed of a particle.
 export const airway=[[0,1.473,.002],[0,1.386,-.012]]
+// Zoom around a fixed landmark so reversing airflow or pausing the
+// animation never changes the zoom target. The lower end of the windpipe
+// keeps the split and both main branches in view together.
+const windpipeMiddle=airway[0].map((v,i)=>(v+airway[1][i])/2)
+export function airwayZoomOrigin(key,project,w,h){
+ if(key!=='trachea'&&key!=='bronchi')return []
+ const [x,y]=project(key==='trachea'?windpipeMiddle:airway[1])
+ return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+}
+
 export function airflow(phase,[x,y],[endX,endY],minLength=20){
  const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
  const flow=Math.sin(2*Math.PI*phase)
