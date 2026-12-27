@@ -166,9 +166,26 @@ export function heartbeat(){
   }
 }
 
+// Carry the chosen close-up into the body using its own reference meshes.
+export function structureContext(items,key,selection){
+  if(!selection)return null
+  if(key==='brain')return brainContext(items,selection)
+  if(key!=='heart')return boneContext(items,key,selection)
+  if(selection!=='trace'&&selection!=='isolated')return null
+  const artery=items.find(d=>d.name==='coronary_arteries')
+  if(!artery)return null
+  // Use the same gold material as the close-up. Keep the surrounding
+  // vessels in their original positions and transparency order.
+  const selected=[{...artery,style:artery.styles.heart??[1,'f27c5f',1,0]}]
+  const heart=items.filter(d=>d.key==='heart')
+  const {parts}=detailView([...selected,...heart],key,selection,false)
+  parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
+  return {parts,selected}
+}
+
 // Draw the selected structure first so the surrounding brain can
 // remain visible as a translucent reference from any viewing angle.
-export function brainContext(items,selection){
+function brainContext(items,selection){
   if(selection!=='brainstem'&&selection!=='cerebellum')return null
   const target=items.find(d=>d.name===selection)
   if(!target)return null
@@ -187,7 +204,7 @@ export function brainContext(items,selection){
 
 // Keep nearby bones as muted landmarks. Reuse the close-up colours
 // without applying its extra surface subdivision to the full body.
-export function boneContext(items,key,selection){
+function boneContext(items,key,selection){
   if(!selection||!['spine','skull'].includes(key))return null
   const bones=items.filter(d=>d.key===key||key==='skull'&&d.key==='mandible')
   const detail=detailView(bones,key,selection,false)

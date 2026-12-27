@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {boneContext,brainContext,veinZoomOrigin} from './anatomy-detail.js'
+import {structureContext,veinZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -332,7 +332,7 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
- const region=inBody&&(focus==='brain'?brainContext(items,selection):boneContext(items,focus,selection))
+ const region=inBody&&structureContext(items,focus,selection)
  if(region){
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
@@ -344,10 +344,10 @@ function sync(){
      mid[1]-=size[1]/3
      anchor=surfacePoint(region.selected,'mandible',mid)
    }else{
-     if(selection==='teeth')mid[2]+=size[2]/2
+     if(selection==='teeth'||focus==='heart')mid[2]+=size[2]/2
      anchor=surfacePoint(region.selected,region.selected[0].key,mid)
    }
-   const label=focus==='spine'?ui.spineParts[selection][1]+' spine':
+   const label=focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
      selection==='cerebellum'?A.cerebellum.name:ui[selection]
    locator.select(label)
  }
@@ -759,6 +759,8 @@ function articlePose(){
  cam.yaw=angles(focus)
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
  if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
+ // Leave the rib cage in view without losing the fine coronary branches.
+ if(focus==='heart'&&inBody&&selection)cam.zoom=1.45
  if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){
    cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
  }
