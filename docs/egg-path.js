@@ -26,6 +26,16 @@ export function eggPoint(progress){
   const {i,t}=segment(progress)
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
+// Project a short section on both sides of the marker. Hide the
+// direction cue during the two holds and in an end-on view.
+export function eggDirection(progress,project){
+  if(progress<=.1||progress>=.9)return null
+  const [x,y]=project(eggPoint(progress-.025))
+  const [u,v]=project(eggPoint(progress+.025))
+  if(Math.hypot(u-x,v-y)<1)return null
+  return Math.atan2(v-y,u-x)*180/Math.PI
+}
+
 // Rebuild from the centreline so scrubbing backwards and shared steps
 // show exactly the same route as continuous playback.
 export function eggTrail(progress){
@@ -93,10 +103,19 @@ function eggGuide(viewer){
   const trail=svg.cloneNode(false)
   trail.classList.replace('egg-guide','egg-trail')
   trail.innerHTML='<polyline fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/>'
-  viewer.querySelector('.egg-marker').before(trail)
+  const marker=viewer.querySelector('.egg-marker')
+  marker.before(trail)
+  // Keep the cue inside the dot so it never obscures more of the tube.
+  const direction=document.createElementNS(svg.namespaceURI,'svg')
+  direction.setAttribute('viewBox','0 0 14 14')
+  direction.innerHTML='<path d="M5 3.5L9 7L5 10.5" fill="none" stroke="#102030" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+  marker.append(direction)
   return {
-    remove(){svg.remove();trail.remove()},
+    remove(){svg.remove();trail.remove();direction.remove()},
     draw(project,scale,view){
+      const angle=eggDirection(view.progress,project)
+      direction.setAttribute('display',angle===null?'none':'inline')
+      if(angle!==null)direction.firstElementChild.setAttribute('transform','rotate('+angle+' 7 7)')
       const points=eggTrail(view.progress).map(project)
       trail.firstElementChild.setAttribute('points',points.join(' '))
       const tag=eggLabel(project,scale,view)

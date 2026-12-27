@@ -168,7 +168,7 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-const {eggMotion,eggPoint,eggLabel,eggTrail}=await import('../docs/egg-path.js')
+const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection}=await import('../docs/egg-path.js')
 {
   const {transform,project}=await import('../docs/renderer.js')
   const rot=transform(eggMotion.yaw,0)
@@ -190,6 +190,18 @@ const {eggMotion,eggPoint,eggLabel,eggTrail}=await import('../docs/egg-path.js')
       return tag.label
     })
     assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])
+  }
+}
+{
+  const front=([x,y])=>[1000*x,-1000*y]
+  for(const t of [0,.1,.9,1])assert.equal(eggDirection(t,front),null)
+  assert.equal(eggDirection(.6,()=>[0,0]),null)
+  for(const t of [.22,.6,.85]){
+    const angle=eggDirection(t,front)*Math.PI/180
+    const [x,y]=front(eggPoint(t)),[u,v]=front(eggPoint(t+.01))
+    assert.ok((u-x)*Math.cos(angle)+(v-y)*Math.sin(angle)>0)
+    const reverse=eggDirection(t,([x,y])=>[-1000*x,1000*y])*Math.PI/180
+    assert.ok(Math.abs(Math.cos(angle-reverse)+1)<1e-8)
   }
 }
 assert.deepEqual(eggTrail(.1),[])
