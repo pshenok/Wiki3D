@@ -123,7 +123,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .urine-path{align-items:center;font-size:13px;color:var(--muted)}
 .urine-path input{appearance:auto;flex:1;min-width:0;height:44px;margin:0;accent-color:#ffce53;cursor:pointer}
 .urine-flow button{min-width:44px;min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
-.urine-flow button:first-child{flex:1;color:var(--cyan)}
+.urine-flow .urine-play{flex:1;color:var(--cyan)}
 .urine-flow p{margin:6px 0;min-height:3.4em}
 .urine-guide{position:absolute;inset:0;width:100%;height:100%;color:#ffdf88;font-size:14px;font-weight:600;filter:drop-shadow(0 1px 2px #07121f)}
 .urine-dot{position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:#ffce53;border:2px solid #fff;box-shadow:0 0 0 1.5px #102030}
@@ -461,11 +461,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @container urinary-article (max-width:268px){
   .urine-flow>div{gap:4px}
   .urine-flow button{padding-inline:3px}
-  .urine-flow button:first-child svg,.urine-flow button:nth-child(3) svg{display:none}
+  .urine-flow .urine-play svg,.urine-flow [data-lesson-step] svg{display:none}
 }
 /* Keep the caption in view while tracing. Closing the trace restores the tabs. */
 @container urinary-article (max-height:410px){
-  .anatomy-detail:has(+ .urine-flow p:not([hidden])){display:none}
+  .urine-flow:has(p:not([hidden])) + .anatomy-detail{display:none}
 }
 @container urinary-article (max-height:365px){
   #article .article-controls{margin-bottom:0;padding-block:2px}

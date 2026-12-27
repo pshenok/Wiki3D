@@ -186,13 +186,15 @@ export function urineLabel(stage,project,{w,h,scale,rot,left}){
 export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
   const box=document.createElement('section')
   box.className='urine-flow'
-  box.innerHTML='<div><button></button>'+
+  // Add playback controls to the left so Step stays under the finger.
+  box.innerHTML='<div><button aria-label="End urine flow demonstration">'+icon('X')+'</button>'+
+    '<button class="urine-play"></button>'+
     '<button aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
     '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
-    '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
+    '</div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
-  group.after(box)
-  const [play,back,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
+  group.before(box)
+  const [end,play,back,step]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
   const guide=document.createElementNS('http://www.w3.org/2000/svg','svg')
   guide.classList.add('urine-guide')
