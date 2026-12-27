@@ -49,7 +49,7 @@ for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hand
   assert.equal(sharedPosition(hash,'hands'),null)
 }
 assert.equal(motionPercent(1-Number.EPSILON),99)
-const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
+const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
   {opening:0,slice:0},{opening:0,slice:0},{opening:1,slice:0},
@@ -64,6 +64,9 @@ for(let i=0;i<=1000;i++){
     assert.deepEqual(point,centre(point[1]))
   }
   const {opening,slice}=ringSection(i/1000)
+  const {rim,lining,depth}=ringProfile(opening)
+  assert.ok(rim>=18*slice&&rim<lining&&lining<33)
+  assert.ok(Math.abs(rim+depth-lining)<1e-10)
   assert.ok(opening>=0&&opening<=1&&slice>=0&&slice<=opening)
 }
 assert.deepEqual(swallowMotion.steps.map(({at})=>squeezeAt(at).opacity),[0,1,0,0,0])

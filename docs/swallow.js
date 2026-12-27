@@ -136,6 +136,14 @@ export function ringSection(progress){
   return {opening:t*t*(3-2*t),slice}
 }
 
+// Let the folds flatten as the passage opens. Keep the inner lining
+// between the moving rim and the outer circular muscle in either direction.
+export function ringProfile(opening){
+  const rim=23*opening
+  const lining=19+6*opening
+  return {rim,lining,depth:lining-rim}
+}
+
 export function swallowGuide(viewer){
   const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -148,6 +156,10 @@ export function swallowGuide(viewer){
       <linearGradient id="muscleBand" x2="0" y2="1">
         <stop stop-color="#ffc6a4"/><stop offset=".55" stop-color="#ec876b"/><stop offset="1" stop-color="#aa5146"/>
       </linearGradient>
+      <radialGradient id="ringLining">
+        <stop stop-color="#691f33"/><stop offset=".55" stop-color="#c95750"/>
+        <stop offset=".92" stop-color="#ffad8c"/><stop offset="1" stop-color="#ed8065"/>
+      </radialGradient>
       <radialGradient id="foodSlice" cx=".36" cy=".28" r=".72">
         <stop stop-color="#fff4ac"/><stop offset="1" stop-color="#f4b52d"/>
       </radialGradient>
@@ -157,11 +169,16 @@ export function swallowGuide(viewer){
     <g>
       <circle r="40" fill="#102136" stroke="#ffc6a4" stroke-opacity=".5"/>
       <circle r="33" fill="url(#muscleBand)"/>
-      <g fill="none" stroke="#843932" stroke-opacity=".32">
-        <circle r="30"/><circle r="27"/><circle r="24"/>
+      <g fill="none" stroke="#843932" stroke-opacity=".38" stroke-width="1.2">
+        <circle/><circle/><circle/>
       </g>
-      <path d="M-20 -2 Q-10 -5 0 0 T19 -4 M-12 -15 Q-3 -11 0 0 T11 16 M5 -17 Q7 -8 0 0 T-10 17 M-17 10 Q-6 2 0 0 T18 10"
-        fill="none" stroke="#903f36" stroke-width="2.6" stroke-linecap="round"/>
+      <circle fill="url(#ringLining)" stroke="#a64742" stroke-width="1"/>
+      <g>
+        ${Array.from({length:9},(_,i)=>`<g transform="rotate(${40*i})"><g>
+          <path d="M0 0 Q.45 -3 1 0 Q.55 -1 .1 3Z" fill="#ffceb0" opacity=".58"/>
+          <path d="M0 0 Q.5 5 .9 0 Q.55 2 0 -1Z" fill="#81293a"/>
+        </g></g>`).join('')}
+      </g>
       <circle fill="#101b2a" stroke="#9c493f" stroke-width="3"/>
       <circle fill="url(#foodSlice)"/>
       <text fill="#ffdfce" font-size="14" text-anchor="middle" y="58">Muscle ring</text>
@@ -175,7 +192,8 @@ export function swallowGuide(viewer){
     </g>`
   const [,line,target,inset,squeeze]=svg.children
   const [arrows,label]=squeeze.children
-  const [,,,,hole,food]=inset.children
+  const [,,fibres,lining,folds,hole,food]=inset.children
+  let lastOpening
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -219,7 +237,17 @@ export function swallowGuide(viewer){
       target.setAttribute('cy',y)
       target.setAttribute('r',radius)
       inset.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
-      hole.setAttribute('r',23*opening)
+      if(opening!==lastOpening){
+        lastOpening=opening
+        const profile=ringProfile(opening)
+        hole.setAttribute('r',profile.rim)
+        lining.setAttribute('r',profile.lining)
+        for(let i=0;i<3;i++){
+          fibres.children[i].setAttribute('r',profile.lining+(33-profile.lining)*(i+1)/4)
+        }
+        const transform=`translate(${profile.rim} 0) scale(${profile.depth} ${1-.65*opening})`
+        for(const fold of folds.children)fold.firstElementChild.setAttribute('transform',transform)
+      }
       food.setAttribute('r',18*slice)
     }
   }
