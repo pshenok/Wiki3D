@@ -1140,6 +1140,18 @@ assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
   assert.equal(vessel(.08),vessel(0))
   assert.ok(vessel(.7)<vessel(0)-10)
   assert.ok(groove(.08,'muscles')<groove(0,'muscles'))
+  // A stationary close-up should not darken a groove just because
+  // its direction changes from vertical to diagonal in the image.
+  view.articulating=false
+  const values=[]
+  for(let i=0;i<=9;i++){
+    const angle=i*Math.PI/36,c=Math.cos(angle),s=Math.sin(angle)
+    view.rot=[c,-s,0,s,c,0,0,0,1]
+    assert.equal(groove(.08),groove(0))
+    assert.ok(groove(.7)<groove(0)-10)
+    values.push(groove(.5))
+  }
+  assert.ok(Math.max(...values)-Math.min(...values)<=3)
 }
 
 // Highlighting a label must leave the neighbouring tissue unchanged.

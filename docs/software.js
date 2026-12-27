@@ -263,7 +263,7 @@ export function software(canvas) {
       }
       if(!moving){
         const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
-        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth)
+        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth,refine)
       }
       // Canvas ImageData expects straight alpha.
       if(refine){
@@ -292,9 +292,14 @@ export function software(canvas) {
 
 // Opposing depth samples cancel flat slopes. The distance cutoff avoids
 // dark outlines from unrelated surfaces far in front of the current one.
-function shadeCreases(depth,pixels,w,h,scale,smooth){
+function shadeCreases(depth,pixels,w,h,scale,smooth,refine){
   const r=Math.min(9,Math.max(2,Math.round(.004*scale)))
   const k=scale/r
+  // Sample two diagonal pairs on still close-ups so a groove keeps
+  // its contrast as it turns. Account for the rounded pixel radius.
+  const diagonal=Math.round(r*Math.SQRT1_2)
+  const a=diagonal*(w+1),b=diagonal*(w-1)
+  const kd=scale/(diagonal*Math.SQRT2)
   // Magnified bones and heart vessels have shallow changes of slope between
   // triangles. Reserve crease shadows for deeper folds and joint gaps.
   const close=smooth?step(1600,3200,scale):0
@@ -308,7 +313,13 @@ function shadeCreases(depth,pixels,w,h,scale,smooth){
     if(z===-Infinity)continue
     const dx=occlusion((depth[i-r]+depth[i+r]-2*z)*k)
     const dy=occlusion((depth[i-r*w]+depth[i+r*w]-2*z)*k)
-    const dim=1-.19*(dx+dy)
+    let shade=dx+dy
+    if(refine){
+      const da=occlusion((depth[i-a]+depth[i+a]-2*z)*kd)
+      const db=occlusion((depth[i-b]+depth[i+b]-2*z)*kd)
+      shade=(shade+da+db)*.5
+    }
+    const dim=1-.19*shade
     pixels[4*i]*=dim
     pixels[4*i+1]*=dim
     pixels[4*i+2]*=dim
