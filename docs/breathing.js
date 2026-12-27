@@ -342,13 +342,19 @@ function diaphragmMarker(space){
 // turning points lung size is momentarily steady and airflow stops.
 export function flowGuide(phase,project,width,height,split=false,left=0){
  const [top,bottom]=airway.map(project)
- const x=(top[0]+bottom[0])/2,y=Math.max(split?50:66,(top[1]+bottom[1])/2)
+ const y=Math.max(split?50:66,(top[1]+bottom[1])/2)
+ // When zoom crops the top of the windpipe, keep the words below
+ // Overview and angle the leader up to the visible tube above the fork.
+ const lift=Math.max(0,y-bottom[1]+(split?0:4))
+ const span=bottom[1]-top[1]
+ if(span<20||lift>26||split&&lift)return null
+ const x=top[0]+(bottom[0]-top[0])*(y-lift-top[1])/span
  const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
    Math.max(left+104,project([-.16,1.43,0])[0])
  const gap=split?edge-x:x-edge
- if(gap<36||(split?x<55:x>width-55)||y>bottom[1]||y>height-66||bottom[1]-top[1]<20)return null
+ if(gap<36||(split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
  const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
- return {left:split?x+16:edge,y,width:gap-16,text}
+ return {left:split?x+16:edge,y,width:gap-16,text,lift}
 }
 
 function windpipeMarker(space){
@@ -364,6 +370,7 @@ function windpipeMarker(space){
    if(!point)return
    line.style.transform='translate('+point.left+'px,'+point.y+'px)'
    line.style.width=point.width+'px'
+   line.style.setProperty('--slope',Math.atan2(-point.lift,point.width)+'rad')
    if(label.textContent!==point.text)label.textContent=point.text
  }
 }

@@ -305,6 +305,14 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.deepEqual({...windpipe(.25),text:'Air out'},windpipe(.75))
   const small=([x,y])=>[160+400*x,630-400*y]
   assert.equal(flowGuide(.25,small,320,267).y,66)
+  const cropped=p=>p===airway[0]?[150,-12]:p===airway[1]?[170,54]:[84,21]
+  for(const phase of [0,.25,.5,.75]){
+    const tag=flowGuide(phase,cropped,320,267)
+    assert.equal(tag.y,66)
+    assert.equal(tag.y-tag.lift,50)
+    assert.ok(Math.abs(tag.left+tag.width+16-(150+20*62/66))<1e-6)
+  }
+  assert.equal(flowGuide(.25,p=>[160,p===airway[0]?-20:30],320,267),null)
   assert.equal(flowGuide(.25,small,190,267),null)
   assert.equal(flowGuide(.25,small,320,110),null)
   assert.equal(flowGuide(.25,()=>[160,100],320,267),null)
