@@ -334,6 +334,16 @@ assert.ok(wind(.125).y<wind(.375).y)
 assert.ok(wind(.625).y>wind(.875).y)
 assert.ok(Math.sin(wind(.25).angle)>0&&Math.sin(wind(.75).angle)<0)
 assert.equal(airflow(.25,[0,0],[0,5]),null)
+// The visible segment must stay on the same tilted tube in both directions.
+for(const phase of [.08,.25,.42,.58,.75,.92]){
+  const point=airflow(phase,[10,-100],[160,200],20,120)
+  assert.ok(point.y>=14&&point.y<=106)
+  assert.ok(Math.abs(point.x-(60+point.y/2))<1e-8)
+  assert.equal(Math.sin(point.angle)>0,phase<.5)
+  assert.deepEqual(airflow(phase,[20,20],[20,100],20,120),wind(phase))
+}
+assert.equal(airflow(.25,[0,-80],[0,0],20,120),null)
+assert.deepEqual(branchFlow(.25,[[50,130],[10,180],[90,180]],120),[null,null])
 
 const skullParts=sceneParts('skeleton','skull')
 assert.deepEqual(skullParts.map(d=>d.name).sort(),['mandible','skull','teeth'])

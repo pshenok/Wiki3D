@@ -325,12 +325,13 @@ function sync(){
  }
  size()
 }
-let articleSize
+let articleSize,airflowBottom
 function size(){
  clearTimeout(settleTimer)
  settleTimer=0
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
+ if(breath?.active)airflowBottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
  cy=H/2
@@ -505,7 +506,7 @@ function renderFrame(t,autoplay){
    view.articulating=demo?.playing&&motionScene?.progress<1&&
      !document.hidden&&!pop.open&&items.some(d=>d.dynamic)
    engine.draw(items,view,moving)
-   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H,airflowBottom)
    $('#poster').hidden=true
    // A playback frame cannot stand in for a still frame after motion stops.
    if(beat||view.articulating)lastDraw=''

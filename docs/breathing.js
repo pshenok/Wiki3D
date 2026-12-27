@@ -255,7 +255,21 @@ export function airwayZoomOrigin(key,project,w,h){
  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
 }
 
-export function airflow(phase,[x,y],[endX,endY],minLength=20){
+// At high zoom, animate along the visible part of the airway. Keep
+// half an arrow's width clear of the header and the rotation controls.
+export function airflow(phase,[x,y],[endX,endY],minLength=20,bottom=Infinity){
+ if(Number.isFinite(bottom)){
+   const low=14,high=bottom-14
+   if(high<=low||Math.max(y,endY)<low||Math.min(y,endY)>high)return null
+   if(endY!==y){
+     const slope=(endX-x)/(endY-y)
+     const clip=v=>Math.max(low,Math.min(high,v))
+     x+=(clip(y)-y)*slope
+     endX+=(clip(endY)-endY)*slope
+     y=clip(y)
+     endY=clip(endY)
+   }
+ }
  const dx=endX-x,dy=endY-y,length=Math.hypot(dx,dy)
  const flow=Math.sin(2*Math.PI*phase)
  if(length<minLength||!hasFlow(phase))return null
@@ -270,8 +284,8 @@ export function airflow(phase,[x,y],[endX,endY],minLength=20){
 
 // Centres of the main bronchi before the smaller branches fan out.
 export const bronchialTree=[[0,1.365,-.017],[-.036,1.323,-.025],[.053,1.327,-.028]]
-export function branchFlow(phase,[fork,right,left]){
- const arrows=[right,left].map(end=>airflow(phase,fork,end,13))
+export function branchFlow(phase,[fork,right,left],bottom){
+ const arrows=[right,left].map(end=>airflow(phase,fork,end,13,bottom))
  const [a,b]=arrows
  // When viewed side-on the arrows can coincide or point across each other.
  if(!a||!b)return [null,null]
@@ -352,11 +366,11 @@ export function airflowMarker(space){
  const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
  const markers=[arrow(space),arrow(space),arrow(space)]
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
- return function draw(phase,showBranches,project,front,width,height){
+ return function draw(phase,showBranches,project,front,width,height,bottom){
    windpipe(project&&front?flowGuide(phase,project,width,height,split.matches):null)
    dome(project&&front?domeGuide(phase,project,width,height,split.matches):null)
-   markers[0](project?airflow(phase,...airway.map(project)):null)
-   const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project)):[null,null]
+   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null)
+   const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]
    markers[1](pair[0])
    markers[2](pair[1])
  }
