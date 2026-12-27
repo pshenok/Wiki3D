@@ -423,13 +423,13 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(phase(0,0),null)
   assert.equal(phase(100,1),0)
   assert.equal(phase(),0)
-  const full=phase(300,1)
-  assert.ok(Math.abs(full-.236)<1e-10)
+  const full=phase(200,1)
+  assert.ok(Math.abs(full-100/850)<1e-10)
   assert.equal(phase(450,0),full)
   assert.equal(phase(9000,0),full)
   assert.equal(phase(9100,.25),full)
-  assert.ok(Math.abs(phase(9300,.25)-full*1.25)<1e-10)
-  assert.ok(Math.abs(phase(13300,.25)-full*1.25-.18)<1e-10)
+  assert.ok(Math.abs(phase(9200,.25)-full*1.25)<1e-10)
+  assert.ok(Math.abs(phase(13300,.25)-full*1.25-40/850)<1e-10)
 }
 {
   const source=sceneParts('organs','brain')
@@ -720,6 +720,17 @@ for(const [key,initial] of pairedArticles){
 }
 const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
 const {advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
+{
+  // Both views show the same contraction through dropped frames and wraps.
+  const lungs=heartbeat()
+  let time=0,heart=0
+  lungs(time,1)
+  for(const ms of [16,33,1200,100,160,160,160,80,100]){
+    time+=ms
+    heart=advanceBeat(heart,ms,false,false)
+    assert.equal(lungs(time,1),heart)
+  }
+}
 {
   const clock=heartbeat()
   const step=()=>clock(0,0,nextBeatStop(clock()))

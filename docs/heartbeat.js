@@ -28,8 +28,9 @@ export function lungBeatCaption(phase,rate){
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
-export function advanceBeat(phase,ms,slow,once){
-  const next=phase+Math.min(160,ms)/(slow?slowBeatMs:850)
+export function advanceBeat(phase,ms,slow,once,rate=1){
+  // Limit elapsed time before scaling so even a delayed frame respects ¼×.
+  const next=phase+Math.max(0,Math.min(160,ms))*rate/(slow?slowBeatMs:850)
   return once?Math.min(1,next):next%1
 }
 export function beatFrame(phase){

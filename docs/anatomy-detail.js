@@ -140,6 +140,8 @@ export function detailView(items,key,selection,inBody){
   return {selection:side,parts}
 }
 
+import {advanceBeat} from './heartbeat.js'
+
 // Use the last displayed phase as the starting point for a speed change.
 // A paused heart keeps its shape while the camera moves around it.
 export function heartbeat(){
@@ -150,7 +152,7 @@ export function heartbeat(){
     if(seek!==undefined){phase=seek;previous=null}
     if(rate){
       phase??=0
-      if(previous!==null)phase=(phase+(time-previous)*rate*.00118)%1
+      if(previous!==null)phase=advanceBeat(phase,time-previous,false,false,rate)
     }
     previous=rate?time:null
     return phase
