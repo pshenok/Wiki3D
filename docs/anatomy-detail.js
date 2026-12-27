@@ -85,6 +85,7 @@ export function detailView(items,key,selection,inBody){
         if(lobes[lung.name])parts.push({...lung,cutaway:true,style:[1,'89bedc',.28,1]})
       }
     }
+    for(const part of parts)part.surfaceKey='airways'
     return {selection,parts}
   }
   if(!inBody&&Object.hasOwn(vesselRegions,key)&&Object.hasOwn(vesselRegions[key],selection)){

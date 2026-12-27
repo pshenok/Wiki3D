@@ -522,6 +522,7 @@ for(const key of ['kidneys','bladder']){
   assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
   assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
 }
+const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -531,6 +532,10 @@ for(const key of ['trachea','bronchi']){
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
     assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
     assert.equal(parts.length,mode==='airways'?2:7)
+    assert.ok(parts.every(d=>d.surfaceKey==='airways'))
+    assert.ok(parts.slice(0,2).every(d=>rounds(d)===2))
+    assert.ok(parts.slice(2).every(d=>rounds(d)===0))
+    assert.ok([...source,...context].every(d=>!d.surfaceKey))
     assert.ok(parts.slice(2).every(d=>d.cutaway&&d.key==='lungs'&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
     const {size,mid}=bounds(key,parts)
     for(const d of parts)for(let i=0;i<3;i++){
@@ -757,7 +762,6 @@ function checkUreter(raw,indices,side){
   }
 }
 
-const {rounds,subdivide,splitEdge}=await import('../docs/anatomy-surface.js')
 assert.deepEqual(Object.fromEntries(heartParts.map(d=>[d.name,rounds(d)])),{
   heart:1,coronary_arteries:0,arch:2,vena_cava_superior:2
 })
