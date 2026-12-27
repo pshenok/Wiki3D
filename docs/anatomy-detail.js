@@ -166,6 +166,20 @@ export function heartbeat(){
   }
 }
 
+// Keep the other vertebrae visible as landmarks in the full body.
+export function spineContext(items,region){
+  if(!Object.hasOwn(spineRegions,region))return null
+  const selected=items.filter(d=>d.key==='spine'&&d.name==='spine_'+region)
+  if(!selected.length)return null
+  const parts=items.map(d=>{
+    if(d.key!=='spine')return d
+    const style=d.style.slice()
+    style[1]=selected.includes(d)?spineRegions[region]:'738595'
+    return {...d,style}
+  })
+  return {parts,selected}
+}
+
 // Bring the highlighted vein nearer the centre as magnification rises.
 // Scale the screen offset by the inverse zoom so zooming out undoes
 // the shift, including when a button press crosses the starting scale.
