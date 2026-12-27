@@ -1,10 +1,10 @@
 // Only meshes checked for consistent face winding at each level.
 const limbBones=new Set(['patella','hands','feet','forearm','shin','femur','humerus','clavicle','scapula'])
-const levels={tubes:1,ovaries:2,prostate:2,
+const levels={uterus:1,tubes:1,ovaries:2,prostate:2,
   stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,pancreas:2,liver:1,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
-const guarded=new Set([...limbBones,'tubes','ovaries','prostate','brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
+const guarded=new Set([...limbBones,'uterus','tubes','ovaries','prostate','brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part){
   // Refine the wall and large vessels in the isolated heart. Keep the
@@ -20,7 +20,7 @@ export function rounds(part){
 // Leave short edges intact where midpoint rounding can invert a face.
 // Use the mesh name because the brain and brainstem share one article.
 // Lengths are in model metres. Both faces sharing an edge use the same cut.
-const minLength={heart:.004,liver:.004,pancreas:.001,brainstem:.002}
+const minLength={uterus:.002,heart:.004,liver:.004,pancreas:.001,brainstem:.002}
 export function splitEdge(name,v,a,b){
   const min=minLength[name]
   if(!min)return true
@@ -36,6 +36,7 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   if(limbBones.has(key))limit=Math.min(limit,.00025)
   // Keep the thin tube walls and the fringes at the opening close to the source.
   if(key==='tubes')limit=Math.min(limit,.00005)
+  if(key==='uterus')limit=Math.min(limit,.0001)
   const count=v.length/7
   // At most three new vertices per face. The brain exceeds 16-bit indices.
   const capacity=count+ids.length

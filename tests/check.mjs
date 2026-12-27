@@ -692,21 +692,31 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
   for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
-    assert.equal(rounds(part)||0,({ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
+    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){
       const next=subdivide(mesh,level?.000125:.0005)
       assert.deepEqual(next.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
       assert.ok(next.vertices.every(Number.isFinite))
-      assert.equal(next.indices.length,4*mesh.indices.length)
+      if(part.name==='uterus'){
+        assert.ok(next.indices.length>mesh.indices.length)
+        assert.ok(next.indices.length<4*mesh.indices.length)
+      }else assert.equal(next.indices.length,4*mesh.indices.length)
+      let offset=0
       for(let j=0;j<mesh.indices.length;j+=3){
         const parent=faceNormal(mesh,j)
-        for(let i=0;i<12;i+=3){
-          const child=faceNormal(next,4*j+i)
-          assert.ok(parent.reduce((sum,x,k)=>sum+x*child[k],0)>=0,part.name+' reversed face')
+        const [a,b,c]=mesh.indices.subarray(j,j+3)
+        const cut=(u,v)=>splitEdge(part.name,mesh.vertices,u,v)
+        const children=1+cut(a,b)+cut(b,c)+cut(c,a)
+        for(let i=0;i<children;i++,offset+=3){
+          const child=faceNormal(next,offset)
+          const alignment=parent.reduce((sum,x,k)=>sum+x*child[k],0)
+          assert.ok(alignment>=0,part.name+' reversed face')
+          if(parent.some(x=>x!==0))assert.ok(alignment>0,part.name+' collapsed face')
         }
       }
+      assert.equal(offset,next.indices.length)
       mesh=next
     }
   }
@@ -747,7 +757,7 @@ for(const key of ['uterus','ovaries','tubes']){
   assert.equal(view.selection,'together')
   assert.ok(view.parts.every(d=>d.surfaceKey==='pelvis-female'))
   assert.ok(source.every(d=>!d.surfaceKey))
-  assert.deepEqual(view.parts.map(d=>rounds(d)||0).sort(),[0,1,1,2,2])
+  assert.deepEqual(view.parts.map(d=>rounds(d)||0).sort(),[1,1,1,2,2])
   assert.deepEqual(view.parts.map(d=>d.name).sort(),['fallopian_tube_l','fallopian_tube_r','ovary_l','ovary_r','uterus'])
   assert.deepEqual(detailView(source,key,'',false).parts,source)
   const body=sceneParts('organs',key,true,'female')
