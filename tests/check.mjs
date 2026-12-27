@@ -9,7 +9,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -412,6 +412,11 @@ for(const key of ['small','colon']){
       const rot=transform(yaw,0)
       const screen=p=>project(p,{rot,center:[0,.98,0]},scale,w/2,h*.45)
       const view={w,h,scale,left,rot}
+      for(const progress of [0,.25,.5,.85,1]){
+        const a=screen(urinePoint(0,progress)),b=screen(urinePoint(1,progress))
+        assert.deepEqual(urineZoomOrigin(progress,screen,view),a.map((v,i)=>(v+b[i])/2))
+      }
+      assert.deepEqual(urineZoomOrigin(1,()=>[w/2,h+1],view),[])
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){

@@ -592,6 +592,9 @@ function zoomAtMarker(factor){
  if(heart&&showsHeartbeat()){
    camera()
    zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
+ }else if(flow){
+   camera()
+   zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2)))
  }else zoomBy(factor,...locator.zoomOrigin())
 }
 function zoomBy(f,x=cx,y=cy){

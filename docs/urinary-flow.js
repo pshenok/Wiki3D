@@ -39,6 +39,14 @@ export function urinePoint(side,progress){
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
 }
 
+// The two ureters have different lengths and heights. Anchor a paused
+// close-up halfway between the markers, even after rotating the model.
+export function urineZoomOrigin(progress,project,{w,h}){
+  const [a,b]=paths.map((_,side)=>project(urinePoint(side,progress)))
+  const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2
+  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+}
+
 // Keep every bend already passed, even when seeking or rotating while paused.
 const metres=paths.map(path=>path.map(point=>point.map(x=>x/1000)))
 export function urineTrail(side,progress){
@@ -175,6 +183,10 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
   }
   controls()
   return {
+    zoomOrigin(project){
+      if(!active||playing)return []
+      return urineZoomOrigin(urineFrame(elapsed).progress,project,viewport())
+    },
     get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
     restore({percent=0,still=false}){
       elapsed=urineTime(percent)
