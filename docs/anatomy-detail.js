@@ -145,6 +145,8 @@ export function detailView(items,key,selection,inBody){
 export function heartbeat(){
   let phase=null,previous=null
   return (time,rate,seek)=>{
+    // Reading a share link must not reset the playback clock.
+    if(time===undefined)return phase===1?1:(phase??0)%1
     if(seek!==undefined){phase=seek;previous=null}
     if(rate){
       phase??=0

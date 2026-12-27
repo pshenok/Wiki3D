@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {beatFrame,beatAction,nextBeatStop,flowNote} from './heartbeat.js'
+import {beatPercent,beatFrame,beatAction,nextBeatStop,flowNote} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -120,10 +120,10 @@ function setLayer(id){
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
-function setRate(rate,step=false){
+function setRate(rate,seek){
  beatRate=rate
- const current=phaseAt(0,0)??0
- const phase=step?phaseAt(0,0,nextBeatStop(current%1)):current%1
+ const step=seek!==undefined
+ const phase=phaseAt(0,0,seek)
  const speed=article.querySelector('.lung-speed')
  if(speed){
    for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,Number(button.dataset.rate)===rate)
@@ -239,7 +239,7 @@ function detailControls(){
    const step=document.createElement('button')
    step.textContent=ui.discover.step
    step.ariaLabel='Next heartbeat step'
-   step.onclick=()=>{pausedByUser=true;setRate(0,true)}
+   step.onclick=()=>{pausedByUser=true;setRate(0,nextBeatStop(phaseAt()))}
    speed.append(step)
    group.after(speed)
  }
@@ -843,6 +843,11 @@ function select(key){
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
    detailControls()
+   if(lesson?.withHeart){
+     selection='withHeart'
+     pausedByUser=true
+     setRate(0,lesson.percent/100)
+   }
    if(lesson&&(key==='kidneys'||key==='bladder'))selection='urinary'
    articlePose()
    if(demo?.active)enterMotion()
@@ -850,7 +855,7 @@ function select(key){
  heart?.remove()
  heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
- if(lesson)(breath??heart??flow).restore(lesson)
+ if(lesson&&!lesson.withHeart)(breath??heart??flow).restore(lesson)
 }
 function pan(dx,dy){
  spin(false)
@@ -911,6 +916,7 @@ for(const {article:key,label,terms} of organLessons){
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
  if(demo?.active)return demo.position
  if(breath?.active)return breath.position
+ if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:'-beat'}
  if(heart&&showsHeartbeat())return heart.position
  return flow?.position
 }}

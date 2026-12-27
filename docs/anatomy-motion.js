@@ -39,6 +39,9 @@ export function sharedLesson(hash,key){
   const [position,mode,option,...extra]=(guided?hash:hash.slice(0,-6)).split('-')
   const percent=sharedPosition(position,key)
   if(percent===null||extra.length)return null
+  if(key==='lungs'&&mode==='beat'&&option===undefined&&guided&&!once){
+    return {percent,withHeart:true}
+  }
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
     return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}
   }

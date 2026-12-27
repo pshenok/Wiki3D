@@ -188,7 +188,10 @@ for(const side of ['','Left','Right']){
   assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side,once:false})
   assert.deepEqual(sharedLesson('#heart@40-beat'+suffix+'-once','heart'),{percent:40,side,once:true})
 }
-for(const hash of ['#heart','#heart@40-beat-once-once','#lungs@50-in-once-plain','#kidneys@50-flow-once','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
+for(let percent=0;percent<=100;percent++){
+  assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat','lungs'),{percent,withHeart:true})
+}
+for(const hash of ['#lungs@40-beat-plain','#lungs@40-beat-once','#lungs@40-beat-left','#bronchi@40-beat','#heart','#heart@40-beat-once-once','#lungs@50-in-once-plain','#kidneys@50-flow-once','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
   '#lungs@60-in-left','#heart@40-beat-plain','#lungs@50-out-plain-plain','#kidneys@50-flow-plain','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
   assert.equal(sharedLesson(hash,hash.slice(1).split('@')[0]),null)
 }
@@ -370,7 +373,9 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const phase=heartbeat()
   assert.equal(phase(0,0),null)
   assert.equal(phase(100,1),0)
+  assert.equal(phase(),0)
   const full=phase(300,1)
+  assert.ok(Math.abs(full-.236)<1e-10)
   assert.equal(phase(450,0),full)
   assert.equal(phase(9000,0),full)
   assert.equal(phase(9100,.25),full)
@@ -612,9 +617,10 @@ const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
 const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   const clock=heartbeat()
-  const step=()=>clock(0,0,nextBeatStop((clock(0,0)??0)%1))
+  const step=()=>clock(0,0,nextBeatStop(clock()))
   for(const stop of [squeezed,1,squeezed,1]){
     assert.equal(step(),stop)
+    assert.equal(clock(),stop)
     assert.equal(clock(5000,0),stop)
     assert.equal(beatFrame(stop%1).pulse,beatFrame(stop).pulse)
     assert.equal(clock(6000,1),stop)
