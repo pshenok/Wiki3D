@@ -352,6 +352,7 @@ export const articles = {
     "detail": "Its rounded head fits into a socket in the hip bone and can turn in several directions. The lower end meets the tibia and the kneecap.",
     "fact": "The femur is the longest bone in the human body.",
     "related": [
+      "patella",
       "pelvis",
       "thigh",
       "shin"
@@ -463,6 +464,21 @@ export const articles = {
     "source": "Cleveland Clinic",
     "url": "https://my.clevelandclinic.org/health/body/24528-radius"
   },
+  "patella": {
+    "name": "Kneecap",
+    "latin": "Patella",
+    "system": "Skeletal system",
+    "summary": "The kneecap protects the front of your knee and helps the muscles in your thigh straighten your leg.",
+    "detail": "Choose Bend knee and follow the gold kneecap. As the knee bends, it slides down a groove in the thighbone. Watch it slide back up as the leg straightens.",
+    "fact": "Your kneecap is the largest bone in your body that grows inside a tendon.",
+    "related": [
+      "thigh",
+      "femur",
+      "shin"
+    ],
+    "source": "Cleveland Clinic",
+    "url": "https://my.clevelandclinic.org/health/body/25038-patella"
+  },
   "shin": {
     "name": "Lower leg bones",
     "latin": "Tibia et fibula",
@@ -471,6 +487,7 @@ export const articles = {
     "detail": "The thicker tibia forms part of both the knee and ankle joints. The slender fibula runs alongside it on the outside of the leg and provides attachment points for muscles and ligaments.",
     "fact": "The bumps on either side of your ankle are the lower ends of these bones. The tibia forms the inner bump and the fibula forms the outer one.",
     "related": [
+      "patella",
       "femur",
       "calf",
       "feet"
@@ -561,6 +578,7 @@ export const articles = {
     "detail": "When you rise from a chair, the quadriceps at the front of the thigh straightens the knee. The hamstrings at the back help extend the hip. They also bend the knee as you walk.",
     "fact": "The sartorius helps turn your leg outward when you rest your ankle on the opposite knee.",
     "related": [
+      "patella",
       "femur",
       "pelvis",
       "calf"

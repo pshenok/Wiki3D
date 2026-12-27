@@ -18,11 +18,11 @@
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **622 interactive models, 2154 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **622 interactive models, 2155 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
-| Life science | 83 | 367 | Human body, Octopus, Worker honey bee |
+| Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
 | Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |

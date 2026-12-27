@@ -1,5 +1,5 @@
 // Only meshes checked for consistent face winding at each level.
-const limbBones=new Set(['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'])
+const limbBones=new Set(['patella','hands','feet','forearm','shin','femur','humerus','clavicle','scapula'])
 const levels={tubes:1,ovaries:2,prostate:2,
   stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   trachea:2,bronchi:2,aorta:2,pancreas:2,liver:1,

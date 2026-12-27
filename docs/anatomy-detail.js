@@ -3,7 +3,7 @@ import {sceneParts} from './renderer.js'
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
 export const pairedArticles=new Map([
-  ['hands','l'],['feet','l'],['forearm','l'],['humerus','l'],['deltoid','l'],['upperarm','l'],
+  ['patella','l'],['hands','l'],['feet','l'],['forearm','l'],['humerus','l'],['deltoid','l'],['upperarm','l'],
   ['lungs',''],['kidneys',''],['clavicle',''],['scapula',''],['femur',''],['shin',''],['thigh',''],
   ['calf',''],['ribs',''],['chest',''],['back',''],['ovaries',''],['tubes',''],['mammary','']
 ])

@@ -407,6 +407,7 @@ for(const [key,regions] of Object.entries(vesselRegions)){
   }
   assert.equal(detailView(source,key,'unknown',false).parts,source)
 }
+assert.equal(pairedArticles.get('patella'),'l')
 for(const [key,initial] of pairedArticles){
   for(const [selection,word] of [['l','left'],['r','right'],['','both']]){
     const suffix=studySuffix(key,selection)
@@ -839,7 +840,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
     const levels=rounds(heartParts.find(d=>d.name===name)??{...part,name})
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
-    const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
+    const limb=['patella','hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
     if(field==='bytes'&&levels){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
