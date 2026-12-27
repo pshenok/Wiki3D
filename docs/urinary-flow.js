@@ -50,6 +50,17 @@ export function urineZoomOrigin(progress,project,{w,h}){
   return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
 }
 
+// A close-up of the bladder can leave both starting markers off screen.
+// Keep the current framing when both kidneys are already in view.
+export function urineStartFits(project,{w,h,mobile}){
+  return paths.every((_,side)=>{
+    const [x,y]=project(urinePoint(side,0))
+    // Leave the starting dots clear of Overview and the zoom toolbar.
+    if(mobile&&((x<132&&y<58)||(x>w-60&&y<136)))return false
+    return x>=10&&x<=w-10&&y>=10&&y<=h-10
+  })
+}
+
 // Keep the markers moving at their original screen speed in a close-up.
 // Pan only by the extra distance introduced by magnification.
 export function urinePan(from,to,project,zoom){
@@ -118,7 +129,7 @@ export function urineLabel(stage,project,{w,h,scale,rot,left}){
   return {x,y,tx,ty}
 }
 
-export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan){
+export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
   const box=document.createElement('section')
   box.className='urine-flow'
   box.innerHTML='<div><button></button>'+
@@ -228,6 +239,8 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan){
         const [dx,dy]=urinePan(lastProgress,progress,project,viewport().zoom)
         if(dx||dy)pan(dx,dy)
       }
+      if(active&&progress===0&&(lastProgress===undefined||lastProgress===1)&&
+         !urineStartFits(project,viewport()))fit()
       lastProgress=active?progress:undefined
       const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent

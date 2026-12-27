@@ -10,7 +10,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -462,6 +462,14 @@ for(const key of ['small','colon']){
       assert.deepEqual(urineZoomOrigin(1,()=>[w/2,h+1],view),[])
       const close=p=>project(p,{rot,center:[0,.98,0]},scale*3,w/2,h*.45)
       assert.deepEqual(urinePan(0,1,screen,1),[0,0])
+      // Restarting from a magnified bladder should reveal both kidneys.
+      assert.ok(urineStartFits(screen,view))
+      const bladder=urineZoomOrigin(1,screen,view)
+      const magnified=p=>screen(p).map((x,i)=>bladder[i]+3*(x-bladder[i]))
+      assert.ok(!urineStartFits(magnified,view))
+      assert.ok(!urineStartFits(()=>[100,50],{...view,mobile:true}))
+      assert.ok(!urineStartFits(()=>[w-35,80],{...view,mobile:true}))
+      assert.ok(!urineStartFits(p=>[p[0]>0?5:w/2,h/2],view))
       const shift=urinePan(0,1,close,3)
       const reverse=urinePan(1,0,close,3)
       const start=urineZoomOrigin(0,screen,view),end=urineZoomOrigin(1,screen,view)

@@ -290,6 +290,10 @@ function sync(){
        limit()
        camera()
        if(!engine.gpu)previewMotion()
+     },
+     ()=>{
+       Object.assign(cam,{zoom:1,dx:0,dy:0})
+       camera()
      })
    if(flowBookmark)flow.restore(flowBookmark)
    flowBookmark=null
