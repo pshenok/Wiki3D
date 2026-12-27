@@ -261,14 +261,19 @@ export function domeGuide(phase,project,width,height,split=false){
  const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
    Math.max(104,project([-.16,1.257,.080])[0])
  if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
- return {x,y,rest,edge,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+ // Lift the reference label when the two lines approach each other.
+ // Leave the windpipe caption clear on shallow landscape views.
+ const lift=Math.max(0,21-(y-rest))
+ const wind=flowGuide(phase,project,width,height,split)
+ const restLabel=y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
+ return {x,y,rest,edge,lift,restLabel,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
 }
 function diaphragmMarker(space){
  const guide=document.createElement('div')
  guide.className='dome-guide'
  guide.setAttribute('aria-hidden','true')
- guide.innerHTML='<span>Diaphragm <b></b></span><i></i>'
- const direction=guide.querySelector('b')
+ guide.innerHTML='<span>Diaphragm <b></b></span><i><span>At rest</span></i>'
+ const direction=guide.querySelector('b'),reference=guide.querySelector('i span')
  space.append(guide)
  return function draw(point){
    guide.hidden=!point
@@ -278,6 +283,8 @@ function diaphragmMarker(space){
    guide.style.width=Math.abs(x-edge)+'px'
    guide.lastElementChild.style.top=(rest-y-2)+'px'
    guide.lastElementChild.hidden=y-rest<4
+   reference.hidden=!point.restLabel
+   reference.style.transform='translateY('+(-point.lift)+'px)'
    if(direction.textContent!==point.direction)direction.textContent=point.direction
  }
 }
