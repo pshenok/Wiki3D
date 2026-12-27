@@ -776,6 +776,12 @@ for(const side of ['Right','Left']){
   const shift=vesselStepPan(side,other,zoomed,front,5)
   const target=vesselZoomOrigin(other,centered,front,320,267)
   for(const [i,x] of target.entries())assert.ok(Math.abs(shift[i]-4*(origin[i]-x))<1e-8)
+  const switched=p=>zoomed(p).map((v,i)=>v+shift[i])
+  const back=vesselStepPan(other,side,switched,front,5)
+  for(const [i,x] of target.entries()){
+    assert.ok(Math.abs(vesselZoomOrigin(other,switched,front,320,267)[i]-x)<1e-8)
+    assert.ok(Math.abs(shift[i]+back[i])<1e-8)
+  }
   assert.deepEqual(vesselStepPan(side,other,zoomed,front,1),[0,0])
   assert.deepEqual(vesselStepPan(side,other,zoomed,[...front.slice(0,8),-1],5),[0,0])
   assert.ok(!vesselInView(side,centered,[...front.slice(0,8),.8],beatPhone))

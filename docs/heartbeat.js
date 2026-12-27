@@ -186,8 +186,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   panel.addEventListener('click',markStudy)
   slider.addEventListener('input',markStudy)
   for(const route of routes)route.onclick=()=>{
+    const out=beatFrame(phase).out
+    const from=beatGuide(selected,out,studying&&!playing,false)
     selected=selected===route.dataset.side?'':route.dataset.side
-    if(selected)locate(selected)
+    const to=beatGuide(selected,out,!playing,false)
+    if(selected)locate(to,from,true)
+    else if(to&&to!==from)locate(to,from)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
     redraw()
   }

@@ -792,14 +792,17 @@ const splitHeart=matchMedia('(max-width:760px) and (orientation:landscape) and (
 function vesselViewport(){
  return {w:W,h:H,scale,mobile:mobile.matches,split:splitHeart.matches}
 }
-function locateVessel(side,from){
+function locateVessel(side,from,pinned=false){
  camera()
  if(from){
    const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom)
    cam.dx+=dx
    cam.dy+=dy
    limit()
-   return
+   // Stepping preserves the chosen angle. A pinned route also needs
+   // room for its label, so check the view again after the pan.
+   if(!pinned)return
+   camera()
  }
  if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)
