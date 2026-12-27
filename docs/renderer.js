@@ -274,7 +274,7 @@ export async function renderer(canvas,forceCPU=false) {
     if((moving||view.breathing)&&items[0]?.surfaceKey==='breathing')return engine.draw(items,view,moving)
     // Refine the heart between the lungs only when the heartbeat and camera are still.
     if((moving||view.beating)&&items.some(d=>d.cutaway&&d.key==='lungs'))return engine.draw(items,view,moving)
-    if(moving&&['intestines','airways','urinary'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
+    if(moving&&['intestines','airways','urinary','spine'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
     const key=items[0]?.surfaceKey??items[0]?.key
     const dense=key==='brain'||key==='lungs'||key==='liver'
     // Keep the original airway and aorta meshes during software rotation.

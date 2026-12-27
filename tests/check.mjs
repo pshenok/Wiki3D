@@ -410,11 +410,14 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const whole=detailView(source,'spine','',false)
   assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
+  assert.ok(!whole.parts.some(rounds))
+  assert.ok(!context.some(d=>d.surfaceKey==='spine'))
   let previous=Infinity
   for(const region of ['cervical','thoracic','lumbar']){
     const {parts}=detailView(source,'spine',region,false)
     assert.deepEqual(parts.map(d=>d.name),['spine_'+region])
     assert.equal(parts[0].style[1],spineRegions[region])
+    assert.equal(rounds(parts[0]),1)
     assert.deepEqual(parts[0].style,whole.parts.find(d=>d.name===parts[0].name).style)
     const frame=bounds('spine',parts)
     assert.ok(frame.mid[1]<previous && frame.size[1]<bounds('spine').size[1])
@@ -1085,7 +1088,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(['quadriceps_l','hamstrings_l','calf_l','shin_muscles_l','hand_muscles_l','forearm_muscles_l'].includes(name))checkLimbMuscle(name,raw)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
-    const levels=rounds(name.startsWith('vena_cava_')?{...part,name,surfaceKey:'veins'}:
+    const levels=rounds(name.startsWith('vena_cava_')||part.key==='spine'?{...part,name,surfaceKey:part.key}:
       heartParts.find(d=>d.name===name)??{...part,name})
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
     const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
@@ -1134,6 +1137,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         assert.ok(next.vertices.every(Number.isFinite),name)
         assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
         let offset=0
+        const roundedBone=limb||part.key==='spine'
         const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
         if(adaptive){
           assert.ok(next.indices.length>mesh.indices.length)
@@ -1142,7 +1146,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         for(let j=0;j<mesh.indices.length;j+=3){
           const normal=faceNormal(mesh,j)
           const [a,b,c]=mesh.indices.subarray(j,j+3)
-          if(limb)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
+          if(roundedBone)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
             const mid=next.indices[offset+i]*7
             const delta=[0,1,2].map(k=>next.vertices[mid+k]-(original[7*u+k]+original[7*v+k])/2)
             assert.ok(Math.hypot(...delta)<=.0002501,name+' excessive bend')
@@ -1152,7 +1156,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
             const child=faceNormal(next,offset)
             const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
             assert.ok(alignment>=0,name+' reversed face')
-            if((adaptive||limb)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
+            if((adaptive||roundedBone)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
           }
         }
         assert.equal(offset,next.indices.length)

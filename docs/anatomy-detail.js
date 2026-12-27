@@ -130,7 +130,7 @@ export function detailView(items,key,selection,inBody){
     return {selection:region,parts:parts.map(d=>{
       const style=d.style.slice()
       style[1]=spineRegions[d.name.slice(6)]??style[1]
-      return {...d,style}
+      return region?{...d,style,surfaceKey:'spine'}:{...d,style}
     })}
   }
   const side=pairedArticles.has(key)&&!inBody?selection:''
