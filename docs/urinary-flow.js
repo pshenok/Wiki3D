@@ -70,9 +70,20 @@ function markerCentre(progress,project){
   const [a,b]=paths.map((_,side)=>project(urinePoint(side,progress)))
   return [(a[0]+b[0])/2,(a[1]+b[1])/2]
 }
-export function urineZoomOrigin(progress,project,{w,h}){
+export function urineZoomOrigin(progress,project,{w,h,zoom},nextZoom){
   const [x,y]=markerCentre(progress,project)
-  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+  if(x<0||x>w||y<0||y>h)return []
+  if(!nextZoom||nextZoom===zoom)return [x,y]
+  // On portrait phones, separate the dots from Overview as they move
+  // apart. Scale their vertical distance from the centre by 1 / zoom.
+  // Solve for the zoom origin so reversing the button press restores it.
+  const ratio=Math.max(1,zoom)/Math.max(1,nextZoom)
+  const shift=(y-h*.53)*(ratio-1)
+  // Leave a small gutter for the right-hand zoom buttons when the
+  // higher kidney is on that side. Undo the offset when zooming out.
+  const gutter=z=>10*(1-1/Math.max(1,z))
+  const delta=1-nextZoom/zoom
+  return [x+(gutter(zoom)-gutter(nextZoom))/delta,y+shift/delta]
 }
 
 // A close-up of the bladder can leave both starting markers off screen.
@@ -86,12 +97,11 @@ export function urineStartFits(project,{w,h,mobile}){
   })
 }
 
-// Keep the markers moving at their original screen speed in a close-up.
-// Pan only by the extra distance introduced by magnification.
-export function urinePan(from,to,project,zoom){
+// Match the vertical framing used by button zoom throughout playback.
+export function urinePan(from,to,project,zoom,portrait=false){
   if(zoom<=1||from===to)return [0,0]
   const a=markerCentre(from,project),b=markerCentre(to,project)
-  return a.map((x,i)=>(x-b[i])*(1-1/zoom))
+  return a.map((x,i)=>(x-b[i])*(1-1/(portrait&&i===1?zoom*zoom:zoom)))
 }
 
 // Keep every bend already passed, even when seeking or rotating while paused.
@@ -249,10 +259,12 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
   }
   controls()
   return {
-    zoomOrigin(project){
+    zoomOrigin(project,nextZoom){
       // During playback the next pan starts at the last displayed markers.
       if(!active)return []
-      return urineZoomOrigin(urineFrame(elapsed).progress,project,viewport())
+      const view=viewport()
+      return urineZoomOrigin(urineFrame(elapsed).progress,project,view,
+        view.mobile&&!landscape.matches?nextZoom:undefined)
     },
     get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
     // A local return can preserve time within the initial three-second hold.
@@ -280,7 +292,8 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit){
       if(playing&&running)request()
       const {stage,progress}=urineFrame(elapsed)
       if(active&&lastProgress!==undefined&&progress!==lastProgress){
-        const [dx,dy]=urinePan(lastProgress,progress,project,viewport().zoom)
+        const view=viewport()
+        const [dx,dy]=urinePan(lastProgress,progress,project,view.zoom,view.mobile&&!landscape.matches)
         if(dx||dy)pan(dx,dy)
       }
       if(active&&progress===0&&(lastProgress===undefined||lastProgress===1)&&

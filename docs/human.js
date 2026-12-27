@@ -654,7 +654,7 @@ function zoomAtMarker(factor){
  }
  if(flow){
    camera()
-   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2)))
+   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),clamp(cam.zoom*factor,.5,6)))
  }
  if(breath?.active){
    camera()

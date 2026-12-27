@@ -517,6 +517,27 @@ for(const key of ['small','colon']){
           assert.ok(target.every((x,i)=>Math.abs(x-actual[i])<1e-9))
         }
       }
+      if(left){
+        // Zooming before a seek should frame the same two markers as
+        // seeking before zooming, including at the phone's zoom limit.
+        const zoomAt=(progress,project,zoom,next)=>{
+          const origin=urineZoomOrigin(progress,project,{...view,zoom},next)
+          return p=>project(p).map((v,i)=>origin[i]+(v-origin[i])*next/zoom)
+        }
+        const enlarged=zoomAt(0,screen,1,6)
+        assert.ok(urineStartFits(enlarged,{...view,mobile:true}))
+        for(const progress of [.1,.5,.9,1]){
+          const offset=urinePan(0,progress,enlarged,6,true)
+          const tracked=p=>enlarged(p).map((v,i)=>v+offset[i])
+          const direct=zoomAt(progress,screen,1,6)
+          const restored=zoomAt(progress,tracked,6,1)
+          for(const side of [0,1]){
+            const p=urinePoint(side,progress)
+            assert.ok(direct(p).every((v,i)=>Math.abs(v-tracked(p)[i])<1e-8))
+            assert.ok(restored(p).every((v,i)=>Math.abs(v-screen(p)[i])<1e-8))
+          }
+        }
+      }
       // A close-up at either end still labels a visible part of the tube.
       for(const progress of [.1,.9]){
         const [cx,cy]=urineZoomOrigin(progress,screen,view)
