@@ -39,12 +39,12 @@ function bite(){
 export function swallowScene(tube,stomach){
   const food=bite(),offsets=food.vertices.slice()
   const source=tube.vertices
-  const wall={...tube,vertices:source.slice(),dynamic:true,style:[1,'ffac92',.59,1],
+  const wall={...tube,vertices:source.slice(),dynamic:true,cutaway:true,style:[1,'ffac92',.59,1],
     min:[-.02,1.19,-.05],max:[.04,1.47,.04]}
   const axis=[]
   for(let i=0;i<source.length;i+=7)axis.push(centre(source[i+1]))
   return {
-    items:[food,{...stomach,style:[1,'ffa389',.51,1]},wall],
+    items:[food,{...stomach,cutaway:true,style:[1,'ffa389',.51,1]},wall],
     move(progress){
       const y=biteHeight(progress),position=centre(y)
       for(let i=0;i<offsets.length;i+=7){
@@ -96,6 +96,7 @@ export function ringSection(progress){
 }
 
 export function swallowGuide(viewer){
+  const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
@@ -140,17 +141,21 @@ export function swallowGuide(viewer){
     draw(project,scale,{progress,w,h,mobile}){
       const [x,y]=project(entrance)
       const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
-      // On desktop the zoom controls occupy the left edge of the model.
+      // Landscape phones put zoom controls on the left. Keep the ring
+      // above the stomach on the opposite side, with its caption visible.
+      const rightInset=split.matches
       const gutter=mobile?0:w*.0335+56
-      const cx=Math.min(Math.max(w*.21,gutter+47*size),x-78*size),cy=h*.47
+      const cx=rightInset?w-47*size:Math.min(Math.max(w*.21,gutter+47*size),x-78*size)
+      const cy=h*(rightInset?.35:.47)
       const radius=Math.max(10,.019*scale)
-      const visible=cx>gutter+45*size&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
+      const fits=rightInset?cx-x>72*size&&x>48+radius:cx>gutter+45*size
+      const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
       for(const el of [line,target,inset])el.style.display=visible?'':'none'
       const {point,opacity}=squeezeAt(progress)
       const [sx,sy]=project(point)
       const gap=Math.max(8,scale*.008+3)
       const left=sx-gap-18,right=sx+gap+18
-      const clear=!visible||left>cx+43*size||sy<cy-47*size
+      const clear=!visible||left>cx+43*size||right<cx-43*size||sy<cy-47*size||sy>cy+68*size
       const show=opacity>0&&clear&&left>gutter&&right<w-8&&sy>16&&sy<h-16
       squeeze.style.display=show?'':'none'
       if(show){
@@ -159,7 +164,8 @@ export function swallowGuide(viewer){
         arrows.firstElementChild.setAttribute('transform',`translate(${-gap} 0)`)
         arrows.lastElementChild.setAttribute('transform',`translate(${gap} 0)`)
         label.setAttribute('x',gap+23)
-        label.style.display=right+76<w-(mobile&&sy<132?58:0)?'':'none'
+        const limit=rightInset&&visible?cx-43*size:w-(mobile&&sy<132?58:0)
+        label.style.display=right+76<limit?'':'none'
       }
       if(!visible)return
       const angle=Math.atan2(y-cy,x-cx)

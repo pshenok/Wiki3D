@@ -48,7 +48,9 @@ assert.ok(Math.abs(wave(1.25,1.32)-1)<.001)
 const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
 const originalWall=wallPoint.slice()
 const demo=swallowScene({vertices:wallPoint},{})
-const [bite,,wall]=demo.items
+const [bite,stomachOverlay,wall]=demo.items
+assert.ok(stomachOverlay.cutaway&&wall.cutaway)
+assert.equal(bite.style[2],1)
 assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
 for(let step=0;step<=100;step++){
   const t=step/100
