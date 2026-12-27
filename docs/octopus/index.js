@@ -332,19 +332,31 @@ export function create(){
     if(id==='arms'){
       const row=document.createElement('div')
       row.className='arm-count'
-      row.innerHTML='<button aria-pressed="false">Count arms</button><span aria-live="polite"></span><span hidden>Step or Play</span>'
+      row.innerHTML='<button aria-pressed="false">Count arms</button><span aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
       article.querySelector('.latin').after(row)
-      const [toggle,number,hint]=row.children
+      const [toggle,number,choices]=row.children
+      const buttons=swivel.map((_,index)=>{
+        const button=document.createElement('button')
+        button.textContent=String(index+1)
+        button.setAttribute('aria-label','Arm '+(index+1))
+        button.onclick=()=>refresh(true,index*interval)
+        choices.append(button)
+        return button
+      })
+      let previous=-1
       toggle.onclick=()=>{
         counting=!counting
         toggle.setAttribute('aria-pressed',String(counting))
-        hint.hidden=!counting
+        choices.hidden=!counting
         refresh(counting)
       }
       return (t,shown)=>{
         row.hidden=shown!=='arms'
-        const text=counting?'Arm '+(armIndex(t)+1)+' of 8':''
-        if(number.textContent!==text)number.textContent=text
+        const current=counting?armIndex(t):-1
+        if(previous===current)return
+        previous=current
+        number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
+        buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
     }
     if(id==='mantle'||id==='siphon'){
