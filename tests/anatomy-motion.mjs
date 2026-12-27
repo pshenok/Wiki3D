@@ -5,8 +5,15 @@ import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
-import {tipArc,tipTrail,landscapeLabel} from '../docs/hinge.js'
+import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+
+// Keep the normal distance when possible, then reserve the last 34 px
+// for the angle. Never push the text over the bones to make it fit.
+assert.equal(gaugeOffset(160,70),82)
+assert.equal(gaugeOffset(100,70),66)
+assert.equal(gaugeOffset(90,70),null)
+assert.equal(gaugeOffset(-10,70),null)
 
 // Labels at the narrowest tested landscape size must clear the tools.
 const narrowKnee={w:320,h:267,mobile:true}

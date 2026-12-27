@@ -101,6 +101,13 @@ export function drawTrail(trail,points,progress){
   arrow.setAttribute('transform',`translate(${c} ${d}) rotate(${angle})`)
 }
 
+// Bring the degree readout closer on narrow screens, but keep the
+// numbers clear of the joint. The shaded arc can stand alone at high zoom.
+export function gaugeOffset(room,radius){
+  const offset=Math.min(12+radius,room-34)
+  return offset>=6+.75*radius?offset:null
+}
+
 // Keep the resting position visible in profile, behind the moving bones.
 export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -123,27 +130,37 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
-      const tx=jx+side*(12+labelOffset*scale)
-      const edge=landscapePhone?.matches?(side>0?w-6:52):side>0?w-(mobile&&jy<132?54:6):6
-      const space=side*(edge-tx)
-      const fits=space>32
-      const visible=fits&&jy>14&&jy<h-14&&Math.abs(rot[6])>.72
+      const landscape=landscapePhone?.matches
+      // Nudge the readout below the last zoom button when it just clears it.
+      const ty=mobile&&!landscape&&side>0&&jy>=132?Math.max(jy,140):jy
+      const left=landscape?52:mobile?6:w*.0335+56
+      const right=w-(mobile&&!landscape&&ty<140?54:6)
+      const edge=side>0?right:left
+      const room=side*(edge-jx)
+      const offset=gaugeOffset(room,labelOffset*scale)
+      const visible=jy>14&&jy<h-14&&jx>0&&jx<w&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
+      const radians=rotation(progress)
       if(visible){
-        const radians=rotation(progress)
         sector.setAttribute('d','M'+[jx,jy]+'L'+tipArc(joint,tip,radians).map(project).join('L')+'Z')
-        const showName=space>=48&&jy<h-30
+      }
+      const readable=visible&&offset!==null
+      label.setAttribute('display',readable?'inline':'none')
+      const showName=readable&&room-offset>=48&&ty<h-30
+      name.setAttribute('display',showName?'inline':'none')
+      if(readable){
+        const tx=jx+side*offset
+        const space=room-offset
         const x=tx+side*Math.min(space-31,31)
-        name.setAttribute('display',showName?'inline':'none')
         if(showName){
           name.setAttribute('x',x)
-          name.setAttribute('y',jy+15)
+          name.setAttribute('y',ty+15)
           name.setAttribute('text-anchor','middle')
           const text=pose(progress)
           if(name.textContent!==text)name.textContent=text
         }
         label.setAttribute('x',showName?x:tx)
-        label.setAttribute('y',jy)
+        label.setAttribute('y',ty)
         label.setAttribute('text-anchor',showName?'middle':side>0?'start':'end')
         const degrees=bendDegrees(radians)
         if(label.textContent!==degrees)label.textContent=degrees
