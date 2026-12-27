@@ -1,11 +1,11 @@
-import {bendDegrees,poseName,hingeScene,restGuide,landscapePhone} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,restGuide,heel,landscapePhone} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
 // https://openstax.org/books/anatomy-and-physiology-2e/pages/9-5-types-of-body-movements
 // https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs
 export const hip=[.086,.889,-.022]
-export const heel=[.075,.015,-.066]
+export {heel}
 
 export function swing(t){
   if(t===0||t===.5||t===1)return 0

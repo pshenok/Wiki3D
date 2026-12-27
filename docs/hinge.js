@@ -27,7 +27,8 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
   }
 }
 
-// Landmark shared by the forearm and hand demonstrations.
+// Shared landmarks for the limb demonstrations.
+export const heel=[.075,.015,-.066]
 export const wrist=[.256,.886,.017]
 
 // Show the last part of the motion, including when a reader pauses.
@@ -78,6 +79,19 @@ export function landscapeLabel(x,tx,ty,side,width,w,h){
   return {tx:Math.max(width+8,tx),ty:above}
 }
 
+export function drawTrail(trail,points,progress){
+  const [curve,arrow]=trail.children
+  const [a,b]=points[0],[c,d]=points[12]
+  const length=Math.hypot(c-a,d-b)
+  const opacity=Math.min(1,Math.max(0,(length-5)/6),(1-progress)*25)
+  trail.setAttribute('opacity',opacity)
+  if(!opacity)return
+  const [u,v]=points[11]
+  const angle=Math.atan2(d-v,c-u)*180/Math.PI
+  curve.setAttribute('d','M'+points.join('L'))
+  arrow.setAttribute('transform',`translate(${c} ${d}) rotate(${angle})`)
+}
+
 // Keep the resting position visible in profile, behind the moving bones.
 export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -93,10 +107,9 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
     '<text font-size="12" font-weight="600" dominant-baseline="middle"/></g>'
   const [line,ring,trail,gauge]=svg.children
   const [sector,label,name]=gauge.children
-  const [curve,arrow]=trail.children
   viewer.prepend(svg)
   return {
-    svg,remove:()=>svg.remove(),
+    svg,trail,remove:()=>svg.remove(),
     draw(project,scale,{rot,progress,w,h,mobile}){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
@@ -132,15 +145,7 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       ring.setAttribute('cy',y)
       // Leave a small screen-space gap between the arc and the bones.
       const points=tipTrail(joint,tip,rotation,progress,15/scale).map(project)
-      const [a,b]=points[0],[c,d]=points[12]
-      const length=Math.hypot(c-a,d-b)
-      const opacity=Math.min(1,Math.max(0,(length-5)/6),(1-progress)*25)
-      trail.setAttribute('opacity',opacity)
-      if(!opacity)return
-      const [u,v]=points[11]
-      const angle=Math.atan2(d-v,c-u)*180/Math.PI
-      curve.setAttribute('d','M'+points.join('L'))
-      arrow.setAttribute('transform',`translate(${c} ${d}) rotate(${angle})`)
+      drawTrail(trail,points,progress)
     }
   }
 }

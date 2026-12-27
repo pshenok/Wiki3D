@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,landscapePhone,landscapeLabel} from './hinge.js'
+import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -45,9 +45,18 @@ export const ankleMotion={
 }
 
 
+// Trace the heel from neutral to the pointed foot and back. The toes
+// travel in the opposite direction around the same ankle pivot.
+export function heelTrail(t,extra=0){
+  const angle=tilt(t)
+  return tipArc(ankle,heel,angle,angle-(t>.75?tilt(.75):0),extra)
+}
+
 // Follow the highlighted muscle only while its shape is readable in profile.
 function ankleGuide(viewer){
-  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose)
+  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose,.11)
+  const lift=guide.trail.cloneNode(true)
+  guide.svg.append(lift)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
     '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'
@@ -58,6 +67,9 @@ function ankleGuide(viewer){
     draw(project,scale,frame){
       guide.draw(project,scale,frame)
       const {progress:t,rot,muscles,w,h}=frame
+      const rising=t>.5&&Math.abs(rot[6])>.8
+      lift.style.display=rising?'':'none'
+      if(rising)drawTrail(lift,heelTrail(t,14/scale).map(project),t)
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)

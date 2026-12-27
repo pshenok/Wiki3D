@@ -5,7 +5,7 @@ import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel} from '../docs/hinge.js'
-import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 // Labels at the narrowest tested landscape size must clear the tools.
 const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
@@ -333,7 +333,7 @@ export function checkJawMesh(name,raw,indices){
   assert.deepEqual(vertices,original)
 }
 
-const toe=point('feet',[.1,.02,.13]),heel=point('feet',[.08,.02,-.07])
+const toe=point('feet',[.1,.02,.13]),heel=point('feet',hipHeel)
 const shin=point('shin',[.08,.44,-.02])
 const leg=ankleScene([shin,toe,heel,point('feet',ankle)])
 const footLength=distance(toe.vertices,heel.vertices)
@@ -344,6 +344,12 @@ for(let i=0;i<=100;i++){
   assert.equal(fixed,shin.vertices)
   assert.ok(distance(centre,ankle)<1e-6)
   assert.ok(Math.abs(distance(front,back)-footLength)<1e-6)
+  if(i>50){
+    const trace=heelTrail(t)
+    assert.ok(distance(trace.at(-1),back)<1e-6)
+    assert.ok((trace.at(-1)[1]-trace[0][1])*(i<=75?1:-1)>0)
+    if(i<=75)assert.ok(distance(trace[0],hipHeel)<1e-6)
+  }
   if(i%50===0)assert.deepEqual(front,toe.vertices)
   else if(i<50)assert.ok(front[1]>toe.vertices[1]&&back[1]<heel.vertices[1])
   else assert.ok(front[1]<toe.vertices[1]&&back[1]>heel.vertices[1])
