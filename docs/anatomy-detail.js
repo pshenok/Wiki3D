@@ -91,20 +91,28 @@ for(const [key,initial] of pairedArticles){
   delete choices[initial]
   studyViews[key]=choices
 }
-// In body includes the reference and an explicit side, even when the
-// standalone article would default to that side without a suffix.
-export function sharedPair(hash,key){
+// In body keeps the reference. Paired articles also need the side,
+// and the pelvis can show either the skeleton or an organ comparison.
+export function sharedBody(hash,key){
   const prefix='#'+key+'@body-'
-  if(!pairedArticles.has(key)||!hash.startsWith(prefix))return
+  if(!hash.startsWith(prefix))return
   const [sex,word,...extra]=hash.slice(prefix.length).split('-')
   if(extra.length||!['male','female'].includes(sex))return
   if((referenceFor(key)??sex)!==sex)return
+  if(!pairedArticles.has(key)){
+    if(word===undefined)return {sex,selection:''}
+    if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
+    return
+  }
   const selection=Object.keys(sides).find(id=>sides[id]===word)
   if(selection!==undefined)return {sex,selection}
 }
 export function studySuffix(key,selection,body){
-  if(body&&pairedArticles.has(key)&&Object.hasOwn(sides,selection)){
-    return '@body-'+body+'-'+sides[selection]
+  if(body){
+    const prefix='@body-'+body
+    if(key==='pelvis'&&selection===body)return prefix+'-organs'
+    if(!pairedArticles.has(key))return prefix
+    if(Object.hasOwn(sides,selection))return prefix+'-'+sides[selection]
   }
   const views=studyViews[key]
   return views&&Object.hasOwn(views,selection)?'@'+views[selection]:''
