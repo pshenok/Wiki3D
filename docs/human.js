@@ -655,11 +655,13 @@ function draw(t){
  }
  const gap=t-(previous||t)
  const dt=Math.min(190,gap)
- const rotating=autoplay&&!pop.open&&!document.hidden&&!labels.contains(document.activeElement)
+ // Keep small organs still while a name is held, hovered or focused.
+ const inspecting=labels.contains(document.activeElement)||(hov&&comparingPelvis())
+ const rotating=autoplay&&!pop.open&&!document.hidden&&!inspecting
  if(rotating&&engine?.gpu&&gap>275){
    if(++slowFrames>=2)adaptRenderer()
  }else slowFrames=0
- previous=t
+ previous=rotating?t:0
  if(rotating)cam.yaw+=dt*.00042
  renderFrame(t,rotating)
  if(rotating)request()
