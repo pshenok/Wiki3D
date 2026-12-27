@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
-import {knee as kneePivot,kneeAngleX,kneePull,kneeMotion,kneeScene} from '../docs/knee-motion.js'
+import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -546,6 +546,19 @@ for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
   const {anchor}=kneePull(t)
   assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
   assert.ok(anchor[1]>=.58)
+  for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
+    const scale=kneeMotion.scale(w,h)
+    const view={rot:transform(kneeMotion.yaw,0),center:kneeMotion.mid}
+    const [px,py]=project(anchor,view,scale,w/2,h*.437)
+    const [,jy]=project(kneePivot,view,scale,w/2,h*.437)
+    const dir=t===.25?1:-1
+    const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile:true})
+    assert.ok(tag&&dir*tag.dx>=12)
+    const end=px+tag.dx+dir*(tag.font===13?76:86)
+    assert.ok(end>=8&&end<=w-54)
+    assert.ok(py+tag.dy>=60&&py+tag.dy<jy-32)
+    assert.equal(kneePullLabel(px,10,jy,dir,scale,{w,h,mobile:true}),null)
+  }
 }
 
 // The shin and foot stay together while the kneecap follows a shorter arc.

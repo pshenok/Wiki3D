@@ -75,6 +75,19 @@ export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
   return offset>=.05*scale+6?jx-side*offset:null
 }
 
+// On short phones the muscle anchor can sit level with Overview.
+// Drop the label below the button without moving the anchor off the muscle.
+export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
+  const ty=mobile?Math.max(60,py):py
+  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-32)return null
+  const edge=dir>0?w-(mobile&&ty<136?54:8):mobile?8:w*.0335+56
+  const room=dir*(edge-px)
+  const gap=.022*scale+10
+  if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
+  if(!mobile||room<88||ty-py>18)return null
+  return {dx:dir*Math.min(gap,room-76),dy:ty-py,font:13}
+}
+
 function kneeGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -137,14 +150,15 @@ function kneeGuide(viewer){
       if(active&&!landscapePhone?.matches&&Math.abs(rot[6])>.9){
         const [px,py]=project(active.anchor)
         const dir=-side*sign
-        const tx=px+dir*(.022*scale+10)
-        const room=dir>0?w-tx-(mobile&&py<136?54:8):tx-(mobile?8:w*.0335+56)
-        if(px>8&&px<w-8&&room>86&&py>64&&py<jy-38&&py<h-68){
+        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile})
+        if(tag){
           pull.style.display=''
           pull.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
           pull.setAttribute('transform','translate('+px+' '+py+')')
-          pointer.setAttribute('d','M0 0H'+(tx-px-dir*5))
-          name.setAttribute('x',tx-px)
+          pointer.setAttribute('d','M0 0L'+[tag.dx-dir*5,tag.dy])
+          name.setAttribute('x',tag.dx)
+          name.setAttribute('y',tag.dy+5)
+          name.setAttribute('font-size',tag.font)
           name.setAttribute('text-anchor',dir>0?'start':'end')
           if(name.textContent!==active.name)name.textContent=active.name
         }
