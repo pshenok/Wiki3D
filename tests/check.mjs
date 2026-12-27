@@ -614,7 +614,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatAction,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
+const {advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   const clock=heartbeat()
   const step=()=>clock(0,0,nextBeatStop(clock()))
@@ -672,6 +672,13 @@ for(let i=0;i<=1000;i++){
   assert.ok(Math.abs(phase-shown)<.01)
 }
 assert.deepEqual([0,.2,.4,.7,1].map(beatAction),['Filled','Squeezing','Squeezed','Filling','Filled'])
+assert.equal(lungBeatCaption(null,0),null)
+for(const phase of [0,.2,squeezed,.7,1]){
+  assert.equal(lungBeatCaption(phase,1),null)
+  assert.deepEqual(lungBeatCaption(phase,0),{action:beatAction(phase),note:flowNote('',beatFrame(phase).out,false)})
+  const out=phase===0||phase===.2||phase===1
+  assert.deepEqual(lungBeatCaption(phase,.25),{action:out?'Squeezing':'Filling',note:flowNote('',out,false)})
+}
 assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){
   const phase=percent/100

@@ -17,6 +17,14 @@ export function beatAction(phase){
   if(phase===squeezed)return 'Squeezed'
   return phase<squeezed?'Squeezing':'Filling'
 }
+// During slow playback describe the movement ahead, without flashing a
+// one-frame stop label. Pausing names the exact pose shown in the lungs.
+export function lungBeatCaption(phase,rate){
+  if(phase===null||rate===1)return null
+  const out=rate?phase%1<squeezed:beatFrame(phase).out
+  const action=rate?(out?'Squeezing':'Filling'):beatAction(phase)
+  return {action,note:flowNote('',out,false)}
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }

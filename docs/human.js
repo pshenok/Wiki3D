@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {beatPercent,beatFrame,beatAction,nextBeatStop,flowNote} from './heartbeat.js'
+import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -120,15 +120,22 @@ function setLayer(id){
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
+function showBeatCaption(speed,phase){
+ const caption=lungBeatCaption(phase,beatRate)
+ const label=speed.querySelector('span')
+ const action=caption?.action??ui.heartbeat
+ if(label.textContent===action)return
+ label.textContent=action
+ article.querySelector('.detail-note').textContent=caption?.note??ui.heartNotch
+}
 function setRate(rate,seek){
  beatRate=rate
- const step=seek!==undefined
  const phase=phaseAt(0,0,seek)
  const speed=article.querySelector('.lung-speed')
  if(speed){
    for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,Number(button.dataset.rate)===rate)
-   speed.querySelector('span').textContent=step?beatAction(phase):ui.heartbeat
-   article.querySelector('.detail-note').textContent=step?flowNote('',beatFrame(phase).out,false):ui.heartNotch
+   article.querySelector('.detail-note').setAttribute('aria-live',rate?'off':'polite')
+   showBeatCaption(speed,phase)
  }
  lastDraw=''
  request()
@@ -247,7 +254,7 @@ function detailControls(){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
-   if(lungs)note.setAttribute('aria-live','polite')
+   if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
    const lastControl=article.querySelector('.lung-speed')??group
    lastControl.after(note)
  }
@@ -477,6 +484,7 @@ function renderFrame(t,autoplay){
    const wholeHeart=showsHeartbeat()
    const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
+   if(wholeHeart&&!heart&&beatRate!==1)showBeatCaption(article.querySelector('.lung-speed'),phase)
    const beat=wholeHeart&&(heart?running:phase!==null)
    const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
