@@ -148,13 +148,13 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const inArticle=focus&&focus===world.statusArticle
+      const inArticle=focus&&(focus===world.statusArticle||(wholeModel&&world.stepWholeOnly))
       const label=inArticle?$('#article .latin'):$('#status')
       let txt=current.phases[world.status(time)]
       if(inArticle&&!playing&&world.illuminatedFraction){
         txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
       }
-      if(world.statusArticle){
+      if(world.statusArticle||world.stepWholeOnly){
         const live=playing?'off':'polite'
         if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
       }
@@ -294,6 +294,10 @@ export async function mount({$,openPart,icon,setPressed}){
     size()
   }
   function updateWholeButton(){
+    if(world.stepWholeOnly){
+      $('#step').hidden=!!focus&&!wholeModel
+      if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
+    }
     locator.select(wholeModel?A[focus].name:'')
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'

@@ -135,11 +135,11 @@ h1{max-width:6.4em;text-wrap:balance}
 
 /* The phase fits opposite the Articles button even when the sidebar does not. */
 @media(max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
- [data-section=moon] .scene #info{display:block;position:static;margin:0;max-width:none}
- [data-section=moon] .heading,[data-section=moon] #note,[data-section=moon] #status::before{display:none}
- [data-section=moon] #status:not(:empty){font-size:14px;margin:0}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
+ :is([data-section=moon],[data-section=eye]) .scene #info{display:block;position:static;margin:0;max-width:none}
+ :is([data-section=moon],[data-section=eye]) .heading,:is([data-section=moon],[data-section=eye]) #note,:is([data-section=moon],[data-section=eye]) #status::before{display:none}
+ :is([data-section=moon],[data-section=eye]) #status:not(:empty){font-size:14px;margin:0}
 }
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }

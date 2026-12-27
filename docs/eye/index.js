@@ -35,6 +35,11 @@ function surface(g,nu,nv,at,color,opt){
   return add(g,geo,color,opt)
 }
 
+// Slow the journey down and hold each landmark for a closer look.
+// The three rays arrive together even though their lengths differ.
+const interval=1.6
+const progress=t=>t/interval+1e-9
+const status=t=>Math.floor(progress(t))%5
 export function create(){
   const root=new T.Group(),targets={}
   function part(name,anchor){
@@ -44,9 +49,9 @@ export function create(){
     root.add(g)
     return g
   }
-  const cornea=part('cornea',[-2.64,.80,.44])
-  const iris=part('iris',[-2.07,-.83,.24])
-  const lens=part('lens',[-1.17,.26,.25])
+  const cornea=part('cornea',[-2.26,1.24,0])
+  const iris=part('iris',[-1.98,-1.26,0])
+  const lens=part('lens',[-1.22,-.78,0])
   const sclera=part('sclera',[.24,2.40,0])
   const retina=part('retina',[1.46,1.37,-.85])
   const nerve=part('nerve',[3.16,-.77,-.08])
@@ -95,18 +100,20 @@ export function create(){
   tube(cornea,series(25,t=>dome(.64,t*.83+.48)),.036,0xd8faff)
   for(const side of [-1,1])tube(cornea,series(28,t=>dome(t,side>0?0:PI)),.028,0x93f4ff)
   const pupil=(r,a)=>[-2.06+.095*r*r,r*cos(a),r*sin(a)]
-  surface(iris,8,78,(u,v)=>pupil(.438+.98*u,v*2*PI),0x126791)
+  const irisDisk=surface(iris,8,78,(u,v)=>pupil(.438+.98*u,v*2*PI),0x126791)
+  const frontFibers=[]
   for(let j=0;j<86;j++){
     const a=j*2*PI/86
     const r0=.455+.06*(1+sin(51*a))
-    tube(iris,series(7,u=>{
+    const fiber=tube(iris,series(7,u=>{
       const p=pupil(r0+u*(1.28-r0+.085*sin(33*a)),a+.022*sin(u*4))
       p[0]-=.012
       return p
     }),.016,[0x69dfe7,0x214371,0x39b0cf,0x468fc2][j%4],7)
+    if(j<=43)frontFibers.push(fiber)
   }
-  tube(iris,series(64,u=>pupil(.447,2*PI*u)),.047,0x082744,68)
-  tube(iris,series(64,u=>pupil(1.38,2*PI*u)),.081,0x0a354d,70)
+  const innerRim=tube(iris,series(64,u=>pupil(.447,2*PI*u)),.047,0x082744,68)
+  const outerRim=tube(iris,series(64,u=>pupil(1.38,2*PI*u)),.081,0x0a354d,70)
   // Lens, suspensory fibers and a cut ciliary body.
   const crystal=ellipsoid(lens,[-1.51,0,0],[.46,1.01,1.01],0x8ddff7,
     {transparent:true,opacity:.74,depthWrite:false,roughness:.17})
@@ -118,16 +125,34 @@ export function create(){
       tube(lens,[[-1.62,1.32*cos(a),-1.32*sin(a)],[-1.51+dx,.959*cos(a),-.959*sin(a)]],.013,0xffddbd,2)
     }
   }
+  // Extend the cut through the iris and lens so their front surfaces
+  // cannot hide the pupil or the markers. Keep the complete close-ups.
+  const fullIris=[irisDisk,innerRim,outerRim,...frontFibers]
+  const cutIris=[
+    surface(iris,8,39,(u,v)=>pupil(.438+.98*u,-v*PI),0x126791),
+    ...[.447,1.38].map(r=>tube(iris,series(32,u=>pupil(r,-PI*u)),.05,0x082744,34))
+  ]
+  const halfLens=new T.Mesh(new T.SphereGeometry(1,16,22,PI,PI),crystal.material)
+  halfLens.position.copy(crystal.position)
+  halfLens.scale.copy(crystal.scale)
+  lens.add(halfLens)
   const beams=new T.Group()
+  beams.name='light path'
   root.add(beams)
   const flashes=[]
   for(const h of [-.57,0,.57]){
     const path=[[-3.48,h,0],[-2.86+.84*(h/1.465)**2,h,0],[-1.95,.57*h,0],[-1.07,.40*h,0],[2.16,0,0]]
     const curve=new T.CurvePath()
     for(let i=1;i<path.length;i++)curve.add(new T.LineCurve3(pt(path[i-1]),pt(path[i])))
-    add(beams,new T.TubeGeometry(curve,48,.013,5),0xffda64,{emissive:0xffad27,emissiveIntensity:.83})
-    const pulse=ellipsoid(beams,path[0],[.06,.034,.034],0xfffaaf,{emissive:0xffdd4b,emissiveIntensity:1.5})
-    flashes.push({pulse,curve})
+    add(beams,new T.TubeGeometry(curve,48,.018,5),0xffda64,{emissive:0xffad27,emissiveIntensity:.83})
+    const pulse=ellipsoid(beams,path[0],[.095,.069,.069],0xfffaaf,{emissive:0xffdd4b,emissiveIntensity:1.5})
+    // Intersect the first refracted segment with the pupil plane.
+    const pupil=pt(path[1]).lerp(pt(path[2]),(-2.06-path[1][0])/(-1.95-path[1][0]))
+    pulse.name='light marker'
+    const [front,,back]=curve.getCurveLengths()
+    const opening=front+pt(path[1]).distanceTo(pupil)
+    const stops=[0,front,opening,back,curve.getLength()].map(d=>d/curve.getLength())
+    flashes.push({pulse,curve,stops})
   }
   const frame={
     lens:[-1.52,0,0,4.16,-.59],cornea:[-2.39,0,0,3.85,-.85],
@@ -137,15 +162,24 @@ export function create(){
   function update(t=0,id=''){
     for(const [key,g] of Object.entries(targets))g.visible=!id||key===id
     beams.visible=!id
-    for(const {pulse,curve} of flashes)pulse.position.copy(curve.getPoint((.19+t*.42)%1))
+    for(const mesh of fullIris)mesh.visible=!!id
+    for(const mesh of cutIris)mesh.visible=!id
+    crystal.visible=!!id
+    halfLens.visible=!id
+    const phase=status(t)
+    const u=Math.max(0,(progress(t)%1-.45)/.55)
+    for(const {pulse,curve,stops} of flashes){
+      const start=stops[phase],end=stops[phase+1]??start
+      pulse.position.copy(curve.getPoint(start+u*(end-start)))
+    }
     crystal.material.opacity=id?.87:.74
     glass.material.opacity=id?.64:.24
-    root.rotation.y=.033*sin(.39*t)
+    root.rotation.y=id?.033*sin(.39*t):0
   }
   function view(id,aspect=1){
-    const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.285]
+    const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.085]
     return {center:pt([x,y,z]).applyEuler(root.rotation).toArray(),span,yaw,pitch:.12}
   }
   update()
-  return {root,targets,view,update}
+  return {root,targets,view,update,interval,status,stepWholeOnly:true}
 }

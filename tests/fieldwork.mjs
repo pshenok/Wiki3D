@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {create as humanEye} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -21,6 +22,36 @@ for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
+}
+// Follow the actual light markers through the aperture and both faces
+// of the lens. No ray may finish beyond the inner retinal surface.
+{
+  const model=humanEye()
+  const beam=model.root.getObjectByName('light path')
+  const markers=beam.children.filter(m=>m.name==='light marker')
+  assert.equal(markers.length,3)
+  for(let frame=0;frame<500;frame++){
+    const t=frame*model.interval/100
+    model.update(t)
+    const phase=model.status(t)
+    assert.equal(phase,Math.floor(frame/100))
+    for(const {position:{x,y,z}} of markers){
+      close(z,0)
+      assert.ok(x<=2.16+1e-7)
+      if(frame%100<45){
+        if(phase===0)close(x,-3.48)
+        if(phase===1)close(x,-2.86+.84*(y/1.465)**2)
+        if(phase===2){close(x,-2.06);assert.ok(Math.abs(y)<.4)}
+        if(phase===3)close(x,-1.07)
+        if(phase===4){close(x,2.16);close(y,0)}
+      }
+    }
+  }
+  model.update(0,'iris')
+  assert.equal(beam.visible,false)
+  model.update(5*model.interval)
+  assert.equal(beam.visible,true)
+  assert.equal(model.status(5*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {

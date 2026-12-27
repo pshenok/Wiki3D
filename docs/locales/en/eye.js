@@ -2,7 +2,7 @@ const vision={source:'National Eye Institute · How the Eyes Work',url:'https://
 export const articles={
   cornea:{
     name:'Cornea',subtitle:'The first bend in the light path',
-    body:'Follow the three yellow rays from the left. They change direction as they enter the clear dome at the front of the eye. That dome is the cornea.\n\nThe light continues through the pupil to the lens. Both the cornea and the lens help bring the rays together on the retina. The drawing exaggerates their bends so you can follow the path.',
+    body:'Choose Whole model and press Step to follow the three yellow rays from the left. They change direction as they enter the clear dome at the front of the eye. That dome is the cornea.\n\nThe light continues through the pupil to the lens. Both the cornea and the lens help bring the rays together on the retina. The drawing exaggerates their bends so you can follow the path.',
     ...vision,related:['iris','lens']
   },
   iris:{
