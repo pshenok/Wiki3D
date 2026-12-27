@@ -90,12 +90,18 @@ export function vesselZoomOrigin(side,project,rot,w,h){
 
 // Keep the text still while the arrow travels. Leave room for the camera
 // controls and hide the caption when zooming pushes the vessel out of view.
-export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile}){
+export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split}){
   const right=side==='Right'
   const ty=Math.max(right?78:56,cy)
+  // Landscape phones put the zoom controls on the left. Route the
+  // vein label above the model, clear of both the controls and Overview.
+  if(split&&right){
+    if(w<218||x<54||x>w-112||y<50||y>h-60)return null
+    return {tx:w-12,ty:21,above:true}
+  }
   const gutter=mobile?10:72
   const tx=right?Math.max(gutter+72,cx-.085*scale):
-    Math.min(w-(mobile&&ty<136?105:60),cx+.085*scale)
+    Math.min(w-(mobile&&!split&&ty<136?105:60),cx+.085*scale)
   if(x<12||x>w-12||y<12||y>h-12||ty>h-76)return null
   if(right?tx>x-25:tx<x+25)return null
   return {tx,ty}
@@ -123,7 +129,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   label.classList.add('beat-label')
   label.setAttribute('aria-hidden','true')
   label.setAttribute('display','none')
-  label.innerHTML='<path stroke="currentColor" stroke-width="1.5"/>'+
+  label.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.5"/>'+
     '<text fill="currentColor" text-anchor="end">Superior<tspan x="0" dy="16">vena cava</tspan></text>'+
     '<text fill="currentColor" dy="5">Aorta</text>'
   const [leader,vein,artery]=label.children
@@ -253,7 +259,10 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         artery.setAttribute('display',right?'none':'inline')
         const text=right?vein:artery
         text.setAttribute('transform',`translate(${tx} ${ty})`)
-        leader.setAttribute('d',`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`)
+        const path=tag.above
+          ?`M${tx-76} ${ty+4}L${Math.max(123,x+point.size)} 49L${x+point.size*.4} ${y-point.size*.4}`
+          :`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`
+        leader.setAttribute('d',path)
       }
       if(point){
         const {centre:[x,y],angle,size,opacity}=point

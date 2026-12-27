@@ -600,6 +600,17 @@ for(const [side,x] of [['Right',119],['Left',146]]){
   assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
 }
 assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+for(const w of [250,295,333,395]){
+  const split={...beatPhone,w,split:true}
+  const anchor=[w/2,70]
+  const tag=vesselLabel('Right',[w/2-42,65],anchor,split)
+  assert.ok(tag.above&&tag.tx-76>115&&tag.tx<w&&tag.ty+20<50)
+  assert.deepEqual(vesselLabel('Right',[w/2-39,80],anchor,split),tag)
+  assert.ok(vesselLabel('Left',[w/2-16,65],anchor,split).tx<=w-60)
+  for(const point of [[45,100],[w-20,82],[90,30],[85,220]]){
+    assert.equal(vesselLabel('Right',point,anchor,split),null)
+  }
+}
 assert.equal(vesselLabel('Left',[210,70],vesselAnchor,beatPhone),null)
 for(const side of ['Right','Left']){
   const centered=([x,y])=>[160+1000*(x-.024),90-1000*(y-1.365)]

@@ -450,7 +450,7 @@ function renderFrame(t,autoplay){
    const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
    const beat=wholeHeart&&(heart?running:phase!==null)
-   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
    const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
@@ -738,9 +738,13 @@ space.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
 },{passive:false})
+const splitHeart=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+function vesselViewport(){
+ return {w:W,h:H,scale,mobile:mobile.matches,split:splitHeart.matches}
+}
 function locateVessel(side){
  camera()
- if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}))reset()
+ if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)
 }
 function select(key){
