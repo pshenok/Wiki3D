@@ -2,7 +2,7 @@
 // Markers show direction only. The two sides share a teaching clock.
 // Follow the center of the connected tube at successive heights, starting
 // below the branching region. Keep extra samples around the pelvic bends.
-const paths=[
+const samples=[
   [
     [38.7,1101,-14.6],[37.4,1100,-14.1],[35.6,1095,-11.9],[33.7,1086,-7.9],
     [32.1,1074,-2.4],[31.3,1062,2.2],[30.1,1032,10.4],[29.8,1009,15.3],
@@ -21,12 +21,37 @@ const paths=[
     [-33.3,907,-33],[-29,902,-30.8],[-24.2,899,-29.1],[-17.1,895,-27.4]
   ]
 ]
+// Give adjacent segments a shared tangent at each measured point.
+// Use chord lengths because the samples are closer together at bends.
+// The markers, trail and close-up camera all follow this same curve.
+const chord=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+const paths=samples.map(points=>{
+  const tangents=points.map((point,i)=>{
+    const a=points[i-1],b=points[i+1]
+    const before=a&&chord(a,point),after=b&&chord(point,b)
+    return point.map((v,k)=>{
+      const incoming=a?(v-a[k])/before:0
+      const outgoing=b?(b[k]-v)/after:0
+      return (incoming+outgoing)/(a&&b?2:1)
+    })
+  })
+  const path=[points[0]]
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],span=chord(a,b)
+    for(let j=1;j<6;j++){
+      const t=j/6,u=1-t
+      path.push(a.map((v,k)=>v+(b[k]-v)*t*t*(3-2*t)
+        +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])))
+    }
+    path.push(b)
+  }
+  return path
+})
 // Advance by distance along the tube so bends do not speed up the dots.
 const distances=paths.map(path=>{
   const lengths=[0]
   for(let i=1;i<path.length;i++){
-    const delta=path[i].map((x,k)=>x-path[i-1][k])
-    lengths.push(lengths[i-1]+Math.hypot(...delta))
+    lengths.push(lengths[i-1]+chord(path[i-1],path[i]))
   }
   return lengths
 })

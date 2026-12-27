@@ -861,7 +861,7 @@ function checkUreter(raw,indices,side){
   const vertices=Array.from({length:raw.length/12},(_,k)=>new Vector3(
     data.getInt16(k*12,true)/36000,data.getInt16(k*12+2,true)/36000+.86,data.getInt16(k*12+4,true)/36000))
   const ray=new Ray(new Vector3(),new Vector3(1,.031,.017).normalize()),hit=new Vector3()
-  let previous
+  let previous,direction
   for(let i=0;i<=500;i++){
     ray.origin.fromArray(urinePoint(side,i/500))
     let count=0
@@ -870,7 +870,11 @@ function checkUreter(raw,indices,side){
     }
     assert.equal(count%2,1,'Flow marker outside ureter '+side+' at sample '+i)
     if(previous){
-      const step=ray.origin.distanceTo(previous)
+      // At this sampling rate a sharp corner makes the camera jerk.
+      const delta=ray.origin.clone().sub(previous)
+      if(direction)assert.ok(delta.angleTo(direction)<Math.PI/12,'Abrupt ureter turn at '+i)
+      direction=delta
+      const step=delta.length()
       assert.ok(step>.0004&&step<.0006,'Unexpected change in marker speed')
     }
     previous=ray.origin.clone()
