@@ -460,6 +460,7 @@ function renderFrame(t,autoplay){
      d.hover=hov&&d.key===hov?1:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
+   view.beating=running
    engine.draw(items,view,moving)
    drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
    $('#poster').hidden=true

@@ -937,6 +937,17 @@ console.log('Subject and progress filters OK')
   assert.ok(frame.every(v=>v===0))
   engine.draw([strip],view)
   assert.equal(frame[27],128)
+  // A paused heartbeat retains its contraction. Thin branches should
+  // regain coverage even if the heart stops at maximum contraction.
+  for(const pulse of [0,-.025,-.057]){
+    const vessel={...strip,pulse}
+    engine.draw([vessel],{...view,beating:true})
+    assert.equal(frame[27],0)
+    engine.draw([vessel],{...view,beating:false})
+    assert.equal(frame[27],128)
+    engine.draw([vessel],view,true)
+    assert.equal(frame[27],0)
+  }
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }

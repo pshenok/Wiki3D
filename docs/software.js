@@ -218,8 +218,9 @@ export function software(canvas) {
       }
       // Keep interaction, transparent body layers and the heartbeat at native
       // resolution. Limit scratch storage even on large, high-DPI displays.
-      const refine=!moving && width*height<=1650000 && items.every(d=>
-        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse&&!d.stretch)
+      // Pulse is a pose, so a paused contraction can still be refined.
+      const refine=!moving && !view.beating && width*height<=1650000 && items.every(d=>
+        d.style && d.style[3]===0 && d.style[2]===1 && !d.stretch)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
       const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
