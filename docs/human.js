@@ -384,7 +384,7 @@ function camera(){
  const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
-   const target=demo.motion.mid
+   const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
@@ -451,7 +451,12 @@ function draw(t){
    const progress=demo.tick(t,running)
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
-     motionScene.move(progress)
+     const previousPoint=motionScene.point
+     motionScene.point=motionScene.move(progress)
+     // While tracking a moving marker, defer software supersampling until
+     // the camera settles. The opening and closing holds stay sharp.
+     if(!engine.gpu&&cam.zoom>1&&demo.motion.target&&
+        previousPoint?.some((v,i)=>v!==motionScene.point[i]))previewMotion()
      motionScene.progress=progress
      for(const item of motionScene.items)if(item.dynamic)item.pose=progress
      lastDraw=''
@@ -627,16 +632,19 @@ function spin(on){
 function zoomAtMarker(factor){
  if(heart&&showsHeartbeat()){
    camera()
-   zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
- }else if(flow){
+   return zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
+ }
+ if(flow){
    camera()
-   zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2)))
- }else if(breath?.active){
+   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2)))
+ }
+ if(breath?.active){
    camera()
-   zoomBy(factor,...breath.zoomOrigin(focus,p=>project(p,view,scale,cx,H/2),W,H))
- }else zoomBy(factor,...locator.zoomOrigin())
+   return zoomBy(factor,...breath.zoomOrigin(focus,p=>project(p,view,scale,cx,H/2),W,H))
+ }
+ zoomBy(factor,...locator.zoomOrigin())
 }
-function zoomBy(f,x=cx,y=cy){
+function zoomBy(f,x,y){
  applyZoom(f,x,y)
  limit();request()
 }
@@ -645,8 +653,15 @@ function applyZoom(f,x,y){
  cam.zoom=clamp(cam.zoom*f,.5,6)
  if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
- cam.dx=cam.dx*mul+(x-cx)*(1-mul)
- cam.dy=cam.dy*mul+(y-cy)*(1-mul)
+ cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
+ cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
+ // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
+ if(x!==undefined&&motionScene&&demo.motion.target){
+   const target=z=>demo.motion.target(motionScene.point,z)
+   const [dx,dy]=project(target(cam.zoom),{rot:transform(cam.yaw,cam.pitch),center:target(old)},baseScale*cam.zoom,0,0)
+   cam.dx+=dx
+   cam.dy+=dy
+ }
 }
 function limit(){
  const z=cam.zoom

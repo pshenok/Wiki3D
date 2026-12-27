@@ -83,9 +83,18 @@ assert.equal(bite.style[2],1)
 assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
 for(let step=0;step<=100;step++){
   const t=step/100
-  demo.move(t)
+  const tracked=demo.move(t)
   assert.ok(wall.vertices.every(Number.isFinite)&&bite.vertices.every(Number.isFinite))
   const point=centre(1.454-.274*t)
+  assert.deepEqual(tracked,point)
+  assert.equal(swallowMotion.target(point,1),swallowMotion.mid)
+  for(const zoom of [1.27,3,6]){
+    const target=swallowMotion.target(point,zoom)
+    for(const [i,v] of point.entries()){
+      const original=v-swallowMotion.mid[i]
+      assert.ok(Math.abs((v-target[i])*zoom-original/zoom)<1e-9)
+    }
+  }
   const organ=t<.9?meshes.esophagus:meshes.stomach
   point.forEach((n,k)=>assert.ok(n>=organ.min[k]&&n<=organ.max[k]))
 }

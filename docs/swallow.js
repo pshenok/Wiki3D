@@ -61,6 +61,7 @@ export function swallowScene(tube,stomach){
         const length=Math.hypot(nx,ny,nz)||1
         v[i+3]=nx/length;v[i+4]=ny/length;v[i+5]=nz/length
       }
+      return position
     }
   }
 }
@@ -68,6 +69,12 @@ export function swallowScene(tube,stomach){
 export const swallowMotion={
   guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  // Follow the bite more closely at higher magnification. Keep the
+  // opening view unchanged and some visible travel along the tube.
+  target(point,zoom){
+    if(!point||zoom<=1)return this.mid
+    return point.map((v,i)=>v+(this.mid[i]-v)/(zoom*zoom))
+  },
   keywords:'food bite peristalsis oesophagus',
   steps:[
     {from:0,at:0,text:'The yellow bite enters the esophagus.'},
