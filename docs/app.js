@@ -116,7 +116,8 @@ function openPart(key,push=true){
   label('.copyLink',ui.discover.copy)
   $('.copyLink').onclick=async()=>{
     const {percent,suffix=''}=player?.motionPosition??{}
-    const link=new URL(urlFor(section,key),location.href).href+(percent==null?'':'@'+percent+suffix)
+    const position=(percent??'')+suffix
+    const link=new URL(urlFor(section,key),location.href).href+(position?'@'+position:'')
     try{
       await navigator.clipboard.writeText(link)
       notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')

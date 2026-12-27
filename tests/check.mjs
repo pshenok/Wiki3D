@@ -167,6 +167,9 @@ for(const key of breathingParts)for(const branches of [false,true]){
   }
 }
 for(const key of ['kidneys','bladder']){
+  assert.deepEqual(sharedLesson('#'+key+'@urinary',key),{still:true})
+  assert.equal(sharedLesson('#'+key+'@urinary-flow',key),null)
+  assert.equal(sharedLesson('#'+key+'@urinary',key==='kidneys'?'bladder':'kidneys'),null)
   for(let percent=0;percent<=100;percent++){
     assert.deepEqual(sharedLesson('#'+key+'@'+percent+'-flow',key),{percent})
   }
@@ -175,7 +178,7 @@ for(const side of ['','Left','Right']){
   const suffix=side?'-'+side.toLowerCase():''
   assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side})
 }
-for(const hash of ['#heart','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
+for(const hash of ['#heart','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
   '#lungs@60-in-left','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
   assert.equal(sharedLesson(hash,hash.slice(1).split('@')[0]),null)
 }

@@ -161,10 +161,10 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport){
   }
   controls()
   return {
-    get position(){return active?{percent:position(),suffix:'-flow'}:null},
-    restore({percent}){
+    get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
+    restore({percent=0,still=false}){
       elapsed=urineTime(percent)
-      active=true
+      active=!still
       playing=false
       controls()
     },
