@@ -791,7 +791,11 @@ assert.deepEqual([0,.2,.4,.7,1].map(beatAction),['Filled','Squeezing','Squeezed'
 assert.equal(lungBeatCaption(null,0),null)
 for(const phase of [0,.2,squeezed,.7,1]){
   assert.equal(lungBeatCaption(phase,1),null)
-  assert.deepEqual(lungBeatCaption(phase,0),{action:beatAction(phase),note:flowNote('',beatFrame(phase).out,false)})
+  const paused=lungBeatCaption(phase,0)
+  assert.equal(paused.action,beatAction(phase))
+  if(phase===squeezed)assert.match(paused.note,/smaller.*pushed blood out/)
+  else if(phase===0||phase===1)assert.match(paused.note,/larger.*filled with blood/)
+  else assert.equal(paused.note,flowNote('',beatFrame(phase).out,false))
   const out=phase===0||phase===.2||phase===1
   assert.deepEqual(lungBeatCaption(phase,.25),{action:out?'Squeezing':'Filling',note:flowNote('',out,false)})
 }

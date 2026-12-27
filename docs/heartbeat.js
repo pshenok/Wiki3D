@@ -23,6 +23,8 @@ export function lungBeatCaption(phase,rate){
   if(phase===null||rate===1)return null
   const out=rate?phase%1<squeezed:beatFrame(phase).out
   const action=rate?(out?'Squeezing':'Filling'):beatAction(phase)
+  if(action==='Squeezed')return {action,note:'The heart is smaller. Both ventricles just pushed blood out.'}
+  if(action==='Filled')return {action,note:'The heart is larger. Both ventricles have filled with blood.'}
   return {action,note:flowNote('',out,false)}
 }
 export function nextBeatStop(phase){
