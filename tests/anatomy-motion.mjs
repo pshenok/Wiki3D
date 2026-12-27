@@ -183,6 +183,16 @@ const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection}=await import('../docs/
         assert.ok(x>12&&x<w-54&&y>40&&y<h-64)
       }
     }
+    for(const progress of [.22,.6]){
+      if(compactLandscape&&progress===.22)continue
+      const zoom=1.27**3,center=eggMotion.target(eggPoint(progress),zoom)
+      const close=p=>project(p,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+      const tag=eggLabel(close,scale*zoom,{progress,w,h,mobile,compactLandscape,rot})
+      assert.equal(tag?.label,'Fallopian tube',w+' × '+h+' at '+progress)
+      assert.ok(tag.ty>=67&&tag.ty<=h-77)
+      assert.ok(Math.hypot(tag.tx-tag.x,tag.ty-tag.y)>=24)
+      if(tag.horizontal)assert.deepEqual([tag.x,tag.y],close(eggPoint(.1)))
+    }
     const names=eggMotion.steps.map(({at:progress})=>{
       const tag=eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot})
       assert.ok(tag&&tag.ty>60&&tag.ty<h-70)

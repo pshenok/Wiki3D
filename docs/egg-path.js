@@ -81,10 +81,19 @@ export function eggLabel(project,scale,{progress,w,h,mobile,compactLandscape,rot
   // The zoom controls move to the left in the split landscape layout.
   const left=mobile?(compactLandscape?54:12):Math.max(70,w*.035+54)
   const right=w-(mobile&&!compactLandscape?54:12)
+  // In a close-up of the opening the lower bend can be below the
+  // viewport. Point to the opening from the empty side of the view.
+  if(key==='tube'&&progress<eggMotion.steps[2].from&&y+40>h-77){
+    const [u,v]=project(eggPoint(.1))
+    if(u>=left+130&&u<=right&&v>=68&&v<=h-77){
+      return {label,color,x:u,y:v,tx:u-77,ty:v,horizontal:true}
+    }
+  }
   if(x<left||x>right||y<56||y>h-64)return null
   const tx=key==='ovary'?x-Math.max(74,.032*scale):x
   const offset=Math.max(40,.022*scale)
-  const ty=key==='tube'?y+offset:Math.max(68,y-offset)
+  const ty=key==='tube'?Math.min(h-77,y+offset):Math.max(68,y-offset)
+  if(key==='tube'&&ty-y<24)return null
   if(Math.hypot(tx-x,ty-y)<22)return null
   const half=key==='tube'?53:40
   if(tx-half<left||tx+half>right||ty<67||ty>h-77)return null
@@ -126,7 +135,7 @@ function eggGuide(viewer){
       if(text.textContent!==label)text.textContent=label
       text.setAttribute('x',tx)
       text.setAttribute('y',ty)
-      line.setAttribute('x1',tx)
+      line.setAttribute('x1',tag.horizontal?tx+53:tx)
       line.setAttribute('y1',ty+Math.sign(y-ty)*13)
       line.setAttribute('x2',x)
       line.setAttribute('y2',y)
