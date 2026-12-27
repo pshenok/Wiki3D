@@ -2,6 +2,45 @@ import {ink} from '../lib/forms.js'
 import {scene,curve,points,TAU} from '../lib/organics.js'
 const {PI,sin,cos,exp}=Math
 
+const frequency=.56
+const interval=1/(8*frequency)
+const coilPosition=t=>Math.min(16,(t/interval+1e-9)%17)
+export const pitchStops=[
+  ['High pitch',2,'Near the broad base'],
+  ['Low pitch',15,'Near the narrow tip']
+]
+
+function articleDiagram(article,id,refresh){
+  if(id!=='cochlea'||article.classList.contains('guided'))return
+  const panel=document.createElement('div')
+  panel.className='coil-pitch'
+  panel.innerHTML='<div role="group" aria-label="Pause at an example pitch region"></div><span></span>'
+  const [row,caption]=panel.children
+  const buttons=pitchStops.map(([label,step])=>{
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>refresh(true,step*interval)
+    row.append(button)
+    return button
+  })
+  article.querySelector('.latin').after(panel)
+  let previous
+  return (t,shown,playing)=>{
+    const hidden=!shown
+    if(panel.hidden!==hidden)panel.hidden=hidden
+    const step=playing?-1:Math.floor(coilPosition(t))
+    if(step===previous)return
+    previous=step
+    const match=pitchStops.findIndex(([,stop])=>stop===step)
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===match)))
+    if(playing)caption.textContent='Tracing from base to tip'
+    else if(match>=0)caption.textContent=pitchStops[match][2]
+    else if(step===0)caption.textContent='Start at the broad base'
+    else if(step===16)caption.textContent='End at the narrow tip'
+    else caption.textContent='Base to tip · '+step+' of 16'
+  }
+}
+
 // Sound enters on the left. The anterior side of the canal is cut away.
 // The middle and inner ear are enlarged relative to the pinna.
 export function create(){
@@ -172,7 +211,10 @@ export function create(){
     balance:[2.11,1.02,-.44,3.09,1.07,.91],cochlea:[2.411,-.92,.23,3.47,-.31,.32],
     nerve:[3.25,-.87,-.28,4.95,.77,.22]
   }
-  const frequency=.56
+  const trail=tube(cochlea,ridge,.031,ink(0xffd54a),192,6)
+  trail.name='coilTrail'
+  // Each transverse ring joins the next with two triangles per side.
+  const {tubularSegments,radialSegments}=trail.geometry.parameters
   function update(t=0,id='',aspect=1){
     for(const part of parts)part.mesh.material=id==='ossicles'?part.detail:part.normal
     const comparing=id==='balance'
@@ -197,11 +239,13 @@ export function create(){
       o.scale.setScalar(passage?.21+.16*envelope:.040+.33*envelope)
     })
     const q=(.24+t*.286)%1.68
-    tracer.visible=tracing
+    tracer.visible=trail.visible=tracing
     if(tracing){
       // Leave one step at the tip before returning to the entrance.
-      const step=(phase*8+1e-9)%17
-      ridge.getPointAt(Math.min(1,step/16),tracer.position)
+      const step=coilPosition(t)
+      const rings=Math.floor(tubularSegments*step/16)
+      trail.geometry.setDrawRange(0,rings*radialSegments*6)
+      ridge.getPointAt(step/16,tracer.position)
     }
     pulse.visible=!signal&&!tracing&&q<=1
     pulse.position.set(...spiral(Math.min(1,q)))
@@ -221,5 +265,5 @@ export function create(){
     return camera(frames[id]||[-.05,.06,.06,aspect<.83?10.86:span,-.17,.15])
   }
   update()
-  return {root,targets,update,view,interval:1/(8*frequency)}
+  return {root,targets,update,view,interval,articleDiagram}
 }

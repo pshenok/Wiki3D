@@ -697,7 +697,7 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
 
 // The first bone stays against the moving center while the outer rim is fixed.
 {
-  const {create}=await import('../docs/ear/index.js')
+  const {create,pitchStops}=await import('../docs/ear/index.js')
   const ear=create()
   // A canal viewed edge-on loses almost all its projected area.
   const loops=ear.targets.balance.getObjectsByProperty('name','canalLoop')
@@ -771,20 +771,31 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   }
   // Trace the whole spiral without disappearing into the hidden nerve view.
   const guide=ear.targets.cochlea.getObjectByName('coilGuide')
-  assert.ok(!guide.visible)
+  const trail=ear.targets.cochlea.getObjectByName('coilTrail')
+  assert.ok(!guide.visible&&!trail.visible)
   const spiral=[]
   for(let i=0;i<34;i++){
     ear.update(i*ear.interval,'cochlea')
     assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible&&guide.visible)
     close(ear.root.rotation.y,0)
+    assert.ok(trail.visible)
+    const {index,drawRange}=trail.geometry
+    assert.equal(drawRange.count,index.count*(i%17)/16)
     if(i<17)spiral.push(guide.position.clone())
     else close(spiral[i-17].distanceTo(guide.position),0)
   }
   const radius=p=>Math.hypot(p.x-2.62,(p.y+.97)/.98)
   assert.ok(radius(spiral[0])>1.2&&radius(spiral[16])<.024)
   for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
+  const [[,high],[,low]]=pitchStops
+  assert.ok(radius(spiral[high])>1&&radius(spiral[low])<.4)
+  for(const i of [low,high,low]){
+    ear.update(i*ear.interval,'cochlea')
+    close(guide.position.distanceTo(spiral[i]),0)
+    assert.equal(trail.geometry.drawRange.count,trail.geometry.index.count*i/16)
+  }
   ear.update(0,'')
-  assert.ok(!guide.visible)
+  assert.ok(!guide.visible&&!trail.visible)
   // Follow one pressure change until it reaches the moving membrane.
   const ring=ear.targets.canal.getObjectByName('pressureGuide')
   const normal=ring.material
@@ -808,4 +819,35 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   ear.update(0,'')
   assert.equal(ring.material,normal)
   close(ring.rotation.z,0)
+}
+
+// The software renderer must honor the same triangle ranges as WebGL,
+// including an empty trail and a range starting partway into a mesh.
+{
+  const {software}=await import('../docs/software-scene.js')
+  const T=await import('../docs/lib/three.module.min.js')
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,10)
+  camera.position.z=2
+  camera.updateMatrixWorld()
+  const plane=new T.PlaneGeometry(1,1)
+  for(const geometry of [plane,plane.toNonIndexed()]){
+    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
+    let pixels
+    const context={
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:frame=>{pixels=frame.data}
+    }
+    const renderer=software({getContext:()=>context},mesh,camera)
+    renderer.setSize(32,32)
+    function coverage(start,count){
+      geometry.setDrawRange(start,count)
+      renderer.render()
+      return pixels.filter((c,i)=>i%4===3&&c>0).length
+    }
+    const all=coverage(0,Infinity)
+    assert.ok(all>0)
+    assert.equal(coverage(0,0),0)
+    assert.equal(coverage(6,3),0)
+    for(const half of [coverage(0,3),coverage(3,Infinity)])assert.ok(half>0&&half<all)
+  }
 }

@@ -90,8 +90,8 @@ function shade(mesh, m, w, h, light, out) {
 
 // Increment barycentric coordinates along a scanline. Camera-space z grows
 // towards the viewer, so the largest value owns an opaque pixel.
-function raster(index, count, v, side, opacity, depth, rgba, w, h) {
-  for(let i=0;i<count;i+=3){
+function raster(index, start, end, v, side, opacity, depth, rgba, w, h) {
+  for(let i=start;i+2<end;i+=3){
     const a=index?6*index[i]:6*i
     const b=index?6*index[i+1]:a+6
     const c=index?6*index[i+2]:a+12
@@ -248,7 +248,10 @@ export function software(canvas,scene,camera){
       const count=g.attributes.position.count
       if(scratch.length<6*count)scratch=new Float32Array(6*count)
       shade(mesh,m,w,h,light,scratch)
-      raster(g.index?.array,g.index?.count??count,scratch,faces(g,mat.side),
+      // Match the subset of triangles revealed by Three.js setDrawRange.
+      const {start,count:limit}=g.drawRange
+      const end=min(g.index?.count??count,start+limit)
+      raster(g.index?.array,max(0,start),end,scratch,faces(g,mat.side),
         mat.transparent?clamp(mat.opacity):1,depth,frame.data,w,h)
     }
     soften(frame.data,depth,w,h)
