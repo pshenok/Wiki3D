@@ -11,12 +11,19 @@ export function sharedPosition(hash,key){
   return /^(100|[1-9]?[0-9])$/.test(value)?Number(value):null
 }
 
-// A plain view keeps the pose but omits the teaching overlays.
-export function sharedMotion(hash,key,canHide){
+// The muscle layer and guide overlays can be hidden independently.
+// Keep the original percentage-only links as the default view.
+export function motionPosition(percent,guided,muscles){
+  return {percent,suffix:(muscles?'':'-bones')+(guided?'':'-plain')}
+}
+export function sharedMotion(hash,key,motion){
   const guided=!hash.endsWith('-plain')
-  if(!guided&&!canHide)return null
-  const percent=sharedPosition(guided?hash:hash.slice(0,-6),key)
-  return percent===null?null:{percent,guided}
+  if(!guided&&!motion.guide)return null
+  const pose=guided?hash:hash.slice(0,-6)
+  const muscles=!pose.endsWith('-bones')
+  if(!muscles&&!motion.hasMuscles)return null
+  const percent=sharedPosition(muscles?pose:pose.slice(0,-6),key)
+  return percent===null?null:{percent,guided,muscles}
 }
 
 // Organ lessons share the same percentage format as joint movements,
@@ -102,6 +109,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
+  let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
@@ -136,7 +144,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
-      guided=true;held=null
+      guided=muscles=true;held=null
       loop.setAttribute('aria-pressed','false')
       autoPause.setAttribute('aria-pressed','false')
       speed=1
@@ -169,7 +177,9 @@ export function motionControls(article,icon,motion,change,initial=null){
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
-    get percent(){return motionPercent(progress)},
+    get position(){return motionPosition(motionPercent(progress),guided,muscles)},
+    get muscles(){return muscles},
+    showMuscles(show){muscles=show},
     get guided(){return guided},
     showGuides(show){guided=show;paint()},
     get active(){return active},

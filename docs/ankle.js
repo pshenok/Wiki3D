@@ -29,6 +29,7 @@ export function ankleScene(parts,lowerLeg=[]){
 }
 
 export const ankleMotion={
+  hasMuscles:true,
   pose:t=>poseName(tilt(t),'Toes up','Toes down'),
   measure:t=>bendDegrees(tilt(t)),
   guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,

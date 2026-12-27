@@ -69,7 +69,8 @@ muscles.title='Show or hide the muscles'
 $('#context').after(guides,muscles)
 muscles.onclick=()=>{
  if(!motionScene?.bones)return
- const show=items===motionScene.bones
+ const show=!demo.muscles
+ demo.showMuscles(show)
  items=show?motionScene.items:motionScene.bones
  setPressed(muscles,show)
  lastDraw=''
@@ -284,8 +285,8 @@ function sync(){
      setPressed(guides,demo.guided)
      if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
      muscles.hidden=!motionScene.bones
-     setPressed(muscles,true)
-     items=motionScene.items
+     setPressed(muscles,demo.muscles)
+     items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
  size()
@@ -793,7 +794,7 @@ function select(key){
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   },sharedMotion(location.hash,key,motion.guide)):null
+   },sharedMotion(location.hash,key,motion)):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
@@ -864,7 +865,7 @@ for(const {article:key,label,terms} of organLessons){
  }})
 }
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
- if(demo?.active)return {percent:demo.percent,suffix:demo.guided?'':'-plain'}
+ if(demo?.active)return demo.position
  if(breath?.active)return breath.position
  if(heart&&showsHeartbeat())return heart.position
  return flow?.position

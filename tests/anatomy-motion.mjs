@@ -6,13 +6,22 @@ import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/h
 import {tipArc,tipTrail} from '../docs/hinge.js'
 import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
-const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion}=await import('../docs/anatomy-motion.js')
+const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)
-  assert.deepEqual(sharedMotion('#hands@'+i,'hands',true),{percent:i,guided:true})
-  assert.deepEqual(sharedMotion('#hands@'+i+'-plain','hands',true),{percent:i,guided:false})
-  assert.equal(sharedMotion('#hands@'+i+'-plain','hands',false),null)
+  for(const [key,motion] of [['hands',wristMotion],['thigh',kneeMotion],['feet',ankleMotion],['shin',ankleMotion],['calf',ankleMotion]]){
+    for(const guided of [true,false])for(const muscles of [true,false]){
+      const {percent,suffix}=motionPosition(i,guided,muscles)
+      const hash='#'+key+'@'+percent+suffix
+      assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles})
+    }
+  }
+}
+assert.equal(sharedMotion('#hands@50-plain','hands',{}),null)
+assert.equal(sharedMotion('#femur@50-bones','femur',hipMotion),null)
+for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-']){
+  assert.equal(sharedMotion('#hands@50'+suffix,'hands',wristMotion),null)
 }
 for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hands@2.5','#hands@25@0','#hands@05','#hands@2x']){
   assert.equal(sharedPosition(hash,'hands'),null)

@@ -35,6 +35,7 @@ export function kneeScene(parts,thigh=[]){
 }
 
 export const kneeMotion={
+  hasMuscles:true,
   name:'knee',label:'Bend knee',keywords:'thigh hamstrings quadriceps kneecap patella flexion extension shin',
   mid:[.08,.46,-.024],yaw:-1.45,
   scale:(w,h)=>Math.min(w/.53,h*1.9),

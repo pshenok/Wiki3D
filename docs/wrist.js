@@ -30,6 +30,7 @@ export function wristScene(parts,softTissue=[]){
 }
 
 export const wristMotion={
+  hasMuscles:true,
   pose:t=>poseName(bend(t)),
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
