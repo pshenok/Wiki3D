@@ -686,6 +686,8 @@ for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
   assert.equal(detailView(source,key,'',false).parts,source)
+  const styles=context.map(d=>d.style.slice())
+  assert.equal(structureContext(context,key,''),null)
   for(const mode of ['airways','lungs']){
     const {parts}=detailView(source,key,mode,false)
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
@@ -701,6 +703,14 @@ for(const key of ['trachea','bronchi']){
       assert.ok(d.min[i]>=mid[i]-size[i]/2-1e-6&&d.max[i]<=mid[i]+size[i]/2+1e-6)
     }
     assert.equal(detailView(context,key,mode,true).parts,context)
+    const body=structureContext(context,key,mode)
+    assert.deepEqual(body.parts.slice(0,2).map(d=>d.key).sort(),['bronchi','trachea'])
+    assert.ok(body.parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
+    assert.deepEqual(body.parts.filter(d=>d.key==='lungs').map(d=>d.name).sort(),
+      parts.slice(2).map(d=>d.name).sort())
+    assert.equal(body.frameParts.length,7)
+    assert.equal(new Set(body.parts.map(d=>d.name)).size,body.parts.length)
+    assert.deepEqual(context.map(d=>d.style),styles)
   }
 }
 // The chest contains a short vessel above the centre of the rib cage.

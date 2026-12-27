@@ -337,6 +337,9 @@ function sync(){
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
+   if(region.frameParts)frame=bounds(focus,region.frameParts)
+ }
+ if(region?.selected){
    const {mid,size}=bounds(focus,region.selected)
    const vessels=Object.hasOwn(vesselRegions,focus)
    // Keep the head marker clear of the caption on short screens.

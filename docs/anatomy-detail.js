@@ -82,11 +82,7 @@ export function detailView(items,key,selection,inBody){
   if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
     // Use a single copy of each airway at its original body coordinates.
     const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]
-    if(selection==='lungs'){
-      for(const lung of sceneParts('organs','lungs')){
-        if(lobes[lung.name])parts.push({...lung,cutaway:true,style:[1,'89bedc',.28,1]})
-      }
-    }
+    if(selection==='lungs')parts.push(...lungOverlay(sceneParts('organs','lungs')))
     for(const part of parts)part.surfaceKey='airways'
     return {selection,parts}
   }
@@ -170,6 +166,7 @@ export function heartbeat(){
 export function structureContext(items,key,selection){
   if(!selection)return null
   if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
+  if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
   if(key==='brain')return brainContext(items,selection)
   if(key!=='heart')return boneContext(items,key,selection)
   if(selection!=='trace'&&selection!=='isolated')return null
@@ -182,6 +179,24 @@ export function structureContext(items,key,selection){
   const {parts}=detailView([...selected,...heart],key,selection,false)
   parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
   return {parts,selected}
+}
+
+function lungOverlay(items){
+  return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',.28,1]}))
+}
+
+// Keep both articles on the same chest view while the locator stays on
+// the article's own airway. Use only the lobes to avoid double shells.
+function airwayContext(items,selection){
+  if(selection!=='airways'&&selection!=='lungs')return null
+  const tubes=items.filter(d=>d.key==='trachea'||d.key==='bronchi')
+    .map(d=>({...d,style:[1,d.key==='trachea'?'ffd493':'ffab63',1,0]}))
+  if(!tubes.some(d=>d.key==='trachea')||!tubes.some(d=>d.key==='bronchi'))return null
+  const lungs=lungOverlay(items)
+  const frameParts=[...tubes,...lungs]
+  const background=items.filter(d=>d.key!=='trachea'&&d.key!=='bronchi'&&d.key!=='lungs')
+  const foreground=selection==='lungs'?frameParts:tubes
+  return {parts:[...foreground,...background],frameParts}
 }
 
 // Draw the selected branches before the surrounding translucent network.
