@@ -8,7 +8,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {studySuffix,sharedStudy,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -672,6 +672,22 @@ assert.equal(female.fallopian_tube_l.bytes[4]+female.fallopian_tube_r.bytes[4],1
 assert.ok(female.fallopian_tube_l.min[0]>0&&female.fallopian_tube_r.max[0]<0)
 assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
 assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
+for(const [key,choices] of Object.entries({
+  pelvis:['male','female'],tubes:['l','r','together'],ovaries:['l','r','together'],
+  uterus:['together'],mammary:['l','r']
+})){
+  for(const choice of choices){
+    const suffix=studySuffix(key,choice)
+    assert.ok(suffix)
+    assert.equal(sharedStudy('#'+key+suffix,key),choice)
+  }
+  assert.equal(studySuffix(key,''),'')
+  for(const suffix of ['','@0','@100','@left@20','@constructor','@unknown']){
+    assert.equal(sharedStudy('#'+key+suffix,key),undefined)
+  }
+}
+assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
+assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
 for(const key of ['uterus','ovaries','tubes']){
   const source=sceneParts('organs',key)
   const view=detailView(source,key,'together',false)

@@ -117,17 +117,19 @@ function openPart(key,push=true,state={}){
     '<div class="src">'+ui.source+' <a href="'+a.url+'" target="_blank" rel="noopener noreferrer">'+a.source+icon('ExternalLink')+'</a></div>'
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
+  const copyButton=$('.copyLink')
+  const studyLink=link=>link+(copyButton.dataset.study??'')
   $('.copyLink').onclick=async()=>{
     const percent=player?.motionPercent
     const link=new URL(urlFor(section,key),location.href).href+(percent==null?'':'@'+percent)
     try{
-      await navigator.clipboard.writeText(link)
+      await navigator.clipboard.writeText(studyLink(link))
       notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
       if(a.id!==focus||pop.open)return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
-      input.value=link
+      input.value=studyLink(link)
       input.focus()
       input.select()
     }

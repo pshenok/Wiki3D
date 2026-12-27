@@ -57,6 +57,23 @@ export function pairedContext(items,key,side){
   return {parts:[...selected,...other,...context],selected,selection:side}
 }
 export const eggPathOrgans=['uterus','ovaries','tubes']
+// Keep static comparisons distinct from numeric animation positions.
+const sides={l:'left',r:'right'}
+const studyViews={
+  pelvis:{male:'male',female:'female'},
+  uterus:{together:'together'},
+  ovaries:{...sides,together:'together'},
+  tubes:{...sides,together:'together'},
+  mammary:sides
+}
+export function studySuffix(key,selection){
+  const views=studyViews[key]
+  return views&&Object.hasOwn(views,selection)?'@'+views[selection]:''
+}
+export function sharedStudy(hash,key){
+  return Object.keys(studyViews[key]??{}).find(id=>hash==='#'+key+studySuffix(key,id))
+}
+
 export function detailView(items,key,selection,inBody){
   if(!inBody&&selection==='together'&&eggPathOrgans.includes(key)){
     const parts=eggPathOrgans.flatMap(id=>sceneParts('organs',id))
