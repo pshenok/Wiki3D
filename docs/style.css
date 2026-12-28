@@ -243,6 +243,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .food-guide text{font-size:13px;font-weight:650;fill:#fff4ce;paint-order:stroke;stroke:#081728;stroke-width:3px}
 .food-marker{position:absolute;top:0;left:0;width:16px;height:16px;pointer-events:none;border-radius:50%;background:#ffb52e;border:2px solid white;box-shadow:0 0 0 2px #142435}
 .food-marker.mixed{background:radial-gradient(circle,#fff6b2 1px,transparent 2px) 0 0/6px 6px,#da7509}
+.food-marker:has(.churn[display="block"]){width:max-content;height:max-content;background:#ffb52e;overflow:hidden}
 .food-marker.waste{background:#78472a}
 .anatomy-motion{margin:14px 0}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}

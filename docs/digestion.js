@@ -154,12 +154,32 @@ export function foodSqueeze(bite,xy,scale){
   const gap=Math.max(7,scale*.008+3)
   return {x,y,angle,gap,opacity}
 }
+// Inside the marker, one soft mass separates into four tiny flecks.
+// Match the mixed marker's dot spacing at the exit to the intestine.
+export function stomachMix(progress){
+  const {from,end}=stages[2]
+  if(progress<=from||progress>=end)return null
+  const t=(progress-from)/(end-from)
+  const u=t*t*(3-2*t)
+  const split=1-(1-t)**3
+  return {angle:360*u,offset:3*Math.sqrt(split),radius:4-2.5*split,
+    size:16+6*Math.sin(Math.PI*t)**2,contrast:Math.min(1,6*t)}
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
   svg.setAttribute('aria-hidden','true')
   svg.innerHTML='<path stroke="#122438" stroke-width="5"/><path stroke="#ffe488" stroke-width="2" stroke-dasharray="3 4"/><path stroke="white" stroke-width="3"/><g><path stroke="#ffeaaf" stroke-width="1.5"/><text/></g>'
-  viewer.insertBefore(svg,viewer.querySelector('.food-marker'))
+  const marker=viewer.querySelector('.food-marker')
+  viewer.insertBefore(svg,marker)
+  const churn=document.createElementNS(svg.namespaceURI,'svg')
+  churn.classList.add('churn')
+  churn.setAttribute('display','none')
+  churn.setAttribute('viewBox','-6 -6 12 12')
+  churn.innerHTML='<circle r="6" fill="#da7509"/><g fill="#fff6b2">'+
+    '<circle/><circle/><circle/><circle/></g>'
+  const flecks=churn.lastElementChild
+  marker.append(churn)
   const [outline,next,trail,callout]=svg.children
   const [leader,label]=callout.children
   const transfer=document.createElementNS(svg.namespaceURI,'g')
@@ -174,8 +194,22 @@ function foodGuide(viewer){
   squeeze.innerHTML='<path d="M0 0L8 -6V-2H16V2H8V6Z"/>'.repeat(2)
   svg.insertBefore(squeeze,callout)
   let last,width
-  return {remove:()=>svg.remove(),draw(project,scale,layout){
+  return {remove(){svg.remove();churn.remove()},draw(project,scale,layout){
     const {progress}=layout
+    const mix=stomachMix(progress)
+    churn.setAttribute('display',mix?'block':'none')
+    if(mix){
+      const {angle,offset,radius,size,contrast}=mix
+      churn.setAttribute('width',size-4)
+      churn.setAttribute('height',size-4)
+      churn.setAttribute('opacity',contrast)
+      flecks.setAttribute('transform','rotate('+angle+')')
+      for(const [i,dot] of Array.from(flecks.children).entries()){
+        dot.setAttribute('cx',i%2?offset:-offset)
+        dot.setAttribute('cy',i<2?offset:-offset)
+        dot.setAttribute('r',radius)
+      }
+    }
     const xy=p=>project(p).slice(0,2)
     const stage=stages.findLast(s=>progress>=s.from)
     // Show the next bend without covering the rest of the bowel with

@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorption,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorption,stomachMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -771,6 +771,20 @@ export function checkSwallowMesh(vertices,indices){
   }
 }
 
+// The marker changes only inside the stomach and rewinds with the bite.
+for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
+{
+  const paused=stomachMix(.34)
+  assert.ok(paused.offset>paused.radius)
+  let previous=stomachMix(.281)
+  for(let i=29;i<=42;i++){
+    const mix=stomachMix(i/100)
+    assert.ok(mix.angle>previous.angle&&mix.radius<previous.radius)
+    assert.ok(mix.offset>previous.offset&&mix.size<=22&&mix.size>16)
+    previous=mix
+  }
+  assert.deepEqual(stomachMix(.34),paused)
+}
 // Follow the same esophagus as the detailed swallowing lesson, then
 // visit the digestive organs in order without jumping at stage joins.
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
