@@ -165,6 +165,44 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
     close(section.rotation.x, fixed)
     assert.equal(disc.parent.visible, true)
   }
+  // Check the moving mesh against the vessel at every sampled point.
+  const {lumen}=await import('../docs/blood/passage.js')
+  const {Vector3}=await import('../docs/lib/three.module.min.js')
+  const moving=red.getObjectByName('flexible disc')
+  const {index,attributes:{position:p}}=moving.geometry
+  const a=new Vector3(),b=new Vector3(),c=new Vector3(),normal=new Vector3()
+  blood.setPassage(true)
+  let initialArea,initialVolume,start
+  for(let step=0;step<=60;step++){
+    blood.update(step*blood.interval/30,'red')
+    assert.ok(moving.parent.visible&&!disc.parent.visible)
+    close(moving.position.x,step*.05-1.5)
+    let area=0,volume=0
+    for(let i=0;i<p.count;i++){
+      assert.ok(Math.hypot(p.getY(i),p.getZ(i))<lumen(moving.position.x+p.getX(i)))
+    }
+    for(let i=0;i<index.count;i+=3){
+      a.fromBufferAttribute(p,index.getX(i))
+      b.fromBufferAttribute(p,index.getX(i+1))
+      c.fromBufferAttribute(p,index.getX(i+2))
+      normal.crossVectors(b.sub(a),c.sub(a))
+      area+=normal.length()/2
+      volume+=a.dot(normal)/6
+    }
+    if(!step){
+      initialArea=area
+      initialVolume=volume
+      start=p.array.slice()
+    }
+    assert.ok(Math.abs(area/initialArea-1)<.01)
+    assert.ok(Math.abs(volume/initialVolume-1)<.005)
+  }
+  assert.deepEqual(p.array,start)
+  assert.equal(blood.nextStep(blood.interval*2,'red'),0)
+  blood.update(0,'plasma')
+  assert.ok(!moving.parent.visible)
+  blood.setPassage(false)
+  assert.equal(blood.nextStep(0,'red'),undefined)
   // Switching articles restores the full vessel and hides the scale reference.
   const platelets = blood.targets.platelets
   const reference = platelets.getObjectByName('reference')

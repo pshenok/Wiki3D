@@ -13,7 +13,7 @@ export const articles = {
   "red": {
     "name": "Red blood cells",
     "subtitle": "A flexible disc",
-    "body": "Press Step to turn the red disc a quarter turn. Compare its edge with the pale cut surface of the second disc. Where is the cell thinnest? Both faces dip toward the center. This shape is called biconcave.\n\nMature human red blood cells lack a nucleus. They contain hemoglobin, a protein that binds oxygen and helps carry it from the lungs to the tissues.",
+    "body": "Choose Disc and press Step to turn the cell a quarter turn. Compare its edge with the pale cut surface of the second disc. Where is the cell thinnest? Both faces dip toward the center. This shape is called biconcave.\n\nChoose Enter and press Play to follow a cell through a narrow blood vessel. This model shows one way a flexible red cell can bend and recover its shape.\n\nMature human red blood cells lack a nucleus. They contain hemoglobin, a protein that binds oxygen and helps carry it from the lungs to the tissues.",
     "source": "American Society of Hematology · Blood Basics",
     "url": "https://www.hematology.org/education/patients/blood-basics",
     "related": [
