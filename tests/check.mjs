@@ -1268,7 +1268,8 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     const levels=rounds(part.key==='ureter'?{...part,name,surfaceKey:'urinary'}:
       name.startsWith('vena_cava_')||part.key==='spine'?{...part,name,surfaceKey:part.key}:
       heartParts.find(d=>d.name===name)??{...part,name})
-    if(part.key==='ribs')assert.equal(levels,1,name)
+    if(part.key==='ribs'||part.key==='pelvis')assert.equal(levels,1,name)
+    if(part.key==='pelvis')assert.equal(rounds({...part,surfaceKey:'comparison'}),0)
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
     const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
@@ -1321,7 +1322,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
           const points=Array.from({length:next.vertices.length/7},(_,i)=>new Vector3().fromArray(next.vertices,i*7))
           checkUreterPath(points,next.indices,name==='ureter_l'?0:1)
         }
-        const roundedBone=limb||part.key==='spine'||part.key==='ribs'
+        const roundedBone=limb||['spine','ribs','pelvis'].includes(part.key)
         const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
         if(adaptive){
           assert.ok(next.indices.length>mesh.indices.length)
