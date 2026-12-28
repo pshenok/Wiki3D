@@ -86,15 +86,16 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,pupilFrame}=await import('../docs/octopus/index.js')
   const octopus=create()
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
-  for(const id of ['','siphon','mantle','suckers','arms']){
-    const stage=id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+  for(const id of ['','siphon','mantle','suckers','arms','eyes']){
+    const stage=id==='eyes'?t=>Number(pupilFrame(t).dim):id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
     const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
+      if(id==='suckers')assert.equal(octopus.nextStep(t,'',id),next)
       assert.ok(next>t&&next<=t+2*octopus.interval)
       assert.equal(next%octopus.interval,0)
       assert.equal(stage(next),(stage(t)+1)%count)
@@ -201,6 +202,25 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.ok(!water.visible)
   octopus.update(0,'eyes')
   assert.ok(eyes.visible&&!arms.visible&&!suckers.visible)
+  const pupils=eyes.getObjectsByProperty('name','pupil')
+  assert.equal(pupils.length,2)
+  const heights=()=>pupils.map(mesh=>{
+    mesh.geometry.computeBoundingBox()
+    return mesh.geometry.boundingBox.getSize(new T.Vector3()).y
+  })
+  const narrow=heights()
+  assert.equal(pupilFrame(0).dim,false)
+  for(let i=0;i<=60;i++){
+    const t=i*octopus.interval/30
+    octopus.update(t,'eyes')
+    const [a,b]=heights()
+    assert.equal(a,b)
+    assert.ok(Math.abs(a-(.066+.16*pupilFrame(t).openness))<1e-6)
+    if(i===30)assert.ok(a>3*narrow[0])
+  }
+  octopus.update(octopus.interval,'eyes')
+  octopus.update(octopus.interval,'')
+  assert.deepEqual(heights(),narrow)
   octopus.update(0,'suckers')
   assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
 }

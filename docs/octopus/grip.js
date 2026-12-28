@@ -18,11 +18,14 @@ export function grip(phase){
   return {index:Math.floor(t+.35)%4,lift,pressure}
 }
 
-export function gripDiagram(article){
+export function gripDiagram(article,pauseAt){
   const figure=document.createElement('figure')
   figure.className='grip'
   figure.innerHTML=`
-    <figcaption><strong></strong> <span></span></figcaption>
+    <figcaption>
+      <div class="grip-stages" role="group" aria-label="Choose a sucker stage and pause"></div>
+      <span></span>
+    </figcaption>
     <svg viewBox="0 0 300 116" aria-hidden="true">
       <defs>
         <linearGradient id="cup-wall" x2="0" y2="1">
@@ -43,15 +46,21 @@ export function gripDiagram(article){
     </svg>`
   article.querySelector('.latin').after(figure)
   const [header,svg]=figure.children
-  const [title,caption]=header.children
+  const [controls,caption]=header.children
+  const buttons=stages.map(([name],i)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>pauseAt(i)
+    controls.append(button)
+    return button
+  })
   const [,,,cup,arrows]=svg.children
   let previous=-1
   return phase=>{
     const {index,lift,pressure}=grip(phase)
     if(index!==previous){
-      const [name,text]=stages[index]
-      title.textContent=(index+1)+'/4 · '+name
-      caption.textContent=text
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+      caption.textContent=(index+1)+'/4 · '+stages[index][1]
       previous=index
     }
     cup.setAttribute('transform',`translate(0 ${-25*lift})`)

@@ -280,8 +280,8 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
-    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
-      if(restart){playing=false;last=time=0}
+    diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
+      if(restart){playing=false;last=0;time=position}
       buttons()
     }):null
     hovering=false
@@ -404,7 +404,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=world.nextStep?.(time,wholeModel?'':focus)??
+      time=world.nextStep?.(time,wholeModel?'':focus,focus)??
         (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }
