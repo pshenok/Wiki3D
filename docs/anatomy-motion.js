@@ -96,6 +96,15 @@ export function motionPercent(progress){
   return nearest/100>progress?nearest-1:nearest
 }
 
+// Use the same stops as Step and shared positions, even if a lesson is retimed.
+export function lessonLinks(motions){
+  const links=new Map()
+  for(const {articles,steps} of motions)steps.forEach(({entry,link,at},i)=>{
+    if(entry)links.set(entry,{href:'#'+articles[0]+'@'+motionPercent(at),label:link,step:i+1,total:steps.length})
+  })
+  return links
+}
+
 export function motionCaption(step,guided,muscles){
   if(!muscles&&step.bones)return step.bones
   return guided?step.text:step.plain??step.text

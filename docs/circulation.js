@@ -36,11 +36,11 @@ export const circulation={
  target:(point,zoom)=>!point||zoom<=1?mid:point.map((v,i)=>v+(mid[i]-v)/(zoom*zoom)),
  guide:routeGuide,
  steps:[
-  {from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
-  {from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
-  {from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, gains oxygen\u00a0(O₂) and turns brighter red.'},
+  {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
+  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
+  {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,text:'Blood flows through pulmonary veins to the left atrium, then into the left ventricle.'},
-  {from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
+  {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
   {from:.98,at:1,text:'The red cell releases some oxygen\u00a0(O₂) to cells in the hand. Blood turns darker red.'}
  ]
 }

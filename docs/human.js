@@ -18,7 +18,7 @@ import {ankleMotion,ankleScene} from './ankle.js'
 import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
+import {lessonLinks,motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -73,6 +73,7 @@ const demonstrations=[
   {...wristMotion,articles:['hands'],scene:()=>wristScene(
     leftBones(['humerus','forearm','hands']),['forearm_muscles','hand_muscles'].flatMap(key=>sceneParts('muscles',key)))}
 ]
+const lessonEntries=lessonLinks(demonstrations)
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
 let demo,motionScene,demoTimer
@@ -1341,6 +1342,14 @@ function select(key){
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
    detailControls()
+   const entry=lessonEntries.get(key)
+   if(entry&&!article.classList.contains('guided')){
+     const link=document.createElement('a')
+     link.className='lesson-link'
+     link.href=entry.href
+     link.innerHTML=icon('Play')+'<span>'+entry.label+'<small>3D animation · Step '+entry.step+' of '+entry.total+'</small></span>'
+     article.querySelector('.lead').after(link)
+   }
    if(lesson?.withHeart){
      selection='withHeart'
      pausedByUser=true

@@ -702,3 +702,6 @@ header #bodyReference{margin:0 auto;flex:none}
 @container motion-article (max-width:320px){
   .pelvic-key button{flex:auto;padding-inline:5px;gap:4px}
 }
+
+.lesson-link{display:flex;gap:12px;align-items:center;padding:12px 14px;background:#142c40;border-radius:14px;font-size:15px;font-weight:650;line-height:1.4}
+.lesson-link small{display:block;color:#bdd3e6;font-weight:500;font-size:13px;margin-top:2px}

@@ -5,9 +5,9 @@ import {centre} from './swallow.js'
 const stages=[
   {organ:'Mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
     points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
-  {organ:'Esophagus',key:'esophagus',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
+  {organ:'Esophagus',key:'esophagus',entry:'esophagus',link:'Follow food to the stomach',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
     points:Array.from({length:37},(_,i)=>centre(1.468-.288*i/36))},
-  {organ:'Stomach',key:'stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
+  {organ:'Stomach',key:'stomach',entry:'stomach',link:'Follow food from the stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
     points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
   {organ:'Small intestine',key:'small',from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
