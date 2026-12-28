@@ -21,6 +21,14 @@ export function bloodPoint(t){
  return a.map((v,k)=>v+(b[k]-v)*(t-start)/(end-start))
 }
 export const oxygenated=t=>t>=.40&&t<.99
+// Trace one oxygen molecule, not the total oxygen content of the cell.
+// Drive the transfer from the lesson clock so seeking and pausing work too.
+export function oxygenOffset(t){
+ if(t<.38)return null
+ if(t<.40)return 36*(.40-t)/.02
+ if(t<=.98)return 0
+ return 36*(t-.98)/.02
+}
 const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
@@ -30,10 +38,10 @@ export const circulation={
  steps:[
   {from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
   {from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
-  {from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, picks up oxygen and turns brighter red.'},
+  {from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,text:'Blood flows through pulmonary veins to the left atrium, then into the left ventricle.'},
   {from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
-  {from:.98,at:1,text:'Oxygen moves from tiny vessels in the hand to nearby cells. Blood turns darker red.'}
+  {from:.98,at:1,text:'The red cell releases some oxygen\u00a0(O₂) to cells in the hand. Blood turns darker red.'}
  ]
 }
 
@@ -90,16 +98,28 @@ function routeGuide(viewer){
  svg.setAttribute('aria-hidden','true')
  svg.classList.add('blood-route')
  svg.innerHTML='<path stroke="#071524" stroke-width="5"/><path stroke="#ffd581" stroke-width="2" stroke-dasharray="4 4"/><path stroke="#fff" stroke-width="3"/><path fill="#ffdf83" stroke="#071524" stroke-width="1.8"/>'
- viewer.insertBefore(svg,viewer.querySelector('.blood-cell'))
+ const cell=viewer.querySelector('.blood-cell')
+ const oxygen=document.createElement('span')
+ oxygen.textContent='O₂'
+ oxygen.hidden=true
+ cell.append(oxygen)
+ viewer.insertBefore(svg,cell)
  const [outline,route,trail,heads]=svg.children
- return {remove:()=>svg.remove(),draw(project,scale,{progress}){
+ return {remove(){svg.remove();oxygen.remove()},draw(project,scale,{progress,w}){
    const xy=p=>project(p).slice(0,2)
    // Only show the current leg of the journey. At phone scale the two
    // arm vessels would otherwise overlap and hide the direction.
    const [from,to]=progress<.2?[0,.2]:progress<.4?[.2,.4]:progress<.55?[.4,.55]:progress<.7?[.55,.7]:[.7,1]
    const leg=path.filter(([t])=>t>=from&&t<=to).map(([,p])=>xy(p))
    const line='M'+leg.join('L')
-   const arrows=flowArrows(leg,xy(bloodPoint(progress)))
+   const point=xy(bloodPoint(progress))
+   const arrows=flowArrows(leg,point)
+   const offset=oxygenOffset(progress)
+   oxygen.hidden=offset===null
+   if(offset!==null){
+     const direction=point[0]>w-60?-1:1
+     oxygen.style.transform='translateX('+direction*offset+'px)'
+   }
    heads.setAttribute('d',arrows.map(triangle=>'M'+triangle.join('L')+'Z').join(''))
    outline.setAttribute('d',line)
    route.setAttribute('d',line)

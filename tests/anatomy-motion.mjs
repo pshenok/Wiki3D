@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated,flowArrows} from '../docs/circulation.js'
+import {circulation,bloodPoint,oxygenated,oxygenOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -478,6 +478,8 @@ assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
 assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
+assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
+  [null,36,18,0,0,0,18,36])
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
 assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,true,true,true,false])
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
