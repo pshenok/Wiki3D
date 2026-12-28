@@ -1447,6 +1447,14 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
+  // The split follows the screen, even when the body is off center.
+  const chest={...triangle('ribs',.2,.2),key:'chest',group:'muscles'}
+  for(const parts of [[ribs,chest],[chest,ribs]]){
+    const split={...view,center:[.01,0,0],split:true}
+    assert.equal(pick(parts,split,-.02,0,'muscles'),'ribs')
+    assert.equal(pick(parts,split,.02,0,'muscles'),'chest')
+    assert.equal(pick(parts,view,-.02,0,'muscles'),'chest')
+  }
   const branch=triangle('arteries',.08,.03)
   for(const parts of [[ribs,branch,heart],[heart,branch,ribs]]){
     assert.equal(pick(parts,view,0,0,'vessels'),'arteries')

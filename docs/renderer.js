@@ -119,6 +119,10 @@ function webgl(canvas, gl) {
       }
       d.previewGeo=geo
     }
+    // Clip only muscle fragments. Bones stay visible in gaps on either
+    // side. Use the same boundary for the depth and color passes.
+    const middle=Math.floor(canvas.width/2)
+    if(v.split)gl.scissor(middle,0,canvas.width-middle,canvas.height)
     function drawParts(depthOnly){
       for(const d of items){
         const [id,col,alpha,order]=d.style
@@ -138,7 +142,10 @@ function webgl(canvas, gl) {
         const geo=d.previewGeo||d.referenceGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
+        const clip=v.split&&d.group==='muscles'
+        if(clip)gl.enable(gl.SCISSOR_TEST)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
+        if(clip)gl.disable(gl.SCISSOR_TEST)
       }
     }
     gl.uniform1i(u.pass,1)
@@ -391,6 +398,7 @@ export async function renderer(canvas,forceCPU=false) {
 // Orthographic ray test in object space. Only candidate bounds need triangle tests.
 export function pick(items,v,x,y,layer) {
   const r=v.rot,o=v.center.map((val,k)=>val+x*r[k]+y*r[k+3]),dir=r.slice(6)
+  if(v.split&&x<0)items=items.filter(d=>d.group!=='muscles')
   // In the vessels layer, bones are translucent landmarks. Let a visible
   // vessel or the heart win first, then pick a bone in the gaps.
   return nearest(items,o,dir,layer,false)||

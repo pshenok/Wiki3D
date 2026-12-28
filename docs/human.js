@@ -156,7 +156,21 @@ compare.onclick=()=>{
   openPart('pelvis')
   article.querySelector('[data-detail="'+sex+'"]').click()
 }
-$('#bar').append(compare)
+const split=document.createElement('button')
+split.id='splitLayers'
+split.textContent='Split'
+split.title=split.ariaLabel='Split view with bones on the left and muscles on the right'
+const seam=document.createElement('div')
+seam.id='layerSeam'
+seam.setAttribute('aria-hidden','true')
+$('#viewer').append(seam)
+$('#bar').append(split,compare)
+let comparingLayers=false
+split.onclick=()=>{
+  comparingLayers=!comparingLayers
+  highlight('')
+  sync()
+}
 function ensureFemale(){
  if(femaleReady||loading)return
  loading=true
@@ -185,6 +199,7 @@ function init(){
 
 }
 function setLayer(id){
+ comparingLayers=false
  layer=id
  spin(false);highlight('')
  sync()
@@ -471,6 +486,9 @@ function sync(){
  }
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
  picker.hidden=compare.hidden=!!focus
+ split.hidden=!!focus||(layer!=='muscles'&&layer!=='skeleton')
+ setPressed(split,comparingLayers)
+ seam.hidden=!!focus||!comparingLayers
  loadingReference.hidden=sex!=='female'||femaleReady
  if(!loadingReference.hidden)ensureFemale()
  heart?.setContext(!showsHeartbeat())
@@ -492,7 +510,8 @@ function sync(){
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
  const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
- items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(layer,focus,inBody,body)
+ const displayLayer=!seam.hidden?'muscles':layer
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
  const pair=side?pairedContext(items,focus,side):null
  const hint=locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
@@ -708,6 +727,7 @@ function size(){
    cy=H*.493
  }
  if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
+ if(!seam.hidden)seam.style.left=cx+'px'
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -729,7 +749,7 @@ function camera(){
    const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
- view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
+ view={rot,center,split:!seam.hidden,extent:[2*scale/plotWidth,2*scale/H]}
  if(motionScene?.marker&&motionScene.point){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
@@ -847,7 +867,7 @@ function renderFrame(t,autoplay){
    const beat=wholeHeart&&(heart?running:phase!==null)
    const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
-   const next=[focus,layer,inBody,full,moving,...view.center,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   const next=[focus,layer,view.split,inBody,full,moving,...view.center,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    const amount=breath?.active?expansion(breath.phase):0
@@ -882,8 +902,20 @@ function makeTags(){
  labels.replaceChildren();tagCache.clear()
  // Unpositioned buttons would stack at the origin and remain focusable.
  if(focus||!loadingReference.hidden)return
- rows=(rear?rearLabels:frontLabels)[layer]
- if(sex==='female'&&femaleReady){
+ const list=rear?rearLabels:frontLabels
+ rows=list[layer]
+ if(comparingLayers){
+   // Mirror the preferred landmark, then find the actual surface on
+   // this reference. The camera can still turn a point out of view.
+   const half=(source,side)=>source.map(([key,original,bend,point=spots[key]])=>{
+     const [x,y,z]=point
+     const preferred=key==='abs'?[.075,y,z]:[original===side?x:-x,y,z]
+     return [key,side,bend,surfacePoint(items,key,preferred)??preferred]
+   })
+   const bones=list.skeleton.filter(([key])=>!['mandible','hands','feet'].includes(key))
+   const tissue=list.muscles.filter(([key])=>rear||key!=='deltoid')
+   rows=[...half(bones,-1),...half(tissue,1)]
+ }else if(sex==='female'&&femaleReady){
    rows=rows.map(([key,side,bend,landmark])=>[key,side,bend,
      surfacePoint(items,key,landmark||spots[key])])
  }
@@ -950,7 +982,7 @@ function placeTags(){
      else X=inset
    }
    const len=(X-x)*side
-   const hide=markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
+   const hide=(view.split&&(x-cx)*side<7)||markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
      overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
      (full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''

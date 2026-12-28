@@ -113,7 +113,7 @@ function project(item, view, w, h, dst) {
   }
 }
 
-function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top) {
+function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top,clipLeft=0) {
   for (let i=0; i<idx.length; i+=3) {
     const ia=idx[i]*7, ib=idx[i+1]*7, ic=idx[i+2]*7
     const ax=v[ia]-left, ay=v[ia+1]-top, bx=v[ib]-left, by=v[ib+1]-top
@@ -121,7 +121,7 @@ function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top) {
     const ux=bx-ax, uy=by-ay, vx=cx-ax, vy=cy-ay
     const area=uy*vx-ux*vy // Canvas y points down, so front faces wind clockwise.
     if (area<=1e-7) continue
-    const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))), x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)))
+    const x0=Math.max(clipLeft,Math.ceil(Math.min(ax,bx,cx))), x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)))
     if (x1<x0) continue
     const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))), y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)))
     if (y1<y0) continue
@@ -265,7 +265,9 @@ export function software(canvas) {
       for (const item of parts) {
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
         project(item,view,width*factor,height*factor,projected)
-        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
+        // The split is in canvas coordinates, even for cropped 2x samples.
+        const clipLeft=view.split&&item.group==='muscles'?Math.max(0,Math.floor(width/2)*factor-left):0
+        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top,clipLeft)
       }
       if(!moving){
         const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
