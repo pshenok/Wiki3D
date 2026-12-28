@@ -1229,6 +1229,18 @@ assert.equal(tissue(gastricWall),10)
 assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
 assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 
+// Paired studies and the inactive digestive organs use teaching colors.
+for(const key of ['small','colon']){
+  const wall=sceneParts('organs',key).find(d=>d.key===key)
+  assert.equal(tissue(wall),11)
+  assert.equal(tissue({...wall,style:[1,'63758a',1,0]}),0)
+  assert.equal(tissue({...wall,style:[1,wall.style[1],.28,1]}),0)
+  for(const selection of ['inside','together']){
+    const {parts}=detailView([wall],key,selection,false)
+    assert.ok(parts.length>=2&&parts.every(d=>tissue(d)!==11))
+  }
+}
+
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
 function checkUreter(raw,indices,side){
