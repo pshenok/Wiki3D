@@ -4,7 +4,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {digestion,foodPoint,foodLabel} from '../docs/digestion.js'
+import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -762,6 +762,28 @@ for(const [w,h,mobile,compactLandscape] of [
   }
   assert.equal(foodLabel(-1,100,60,1,layout),null)
   assert.equal(foodLabel(w-8,150,60,1,layout).side,-1)
+}
+{
+  const organs=['esophagus','stomach','small_intestine','colon'].map(name=>({
+    key:meshes[name].key,style:meshes[name].styles.organs
+  }))
+  const original=organs.map(d=>d.style)
+  const skin={group:'skin',style:[2,'ffeecc',.1,1]}
+  const focus=foodFocus([...organs,skin])
+  for(const t of [.18,.34,.51,.74,.51]){
+    assert.ok(focus(t,true))
+    assert.equal(focus(t+.01,true),false)
+    for(const [i,item] of organs.entries()){
+      assert.equal(item.style===original[i],i===stepIndex(digestion.steps,t)-1)
+      assert.deepEqual(item.style.slice(2),original[i].slice(2))
+    }
+    assert.equal(skin.style[1],'ffeecc')
+  }
+  assert.ok(focus(.51,false))
+  assert.deepEqual(organs.map(d=>d.style),original)
+  assert.ok(focus(.74,true))
+  assert.ok(focus(1,true))
+  assert.deepEqual(organs.map(d=>d.style),original)
 }
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){

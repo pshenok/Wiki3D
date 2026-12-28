@@ -5,16 +5,16 @@ import {centre} from './swallow.js'
 const stages=[
   {organ:'Mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
     points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
-  {organ:'Esophagus',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
+  {organ:'Esophagus',key:'esophagus',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
     points:Array.from({length:37},(_,i)=>centre(1.468-.288*i/36))},
-  {organ:'Stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
+  {organ:'Stomach',key:'stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
     points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
-  {organ:'Small intestine',from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
+  {organ:'Small intestine',key:'small',from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
-  {organ:'Large intestine',from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
+  {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
       [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
@@ -29,6 +29,7 @@ for(const [i,{from,points}] of stages.entries()){
   for(let j=1;j<points.length;j++){
     lengths.push(lengths[j-1]+Math.hypot(...points[j].map((v,k)=>v-points[j-1][k])))
   }
+  stages[i].end=end
   points.slice(0,-1).forEach((p,j)=>route.push([from+(end-from)*lengths[j]/lengths.at(-1),p]))
 }
 route.push([1,stages.at(-1).points.at(-1)])
@@ -47,13 +48,30 @@ export const digestion={
   target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
   steps:stages,guide:foodGuide
 }
+// Keep the active organ's own surface and color. Mute neighboring organs
+// without changing depth order or mutating shared mesh materials.
+// Mouth and rectum have no separate mesh here, so use the marker alone.
+export function foodFocus(items){
+  const parts=items.filter(d=>d.group!=='skin').map(item=>{
+    const [id,,alpha,order]=item.style
+    return {item,original:item.style,muted:[id,'63758a',alpha,order]}
+  })
+  let current
+  return (progress,guided)=>{
+    const key=guided?stages.findLast(s=>progress>=s.from).key:undefined
+    if(key===current)return false
+    current=key
+    for(const {item,original,muted} of parts)item.style=key&&item.key!==key?muted:original
+    return true
+  }
+}
 export function digestiveScene(viewer,sceneParts){
   const items=sceneParts('organs').filter(d=>d.group==='skin'||['esophagus','stomach','small','colon'].includes(d.key))
   const marker=document.createElement('i')
   marker.className='food-marker'
   marker.setAttribute('aria-hidden','true')
   viewer.append(marker)
-  return {items,marker,move(t){
+  return {items,marker,updateFocus:foodFocus(items),move(t){
     marker.classList.toggle('mixed',t>=stages[2].at&&t<stages[4].at)
     marker.classList.toggle('waste',t>=stages[4].at)
     return foodPoint(t)
@@ -74,6 +92,10 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape}){
   if(ty-half>=55&&left<=x-21)return {tx:Math.max(left,Math.min(x-26,w/2-offset)),ty,side:-1}
   return null
 }
+function segment(start,end){
+  const points=route.filter(([t])=>t>start&&t<end).map(([,p])=>p)
+  return [foodPoint(start),...points,foodPoint(end)]
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -87,15 +109,21 @@ function foodGuide(viewer){
     const {progress}=layout
     const xy=p=>project(p).slice(0,2)
     const stage=stages.findLast(s=>progress>=s.from)
-    const line='M'+stage.points.map(xy).join('L')
+    // At phone scale the full path hides the folds it is meant to explain.
+    // Keep the next bend visible and reveal the whole route when zoomed in.
+    const compact=scale<460&&(stage.key==='small'||stage.key==='stomach')
+    const start=Math.max(stage.from,progress-(compact ? .019 : .04))
+    const path=compact?segment(start,Math.min(stage.end,progress+.055)):stage.points
+    const line='M'+path.map(xy).join('L')
     outline.setAttribute('d',line)
     next.setAttribute('d',line)
-    const start=Math.max(stage.from,progress-.04)
-    const tail=[foodPoint(start),...route.filter(([t])=>t>start&&t<progress).map(([,p])=>p),foodPoint(progress)]
+    const tail=segment(start,progress)
     trail.setAttribute('d','M'+tail.map(xy).join('L'))
     const [x,y]=xy(tail.at(-1))
     if(last!==stage){
       last=stage
+      // The esophagus can be narrower than the dark outline on a phone.
+      outline.setAttribute('stroke-width',stage.key==='esophagus'?2.5:5)
       label.replaceChildren()
       callout.removeAttribute('display')
       for(const word of stage.organ.split(' ')){
