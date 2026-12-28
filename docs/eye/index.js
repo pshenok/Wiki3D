@@ -40,6 +40,17 @@ function surface(g,nu,nv,at,color,opt){
 const interval=1.6
 const progress=t=>t/interval+1e-9
 const status=t=>Math.floor(progress(t))%7
+const nerveStage=t=>Math.floor(progress(t))%3
+
+// The isolated nerve repeats only the last three stops. Preserve the
+// fraction between stops when switching views during playback.
+function timeForView(t,from,to){
+  if(from==='nerve'&&to==='nerve')return t
+  const fraction=Math.max(0,t/interval-Math.floor(progress(t)))
+  if(from==='nerve')return (4+nerveStage(t)+fraction)*interval
+  if(to==='nerve')return Math.max(0,status(t)-4+fraction)*interval
+  return t
+}
 
 // Alternate a still comparison with a gradual response to the new setting.
 function comparisonPhase(t){
@@ -98,6 +109,17 @@ const comparisons={
   }
 }
 function articleDiagram(article,id,refresh){
+  if(id==='nerve'){
+    const label=article.querySelector('.latin')
+    const captions=['A signal leaves the retina','It travels along nerve fibers','It continues toward the brain']
+    return (time,shown,playing)=>{
+      if(!shown)return
+      const text=captions[nerveStage(time)]
+      const live=playing?'off':'polite'
+      if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
+      if(label.textContent!==text)label.textContent=text
+    }
+  }
   const choice=comparisons[id]
   if(!choice)return
   const panel=document.createElement('div')
@@ -215,13 +237,12 @@ export function create(){
   band(0,.064,0x26ffea,.83)
   function traceSignal(t,id){
     const close=id==='nerve'
-    const stage=close?Math.floor(progress(t))%3:status(t)-4
+    const stage=close?nerveStage(t):status(t)-4
     const u=Math.max(0,(progress(t)%1-.45)/.55)
     signal.visible=close||(!id&&(stage>0||stage===0&&u>0))
     if(!signal.visible)return
     // Keep the first whole-eye stop between the sclera and the label pin.
-    const start=close ? .085 : .22
-    const middle=close ? .5 : .37
+    const start=.085,middle=.37
     const at=stage===0?start+(middle-start)*u:stage===1?middle+(.93-middle)*u:.93
     signal.position.set(...cord(at))
     signal.rotation.z=Math.atan2(-.62+.106*PI*cos(PI*at),Math.hypot(1.70,.21))
@@ -390,6 +411,6 @@ export function create(){
   function nextStep(t,id){
     if(comparisons[id])return (Math.floor(progress(t)/2)+1)*2*interval
   }
-  return {root,targets,view,update,interval,status,nextStep,articleDiagram,
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView,
     statusInWhole:true,stepInArticle:id=>id==='nerve'||!!comparisons[id]}
 }

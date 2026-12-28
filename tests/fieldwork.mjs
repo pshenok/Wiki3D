@@ -149,6 +149,19 @@ for(const s of [-1,1]){
     }
     close(lastX,2.08+1.7*.93)
   }
+  // A paused signal must stay on the same nerve fibers when zooming in.
+  for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){
+    const t=(7*cycle+step)*model.interval
+    model.update(t)
+    const position=signal.position.clone()
+    const local=model.timeForView(t,'','nerve')
+    close(local,(step-4)*model.interval)
+    model.update(local,'nerve')
+    if(step>4)close(signal.position.distanceTo(position),0)
+    close(model.timeForView(local+cycle*3*model.interval,'nerve',''),step*model.interval)
+  }
+  close(model.timeForView(2*model.interval,'','nerve'),0)
+  close(model.timeForView(2*model.interval,'','lens'),2*model.interval)
   model.update(5*model.interval,'retina')
   assert.ok(!signal.visible&&!beam.visible)
   model.update(7*model.interval)
