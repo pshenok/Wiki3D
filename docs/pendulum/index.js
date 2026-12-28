@@ -32,6 +32,13 @@ function trajectory(){
   return {angleAt,interval}
 }
 
+// Potential energy is proportional to height above the lowest point.
+// Each lifted ball follows the same arc, so mass and count cancel in the
+// fraction. Treat impact as instantaneous, with no compression interval.
+export function potentialShare(angle){
+  return (1-Math.cos(angle))/(1-Math.cos(amplitude))
+}
+
 function deck(parent,m,w,d,h,y,r){
   const s=new T.Shape()
   const x=w/2,z=d/2
@@ -120,10 +127,18 @@ export function create(){
     panel.className='cradle-comparison'
     panel.innerHTML=`<div role="group" aria-label="Choose how many balls to lift and pause">
       <button>Lift one</button><button>Lift two</button>
-    </div><span></span>`
+    </div>
+    <section class="cradle-energy" aria-label="Share of mechanical energy">
+      <b>Potential <i></i></b><b>Kinetic <i></i></b>
+      <div aria-hidden="true"><em></em></div>
+    </section>
+    <span></span>`
     article.querySelector('.latin').after(panel)
     const choices=panel.querySelectorAll('button')
     const hint=panel.querySelector('span')
+    const [potential,kinetic]=panel.querySelectorAll('i')
+    const bar=panel.querySelector('em')
+    let previous
     function select(n){
       release(n)
       choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i+1===count)))
@@ -134,6 +149,13 @@ export function create(){
       refresh(true,0)
     })
     return (t,shown,playing)=>{
+      const share=Math.round(potentialShare(angleAt(t))*100)
+      if(share!==previous){
+        previous=share
+        potential.textContent=share+'%'
+        kinetic.textContent=(100-share)+'%'
+        bar.style.transform='scaleX('+share/100+')'
+      }
       const phase=(t/interval)%8
       const pair=count===2
       let text
