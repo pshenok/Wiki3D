@@ -370,9 +370,14 @@ function vesselContext(items,key,selection){
 export function skullLayer(parts,percent){
   // The reference surfaces intersect in places. At the solid endpoint
   // show the skull alone so brain tissue never pokes through the bone.
+  // In the female reference the forehead and temples cross the brain
+  // surface slightly. Give only the translucent cranium a small depth
+  // allowance in model metres. Keep the jaw and both endpoints exact.
+  const bias=percent>0&&percent<100?.004:0
   const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
   return visible.map(d=>d.cutaway&&(d.key==='skull'||d.key==='mandible')
-    ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1]}
+    ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1],
+      depthBias:d.name==='skull'&&d.referenceGeo?bias:0}
     :d)
 }
 export function sharedSkull(hash){

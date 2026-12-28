@@ -142,10 +142,17 @@ function webgl(canvas, gl) {
         const geo=d.previewGeo||d.referenceGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
+        // Offset only the depth of the cutaway along the viewing axis.
+        // Orthographic projection keeps the screen coordinates unchanged.
+        if(d.depthBias){
+          const c=v.center,b=d.depthBias
+          gl.uniform3f(u.center,c[0]-b*r[6],c[1]-b*r[7],c[2]-b*r[8])
+        }
         const clip=v.split&&d.group==='muscles'
         if(clip)gl.enable(gl.SCISSOR_TEST)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
         if(clip)gl.disable(gl.SCISSOR_TEST)
+        if(d.depthBias)gl.uniform3fv(u.center,v.center)
       }
     }
     gl.uniform1i(u.pass,1)

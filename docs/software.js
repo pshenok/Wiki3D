@@ -11,6 +11,7 @@ function project(item, view, w, h, dst) {
   const v = item.vertices, m = view.rot, o = view.center
   const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
   const type=tissue(item),bone=type===1
+  const depthBias=type===5?.0009:item.depthBias??0
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const liver=type===8
@@ -23,7 +24,7 @@ function project(item, view, w, h, dst) {
     const depth=x*m[6]+y*m[7]+z*m[8]
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
-    dst[i+2] = depth+(type===5?.0009:0)
+    dst[i+2] = depth+depthBias
     let u=v[i+3], t=v[i+4], s=v[i+5]
     const ao=v[i+6]
     if(stretch&&tall!==1){

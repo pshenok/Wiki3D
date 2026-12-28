@@ -513,7 +513,8 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
   assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
   assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
-  for(const study of [skull,enclosed]){
+  const femaleHead=structureContext(sceneParts('organs','brain',true,'female'),'brain','skull').parts
+  for(const study of [skull,enclosed,femaleHead]){
     const original=study.map(d=>d.style.slice())
     for(const percent of [0,24,36,83,100]){
       const layer=skullLayer(study,percent)
@@ -522,6 +523,8 @@ for(const part of skullParts)for(let i=0;i<3;i++){
       layer.forEach(d=>{
         const source=study.find(part=>part.name===d.name)
         if(!d.cutaway)return assert.equal(d,source)
+        const biased=study===femaleHead&&d.name==='skull'&&percent>0&&percent<100
+        assert.equal(d.depthBias,biased?.004:0)
         assert.equal(d.style[2],percent/100)
         assert.equal(d.style[3],percent===100?0:1)
         assert.equal(d.vertices,source.vertices)
@@ -1923,6 +1926,20 @@ console.log('Subject and progress filters OK')
   engine.draw(cutaway,view)
   assert.equal(frame[27],163)
   assert.ok(frame[24]>frame[26])
+  // A translucent layer can cover a slight intersection without
+  // painting over a surface farther in front or shifting its footprint.
+  const behind=gap=>({...lobe,vertices:lobe.vertices.map((v,i)=>i%7===2?-gap:v)})
+  for(const moving of [false,true]){
+    const draw=layer=>{
+      engine.draw([branch,layer],view,moving)
+      return frame.slice()
+    }
+    const above=draw(lobe)
+    const below=draw(behind(.002))
+    assert.deepEqual(draw({...behind(.002),depthBias:.004}),above)
+    assert.deepEqual(draw({...behind(.006),depthBias:.004}),below)
+    if(!moving)assert.notDeepEqual(above,below)
+  }
   // Use the real cutaway styles with a synthetic subpixel vessel.
   const trace=detailView(sceneParts('organs','heart'),'heart','trace',false).parts
   const artery={...trace[0],indices:strip.indices,vertices:strip.vertices}
