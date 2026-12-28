@@ -16,17 +16,15 @@ export function create(){
     const {x,y}=c.getPoint(u)
     return [x*cos(a),y+.156*u*x*sin(4*a)-.12*u*x*sin(a)**2,-.928*x*sin(a)]
   }
-  const white=paint(0xecf6ff,{roughness:.24})
-  const ivory=0xf9c369
+  const white=paint(0xd2dfec,{roughness:.34})
   sheet(enamel,44,50,(u,v)=>crown(outer,u,PI*v),white)
-  sheet(dentin,44,50,(u,v)=>crown(inner,u,PI*v),ivory)
   for(const side of [-1,1]){
     const point=(path,u,z=0)=>{const q=path.getPoint(u);return [side*q.x,q.y,z]}
-    const bridge=(g,a,b,c,z=0)=>sheet(g,40,2,(u,v)=>{
+    const bridge=(g,a,b,c,z=0)=>sheet(g,44,2,(u,v)=>{
       const q=a.getPoint(u).lerp(b.getPoint(u),side>0?v:1-v)
       return [side*q.x,q.y,z]
     },c)
-    bridge(enamel,outer,inner,paint(0xf5fbff,{emissive:0xeffbff,emissiveIntensity:.44}))
+    bridge(enamel,outer,inner,paint(0xdce5eb,{roughness:.57,emissive:0xf7fbff,emissiveIntensity:.21}))
     bridge(dentin,inner,pulpShape,paint(0xffd991,{emissive:0xfab455,emissiveIntensity:.36}),.014)
     tube(dentin,points(37,t=>point(inner,t,.02)),.029,0xf0b45d,37,5)
     sheet(pulp,41,4,(u,v)=>{const [x,y]=point(pulpShape,side>0?u:1-u);return [x*v,.335+(y-.335)*v,.034]},paint(0xdc5252,{emissive:0xee514f,emissiveIntensity:.44}))
@@ -61,19 +59,26 @@ export function create(){
   oval(dentin,[0,.47,-.19],[.87,.637,.165],0xffd991,24)
   sheet(dentin,46,3,(u,v)=>[1.544*cos(PI*u),.348,-1.447*v*sin(PI*u)],paint(0xffd991,{emissive:0xfab455,emissiveIntensity:.36}))
   for(const obj of Object.values(targets))batch(obj)
+  // The isolated shell follows the dentin surface exactly. Keep its lining
+  // out of the assembled view to avoid coincident faces at the boundary.
+  const boundary=sheet(dentin,44,50,(u,v)=>crown(inner,u,PI*v),0xf9c369)
+  const lining=boundary.clone()
+  lining.material=paint(0x92a8bc,{roughness:.68})
+  enamel.add(lining)
   const frames={
-    enamel:[0,1.54,-.49,5.26,-.37,.38],
+    enamel:[0,1.54,-.68,4.86,-.37,.66],
     dentin:[0,-.28,-.33,6.93,-.29,.21],
     pulp:[0,-.65,.1,6.56,-.14,.09],
     root:[0,-.23,-.29,6.95,.39,.18]
   }
   function update(t=0,id=''){
     show(id,id==='root'?['dentin']:[])
+    lining.visible=id==='enamel'
     root.rotation.y=.232*sin(t*.48)
   }
   function view(id,aspect=1){
     return camera(frames[id]||[0,-.09,-.38,7.41/Math.min(1.35,Math.max(1,1/aspect)),-.28,.21])
   }
   update()
-  return {root,targets,view,update}
+  return {root,targets,view,update,shadowExtent:3.8}
 }

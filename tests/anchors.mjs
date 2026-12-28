@@ -5,6 +5,20 @@ import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Recreate the initial camera for each aspect ratio. Verify the point of
 // interest stays in the frame in the overview and in the detail views.
+// Enamel and dentin meet at one surface. Show its cool inner face only
+// when the enamel is lifted away from the rest of the tooth.
+{
+  const tooth=(await import('../docs/tooth/index.js')).create()
+  const {enamel,dentin}=tooth.targets
+  const lining=enamel.children.find(m=>dentin.children.some(n=>n.geometry===m.geometry))
+  assert.ok(lining)
+  for(const id of ['','enamel','root','enamel','dentin','pulp','enamel','']){
+    tooth.update(1,id)
+    assert.equal(lining.visible,id==='enamel')
+    if(id==='enamel')assert.ok(enamel.visible&&!dentin.visible)
+    if(!id)assert.ok(enamel.visible&&dentin.visible)
+  }
+}
 // The two tentacles extend from the head while the gripping ends stay rigid.
 {
   const squid=(await import('../docs/squid/index.js')).create()
