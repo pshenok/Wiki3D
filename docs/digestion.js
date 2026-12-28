@@ -114,9 +114,15 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape},below=fa
   const right=w-width-(nearTools?56:10)
   const left=width+(mobile?(compactLandscape?53:10):Math.max(100,w*.12))
   const offset=Math.max(60,Math.min(w*.23,145))
-  const tx=Math.min(right,Math.max(x+26,w/2+offset))
+  // Keep the leader near the bite when panning moves it past the center.
+  const tx=Math.min(right,x+offset,Math.max(x+26,w/2+offset))
   if(tx>=x+21)return {tx,ty,side:1}
-  if(ty-half>=55&&left<=x-21)return {tx:Math.max(left,Math.min(x-26,w/2-offset)),ty,side:-1}
+  // When the zoom buttons block the right side, slide the opposite
+  // label below Overview even if the bite is near the top edge.
+  const row=Math.max(55+half,ty)
+  if(left<=x-21&&row+half<=h-(compactLandscape?47:68)){
+    return {tx:Math.max(left,x-offset,Math.min(x-26,w/2-offset)),ty:row,side:-1}
+  }
   return null
 }
 function segment(start,end){

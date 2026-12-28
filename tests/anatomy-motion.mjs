@@ -816,6 +816,16 @@ for(const [w,h,mobile,compactLandscape] of [
   }
   assert.equal(foodLabel(-1,100,60,1,layout),null)
   assert.equal(foodLabel(w-8,150,60,1,layout).side,-1)
+  // Pan the bite beside the zoom tools and below the upper edge.
+  for(const [width,lines] of [[78,1],[64,2]]){
+    const x=w-48
+    const {tx,ty,side}=foodLabel(x,27,width,lines,layout,true)
+    assert.equal(side,-1)
+    assert.ok(ty-lines*8>=55&&tx-width>=10)
+    assert.ok(x-tx>=21&&x-tx<=Math.ceil(Math.min(w*.23,145)))
+    const other=foodLabel(30,100,width,lines,layout)
+    assert.ok(other.tx-30<=Math.ceil(Math.min(w*.23,145)))
+  }
 }
 {
   const organs=['esophagus','stomach','small_intestine','colon'].map(name=>({
