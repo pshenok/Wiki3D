@@ -1998,6 +1998,26 @@ console.log('Subject and progress filters OK')
   engine.draw([shell],view)
   assert.ok(frame[3]>0&&frame[3]<255)
   assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  // Exercise the actual depth comparison at the female skull overlap.
+  // A shallow intersection should look like a shell just in front of
+  // the brain. A deeper one must remain hidden, even during rotation.
+  const {skullLayer}=await import('../docs/anatomy-detail.js')
+  const headView={...view,extent:[1,2]}
+  function drawShell(z,referenceGeo,moving){
+    const skull={...shell,name:'skull',referenceGeo,
+      vertices:plane.vertices.map((v,i)=>i%7===2?z:v)}
+    engine.draw(skullLayer([brain,skull],36),headView,moving)
+    return frame
+  }
+  for(const moving of [false,true]){
+    engine.draw([brain],headView,moving)
+    const bare=frame
+    const front=drawShell(.001,null,moving)
+    assert.notDeepEqual(front,bare)
+    assert.deepEqual(drawShell(-.003,null,moving),bare)
+    assert.deepEqual(drawShell(-.003,{},moving),front)
+    assert.deepEqual(drawShell(-.005,{},moving),bare)
+  }
   const airway={...plane,key:'trachea'}
   engine.draw([airway],view)
   const alone=frame
