@@ -260,6 +260,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article p:not(.lead),.help p,.empty p{font-size:16px;color:#bdcbdc;line-height:1.66}
 #article .fact{padding:0 0 0 18px;border-left:2px solid #50dce2;margin:24px 0 30px}
 /* Change exposure only on the eye model, keeping controls and captions legible. */
+/* The eye fills its frame. Extend the skin behind the controls instead
+   of cutting the head off at the edges of the label area. */
+#stage.scene.reading:has(.pupil-study.close-eye) #space{top:0;left:0;margin-right:0;bottom:var(--sheet,0px)}
 #stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
 .pupil-study button{gap:6px}
 .pupil-study svg{flex:none;max-width:21%;height:auto}

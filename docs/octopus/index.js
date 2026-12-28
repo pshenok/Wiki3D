@@ -375,13 +375,20 @@ export function create(){
       return (t,shown,playing)=>{
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
-        const low=pupilFrame(t).dim
+        panel.classList.toggle('close-eye',shown==='eyes')
+        // Light changes first. Describe the response until the aperture
+        // reaches its resting shape, including when paused mid-change.
+        const {dim:low,openness}=pupilFrame(t)
+        const moving=low?openness<1:openness>0
+        const caption=moving
+          ?(low?'The pupil opens wider.':'The pupil narrows.')
+          :(low?'A rounder pupil lets more light in.':'A narrow slit lets less light in.')
+        if(note.textContent!==caption)note.textContent=caption
         if(previous===low)return
         previous=low
         panel.classList.toggle('dim',low)
         bright.setAttribute('aria-pressed',String(!low))
         dim.setAttribute('aria-pressed',String(low))
-        note.textContent=low?'A rounder pupil lets more light in.':'A narrow slit lets less light in.'
       }
     }
     if(id==='arms'){
