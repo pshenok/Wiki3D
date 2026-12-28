@@ -156,13 +156,16 @@ function visible(item,view,cache,region) {
     cache.set(v,bounds)
   }
   const p=item.pulse||0, m=view.rot
-  const x=bounds[0]*(1+p)-view.center[0]-.024*p
-  const y=bounds[1]*(1+p)-view.center[1]-1.306*p
-  const z=bounds[2]*(1+p)-view.center[2]-.03*p
+  // Match project() before cropping a paused breath. Lung expansion
+  // changes both the centre and the projected radius of each lobe.
+  const wide=(item.stretch?.[0]??1)+p,tall=(item.stretch?.[1]??1)+p
+  const x=bounds[0]*wide-view.center[0]-.024*p
+  const y=bounds[1]*tall-view.center[1]-1.306*p+(item.stretch?.[2]??0)
+  const z=bounds[2]*wide-view.center[2]-.03*p
   let left,right
   for (let i=0;i<2;i++) {
     const a=m[i*3], b=m[i*3+1], c=m[i*3+2]
-    const radius=(bounds[3]*Math.abs(a)+bounds[4]*Math.abs(b)+bounds[5]*Math.abs(c))*Math.abs(1+p)
+    const radius=bounds[3]*Math.abs(a*wide)+bounds[4]*Math.abs(b*tall)+bounds[5]*Math.abs(c*wide)
     const center=(a*x+b*y+c*z)*(i?-1:1)
     // Smoothed display meshes can extend past the source bounds.
     const padded=radius+.001
@@ -204,6 +207,12 @@ function resolve(samples,image,region){
   }
 }
 
+// Only isolated organ studies mark their translucent shells. Full body
+// context has many overlapping layers and stays at native resolution.
+function canRefine(d){
+  return (d.style?.[3]===0&&d.style[2]===1)||(d.cutaway&&d.style?.[3]===1)
+}
+
 export function software(canvas) {
   const cache=new WeakMap()
   const ctx=canvas.getContext('2d',{alpha:true})
@@ -216,14 +225,14 @@ export function software(canvas) {
         image=ctx.createImageData(width,height)
         samples=depth=null
       }
-      // Keep interaction, transparent body layers and the heartbeat at native
-      // resolution. Limit scratch storage even on large, high-DPI displays.
-      const refine=!moving && width*height<=1650000 && items.every(d=>
-        d.style && d.style[3]===0 && d.style[2]===1 && !d.pulse&&!d.stretch)
+      // Paused contractions and held breaths keep their deformed geometry.
+      // Blend each cutaway sample before resolving fine arteries and airways.
+      const refine=!moving && !view.beating && !view.breathing && !view.articulating && width*height<=1650000 &&
+        items.every(canRefine)
       // Supersample just the projected bounds. Keep projection in canvas
       // coordinates so changing the scratch buffer never shifts a sample.
       const region=refine?{size:[width,height],lo:[width,height],hi:[0,0]}:null
-      const parts=items.filter(d=>d.style&&d.style[2]>0&&(d.stretch||visible(d,view,cache,region)))
+      const parts=items.filter(d=>d.style&&d.style[2]>0&&visible(d,view,cache,region))
       if(!parts.length){
         image.data.fill(0)
         ctx.putImageData(image,0,0)
@@ -252,12 +261,23 @@ export function software(canvas) {
         project(item,view,width*factor,height*factor,projected)
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top)
       }
-      if(!moving)shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5)
+      if(!moving){
+        const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
+        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth,refine)
+      }
       // Canvas ImageData expects straight alpha.
       if(refine){
         resolve(samples,image,region)
-        if(items.length && items.every(d=>d.key===items[0].key && tissue(d)===tissue(items[0])))
-          textureSurface(image,depth,view,items[0],region)
+        // Only opaque parts write depth. A transparent skull or lung
+        // should not switch off the texture of the structures inside it.
+        const surface=items.find(d=>d.style[3]===0)
+        if(surface&&!items.some(d=>d.dynamic)){
+          const type=tissue(surface)
+          // Both brain regions share a material, as do the airway branches.
+          // Muscles can have different fibre directions across articles.
+          if(items.every(d=>d.style[3]!==0||tissue(d)===type&&(type===0||type===4||d.key===surface.key)))
+            textureSurface(image,depth,view,surface,region)
+        }
       }
       else for (let i=3;i<pixels.length;i+=4) {
         const a=pixels[i]
@@ -272,16 +292,34 @@ export function software(canvas) {
 
 // Opposing depth samples cancel flat slopes. The distance cutoff avoids
 // dark outlines from unrelated surfaces far in front of the current one.
-function shadeCreases(depth,pixels,w,h,scale){
+function shadeCreases(depth,pixels,w,h,scale,smooth,refine){
   const r=Math.min(9,Math.max(2,Math.round(.004*scale)))
   const k=scale/r
-  const occlusion=d=>d>0&&d<3?d*(1-d/3):0
+  // Sample two diagonal pairs on still close-ups so a groove keeps
+  // its contrast as it turns. Account for the rounded pixel radius.
+  const diagonal=Math.round(r*Math.SQRT1_2)
+  const a=diagonal*(w+1),b=diagonal*(w-1)
+  const kd=scale/(diagonal*Math.SQRT2)
+  // Magnified bones and heart vessels have shallow changes of slope between
+  // triangles. Reserve crease shadows for deeper folds and joint gaps.
+  const close=smooth?step(1600,3200,scale):0
+  function occlusion(d){
+    if(d<=0||d>=3)return 0
+    const weight=close?1-close*(1-step(.45,1.2,d)):1
+    return d*(1-d/3)*weight
+  }
   for(let y=r;y<h-r;y++)for(let x=r,i=y*w+r;x<w-r;x++,i++){
     const z=depth[i]
     if(z===-Infinity)continue
     const dx=occlusion((depth[i-r]+depth[i+r]-2*z)*k)
     const dy=occlusion((depth[i-r*w]+depth[i+r*w]-2*z)*k)
-    const dim=1-.19*(dx+dy)
+    let shade=dx+dy
+    if(refine){
+      const da=occlusion((depth[i-a]+depth[i+a]-2*z)*kd)
+      const db=occlusion((depth[i-b]+depth[i+b]-2*z)*kd)
+      shade=(shade+da+db)*.5
+    }
+    const dim=1-.19*shade
     pixels[4*i]*=dim
     pixels[4*i+1]*=dim
     pixels[4*i+2]*=dim

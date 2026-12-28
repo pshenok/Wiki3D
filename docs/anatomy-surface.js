@@ -5,13 +5,26 @@ const levels={stomach:2,kidneys:2,spleen:2,bladder:2,gallbladder:2,esophagus:2,
   colon:1,small:1,brain:1,cerebellum:1,lungs:1,diaphragm:1}
 const guarded=new Set([...limbBones,'brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
-export function rounds(part){
+export function rounds(part,view){
+  // Refine opaque lungs when a 25 cm span fills the viewport height.
+  // Keep the translucent airway cutaway and moving breaths lightweight.
+  if(part?.surfaceKey==='breathing'&&part.key==='lungs'){
+    return !part.cutaway&&!view?.breathing&&view?.extent?.[1]>=8?1:0
+  }
+  if(part?.surfaceKey==='airways'&&part.cutaway)return 0
   // Refine the wall and large vessels in the isolated heart. Keep the
   // coronary branches at source resolution to preserve their separation.
   if(part?.surfaceKey==='heart'){
     if(part.name==='arch'||part.name==='vena_cava_superior')return 2
     return part.name==='heart'?1:0
   }
+  if(part?.key==='ureter')return part.surfaceKey==='urinary'?1:0
+  // Only refine the isolated hip bones. Keep translucent pelvic
+  // landmarks at source resolution in organ comparisons.
+  if(part?.key==='pelvis')return part.surfaceKey?0:1
+  if(part?.surfaceKey==='spine'||part?.key==='ribs')return 1
+  if(part?.surfaceKey==='veins'&&part.name.startsWith('vena_cava_'))return 2
+  if(part?.key==='mandible')return part.cutaway?0:2
   if(limbBones.has(part?.key))return 1
   return part ? levels[part.key] : 0
 }
@@ -31,6 +44,11 @@ export function splitEdge(name,v,a,b){
 // All original vertices stay fixed. Each split edge gets one midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
 export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
+  // Keep the narrow tube wall within 0.1 mm of the source edges.
+  if(key==='ureter')limit=Math.min(limit,.0001)
+  // Preserve the hip sockets, thin ribs and gaps between vertebrae.
+  const trunkBone=key==='spine'||key==='ribs'||key==='pelvis'
+  if(trunkBone)limit=Math.min(limit,.00025)
   // Limit rounding to a quarter millimetre on the limb and shoulder bones.
   if(limbBones.has(key))limit=Math.min(limit,.00025)
   const count=v.length/7
@@ -42,7 +60,7 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   const indices=new Index(ids.length*4)
   // A short altitude matters more than edge length on narrow triangles in
   // the folds. Bound displacements on both sides of every shared edge.
-  const clearance=guarded.has(key)?new Float32Array(count).fill(limit):null
+  const clearance=(key==='mandible'||key==='patella'||trunkBone||key==='ureter'||guarded.has(key))?new Float32Array(count).fill(limit):null
   if(clearance)for(let i=0;i<ids.length;i+=3){
     const a=ids[i]*7,b=ids[i+1]*7,c=ids[i+2]*7
     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]

@@ -115,8 +115,9 @@ function openPart(key,push=true){
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
   $('.copyLink').onclick=async()=>{
-    const percent=player?.motionPercent
-    const link=new URL(urlFor(section,key),location.href).href+(percent==null?'':'@'+percent)
+    const {percent,suffix=''}=player?.motionPosition??{}
+    const position=(percent??'')+suffix
+    const link=new URL(urlFor(section,key),location.href).href+(position?'@'+position:'')
     try{
       await navigator.clipboard.writeText(link)
       notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
@@ -174,7 +175,7 @@ function modal(title,markup){
 function catalog(type){searchDialog(type,visit,type==='section'?player?.shortcuts:undefined)}
 function help(){
   modal(ui.help,'<section class="help">'+ui.tips.map((s,i)=>'<p class="hint">'+icon(['Hand','MousePointerClick','PersonStanding'][i])+s+'</p>').join('')+
-    '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
+    '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+(anatomy?' '+ui.backKey:'')+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
     '<h3>'+ui.credits+'</h3>'+ui.creditLines.map(p=>'<small>'+p+'</small>').join('')+creator+'</section>')
   for(const a of $$('.help a')){a.target='_blank';a.rel='noopener noreferrer'}
 }

@@ -1,5 +1,5 @@
 import {rounds,subdivide} from './anatomy-surface.js'
-import {contacts,texture,tissue,smoothArch} from './anatomy-light.js'
+import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
 import { human as articles } from './locale.js'
@@ -21,12 +21,14 @@ function webgl(canvas, gl) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','paintedBone','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
   const shadows=contacts(gl)
   texture(gl)
   gl.uniform1i(u.grain,1)
   gl.uniform1i(u.depths,0)
   const animated=new Map()
+  const originals=new Map()
+  const restPos=gl.getAttribLocation(program,'restPos')
   function upload(d) {
     d.vao = gl.createVertexArray()
     gl.bindVertexArray(d.vao)
@@ -38,11 +40,28 @@ function webgl(canvas, gl) {
       gl.enableVertexAttribArray(loc)
       gl.vertexAttribPointer(loc,n,gl.FLOAT,false,28,offset)
     }
+    // Sample the grain in the rest pose so it follows the tissue. Most
+    // movements reuse the original mesh. Refined surfaces need their own
+    // matching coordinates, uploaded once for the lifetime of the lesson.
+    if(d.rest){
+      const original=originals.get(d.rest)
+      if(original)gl.bindBuffer(gl.ARRAY_BUFFER,original)
+      else{
+        d.restBuffer=gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER,d.restBuffer)
+        gl.bufferData(gl.ARRAY_BUFFER,d.rest,gl.STATIC_DRAW)
+      }
+    }
+    gl.enableVertexAttribArray(restPos)
+    gl.vertexAttribPointer(restPos,3,gl.FLOAT,false,28,0)
     d.indexBuffer=gl.createBuffer()
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.indexBuffer)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.indices,gl.STATIC_DRAW)
   }
-  for(const d of data)upload(d)
+  for(const d of data){
+    upload(d)
+    originals.set(d.vertices,d.vertexBuffer)
+  }
   gl.enable(gl.DEPTH_TEST)
   gl.enable(gl.CULL_FACE)
   gl.enable(gl.BLEND)
@@ -62,13 +81,14 @@ function webgl(canvas, gl) {
       if(items.includes(item))continue
       gl.deleteVertexArray(geo.vao)
       gl.deleteBuffer(geo.vertexBuffer)
+      if(geo.restBuffer)gl.deleteBuffer(geo.restBuffer)
       gl.deleteBuffer(geo.indexBuffer)
       animated.delete(item)
     }
     for(const d of items)if(d.dynamic){
       let geo=animated.get(d)
       if(!geo){
-        geo={dynamic:true,vertices:d.vertices,indices:d.indices,pose:d.pose}
+        geo={dynamic:true,rest:d.rest,vertices:d.vertices,indices:d.indices,pose:d.pose}
         upload(geo)
         animated.set(d,geo)
       }else if(geo.pose!==d.pose){
@@ -85,6 +105,7 @@ function webgl(canvas, gl) {
         gl.depthMask(!order)
         gl.uniform1i(u.tissue,tissue(d))
         if(!depthOnly){
+          if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.paintedBone?1:0)
           gl.uniform1i(u.style,id)
           gl.uniform1f(u.alpha,alpha)
           gl.uniform3fv(u.color,rgb(col))
@@ -250,7 +271,13 @@ export async function renderer(canvas,forceCPU=false) {
     const light=moving&&preview&&items.length>10
     // Only isolated articles use the extra surface. Picking, overview,
     // in-body context and the source data retain their original geometry.
+    // Reuse the smooth airways and diaphragm on pauses and both holds.
+    if((moving||view.breathing)&&items[0]?.surfaceKey==='breathing')return engine.draw(items,view,moving)
+    // Refine the heart between the lungs only when the heartbeat and camera are still.
+    if((moving||view.beating)&&items.some(d=>d.cutaway&&d.key==='lungs'))return engine.draw(items,view,moving)
     const key=items[0]?.surfaceKey??items[0]?.key
+    if(moving&&['intestines','airways','urinary','spine'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
+    if(moving&&key==='ribs'&&items.every(d=>d.key==='ribs'))return engine.draw(items,view,moving)
     const dense=key==='brain'||key==='lungs'||key==='liver'
     // Keep the original airway and aorta meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
@@ -262,11 +289,13 @@ export async function renderer(canvas,forceCPU=false) {
       const source=byName.get(d.name)
       let geo=source.preview
       if(close){
-        if(!rounds(d))return d
+        const levels=rounds(d,view)
+        if(!levels)return d
         geo=surfaces.get(d.name)
         if(!geo){
           geo=subdivide(source)
-          if(rounds(d)===2)geo=subdivide(geo,.000125)
+          if(levels===2)geo=subdivide(geo,.000125)
+          if(d.name==='arch')alignArchRims(geo)
           surfaces.set(d.name,geo)
         }
       }

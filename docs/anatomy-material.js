@@ -8,6 +8,7 @@ uniform float alpha;
 uniform int style;
 uniform float hover;
 uniform int tissue;
+uniform bool paintedBone;
 uniform int pass;
 uniform highp sampler3D grain;
 uniform highp sampler2D depths;
@@ -95,7 +96,9 @@ void main(){
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
    float gloss=.98;
    if(bone){
-     c=mix(c,vec3(.94,.88,.75),.42);
+     // Keep the lesson's turquoise and gold distinct from ivory even
+     // on thin bones. Retain the same grain, highlights and shadows.
+     if(!paintedBone)c=mix(c,vec3(.94,.88,.75),.42);
      variation*=.64;
      gloss=.21;
    }else if(muscle){

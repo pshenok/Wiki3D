@@ -67,17 +67,38 @@ export function tissue(d){
 // The isolated arch has two cut rings on each side of a narrow gap.
 // Project the cut edges onto one shared plane in the decoded display mesh.
 // Limit this to the seam, keeping the original data and indices intact.
+const archPlane=Math.fround(1.359),archX=.006,archZ=.0245
 export function smoothArch(vertices){
-  const plane=1.359
   for(let i=0;i<vertices.length;i+=7){
-    const dy=vertices[i+1]-plane
+    const dy=vertices[i+1]-archPlane
     if(Math.abs(dy)>.0015)continue
     const front=vertices[i+2]>0
-    const x=vertices[i]-(front?.006:.024)
-    const z=vertices[i+2]-(front?.0245:-.039)
+    const x=vertices[i]-(front?archX:.024)
+    const z=vertices[i+2]-(front?archZ:-.039)
     const length=Math.hypot(x,z)
     if(length<.007||length>.016)continue
-    vertices[i+1]=plane
+    vertices[i+1]=archPlane
     vertices.set([x/length,0,z/length],i+3)
+  }
+}
+
+// The ascending aorta meets the arch at two separately sampled rims.
+// Round only their exposed edges in the refined display mesh. Leave
+// the cap interiors and the decoded mesh used for picking untouched.
+export function alignArchRims({vertices:v,indices}){
+  const radius=.012
+  const rim=new Set()
+  for(let i=0;i<indices.length;i+=3){
+    for(let j=0;j<3;j++){
+      const a=indices[i+j]*7,b=indices[i+(j+1)%3]*7
+      if(v[a+1]===archPlane&&v[a+2]>0&&v[b+1]!==archPlane)rim.add(a)
+    }
+  }
+  for(const i of rim){
+    const x=v[i]-archX,z=v[i+2]-archZ
+    const length=Math.hypot(x,z)
+    if(Math.abs(length-radius)>.001)continue
+    v[i]=archX+radius*x/length
+    v[i+2]=archZ+radius*z/length
   }
 }

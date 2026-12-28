@@ -11,8 +11,10 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
+import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
+import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
-import {motionControls,sharedPosition} from './anatomy-motion.js'
+import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
@@ -21,6 +23,8 @@ const locator=createLocator(space)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={
+ // The bladder mesh extends down the outlet. Mark the rounded sac.
+ bladder:[0,.895,-.01],
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
  ribs:[-.111,1.31,.052]
 }
@@ -37,6 +41,8 @@ airways.onclick=()=>{
  sync()
 }
 let model=$('#model')
+const cameraKeys=model.getAttribute('aria-keyshortcuts')
+let lessonStep,lessonBack
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
   {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
@@ -69,7 +75,8 @@ muscles.title='Show or hide the muscles'
 $('#context').after(guides,muscles)
 muscles.onclick=()=>{
  if(!motionScene?.bones)return
- const show=items===motionScene.bones
+ const show=!demo.muscles
+ demo.showMuscles(show)
  items=show?motionScene.items:motionScene.bones
  setPressed(muscles,show)
  lastDraw=''
@@ -115,13 +122,30 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
-let selection='',frame,flow
+let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
-function setRate(rate){
+function showBeatCaption(speed,phase){
+ const slider=speed.querySelector('input')
+ slider.hidden=beatRate===1
+ if(!slider.hidden)syncBeatSlider(slider,phase??0)
+ const caption=lungBeatCaption(phase,beatRate)
+ const label=speed.querySelector('span')
+ const action=caption?.action??ui.heartbeat
+ if(label.textContent===action)return
+ label.textContent=action
+ article.querySelector('.detail-note').textContent=caption?.note??ui.heartNotch
+}
+function setRate(rate,seek){
  beatRate=rate
- phaseAt(0,0)
- for(const button of $$('.lung-speed button'))setPressed(button,Number(button.dataset.rate)===rate)
+ const phase=phaseAt(0,0,seek)
+ const speed=article.querySelector('.lung-speed')
+ if(speed){
+   for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,button.dataset.rate===String(rate))
+   article.querySelector('.detail-note').setAttribute('aria-live',rate?'off':'polite')
+   updateSingleBeat(speed.querySelector('[data-rate=once]'),phase,beatRate)
+   showBeatCaption(speed,phase)
+ }
  lastDraw=''
  request()
 }
@@ -130,7 +154,7 @@ reducedMotion.addEventListener('change',event=>{
  else if(!pausedByUser&&!beatRate)setRate(1)
 })
 function showsHeartbeat(){
- return !breath?.active&&!inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
+ return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
 function detailControls(){
  article.querySelector('.lung-speed')?.remove()
@@ -195,6 +219,35 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
+     if(inBody&&focus==='brain'&&[selection,value].every(part=>!part||part==='skull')){
+       selection=value
+       sync()
+       return
+     }
+     if(inBody&&(regions||spine||skull||focus==='brain')){
+       spin(false)
+       if(selection===value)return
+       // Reapply magnification from the fitted view so the next landmark
+       // stays in sight even when switching from head to feet.
+       const zoom=cam.zoom
+       selection=value
+       cam.dx=cam.dy=0
+       cam.zoom=Math.min(1,zoom)
+       sync()
+       if(value&&zoom>1)zoomAtMarker(zoom)
+       return
+     }
+     const heartOverlay=lungs&&(value==='withHeart'||!value&&selection==='withHeart')
+     // Preserve the angle and zoom for overlays on the same anatomy.
+     // Refit only when adding or removing the rest of an organ system.
+     if(inBody&&(intestine||airway||heart||heartOverlay)){
+       const refit=(intestine||airway)&&!!value!==!!selection||
+         heartOverlay&&(selection==='l'||selection==='r')
+       selection=value
+       if(refit)cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+       sync()
+       return
+     }
      // Keep the same close-up while switching layers of the same model.
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
@@ -211,7 +264,10 @@ function detailControls(){
    }
    group.append(button)
  }
- article.querySelector('.latin').after(group)
+ // Side selection disappears during a demonstration. Keep Step above
+ // it so a second tap at the same position advances the lesson.
+ const controls=article.querySelector('.anatomy-motion')??article.querySelector('.latin')
+ controls.after(group)
  if(lungs){
    const speed=document.createElement('div')
    speed.className='lung-speed'
@@ -228,13 +284,36 @@ function detailControls(){
      button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
      speed.append(button)
    }
+   for(const [direction,stop] of [['Back',previousBeatStop],['Step',nextBeatStop]]){
+     const button=document.createElement('button')
+     button.textContent=direction==='Back'?'Back':ui.discover.step
+     button.dataset['lesson'+direction]=''
+     button.ariaLabel=(direction==='Back'?'Previous':'Next')+' heartbeat step'
+     button.onclick=()=>{pausedByUser=true;setRate(0,stop(phaseAt()))}
+     speed.append(button)
+   }
+   const cycle=document.createElement('div')
+   cycle.innerHTML=beatSliderMarkup
+   const single=document.createElement('button')
+   updateSingleBeat(single,phaseAt(),beatRate)
+   single.dataset.rate='once'
+   setPressed(single,beatRate==='once')
+   single.onclick=()=>{pausedByUser=false;setRate('once',singleBeatStart(phaseAt(),beatRate))}
+   cycle.append(single)
+   speed.append(cycle)
+   const slider=speed.querySelector('input')
+   slider.hidden=beatRate===1
+   slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
+   slider.oninput=()=>{pausedByUser=true;setRate(0,slider.valueAsNumber/100)}
    group.after(speed)
  }
  if(heart||regions||intestine||lungs){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
-   group.after(note)
+   if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
+   const lastControl=article.querySelector('.lung-speed')??group
+   lastControl.after(note)
  }
 }
 function sync(){
@@ -256,17 +335,45 @@ function sync(){
  anchor=inBody&&surfacePoint(items,focus,locatorHints[focus]||spots[focus])
  makeTags()
  const details=article.querySelector('.anatomy-detail')
+ // Keep the breathing buttons above the view selector that disappears
+ // on the first step. With heart has its own controls and keyboard step.
+ if(breath&&details){
+   const panel=article.querySelector('.breathing')
+   if(selection==='withHeart'){
+     const note=article.querySelector('.detail-note')
+     if(panel.previousElementSibling!==note)note.after(panel)
+   }else if(panel.nextElementSibling!==details)details.before(panel)
+ }
  if(details)details.hidden=!!(breath?.active||demo?.active)
  const visible=breath?.active?{parts:items,selection:''}:detailView(items,focus,selection,inBody)
  items=visible.parts
  if(visible.selection==='urinary'){
-   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request)
+   flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom}),
+     (dx,dy)=>{
+       cam.dx+=dx
+       cam.dy+=dy
+       limit()
+       camera()
+       if(!engine.gpu)previewMotion()
+     },
+     ()=>{
+       Object.assign(cam,{zoom:1,dx:0,dy:0})
+       camera()
+     },syncLessonKeys)
+   if(flowBookmark)flow.restore(flowBookmark)
+   flowBookmark=null
  }else{
+   // In body temporarily replaces the trace. Leave it paused on return.
+   if(inBody&&selection==='urinary'){
+     if(flow)flowBookmark=flow.bookmark
+   }else flowBookmark=null
    flow?.remove()
    flow=null
  }
  const note=article.querySelector('.detail-note')
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,visible.selection&&focus!=='heart'?items:undefined):null
@@ -275,6 +382,38 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
+ const region=inBody&&structureContext(items,focus,selection)
+ if(region){
+   // Preserve the full article framing while marking the selected region.
+   for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
+   items=region.parts
+   if(region.frameParts)frame=bounds(focus,region.frameParts)
+   if(note&&(focus==='small'||focus==='colon'||focus==='heart'||selection==='withHeart'))note.hidden=false
+ }
+ if(region?.selected){
+   const target=region.cava?[region.cava]:region.selected
+   if(region.cava){
+     note.textContent=ui.venaCava[selection]
+     note.hidden=false
+   }
+   const {mid,size}=bounds(focus,target)
+   const vessels=Object.hasOwn(vesselRegions,focus)
+   // Keep the head marker clear of the caption on short screens.
+   if(vessels&&selection==='head')frame.mid[1]+=.25
+   // Point to the lower jaw itself or the front row of teeth.
+   if(selection==='jaws'){
+     mid[0]+=size[0]/2
+     mid[1]-=size[1]/3
+     anchor=surfacePoint(region.selected,'mandible',mid)
+   }else{
+     if(selection==='teeth'||focus==='heart')mid[2]+=size[2]/2
+     anchor=surfacePoint(target,target[0].key,mid)
+   }
+   const label=region.cava?ui.cavaLabel[selection]:vessels?ui.vesselParts[selection]+' · '+A[focus].name:
+     focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
+     selection==='cerebellum'?A.cerebellum.name:ui[selection]
+   locator.select(label)
+ }
  if(demo?.active){
    $('#context').hidden=true
    if(engine){
@@ -283,18 +422,35 @@ function sync(){
      setPressed(guides,demo.guided)
      if(demo.guided)motionScene.guide=demo.motion.guide?.($('#viewer'))
      muscles.hidden=!motionScene.bones
-     setPressed(muscles,true)
-     items=motionScene.items
+     setPressed(muscles,demo.muscles)
+     items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
+ syncLessonKeys()
  size()
 }
-let articleSize
+function syncLessonKeys(){
+ // The heart between the lungs has its own step control. Prefer it
+ // over starting a new breathing lesson while this view is visible.
+ const candidates=[...article.querySelectorAll('[data-lesson-step]')]
+ lessonStep=candidates.find(button=>!button.closest('[hidden]'))
+ const back=lessonStep?.parentElement.querySelector('[data-lesson-back]')
+ lessonBack=back&&!back.hidden?back:null
+ model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' .':'')+(lessonBack?' ,':''))
+ if(lessonStep)model.setAttribute('aria-description',lessonBack?ui.stepKey+' '+ui.backKey:ui.stepKey)
+ else model.removeAttribute('aria-description')
+}
+let articleSize,airflowBottom,toolEdge
 function size(){
  clearTimeout(settleTimer)
  settleTimer=0
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
+ if(breath?.active||focus==='heart'){
+   const bounds=space.getBoundingClientRect()
+   if(breath?.active)airflowBottom=$('#bar').getBoundingClientRect().top-bounds.top
+   toolEdge=mobile.matches?0:$('.tools').getBoundingClientRect().right-bounds.left
+ }
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
  cy=H/2
@@ -347,7 +503,7 @@ function camera(){
  const mid=focus?frame.mid:[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
-   const target=demo.motion.mid
+   const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  view={rot,center,extent:[2*scale/plotWidth,2*scale/H]}
@@ -414,7 +570,12 @@ function draw(t){
    const progress=demo.tick(t,running)
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
-     motionScene.move(progress)
+     const previousPoint=motionScene.point
+     motionScene.point=motionScene.move(progress)
+     // While tracking a moving marker, defer software supersampling until
+     // the camera settles. The opening and closing holds stay sharp.
+     if(!engine.gpu&&cam.zoom>1&&demo.motion.target&&
+        previousPoint?.some((v,i)=>v!==motionScene.point[i]))previewMotion()
      motionScene.progress=progress
      for(const item of motionScene.items)if(item.dynamic)item.pose=progress
      lastDraw=''
@@ -446,10 +607,16 @@ function renderFrame(t,autoplay){
  if(engine){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=showsHeartbeat()
-   const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
+   let running=wholeHeart&&(heart?heart.playing:!!beatRate)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
+   if(running&&!heart&&beatRate==='once'&&phase===1){
+     running=false
+     pausedByUser=true
+     setRate(0)
+   }
+   if(wholeHeart&&!heart&&beatRate!==1)showBeatCaption(article.querySelector('.lung-speed'),phase)
    const beat=wholeHeart&&(heart?running:phase!==null)
-   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}):beat?-.057*Math.exp(-Math.pow((phase-.22)*8,2))+.013*Math.sin(phase*6.283):0
+   const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
    const next=[focus,layer,inBody,full,moving,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
@@ -460,11 +627,18 @@ function renderFrame(t,autoplay){
      d.hover=hov&&d.key===hov?1:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
+   view.beating=running
+   // The two holds reuse the same frame until airflow changes direction.
+   view.breathing=breathing&&breath.phase!==0&&breath.phase!==.5
+   // Moving joints use native coverage. At a step, pause or loop hold,
+   // draw the same pose once more with the full still-frame quality.
+   view.articulating=demo?.playing&&motionScene?.progress<1&&
+     !document.hidden&&!pop.open&&items.some(d=>d.dynamic)
    engine.draw(items,view,moving)
-   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H,airflowBottom,toolEdge)
    $('#poster').hidden=true
-   // A pulsing frame cannot stand in for a still frame after motion stops.
-   if(beat)lastDraw=''
+   // A playback frame cannot stand in for a still frame after motion stops.
+   if(beat||view.articulating)lastDraw=''
    clearTimeout(beatTimer)
    if(running&&!autoplay)beatTimer=setTimeout(()=>{if(showsHeartbeat())request()},26)
  }
@@ -580,9 +754,31 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
+ if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
+   const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
+   const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
+   if(target){
+     camera()
+     const point=project(target,view,scale,cx,H/2)
+     const origin=regionZoomOrigin(point,{w:W,h:H,cx,cy,zoom:cam.zoom},clamp(cam.zoom*factor,.5,6))
+     return zoomBy(factor,...origin)
+   }
+ }
+ if(heart&&showsHeartbeat()){
+   camera()
+   return zoomBy(factor,...heart.zoomOrigin(p=>project(p,view,scale,cx,H/2),view.rot,W,H))
+ }
+ if(flow){
+   camera()
+   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),clamp(cam.zoom*factor,.5,6)))
+ }
+ if(breath?.active){
+   camera()
+   return zoomBy(factor,...breath.zoomOrigin(focus,p=>project(p,view,scale,cx,H/2),W,H))
+ }
  zoomBy(factor,...locator.zoomOrigin())
 }
-function zoomBy(f,x=cx,y=cy){
+function zoomBy(f,x,y){
  applyZoom(f,x,y)
  limit();request()
 }
@@ -591,8 +787,15 @@ function applyZoom(f,x,y){
  cam.zoom=clamp(cam.zoom*f,.5,6)
  if(Math.abs(cam.zoom-1)<1e-10)cam.zoom=1
  let mul=cam.zoom/old
- cam.dx=cam.dx*mul+(x-cx)*(1-mul)
- cam.dy=cam.dy*mul+(y-cy)*(1-mul)
+ cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
+ cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
+ // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
+ if(x!==undefined&&motionScene&&demo.motion.target){
+   const target=z=>demo.motion.target(motionScene.point,z)
+   const [dx,dy]=project(target(cam.zoom),{rot:transform(cam.yaw,cam.pitch),center:target(old)},baseScale*cam.zoom,0,0)
+   cam.dx+=dx
+   cam.dy+=dy
+ }
 }
 function limit(){
  const z=cam.zoom
@@ -619,10 +822,17 @@ function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
 function articlePose(){
+ // The breathing lesson starts in the default pose with both lungs visible.
+ // Restore the individual lung angle only when leaving the lesson.
+ if(breath?.active)return
  cam.yaw=angles(focus)
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
- if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
- if(focus==='brain'&&!inBody)cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ if(selection==='urinary')cam.yaw=Math.PI-.15
+ // Leave the rib cage in view without losing the fine coronary branches.
+ if(focus==='heart'&&inBody&&selection)cam.zoom=1.45
+ if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){
+   cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
+ }
  if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
@@ -731,14 +941,30 @@ space.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode?14:1),-180,180)*.00165),x,y)
  highlight('')
 },{passive:false})
-function locateVessel(side){
+const splitHeart=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+function vesselViewport(){
+ return {w:W,h:H,scale,mobile:mobile.matches,split:splitHeart.matches,toolEdge}
+}
+function locateVessel(side,from,pinned=false){
  camera()
- if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,{w:W,h:H,scale,mobile:mobile.matches}))reset()
+ if(from){
+   const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom)
+   cam.dx+=dx
+   cam.dy+=dy
+   limit()
+   // Stepping preserves the chosen angle. A pinned route also needs
+   // room for its label, so check the view again after the pan.
+   if(!pinned)return
+   camera()
+ }
+ if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)
 }
 function select(key){
+ const lesson=key&&sharedLesson(location.hash,key)
  flow?.remove()
  flow=null
+ flowBookmark=null
  let beforeBreath
  breath=breathingParts.includes(key)?breathingControls(article,icon,key==='bronchi',reframe=>{
    if(reframe){
@@ -777,16 +1003,24 @@ function select(key){
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   },sharedPosition(location.hash,key)):null
+   },sharedMotion(location.hash,key,motion)):null
    if(!focus)returnState={cam:{...cam},layer,full}
    focus=key;cam=pose();layer=articleLayer(key)
    inBody=false;full=false
-   detailControls();articlePose()
+   detailControls()
+   if(lesson?.withHeart){
+     selection='withHeart'
+     pausedByUser=true
+     setRate(0,lesson.percent/100)
+   }
+   if(lesson&&(key==='kidneys'||key==='bladder'))selection='urinary'
+   articlePose()
    if(demo?.active)enterMotion()
  }
  heart?.remove()
  heart=focus==='heart'?heartControls(article,icon,quiet,()=>{lastDraw='';request()},$('#viewer'),locateVessel):null
  spin(false);highlight('');sync()
+ if(lesson&&!lesson.withHeart)(breath??heart??flow).restore(lesson)
 }
 function pan(dx,dy){
  spin(false)
@@ -795,6 +1029,12 @@ function pan(dx,dy){
  limit()
 }
 function keyboard(e){
+ const step=e.key==='.'?lessonStep:e.key===','?lessonBack:null
+ if(step&&!e.shiftKey&&e.target===model){
+   e.preventDefault()
+   if(!e.repeat)step.click()
+   return
+ }
  if(e.repeat&&(['=','+','-','_'].includes(e.key)||
     (e.key.startsWith('Arrow')&&!e.target.closest('#article'))))previewMotion()
  if(e.key==='Escape'&&autoplay)spin(false)
@@ -832,5 +1072,23 @@ const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
    demo.start(demoPreference.matches)
  }
 }))
-return {select, keyboard, pan, size, shortcuts, get motionPercent(){return demo?.active?demo.percent:null}}
+for(const {article:key,label,terms} of organLessons){
+ shortcuts.push({label,terms,subject:A[key].name,start(){
+   openPart(key)
+   if(key==='kidneys'){
+     selection='urinary'
+     reset()
+     sync()
+   }
+   const lesson={lungs:breath,heart,kidneys:flow}[key]
+   lesson.start(reducedMotion.matches)
+ }})
+}
+return {select, keyboard, pan, size, shortcuts, get motionPosition(){
+ if(demo?.active)return demo.position
+ if(breath?.active)return breath.position
+ if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:'-beat'}
+ if(heart&&showsHeartbeat())return heart.position
+ return flow?.position
+}}
 }

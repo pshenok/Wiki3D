@@ -35,18 +35,16 @@ export const vesselRegions={
 
 export function detailView(items,key,selection,inBody){
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
-    // Render the opaque coils first. Only the outer frame becomes translucent.
-    const parts=sceneParts('organs','small').map(d=>({...d,style:[1,'ffba75',1,0]}))
-    const seeThrough=selection==='inside'
-    for(const d of sceneParts('organs','colon')){
-      parts.push({...d,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
-    }
+    const parts=intestineLayers(sceneParts('organs','small'),sceneParts('organs','colon'),selection)
+    // Reuse both smooth surfaces when switching the outer wall on and off.
+    for(const part of parts)part.surfaceKey='intestines'
     return {selection,parts}
   }
   if(!inBody&&selection==='urinary'&&(key==='kidneys'||key==='bladder')){
     // Keep the narrow ureters distinct from the kidneys at phone scale.
     const tubes=sceneParts('organs','ureter').map(d=>({...d,style:[1,'ffdb73',1,0]}))
     const parts=[...sceneParts('organs','kidneys'),...tubes,...sceneParts('organs','bladder')]
+    for(const part of parts)part.surfaceKey='urinary'
     return {selection,parts}
   }
   if(key==='brain'){
@@ -61,8 +59,9 @@ export function detailView(items,key,selection,inBody){
     // Group the three original meshes as one article for close-up rendering.
     const parts=[...items,{...cerebellum,key:'brain'}]
     if(selection==='skull'){
+      // Keep the same smooth brain when the translucent bones are added.
       for(const bone of sceneParts('skeleton','skull')){
-        parts.push({...bone,style:[1,'94c6e0',.24,1]})
+        parts.push({...bone,surfaceKey:'brain',cutaway:true,style:[1,'94c6e0',.24,1]})
       }
       return {selection,parts}
     }
@@ -70,24 +69,26 @@ export function detailView(items,key,selection,inBody){
   }
   if(!inBody&&key==='lungs'&&selection==='withHeart'){
     const parts=sceneParts('organs','heart')
-    for(const lung of items){
-      if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.34,1]})
-    }
+    for(const lung of lungOverlay(items,.34))parts.push({...lung,surfaceKey:'heart'})
     return {selection,parts}
   }
   if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
     // Use a single copy of each airway at its original body coordinates.
     const parts=[...sceneParts('organs','trachea'),...sceneParts('organs','bronchi')]
-    if(selection==='lungs'){
-      for(const lung of sceneParts('organs','lungs')){
-        if(lobes[lung.name])parts.push({...lung,style:[1,'89bedc',.28,1]})
-      }
-    }
+    if(selection==='lungs')parts.push(...lungOverlay(sceneParts('organs','lungs')))
+    for(const part of parts)part.surfaceKey='airways'
     return {selection,parts}
   }
   if(!inBody&&Object.hasOwn(vesselRegions,key)&&Object.hasOwn(vesselRegions[key],selection)){
     const names=vesselRegions[key][selection]
-    return {selection,parts:items.filter(d=>names.includes(d.name))}
+    // Highlight the main return vessel only in its regional close-up.
+    const parts=items.filter(d=>names.includes(d.name)).map(d=>{
+      if(!d.name.startsWith('vena_cava_'))return d
+      const style=d.style.slice()
+      style[1]='61e5eb'
+      return {...d,style,surfaceKey:'veins'}
+    })
+    return {selection,parts}
   }
   if(key==='skull'&&!inBody){
     const part=selection==='teeth'||selection==='jaws'?selection:''
@@ -107,18 +108,21 @@ export function detailView(items,key,selection,inBody){
     const parts=items.filter(d=>d.name==='coronary_arteries')
     if(selection==='trace'){
       for(const d of items)if(d.name!=='coronary_arteries'){
-        parts.push({...d,style:[1,'719bb8',d.name==='heart'?.32:.2,1]})
+        parts.push({...d,cutaway:true,style:[1,'719bb8',d.name==='heart'?.32:.2,1]})
       }
     }
     return {selection,parts}
   }
-  if(key==='spine'&&!inBody){
+  if(key==='spine'&&(!inBody||!selection)){
     const region=Object.hasOwn(spineRegions,selection)?selection:''
     const parts=region?items.filter(d=>d.name==='spine_'+region):items
     return {selection:region,parts:parts.map(d=>{
+      if(d.key!=='spine')return d
       const style=d.style.slice()
       style[1]=spineRegions[d.name.slice(6)]??style[1]
-      return {...d,style}
+      const bone={...d,style,paintedBone:true}
+      if(region)bone.surfaceKey='spine'
+      return bone
     })}
   }
   const side=pairedArticles.has(key)&&!inBody?selection:''
@@ -135,16 +139,182 @@ export function detailView(items,key,selection,inBody){
   return {selection:side,parts}
 }
 
+import {advanceBeat} from './heartbeat.js'
+
 // Use the last displayed phase as the starting point for a speed change.
 // A paused heart keeps its shape while the camera moves around it.
 export function heartbeat(){
   let phase=null,previous=null
-  return (time,rate)=>{
+  return (time,rate,seek)=>{
+    // Reading a share link must not reset the playback clock.
+    if(time===undefined)return phase===1?1:(phase??0)%1
+    if(seek!==undefined){phase=seek;previous=null}
     if(rate){
       phase??=0
-      if(previous!==null)phase=(phase+(time-previous)*rate*.00118)%1
+      // A single cycle uses the same teaching speed as the heart article.
+      const once=rate==='once'
+      if(previous!==null)phase=advanceBeat(phase,time-previous,once,once,once?1:rate)
     }
     previous=rate?time:null
     return phase
   }
+}
+
+// Carry the chosen close-up into the body using its own reference meshes.
+export function structureContext(items,key,selection){
+  if(!selection)return null
+  if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
+  if(key==='lungs'&&selection==='withHeart')return heartbeatContext(items)
+  if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
+  if(selection==='urinary'&&(key==='kidneys'||key==='bladder'))return urinaryContext(items)
+  if((key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
+    const frameParts=intestineLayers(items.filter(d=>d.key==='small'),items.filter(d=>d.key==='colon'),selection)
+    const background=items.filter(d=>d.key!=='small'&&d.key!=='colon')
+    return {parts:[...frameParts,...background],frameParts}
+  }
+  if(key==='brain')return brainContext(items,selection)
+  if(key!=='heart')return boneContext(items,key,selection)
+  if(selection!=='trace'&&selection!=='isolated')return null
+  const artery=items.find(d=>d.name==='coronary_arteries')
+  if(!artery)return null
+  // Use the same gold material as the close-up. Keep the surrounding
+  // vessels in their original positions and transparency order.
+  const selected=[{...artery,style:artery.styles.heart??[1,'f27c5f',1,0]}]
+  const heart=items.filter(d=>d.key==='heart')
+  const {parts}=detailView([...selected,...heart],key,selection,false)
+  parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
+  return {parts,selected}
+}
+
+// Render the opaque coils first. Only the outer frame becomes translucent.
+function intestineLayers(small,colon,selection){
+  const parts=small.map(d=>({...d,style:[1,'ffba75',1,0]}))
+  const seeThrough=selection==='inside'
+  for(const d of colon){
+    parts.push({...d,cutaway:seeThrough,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
+  }
+  return parts
+}
+
+// Keep the entire route visible while the flow lesson is paused. Use the
+// current body's meshes, including its own bladder and both ureters.
+function urinaryContext(items){
+  const frameParts=[],background=[]
+  for(const d of items){
+    if(!['kidneys','ureter','bladder'].includes(d.key)){background.push(d);continue}
+    const colour=d.key==='ureter'?'ffdb73':d.style[1]
+    frameParts.push({...d,style:[1,colour,1,0]})
+  }
+  if(!frameParts.length)return null
+  return {parts:[...frameParts,...background],frameParts}
+}
+
+function lungOverlay(items,opacity=.28){
+  return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',opacity,1]}))
+}
+
+// Keep the beating heart in its own reference body. The full aorta
+// replaces the short arch used in the isolated close-up.
+function heartbeatContext(items){
+  const heart=items.filter(d=>d.styles.heart).map(d=>({...d,style:d.styles.heart}))
+  if(!heart.some(d=>d.key==='heart'))return null
+  const vessels=items.filter(d=>d.key==='aorta'||d.name==='vena_cava_inferior')
+    .map(d=>({...d,style:[3,d.style[1],.48,1]}))
+  const landmarks=items.filter(d=>d.group==='skeleton'||d.group==='skin')
+  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...landmarks]}
+}
+
+// Keep both articles on the same chest view while the locator stays on
+// the article's own airway. Use only the lobes to avoid double shells.
+function airwayContext(items,selection){
+  if(selection!=='airways'&&selection!=='lungs')return null
+  const tubes=items.filter(d=>d.key==='trachea'||d.key==='bronchi')
+    .map(d=>({...d,style:[1,d.key==='trachea'?'ffd493':'ffab63',1,0]}))
+  if(!tubes.some(d=>d.key==='trachea')||!tubes.some(d=>d.key==='bronchi'))return null
+  const lungs=lungOverlay(items)
+  const frameParts=[...tubes,...lungs]
+  const background=items.filter(d=>d.key!=='trachea'&&d.key!=='bronchi'&&d.key!=='lungs')
+  const foreground=selection==='lungs'?frameParts:tubes
+  return {parts:[...foreground,...background],frameParts}
+}
+
+// Draw the selected branches before the surrounding translucent network.
+// Keep unselected vessels in place so the route remains visible.
+function vesselContext(items,key,selection){
+  if(!Object.hasOwn(vesselRegions[key],selection))return null
+  const names=vesselRegions[key][selection]
+  const selected=[],background=[]
+  for(const d of items){
+    if(d.key!==key){background.push(d);continue}
+    const style=d.style.slice()
+    if(names.includes(d.name)){
+      style[1]=d.name.startsWith('vena_cava_')?'61e5eb':key==='veins'?'58aeff':'ff7356'
+      selected.push({...d,style})
+    }else{
+      style[2]=.25
+      style[3]=1
+      background.push({...d,style})
+    }
+  }
+  if(!selected.length)return null
+  // Center zoom on the highlighted trunk, not a nearby tributary.
+  const cava=selected.find(d=>d.name.startsWith('vena_cava_'))
+  return {parts:[...selected,...background],selected,cava}
+}
+
+// Draw the selected structure first so the surrounding brain can
+// remain visible as a translucent reference from any viewing angle.
+function brainContext(items,selection){
+  if(selection==='skull'){
+    // Keep the brain opaque inside one translucent skull. Remove the
+    // overlapping face surface so the eye sockets and jaw stay readable.
+    const brain=[],bones=[],background=[]
+    for(const d of items){
+      if(d.key==='brain'||d.key==='cerebellum')brain.push({...d,style:[1,d.style[1],1,0]})
+      else if(d.key==='skull'||d.key==='mandible')bones.push({...d,cutaway:true,style:[1,'94c6e0',.36,1]})
+      else if(d.name!=='head')background.push(d)
+    }
+    return {parts:[...brain,...bones,...background]}
+  }
+  if(selection!=='brainstem'&&selection!=='cerebellum')return null
+  const target=items.find(d=>d.name===selection)
+  if(!target)return null
+  const selected=[{...target,style:[1,selection==='brainstem'?'ffbe74':'ff8368',1,0]}]
+  const parts=items.filter(d=>d!==target).map(d=>{
+    if(d.name==='head'||d.name==='skull'){
+      const style=d.style.slice()
+      style[2]*=.45
+      return {...d,style}
+    }
+    if(d.key!=='brain'&&d.key!=='cerebellum')return d
+    return {...d,cutaway:true,style:[1,'b2c8dc',.24,1]}
+  })
+  return {parts:[...selected,...parts],selected}
+}
+
+// Keep nearby bones as muted landmarks. Reuse the close-up colours
+// without applying its extra surface subdivision to the full body.
+function boneContext(items,key,selection){
+  if(!selection||!['spine','skull'].includes(key))return null
+  const bones=items.filter(d=>d.key===key||key==='skull'&&d.key==='mandible')
+  const detail=detailView(bones,key,selection,false)
+  if(!detail.selection||!detail.parts.length)return null
+  const colours=new Map(detail.parts.map(d=>[d.name,d.style[1]]))
+  const parts=items.map(d=>{
+    if(!bones.includes(d))return d
+    const style=d.style.slice()
+    style[1]=colours.get(d.name)??'738595'
+    return {...d,style,paintedBone:key==='spine'&&colours.has(d.name)}
+  })
+  return {parts,selected:detail.parts}
+}
+
+// Bring the highlighted region nearer the centre as magnification rises.
+// Scale the screen offset by the inverse zoom so zooming out undoes
+// the shift, including when a button press crosses the starting scale.
+export function regionZoomOrigin([x,y],{w,h,cx,cy,zoom},next){
+  if(x<0||x>w||y<0||y>h)return []
+  if(next===zoom)return [x,y]
+  const shift=(Math.max(1,zoom)/Math.max(1,next)-1)/(1-next/zoom)
+  return [x+(x-cx)*shift,y+(y-cy)*shift]
 }

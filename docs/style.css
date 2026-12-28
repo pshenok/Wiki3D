@@ -117,23 +117,42 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .paired-context button:last-child{grid-column:1/-1}
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
 .vessel-regions{flex-wrap:wrap}
+#article:has(.vessel-regions){container:vessel-article / size}
+@container vessel-article (max-height:370px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2[tabindex]{display:inline-block;font-size:23px;margin:2px 8px 2px 0}
+  #article .latin{display:inline;font-size:14px}
+  .anatomy-detail.vessel-regions{margin-block:6px}
+  #article .vessel-regions + p.detail-note{font-size:15px;line-height:1.35}
+}
 .vessel-regions button{flex-basis:22%;min-width:max-content;padding:0 5px}
 .vessel-regions:has(>:nth-child(6):last-child) button{flex-basis:29%}
 .urine-flow>div{display:flex;gap:6px}
 .urine-path{align-items:center;font-size:13px;color:var(--muted)}
 .urine-path input{appearance:auto;flex:1;min-width:0;height:44px;margin:0;accent-color:#ffce53;cursor:pointer}
 .urine-flow button{min-width:44px;min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
-.urine-flow button:first-child{flex:1;color:var(--cyan)}
+.urine-flow .urine-play{flex:1;color:var(--cyan)}
 .urine-flow p{margin:6px 0;min-height:3.4em}
-.urine-dot{position:absolute;top:0;left:0;width:13px;height:13px;border-radius:50%;background:#ffce53;border:2px solid #fff;box-shadow:0 0 0 2px #102030,0 0 12px #ffcc56}
-.lung-speed{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
+.urine-guide{position:absolute;inset:0;width:100%;height:100%;color:#ffdf88;font-size:14px;font-weight:600;filter:drop-shadow(0 1px 2px #07121f)}
+.urine-dot{position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:#ffce53;border:2px solid #fff;box-shadow:0 0 0 1.5px #102030}
+.urine-dot svg{display:none}
+.urine-dot.directed{width:18px;height:20px;background:none;border:0;box-shadow:none}
+.urine-dot.directed svg{display:block;fill:#ffce53;stroke:white;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #07121f)}
+.lung-speed{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
 .lung-speed span{margin-right:auto}
-.lung-speed button{padding:0 10px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
+.lung-speed>div{display:flex;align-items:center;gap:8px;flex-basis:100%}
+/* Keep the slider still as the button changes between One beat and Finish beat. */
+.lung-speed input:not([hidden])~button{flex:0 0 6.5em}
+.lung-speed input[hidden]~button{flex:1;border:1px solid var(--line)}
+.lung-speed input{flex:1;min-width:0;appearance:auto;height:40px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+.lung-speed button{padding:0 6px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
 .lung-speed button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 .anatomy-detail small{font-size:12px;font-weight:400}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 #article h2{font-size:clamp(30px,3vw,54px);letter-spacing:-.045em;font-weight:600;line-height:1.12;margin:12px 0 8px;overflow-wrap:anywhere}
 .beat-label{position:absolute;inset:0;width:100%;height:100%;font-size:14px;font-weight:600}
+.beat-label text{paint-order:stroke;stroke:#07121f;stroke-width:3px;stroke-linejoin:round}
 .beat-label>*{filter:drop-shadow(0 1px 2px #07121f)}
 .beat-arrow{position:absolute;top:0;left:0;width:24px;height:24px;filter:drop-shadow(0 1px 2px #07121f)}
 .beat-arrow svg{display:block;fill:none;stroke:white;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -142,7 +161,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
 .beat-play{color:var(--cyan)}
 .beat-once.active{box-shadow:inset 0 0 0 1px var(--cyan)}
-@container heart-article (max-width:360px){
+@container heart-article (max-width:410px){
   .beat-controls button{padding-inline:6px}
   .beat-controls .icon{display:none}
 }
@@ -152,10 +171,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-route+.beat-route[aria-pressed=true]{background:#362532;box-shadow:inset 0 0 0 1px #ff9b88}
 .beat-route+.beat-route:hover{color:#ffb4a4}
 .beat-route strong{color:#e6eef8;font-weight:650;background:#142739;border-radius:7px;padding:4px 0}
-.beat-route i{position:relative;height:2px;background:currentColor;color:#62dbea;opacity:.4}
-.beat-route+.beat-route i{color:#ff9b88}
+.beat-route{--blood:#62dbea}
+.beat-route+.beat-route{--blood:#ff9b88}
+.beat-route i{--position:calc(3px + (100% - 13px)*var(--travel));position:relative;height:2px;background:currentColor;color:var(--blood);opacity:.4}
+.beat-study .beat-route span{color:var(--muted)}
+.beat-study.pumping .beat-route span:last-child,.beat-study:not(.pumping) .beat-route span:first-child{color:var(--blood);font-weight:700}
+.beat-study.pumping i:last-of-type::before,.beat-study:not(.pumping) i:first-of-type::before{content:"";position:absolute;top:-1px;left:0;height:4px;width:var(--position);background:currentColor;border-radius:2px}
+.beat-study .beat-route b{border:1.5px solid white;box-shadow:0 0 0 1px #07121f}
 .beat-route i::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg)}
-.beat-route b{display:none;position:absolute;top:50%;left:calc(3px + (100% - 13px)*var(--travel));transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 7px}
+.beat-route b{display:none;position:absolute;top:50%;left:var(--position);transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 7px}
 .heartbeat.pumping i:last-of-type,.heartbeat:not(.pumping) i:first-of-type{opacity:1}
 .heartbeat.pumping i:last-of-type b,.heartbeat:not(.pumping) i:first-of-type b{display:block}
 .beat-scrub{display:flex;align-items:center;gap:8px;color:var(--cyan);font-size:14px}
@@ -172,10 +196,31 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .heartbeat{position:relative;margin-top:4px}
   /* Use the space next to the short Heart title on shallow screens. */
   .beat-scrub{position:absolute;right:0;bottom:100%;width:calc(100% - 108px)}
-  .beat-scrub span{display:none}
+  .beat-scrub span{font-size:13px;text-align:right}
+  @container heart-article (max-width:355px){
+    #article .latin:has(+ .heartbeat:not([hidden]) .beat-scrub:not([hidden])){display:none}
+    .beat-scrub{width:calc(100% - 72px)}
+  }
   .beat-controls{margin-bottom:3px}
   .beat-controls button{padding-inline:8px}
   .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}
+}
+/* Leave enough space for the flow arrows and both circuit names when
+   the article shares a landscape phone screen with the model. */
+@container heart-article (max-width:320px){
+  .beat-controls{gap:4px}
+  .beat-controls button{min-width:44px;flex:1 1 44px;font-size:13px;padding-inline:2px}
+  .beat-controls .beat-once{flex-basis:74px}
+}
+@container heart-article (max-width:268px){
+  .beat-route{font-size:12px;grid-template-columns:38px 1fr 70px 1fr 38px;gap:4px}
+}
+@media (orientation:landscape){
+ @container heart-article (max-height:285px){
+  #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
+  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
+  .beat-note{font-size:13px;line-height:1.3}
+ }
 }
 .bite-stage{margin-top:14px;color:var(--cyan);font-size:16px;line-height:1.4;min-height:2.8em}
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
@@ -187,6 +232,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-motion button[aria-pressed="true"]{background:var(--cyan);color:#0c2030}
 .anatomy-motion>div:first-child button:first-child{flex:1;color:var(--cyan)}
 .anatomy-motion>div>span{align-self:center;width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.anatomy-motion .motion-angle{width:66px;white-space:pre;line-height:16px;font-size:12px;color:#ffda87}
+.anatomy-motion .motion-angle::first-line{font-size:15px;font-weight:600}
 .anatomy-motion input{flex:1;min-width:0;appearance:auto;height:44px;cursor:pointer;accent-color:var(--cyan);touch-action:pan-y}
 .anatomy-motion p{margin:0;min-height:3.4em}
 #article h3,.help h3{font-size:18px;letter-spacing:-.02em;line-height:1.35;margin:24px 0 10px;font-weight:650}
@@ -374,6 +421,24 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion button{padding-inline:7px}
   #article .anatomy-motion p{font-size:15px;line-height:1.4;min-height:2.8em}
 }
+/* Keep the title and Latin name in the same place when playback starts. */
+@container motion-article (max-height:280px){
+  #article h2[tabindex]{display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin{display:inline;font-size:13px}
+  #article .article-controls{padding-block:0}
+  .anatomy-motion{margin:2px 0}
+  .anatomy-motion>div:last-child{margin-top:3px}
+  #article .anatomy-motion p{font-size:14px;line-height:1.35}
+  .anatomy-motion input{height:36px}
+}
+@container motion-article (max-width:260px){
+  #article h2{font-size:21px}
+  .anatomy-motion>div{gap:3px}
+  .anatomy-motion button{font-size:13px;padding-inline:3px}
+  .anatomy-motion>div:first-child button:is(:first-child,:last-child) .icon{display:none}
+  .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
+  .anatomy-motion>div:last-child button:first-child{flex:1.6}
+}
 /* Keep the joint close-up clear of the controls in narrow viewers. */
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
   .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
@@ -409,6 +474,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .locator span{font-size:12px;padding:4px 7px}
 }
 #article:has(.urine-flow){container:urinary-article / size}
+@container urinary-article (max-width:268px){
+  .urine-flow>div{gap:4px}
+  .urine-flow button{padding-inline:3px}
+  .urine-flow .urine-play svg,.urine-flow [data-lesson-step] svg{display:none}
+}
+/* Keep the caption in view while tracing. Closing the trace restores the tabs. */
+@container urinary-article (max-height:410px){
+  .urine-flow:has(p:not([hidden])) + .anatomy-detail{display:none}
+}
 @container urinary-article (max-height:365px){
   #article .article-controls{margin-bottom:0;padding-block:2px}
   #article h2{margin:3px 0;font-size:24px}
@@ -434,6 +508,27 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing button{padding-inline:7px}
   .breathing>div{gap:4px}
 }
+/* Keep Step in place as the heartbeat phase name changes. */
+@container breath-article (max-width:340px){
+  .lung-speed{gap:1px;font-size:12px}
+  .lung-speed button{padding-inline:1px;font-size:13px}
+}
+@container breath-article (max-width:290px){
+  .lung-speed>button{flex:1 0 18%}
+  .lung-speed span{order:1;flex:0 0 68px}
+  .lung-speed>div{order:2;flex:1 0 60%;gap:4px}
+  .lung-speed input:not([hidden])~button{flex-basis:5.4em}
+}
+/* Keep the heart, its step button and the explanation together on short phones. */
+@container breath-article (max-height:355px){
+  #article h2:has(~ .lung-speed:not([hidden])){display:inline-block;margin-right:8px}
+  .latin:has(~ .lung-speed:not([hidden])){display:inline}
+  .anatomy-detail:has(+ .lung-speed:not([hidden])){margin-block:6px}
+  #article .lung-speed:not([hidden]) + p.detail-note{font-size:15px;line-height:1.35;min-height:2.7em}
+}
+@container breath-article (max-width:268px) and (max-height:355px){
+  #article .lung-speed:not([hidden]) + p.detail-note{font-size:14px}
+}
 @container breath-article (max-height:315px){
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article .eyebrow{font-size:11px;line-height:1.4}
@@ -443,13 +538,47 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 .breathing>span{display:block;min-height:3em;font-size:15px;line-height:1.5;color:#cce3ef}
 .breathing strong{color:var(--cyan);font-weight:650}
-.breathing .breath-guides[aria-pressed=true]{background:var(--cyan);color:#071824}
+.breathing .breath-compare{align-items:center;flex-wrap:nowrap;margin:2px 0}
+.breath-compare small{font-size:13px;color:var(--muted);flex:1;font-variant-numeric:tabular-nums;text-wrap:balance}
+.breath-compare button[aria-pressed=true],.breathing .breath-guides[aria-pressed=true]{background:var(--cyan);color:#071824}
+@container breath-article (max-width:268px){
+  .breath-step{min-width:44px}
+  .breath-step svg{display:none}
+  .breathing button{font-size:13px;padding-inline:5px}
+  .breathing>div>span{width:3ch}
+}
+/* Keep Step in place and both airflow comparisons visible on short phones. */
+@media (orientation:portrait){
+ @container breath-article (max-height:300px){
+   #article h2[tabindex]{display:inline-block;font-size:22px;margin:0 8px 0 0}
+   #article .latin{display:inline}
+   .breathing{margin-top:2px}
+   .breathing>div+div{margin-block:2px}
+   .breathing>span{line-height:1.35;min-height:2.7em}
+ }
+}
+@media (orientation:landscape){
+ @container breath-article (max-height:300px){
+   #article .article-controls{padding-block:0}
+   #article h2[tabindex]{display:inline-block;font-size:21px;line-height:24px;margin:0 7px 0 0}
+   #article .latin{display:inline;font-size:13px}
+   .breathing{margin-top:2px}
+   .breathing>div+div{margin-block:3px}
+   .breathing>span{font-size:13px;line-height:1.3;min-height:2.6em}
+ }
+}
 .windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
 .dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
 .windpipe-guide span,.dome-guide span{position:absolute;right:100%;padding-right:5px;top:-12px;white-space:nowrap;font-size:14px;font-weight:600}
-.windpipe-guide{color:#fff;border-top-width:1px}
+.windpipe-guide{color:#fff;border-top:0}
+.windpipe-guide::before{content:"";display:block;border-top:1px solid;transform-origin:left top;transform:skewY(var(--slope,0rad))}
 .windpipe-guide span{top:-9px}
 .dome-guide b{display:inline-block;width:13px;font-size:17px}
+.dome-guide i span{top:-10px;color:#ffda91;font-style:normal}
 .dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}
+@media(max-width:760px) and (orientation:landscape) and (max-height:510px){
+  .windpipe-guide span,.dome-guide span{right:auto;left:100%;padding:0 0 0 4px;font-size:12px}
+  .dome-guide::after{right:auto;left:-4px}
+}
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
 .airflow svg{display:block;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
