@@ -1944,8 +1944,9 @@ console.log('Subject and progress filters OK')
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
   const textures=[]
-  for(const key of ['lungs','thigh','chest','kidneys']){
-    const part={...plane,key,group:['lungs','kidneys'].includes(key)?'organs':'muscles'}
+  for(const key of ['lungs','thigh','chest','kidneys','small','colon']){
+    const group=['thigh','chest'].includes(key)?'muscles':'organs'
+    const part={...plane,key,group,styles:{organs:plane.style}}
     view.center[0]=0
     engine.draw([part],view)
     const first=frame
@@ -1981,6 +1982,23 @@ console.log('Subject and progress filters OK')
   }
   assert.ok(gastricLift(.29)>45)
   assert.ok(gastricLift(-.29)<0)
+  // The light should pick out exposed bends without brightening the
+  // creases or tinting the muted organs in Follow food.
+  for(const key of ['small','colon'])for(const moving of [true,false]){
+    function foldLight(x,ao,style=plane.style){
+      const vertices=plane.vertices.map((v,i)=>[x,.28,.89,ao][i%7-3]??v)
+      const part={...plane,key,vertices,style,styles:{organs:plane.style}}
+      engine.draw([part],view,moving)
+      const fold=frame
+      engine.draw([{...part,key:'other'}],view,moving)
+      if(style!==plane.style)assert.deepEqual(fold,frame)
+      return fold[1]-frame[1]
+    }
+    assert.ok(foldLight(.36,1)>45)
+    assert.ok(foldLight(-.36,1)<0)
+    assert.ok(foldLight(.36,0)<0)
+    foldLight(.36,1,[1,'63758a',1,0])
+  }
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}
