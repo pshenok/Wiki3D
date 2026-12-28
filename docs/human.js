@@ -305,9 +305,9 @@ function lungStudy(panel,side,initial){
        const active=panel.querySelector('[aria-pressed=true]')
        if(active)setPressed(active,false)
        setPressed(button,active!==button)
-       // A pan across the previous lobe can put the new one off screen.
+       // Even at normal scale, a pan can hide the next lobe behind the controls.
        // Keep the viewing angle and magnification as the target changes.
-       if(cam.zoom>1)cam.dx=cam.dy=0
+       cam.dx=cam.dy=0
        sync()
      }
      panel.append(button)
