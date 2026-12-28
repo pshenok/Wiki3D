@@ -39,7 +39,7 @@ function surface(g,nu,nv,at,color,opt){
 // The three rays arrive together even though their lengths differ.
 const interval=1.6
 const progress=t=>t/interval+1e-9
-const status=t=>Math.floor(progress(t))%5
+const status=t=>Math.floor(progress(t))%7
 
 // Alternate a still comparison with a gradual response to the new setting.
 function comparisonPhase(t){
@@ -199,6 +199,35 @@ export function create(){
   const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xffeba9)
   tip.rotation.z=-.48
 
+  // A ring marks the signal's position across the bundle. Its plane
+  // follows the local direction of the cord, even when viewed from behind.
+  const signal=new T.Group()
+  signal.name='optic signal'
+  nerve.add(signal)
+  const band=(x,r,color,intensity)=>{
+    const mesh=add(signal,new T.TorusGeometry(.419,r,10,40),color,
+      {emissive:color,emissiveIntensity:intensity})
+    mesh.rotation.y=PI/2
+    mesh.position.x=x
+  }
+  band(-.071,.039,0x003451,.2)
+  band(.071,.039,0x003451,.2)
+  band(0,.064,0x26ffea,.83)
+  function traceSignal(t,id){
+    const close=id==='nerve'
+    const stage=close?Math.floor(progress(t))%3:status(t)-4
+    const u=Math.max(0,(progress(t)%1-.45)/.55)
+    signal.visible=close||(!id&&(stage>0||stage===0&&u>0))
+    if(!signal.visible)return
+    // Keep the first whole-eye stop between the sclera and the label pin.
+    const start=close ? .085 : .22
+    const middle=close ? .5 : .37
+    const at=stage===0?start+(middle-start)*u:stage===1?middle+(.93-middle)*u:.93
+    signal.position.set(...cord(at))
+    signal.rotation.z=Math.atan2(-.62+.106*PI*cos(PI*at),Math.hypot(1.70,.21))
+    signal.rotation.y=Math.atan2(.21,1.70)
+  }
+
   // Keep the aperture fixed in the cutaway so all three rays clear it.
   // Only the isolated iris changes shape in response to light.
   const dome=(r,a)=>[-2.86+.84*r*r,1.465*r*cos(a),1.465*r*sin(a)]
@@ -337,12 +366,13 @@ export function create(){
     resizePupil(id==='iris'?-.14+.53*amount:0)
     accommodate(id==='lens'?amount:0,id==='lens')
     cap.visible=id==='nerve'
-    beams.visible=!id
+    traceSignal(t,id)
+    beams.visible=!id&&status(t)<=4
     for(const mesh of fullIris)mesh.visible=!!id
     for(const mesh of cutIris)mesh.visible=!id
     crystal.visible=!!id
     halfLens.visible=!id
-    const phase=status(t)
+    const phase=Math.min(status(t),4)
     const u=Math.max(0,(progress(t)%1-.45)/.55)
     for(const {pulse,curve,stops} of flashes){
       const start=stops[phase],end=stops[phase+1]??start
@@ -350,7 +380,7 @@ export function create(){
     }
     crystal.material.opacity=id?.87:.74
     glass.material.opacity=id?.64:.24
-    root.rotation.y=id&&!comparisons[id]?.033*sin(.39*t):0
+    root.rotation.y=id&&id!=='nerve'&&!comparisons[id]?.033*sin(.39*t):0
   }
   function view(id,aspect=1){
     const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.085]
@@ -361,5 +391,5 @@ export function create(){
     if(comparisons[id])return (Math.floor(progress(t)/2)+1)*2*interval
   }
   return {root,targets,view,update,interval,status,nextStep,articleDiagram,
-    statusInWhole:true,stepInArticle:id=>!!comparisons[id]}
+    statusInWhole:true,stepInArticle:id=>id==='nerve'||!!comparisons[id]}
 }

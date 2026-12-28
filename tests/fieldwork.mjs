@@ -127,11 +127,38 @@ for(const s of [-1,1]){
   assert.deepEqual(crystal.scale,originalScale)
   model.update(near,'lens')
   assert.ok(fibers.some(f=>!f.visible))
-  model.update(5*model.interval)
+  const signal=model.targets.nerve.getObjectByName('optic signal')
+  assert.ok(model.stepInArticle('nerve')&&!model.stepInArticle('retina'))
+  for(const id of ['','nerve']){
+    let lastX=0
+    for(let frame=0;frame<300;frame++){
+      const t=((id?0:4)+frame/100)*model.interval
+      model.update(t,id)
+      assert.equal(signal.visible,!!id||frame>=45)
+      assert.equal(beam.visible,!id&&frame<100)
+      if(!signal.visible)continue
+      const {x,y,z}=signal.position
+      const u=(x-2.08)/1.7
+      assert.ok(x>=lastX&&u>0&&u<1)
+      lastX=x
+      close(y,-.47-.62*u+.106*Math.sin(Math.PI*u))
+      close(z,-.39-.21*u)
+      const axis=new Vector3(1,0,0).applyQuaternion(signal.quaternion)
+      const tangent=new Vector3(1.7,-.62+.106*Math.PI*Math.cos(Math.PI*u),-.21)
+      close(axis.dot(tangent.normalize()),1)
+    }
+    close(lastX,2.08+1.7*.93)
+  }
+  model.update(5*model.interval,'retina')
+  assert.ok(!signal.visible&&!beam.visible)
+  model.update(7*model.interval)
+  assert.ok(!signal.visible)
   assert.deepEqual(crystal.scale,originalScale)
   assert.ok(fibers.every(f=>f.visible))
   assert.equal(beam.visible,true)
-  assert.equal(model.status(5*model.interval),0)
+  assert.equal(model.status(5*model.interval),5)
+  assert.equal(model.status(6*model.interval),6)
+  assert.equal(model.status(7*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {
