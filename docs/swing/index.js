@@ -1,4 +1,7 @@
 import {model,metal,bead,bar,path,sky,coral,aqua,tau} from '../lib/forms.js'
+// A short pendulum completes a round trip in two model seconds.
+// Use the same period for the animation and the completed-trip counters.
+const period=length=>2*Math.sqrt(length)
 export function create(){
   const {root,part,targets}=model()
   const steel=metal(0x93b8da)
@@ -14,14 +17,57 @@ export function create(){
     bar(g,steel,.029,[0,0,0],[0,-l,0])
     bead(g,steel,.138,0,0,0)
     path(root,metal(c),t=>[x+l*Math.sin(.42*(t-.5)),2.22-l*Math.cos(.42*(t-.5)),-.17],.015,34)
-    return {g,l,id,x}
+    return {g,l,id,x,seconds:period(l)}
   })
   function update(t){
-    for(const {g,l} of bobs)g.rotation.z=.21*Math.cos(tau*t/Math.sqrt(l)/2)
+    for(const {g,seconds} of bobs)g.rotation.z=.21*Math.cos(tau*t/seconds)
   }
   function view(id,aspect=1){
     const b=bobs.find(q=>q.id===id)
     return {center:b?[b.x,2.22-b.l/2,0]:[0,0,0],span:b?Math.max(2.45,(b.l+1.1)*Math.min(1,aspect)):Math.min(1,aspect)*Math.max(5.7,8.5/aspect),yaw:-.11,pitch:.082}
   }
-  return {root,targets,update,view}
+  function trips(t){
+    return bobs.map(({seconds})=>Math.floor(t/seconds))
+  }
+  function articleDiagram(article,id,refresh){
+    if(article.classList.contains('guided'))return
+    const panel=document.createElement('section')
+    panel.className='swing-trips'
+    const stops=[0,4,6,12]
+    panel.innerHTML=`<b>Round trips · <strong></strong></b>
+      <div class="swing-counts"><span>Short <b></b></span><span>Middle <b></b></span><span>Long <b></b></span></div>
+      <div role="group" aria-label="Pause at a model time">
+        ${stops.map(t=>'<button>'+t+' s</button>').join('')}
+      </div><span aria-live="polite"></span>`
+    article.querySelector('.latin').after(panel)
+    const clock=panel.querySelector('strong'),hint=panel.lastElementChild
+    const counts=panel.querySelectorAll('.swing-counts b')
+    const buttons=panel.querySelectorAll('button')
+    buttons.forEach((button,i)=>button.onclick=()=>refresh(true,stops[i]))
+    let last,previousStop,previousView
+    return (t,shown,playing)=>{
+      const tenth=Math.floor(t*10)
+      if(tenth!==last){
+        last=tenth
+        clock.textContent=(tenth/10).toFixed(1)+' s'
+        const values=trips(t)
+        counts.forEach((node,i)=>{
+          const value=String(values[i])
+          if(node.textContent!==value)node.textContent=value
+        })
+      }
+      const stop=!playing&&stops.includes(t)?t:-1
+      if(stop===previousStop&&shown===previousView)return
+      previousStop=stop
+      previousView=shown
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
+      const text=stop===0?'One long trip takes 4 s. How many short trips fit?':
+        stop===4?'Two short trips take as long as one long trip.':
+        stop===6?'Short and middle return. Long is on the other side.':
+        stop===12?'All three return together after 6, 4 and 3 trips.':
+        shown?'Choose Whole model to watch all three together.':'Watch the shorter pendulums return more often.'
+      hint.textContent=text
+    }
+  }
+  return {root,targets,update,view,trips,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
 }

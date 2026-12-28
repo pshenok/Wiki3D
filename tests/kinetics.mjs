@@ -322,6 +322,26 @@ import {create as lunarCycle} from '../docs/moon/index.js'
 console.log('Lunar phase order, Earth-facing camera and sunlight OK')
 
 // Two equal balls released together must leave as a pair at the other end.
+// Count only full pendulum trips and compare against the actual poses.
+{
+  const {create}=await import('../docs/swing/index.js')
+  const experiment=create()
+  const {short,middle,long}=experiment.targets
+  const angles=()=>[short,middle,long].map(bob=>bob.rotation.z)
+  experiment.update(0)
+  const start=angles()
+  for(const [time,counts] of [[0,[0,0,0]],[1.999,[0,0,0]],[4,[2,1,1]],[6,[3,2,1]],[12,[6,4,3]],[2,[1,0,0]]]){
+    experiment.update(time)
+    assert.deepEqual(experiment.trips(time),counts)
+    assert.equal(experiment.nextStep(time),Math.floor(time)+1)
+    for(const [i,angle] of angles().entries()){
+      if(time%(i+2)===0)assert.equal(angle,start[i])
+      else if(time%(i+2)===(i+2)/2)assert.equal(angle,-start[i])
+      else assert.ok(angle<start[i])
+    }
+  }
+}
+
 // Check the real support groups as well as the balls throughout both swings.
 {
   const {create,potentialShare}=await import('../docs/pendulum/index.js')
