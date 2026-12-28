@@ -56,6 +56,8 @@ export function texture(gl){
 export function tissue(d){
   if(d.group==='skeleton')return 1
   if(d.group==='muscles'||d.key==='diaphragm')return 2
+  // Respect the muted guide palette and translucent swallowing cutaway.
+  if(d.key==='stomach'&&d.style?.[2]===1&&d.style[1]===d.styles?.organs?.[1])return 10
   if(d.key==='lungs')return 3
   if(d.key==='brain'||d.key==='cerebellum')return 4
   if(d.name==='coronary_arteries')return 5

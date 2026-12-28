@@ -1224,6 +1224,10 @@ assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
 assert.equal(tissue(meshes.kidney_l),tissue(meshes.kidney_r))
 for(const name of ['bladder','liver'])assert.notEqual(tissue(meshes.kidney_l),tissue(meshes[name]))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
+const gastricWall=sceneParts('organs','stomach').find(d=>d.key==='stomach')
+assert.equal(tissue(gastricWall),10)
+assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
+assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
@@ -1951,6 +1955,18 @@ console.log('Subject and progress filters OK')
   }
   assert.ok(renalLift(-.41)>40)
   assert.equal(renalLift(.41),0)
+  // The stomach wall has a directional reflection. A grey teaching
+  // overlay should retain its neutral material even at the same angle.
+  function gastricLift(x){
+    const vertices=plane.vertices.map((v,i)=>[x,.27,.918][i%7-3]??v)
+    const part={...plane,vertices,key:'stomach',styles:{organs:plane.style}}
+    engine.draw([part],view)
+    const bright=frame[1]
+    engine.draw([{...part,key:'other'}],view)
+    return bright-frame[1]
+  }
+  assert.ok(gastricLift(.29)>45)
+  assert.ok(gastricLift(-.29)<0)
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}
