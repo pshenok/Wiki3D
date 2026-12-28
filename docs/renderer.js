@@ -371,7 +371,10 @@ export async function renderer(canvas,forceCPU=false) {
     // Keep the original pelvic and tubular meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
     const pelvicStudy=key==='pelvis-female'||key==='pelvis-male'
-    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
+    // The bowel loops already have over 8,000 source triangles each.
+    // Reuse the refined surface as soon as the camera stops.
+    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||
+      key==='bronchi'||key==='trachea'||key==='aorta'||key==='small'||key==='colon')
     const close=!(moving&&(dense||softwarePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
