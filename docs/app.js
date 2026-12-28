@@ -16,12 +16,21 @@ function setPressed(el,value){
 }
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
 let player, focus='', toast, returnLabel, returnControl
+let copyToast
+function dismissCopy(){
+  if(copyToast&&toast===copyToast){
+    clearTimeout(toast)
+    $('#message').hidden=true
+  }
+  copyToast=undefined
+}
 function notice(text){
   const m=$('#message')
   m.textContent=text
   m.hidden=false
   clearTimeout(toast)
   toast=setTimeout(()=>m.hidden=true,3400)
+  return toast
 }
 
 const creator=`<footer class="creator" lang="en">
@@ -94,6 +103,7 @@ function linkGroup(title,items,cross=false){
 }
 function openPart(key,push=true,state={}){
   if(!Object.hasOwn(A,key))return
+  dismissCopy()
   if(pop.open)pop.close()
   // Anatomy rebuilds its labels on return. Keep the original part ID.
   if(!focus){
@@ -129,9 +139,11 @@ function openPart(key,push=true,state={}){
     const link=new URL(urlFor(section,key),location.href).href+extra
     try{
       await navigator.clipboard.writeText(link)
-      notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
+      // Even the same article can reopen at a different lesson step.
+      if(!copyButton.isConnected||article.hidden)return
+      copyToast=notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
-      if(a.id!==focus||pop.open)return
+      if(!copyButton.isConnected||article.hidden||pop.open)return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
       input.value=link
@@ -177,6 +189,7 @@ function openPart(key,push=true,state={}){
   }else article.querySelector('h2').focus({preventScroll:true})
 }
 function home(push=true){
+  dismissCopy()
   if(pop.open)pop.close()
   const active=document.activeElement
   const restore=focus&&(article.contains(active)||active===$('#home')||active===document.body)
