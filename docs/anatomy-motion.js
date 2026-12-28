@@ -115,13 +115,14 @@ export function motionControls(article,icon,motion,change,initial=null){
     '<button data-lesson-step aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" list="motionSteps" aria-label="'+motion.label+' progress">'+
     '<datalist id="motionSteps">'+motion.steps.map(({at})=>'<option value="'+motionPercent(at)+'"></option>').join('')+'</datalist></div>'+
-    '<p></p><div hidden>'+
+    '<p></p><span role="status" aria-atomic="true"></span><div hidden>'+
     '<button aria-pressed="false" title="Pause at each step to read the explanation">Auto-pause</button>'+
     '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
     '<button aria-pressed="false" title="Repeat after the last step">Loop</button>'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div>'
   article.querySelector('.latin').after(box)
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
+  const status=box.querySelector('[role=status]')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   // Keep the angle readable when the camera crops or hides the 3D guide.
@@ -157,7 +158,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     speed=speed===1 ? .5 : 1
     slow.setAttribute('aria-pressed',String(speed===.5))
   }
-  function paint(){
+  function paint(announce=false){
     const percent=motionPercent(progress)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
     const index=stepIndex(motion.steps,progress)
@@ -175,8 +176,12 @@ export function motionControls(article,icon,motion,change,initial=null){
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
     if(note.textContent!==text)note.textContent=text
+    // The caption may have appeared earlier with live updates off.
+    // Announce the actual stop once, even if the words stayed the same.
+    if(announce)status.textContent='Paused. '+description
+    else if(status.textContent)status.textContent=''
   }
-  function set(on,run){
+  function set(on,run,announce=false){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
@@ -189,8 +194,9 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')
     back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
-    note.setAttribute('aria-live',run?'off':'polite')
-    paint()
+    if(!announce)note.setAttribute('aria-live',run?'off':'polite')
+    paint(announce)
+    if(announce)note.setAttribute('aria-live','polite')
     change(reframe)
   }
   play.onclick=()=>{if(progress===1&&held===null)progress=0;set(true,!playing)}
@@ -228,7 +234,7 @@ export function motionControls(article,icon,motion,change,initial=null){
         const frame=cycleFrame(motion.steps,progress,held,Math.min(160,time-previous),stop,speed,loop.getAttribute('aria-pressed')==='true')
         progress=frame.progress
         held=frame.held
-        if(progress===stop&&held===null)set(true,false)
+        if(progress===stop&&held===null)set(true,false,autoPause.getAttribute('aria-pressed')==='true')
         else paint()
       }
       previous=running&&playing?time:undefined
