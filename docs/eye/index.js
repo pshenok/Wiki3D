@@ -160,7 +160,9 @@ export function create(){
     t=signalTime(t,from,to)
     if(!comparisons[to])return t
     pathTime=t
-    return comparisonTimes.get(to)??t
+    // A ray stop may coincide with the first frame of a transition.
+    // Start each new experiment with its first setting fully applied.
+    return comparisonTimes.get(to)??0
   }
   const root=new T.Group(),targets={}
   function part(name,anchor){

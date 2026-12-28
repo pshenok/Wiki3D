@@ -195,13 +195,19 @@ for(const s of [-1,1]){
     close(model.timeForView(local+cycle*3*model.interval,'nerve',''),step*model.interval)
   }
   close(model.timeForView(2*model.interval,'','nerve'),0)
-  close(model.timeForView(2*model.interval,'','lens'),2*model.interval)
+  // Pausing at the cornea must not open a flat lens marked Up close.
+  const lensStart=model.timeForView(model.interval,'','lens')
+  close(lensStart,0)
+  close(model.nextStep(lensStart,'lens'),near)
   // A comparison can be paused halfway through its response. Keep the
   // two settings independent of each other and of the optic nerve clock.
   const savedSignal=5.75*model.interval
   const rounding=1.5*model.interval
-  close(model.timeForView(rounding,'lens',''),2*model.interval)
-  model.timeForView(savedSignal,'','iris')
+  close(model.timeForView(rounding,'lens',''),model.interval)
+  const irisStart=model.timeForView(savedSignal,'','iris')
+  close(irisStart,0)
+  model.update(irisStart,'iris')
+  close(radius(),narrow)
   close(model.timeForView(dim,'iris','lens'),rounding)
   close(model.timeForView(rounding,'lens','nerve'),1.75*model.interval)
   close(model.timeForView(1.75*model.interval,'nerve','iris'),dim)
