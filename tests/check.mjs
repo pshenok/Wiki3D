@@ -1248,6 +1248,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
     const levels=rounds(name.startsWith('vena_cava_')||part.key==='spine'?{...part,name,surfaceKey:part.key}:
       heartParts.find(d=>d.name===name)??{...part,name})
+    if(part.key==='ribs')assert.equal(levels,1,name)
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
     const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
@@ -1295,7 +1296,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         assert.ok(next.vertices.every(Number.isFinite),name)
         assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
         let offset=0
-        const roundedBone=limb||part.key==='spine'
+        const roundedBone=limb||part.key==='spine'||part.key==='ribs'
         const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
         if(adaptive){
           assert.ok(next.indices.length>mesh.indices.length)
