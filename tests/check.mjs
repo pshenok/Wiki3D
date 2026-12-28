@@ -674,7 +674,7 @@ for(const key of ['kidneys','bladder']){
   const {parts,selection}=detailView(source,key,'urinary',false)
   assert.equal(selection,'urinary')
   assert.ok(parts.every(d=>d.surfaceKey==='urinary'))
-  assert.ok(parts.every(d=>d.key==='ureter'?!rounds(d):rounds(d)===2))
+  assert.ok(parts.every(d=>rounds(d)===(d.key==='ureter'?1:2)))
   assert.ok([...source,...context].every(d=>!d.surfaceKey))
   assert.deepEqual(parts.map(d=>d.name).sort(),['bladder','kidney_l','kidney_r','ureter_l','ureter_r'])
   const frame=bounds(key,parts)
@@ -1130,6 +1130,9 @@ function checkUreter(raw,indices,side){
   const data=new DataView(raw.buffer)
   const vertices=Array.from({length:raw.length/12},(_,k)=>new Vector3(
     data.getInt16(k*12,true)/36000,data.getInt16(k*12+2,true)/36000+.86,data.getInt16(k*12+4,true)/36000))
+  checkUreterPath(vertices,indices,side)
+}
+function checkUreterPath(vertices,indices,side){
   const ray=new Ray(new Vector3(),new Vector3(1,.031,.017).normalize()),hit=new Vector3()
   let previous,direction
   for(let i=0;i<=500;i++){
@@ -1254,7 +1257,8 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(['quadriceps_l','hamstrings_l','calf_l','shin_muscles_l','hand_muscles_l','forearm_muscles_l'].includes(name))checkLimbMuscle(name,raw)
     assert.ok(new Uint16Array(indices.buffer).every(x=>x<n),name)
     if(part.key==='ureter')checkUreter(raw,new Uint16Array(indices.buffer),name==='ureter_l'?0:1)
-    const levels=rounds(name.startsWith('vena_cava_')||part.key==='spine'?{...part,name,surfaceKey:part.key}:
+    const levels=rounds(part.key==='ureter'?{...part,name,surfaceKey:'urinary'}:
+      name.startsWith('vena_cava_')||part.key==='spine'?{...part,name,surfaceKey:part.key}:
       heartParts.find(d=>d.name===name)??{...part,name})
     if(part.key==='ribs')assert.equal(levels,1,name)
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
@@ -1304,6 +1308,11 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         assert.ok(next.vertices.every(Number.isFinite),name)
         assert.ok(next.indices.every(x=>x<next.vertices.length/7),name)
         let offset=0
+        const ureter=part.key==='ureter'
+        if(ureter){
+          const points=Array.from({length:next.vertices.length/7},(_,i)=>new Vector3().fromArray(next.vertices,i*7))
+          checkUreterPath(points,next.indices,name==='ureter_l'?0:1)
+        }
         const roundedBone=limb||part.key==='spine'||part.key==='ribs'
         const adaptive=['heart','liver','pancreas','brainstem'].includes(name)
         if(adaptive){
@@ -1313,17 +1322,17 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         for(let j=0;j<mesh.indices.length;j+=3){
           const normal=faceNormal(mesh,j)
           const [a,b,c]=mesh.indices.subarray(j,j+3)
-          if(roundedBone)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
+          if(roundedBone||ureter)for(const [i,u,v] of [[1,a,b],[5,b,c],[2,c,a]]){
             const mid=next.indices[offset+i]*7
             const delta=[0,1,2].map(k=>next.vertices[mid+k]-(original[7*u+k]+original[7*v+k])/2)
-            assert.ok(Math.hypot(...delta)<=.0002501,name+' excessive bend')
+            assert.ok(Math.hypot(...delta)<=(ureter?.0001001:.0002501),name+' excessive bend')
           }
           const children=1+splitEdge(name,original,a,b)+splitEdge(name,original,b,c)+splitEdge(name,original,c,a)
           for(let t=0;t<children;t++,offset+=3){
             const child=faceNormal(next,offset)
             const alignment=normal.reduce((sum,x,k)=>sum+x*child[k],0)
             assert.ok(alignment>=0,name+' reversed face')
-            if((adaptive||roundedBone)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
+            if((adaptive||roundedBone||ureter)&&normal.some(x=>x!==0))assert.ok(alignment>0,name+' collapsed face')
           }
         }
         assert.equal(offset,next.indices.length)
