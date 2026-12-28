@@ -391,6 +391,27 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     rex.update(2*rex.interval,id)
     assert.equal(guide.visible,false)
   }
+  // Each ring follows a real claw tip, from the midline outward on
+  // both feet. Rewind, wrap and leave the comparison without stale rings.
+  const rings=rex.root.getObjectsByProperty('name','current toe')
+  assert.equal(rings.length,2)
+  for(const step of [0,1,2,3,4,7,6,5]){
+    rex.update(step*rex.interval,'legs')
+    for(const ring of rings){
+      assert.equal(ring.visible,step%4!==0)
+      if(!ring.visible)continue
+      const tip=ring.position
+      assert.ok(claws.some(v=>v.distanceTo(tip)<1e-6))
+      const toes=claws.filter(v=>v.z*tip.z>0&&v.y<.023)
+      const offsets=[...new Set(toes.map(v=>Math.abs(v.z)))].sort((a,b)=>a-b)
+      assert.ok(Math.abs(Math.abs(tip.z)-offsets[step%4-1])<1e-6)
+    }
+    if(step%4)assert.ok(rings[0].position.z*rings[1].position.z<0)
+  }
+  for(const id of ['','arms','jaws']){
+    rex.update(2*rex.interval,id)
+    assert.ok(rings.every(r=>!r.visible))
+  }
   const marks=vertices(guide.children[0])
   for(const side of [-1,1]){
     const ends=claws.filter(v=>v.z*side>0&&v.y<.023)

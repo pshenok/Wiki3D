@@ -145,6 +145,10 @@ export function create(){
   // extends past the dashed line, even when the foot is turned.
   const reach=group(root)
   reach.name='toe reach'
+  // Mark the current claw on both feet even when several pads are lit.
+  const pointers=[]
+  const ring=new T.TorusGeometry(.066,.016,6,24)
+  const ivoryRing=new T.MeshBasicMaterial({color:0xfff7d1})
   const gold=new T.MeshBasicMaterial({color:0xffd36b})
   for(const s of [-1,1]){
     const append=(row,p)=>s<0?row.unshift(p):row.push(p)
@@ -211,6 +215,11 @@ export function create(){
       tips.push(clawPoint(0,1))
     }
     for(const tip of tips)oval(reach,tip,.017,gold,8)
+    const pointer=new T.Mesh(ring,ivoryRing)
+    pointer.name='current toe'
+    pointer.rotation.x=Math.PI/2
+    root.add(pointer)
+    pointers.push({pointer,order:s<0?tips.slice().reverse():tips})
     const [first,,last]=tips
     const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
     for(let j=0;j<8;j++){
@@ -284,9 +293,9 @@ export function create(){
       note.className='bite-stage'
       note.setAttribute('aria-live','polite')
       const captions=['Which toe reaches farthest? Press Step to compare.',
-        '1 of 3 · Start with the inner toe.',
+        '1 of 3 · The ring marks the inner toe.',
         '2 of 3 · The middle toe reaches past the gold line.',
-        '3 of 3 · The outer toe completes the fan.']
+        '3 of 3 · The ring now marks the outer toe.']
       article.querySelector('.latin').after(views,note)
       return (t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
@@ -328,7 +337,12 @@ export function create(){
     }
   }
   function update(t=0,id=''){
-    reach.visible=id==='legs'&&digitStep(t)%4===2
+    const toe=id==='legs'?digitStep(t)%4:0
+    reach.visible=toe===2
+    for(const {pointer,order} of pointers){
+      pointer.visible=toe>0
+      if(toe)pointer.position.fromArray(order[toe-1])
+    }
     jaws.visible=id!=='legs'
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
