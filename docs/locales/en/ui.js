@@ -5,6 +5,8 @@ export const ui = {
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
   intestineView:'Compare intestines', alone:'Alone', together:'Together', seeThrough:'See through',
+  biliaryView:'Compare liver and gallbladder',
+  biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineNote:'The blue-green large intestine frames the orange coils of the small intestine.',
   kidneyStart:'Kidneys', bladderEnd:'Bladder', urinePosition:'Position along the ureters from kidneys to bladder',
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',

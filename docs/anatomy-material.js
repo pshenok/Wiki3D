@@ -91,7 +91,7 @@ void main(){
    float variation=.14*broad+.11*detail+.095*pores;
    // Fine variations belong to the surface and stay put during rotation.
    vec2 micro=vec2(dFdx(pores),dFdy(pores));
-   vec3 coat=normalize(n-vec3(micro*(bone?.13:.24),0.));
+   vec3 coat=normalize(n-vec3(micro*(bone?.13:tissue==8?.07:.24),0.));
    h=sat(dot(coat,normalize(vec3(-.49,.58,.83))));
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
    float gloss=.98;
@@ -118,6 +118,12 @@ void main(){
      gloss=.71;
    }else if(tissue==5){
      c=vec3(1.,.62,.33);
+   }else if(tissue==8){
+     // A smoother capsule over dark, warm tissue. Keep the large
+     // contours legible without a granular highlight on every ridge.
+     variation=.105*broad+.048*detail+.035*pores;
+     c*=vec3(.87,.89,.83);
+     gloss=.82;
    }else if(tissue==7){
      variation+=.23*texture(grain,p*vec3(23.,3.,14.)+broad).r-.115;
      c*=vec3(.88,.76,.83);
@@ -133,7 +139,8 @@ void main(){
    vec3 scatter=bone?vec3(.41,.26,.17):vec3(.48,.125,.095);
    diffuse*=mix(scatter,vec3(1.),shadow);
    float sheen=.155*pow(h,15.)+.33*pow(h,104.)+.12*pow(h2,48.);
-   vec3 reflected=vec3(1.,.92,.83)*gloss*sheen*(1.+.68*pores);
+   if(tissue==8)sheen=.22*pow(h,12.)+.21*pow(h,76.)+.15*pow(h2,26.);
+   vec3 reflected=vec3(1.,.92,.83)*gloss*sheen*(1.+(tissue==8?.18:.68)*pores);
    vec3 edge=vec3(.29,.42,.56)*side*side+vec3(.09,.13,.16)*rim;
    c=diffuse+(reflected+edge)*shadow;
    if(style==3)c*=.87+.13*front;

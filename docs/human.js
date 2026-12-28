@@ -5,6 +5,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
+import {digestivePairs} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
@@ -235,7 +236,7 @@ function detailControls(){
  const paired=pairedArticles.has(focus)
  const lungs=focus==='lungs'
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
- const intestine=focus==='small'||focus==='colon'
+ const digestive=digestivePairs.get(focus)
  const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
  const group=document.createElement('div')
@@ -260,8 +261,8 @@ function detailControls(){
    group.classList.add('brain-parts')
    group.ariaLabel=ui.brainView
    options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
- }else if(intestine){
-   group.ariaLabel=ui.intestineView
+ }else if(digestive){
+   group.ariaLabel=digestive.surface==='biliary'?ui.biliaryView:ui.intestineView
    options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
    group.ariaLabel=ui.airwayView
@@ -319,8 +320,8 @@ function detailControls(){
      const heartOverlay=lungs&&(value==='withHeart'||!value&&selection==='withHeart')
      // Preserve the angle and zoom for overlays on the same anatomy.
      // Refit only when adding or removing the rest of an organ system.
-     if(inBody&&(intestine||airway||heart||heartOverlay)){
-       const refit=(intestine||airway)&&!!value!==!!selection||
+     if(inBody&&(digestive||airway||heart||heartOverlay)){
+       const refit=(digestive||airway)&&!!value!==!!selection||
          heartOverlay&&(selection==='l'||selection==='r')
        selection=value
        if(refit)cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
@@ -355,13 +356,13 @@ function detailControls(){
        }
        return
      }
-     const samePair=intestine&&selection!==''&&value!==''
+     const samePair=digestive&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
      // Compare sides from the same angle. Lung lobes and the urinary tract
      // have dedicated viewing angles that reveal otherwise hidden details.
      const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
-     const keepAngle=!inBody&&(airway||intestine||eggPath||compareSides)
+     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides)
      selection=value
      inBody=false
      // Fit the new extent without losing the viewing angle.
@@ -427,10 +428,10 @@ function detailControls(){
    }
    note.append('Find the ',name('uterus','uterus'),' in the center and an ',name('ovaries','ovary'),' near each ',name('tubes','fallopian tube'),'.')
    group.after(note)
- }else if(heart||regions||intestine||lungs||focus==='pelvis'){
+ }else if(heart||regions||digestive||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
-   note.textContent=lungs?ui.heartNotch:intestine?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
    if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
    const lastControl=article.querySelector('.lung-speed')??group
    lastControl.after(note)
@@ -541,7 +542,7 @@ function sync(){
    flow=null
  }
  const copy=article.querySelector('.copyLink')
- if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,visible.selection,inBody&&sex)
+ if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,inBody&&digestivePairs.has(focus)?selection:visible.selection,inBody&&sex)
  const eggContext=article.querySelector('.egg-context')
  if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')
@@ -611,7 +612,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
-   if(note&&(focus==='small'||focus==='colon'||focus==='heart'||selection==='withHeart'))note.hidden=false
+   if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){
    const target=region.cava?[region.cava]:region.selected

@@ -529,6 +529,33 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
   assert.equal(source.length,2)
 }
+for(const key of ['liver','gallbladder']){
+  const source=sceneParts('organs',key)
+  const pair=detailView(source,key,'together',false).parts
+  const cut=detailView(source,key,'inside',false).parts
+  assert.deepEqual(pair.map(d=>d.key),['gallbladder','liver'])
+  assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  assert.deepEqual(bounds(key,pair),bounds(key,cut))
+  assert.ok([...pair,...cut].every(d=>d.surfaceKey==='biliary'))
+  assert.ok(cut[1].cutaway&&cut[1].style[2]>0&&cut[1].style[2]<.5)
+  assert.deepEqual(cut[0].style,pair[0].style)
+  for(const sex of ['male','female']){
+    const context=sceneParts('organs',key,true,sex)
+    const original=context.map(d=>d.style.slice())
+    for(const [selection,close] of [['together',pair],['inside',cut]]){
+      const body=structureContext(context,key,selection)
+      assert.deepEqual(body.frameParts.map(d=>d.style),close.map(d=>d.style))
+      assert.equal(body.parts.length,context.length)
+      for(const d of body.frameParts){
+        assert.equal(d.bytes,context.find(p=>p.key===d.key).bytes)
+        assert.ok(!d.surfaceKey)
+      }
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+    }
+    assert.deepEqual(context.map(d=>d.style),original)
+  }
+}
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -1193,6 +1220,7 @@ for(const side of ['Left','Right']){
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
+assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 // A ray starting inside the closed tube crosses its surface an odd number
@@ -1357,6 +1385,7 @@ for(const [key,choices] of Object.entries({
   uterus:['together'],mammary:['l','r'],
   brain:['skull','brainstem','cerebellum'],skull:['jaws','teeth'],
   heart:['trace','isolated'],lungs:['withHeart'],
+  liver:['together','inside'],gallbladder:['together','inside'],
   small:['together','inside'],colon:['together','inside'],
   trachea:['airways','lungs'],bronchi:['airways','lungs'],
   spine:Object.keys(spineRegions),arteries:Object.keys(vesselRegions.arteries),

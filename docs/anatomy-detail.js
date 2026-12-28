@@ -81,7 +81,14 @@ const studyViews={
 }
 for(const [key,regions] of Object.entries(vesselRegions))studyViews[key]=namedViews(...Object.keys(regions))
 for(const key of eggPathOrgans)studyViews[key]=namedViews('together')
-for(const key of ['small','colon'])studyViews[key]=namedViews('together','inside')
+const bowel={inner:'small',outer:'colon',surface:'intestines',colors:['ffba75','59cdd0'],opacity:.28}
+const biliary={inner:'gallbladder',outer:'liver',surface:'biliary',colors:['68e3a4','ab3734'],opacity:.23}
+export const digestivePairs=new Map()
+for(const pair of [bowel,biliary])for(const key of [pair.inner,pair.outer]){
+  digestivePairs.set(key,pair)
+  studyViews[key]=namedViews('together','inside')
+}
+const comparing=(key,choice)=>digestivePairs.has(key)&&(choice==='together'||choice==='inside')
 for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
@@ -100,6 +107,7 @@ export function sharedBody(hash,key){
   if(extra.length||!['male','female'].includes(sex))return
   if((referenceFor(key)??sex)!==sex)return
   if(!pairedArticles.has(key)){
+    if(comparing(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
     if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
     return
@@ -111,6 +119,7 @@ export function studySuffix(key,selection,body){
   if(body){
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
+    if(comparing(key,selection))return prefix+'-'+selection
     if(!pairedArticles.has(key))return prefix
     if(Object.hasOwn(sides,selection))return prefix+'-'+sides[selection]
   }
@@ -125,10 +134,11 @@ export function detailView(items,key,selection,inBody){
   if(!inBody&&selection==='together'&&eggPathOrgans.includes(key)){
     return {selection,parts:eggPathParts()}
   }
-  if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
-    const parts=intestineLayers(sceneParts('organs','small'),sceneParts('organs','colon'),selection)
+  if(!inBody&&comparing(key,selection)){
+    const pair=digestivePairs.get(key)
+    const parts=digestiveLayers(pair,sceneParts('organs',pair.inner),sceneParts('organs',pair.outer),selection)
     // Reuse both smooth surfaces when switching the outer wall on and off.
-    for(const part of parts)part.surfaceKey='intestines'
+    for(const part of parts)part.surfaceKey=pair.surface
     return {selection,parts}
   }
   if(!inBody&&selection==='urinary'&&(key==='kidneys'||key==='bladder')){
@@ -258,9 +268,10 @@ export function structureContext(items,key,selection){
   if(key==='lungs'&&selection==='withHeart')return heartbeatContext(items)
   if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
   if(selection==='urinary'&&(key==='kidneys'||key==='bladder'))return urinaryContext(items)
-  if((key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
-    const frameParts=intestineLayers(items.filter(d=>d.key==='small'),items.filter(d=>d.key==='colon'),selection)
-    const background=items.filter(d=>d.key!=='small'&&d.key!=='colon')
+  if(comparing(key,selection)){
+    const pair=digestivePairs.get(key)
+    const frameParts=digestiveLayers(pair,items.filter(d=>d.key===pair.inner),items.filter(d=>d.key===pair.outer),selection)
+    const background=items.filter(d=>d.key!==pair.inner&&d.key!==pair.outer)
     return {parts:[...frameParts,...background],frameParts}
   }
   if(key==='brain')return brainContext(items,selection)
@@ -277,12 +288,12 @@ export function structureContext(items,key,selection){
   return {parts,selected}
 }
 
-// Render the opaque coils first. Only the outer frame becomes translucent.
-function intestineLayers(small,colon,selection){
-  const parts=small.map(d=>({...d,style:[1,'ffba75',1,0]}))
+// Draw the smaller organ first so it stays visible through the larger one.
+function digestiveLayers({colors,opacity},inner,outer,selection){
+  const parts=inner.map(d=>({...d,style:[1,colors[0],1,0]}))
   const seeThrough=selection==='inside'
-  for(const d of colon){
-    parts.push({...d,cutaway:seeThrough,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
+  for(const d of outer){
+    parts.push({...d,cutaway:seeThrough,style:[1,colors[1],seeThrough?opacity:1,seeThrough?1:0]})
   }
   return parts
 }
