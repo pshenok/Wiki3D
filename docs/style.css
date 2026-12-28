@@ -494,6 +494,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article .anatomy-motion[data-motion=digestion] input{height:30px}
   #article .anatomy-motion[data-motion=digestion] p{min-height:2lh}
 }
+/* Both intestine names can wrap onto a second line in landscape.
+   Keep the organ title and the full row of playback controls in view. */
+@container motion-article (max-width:260px) and (max-height:260px){
+  #article:has([data-motion=digestion]) :is(.eyebrow,.latin){display:none}
+}
 @container motion-article (max-width:260px) and (max-height:280px){
   #article:has([data-motion=digestion]) h2[tabindex]{font-size:17px}
   #article .anatomy-motion[data-motion=digestion] p{min-height:3lh}
