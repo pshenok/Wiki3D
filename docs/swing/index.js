@@ -61,14 +61,15 @@ export function create(){
         '<span>'+name+' <b></b><progress aria-label="'+name+' pendulum round trip" value="0"></progress></span>').join('')}</div>
       <div role="group" aria-label="Pause at a model time">
         ${stops.map(t=>'<button>'+t+' s</button>').join('')}
-      </div><span aria-live="polite"></span>`
+      </div><span aria-live="polite" aria-atomic="true"><span class="swing-summary"></span><span></span></span>`
     article.querySelector('.latin').after(panel)
-    const clock=panel.querySelector('strong'),hint=panel.lastElementChild
+    const clock=panel.querySelector('strong'),hint=panel.lastElementChild.lastElementChild
     const counts=panel.querySelectorAll('.swing-counts b')
     const bars=panel.querySelectorAll('progress')
     const buttons=panel.querySelectorAll('button')
     buttons.forEach((button,i)=>button.onclick=()=>refresh(true,stops[i]))
-    let last,previousStop,previousView
+    const summary=panel.querySelector('.swing-summary')
+    let last,previousStop,previousView,previousPause
     return (t,shown,playing)=>{
       const tenth=Math.floor(t*10)
       if(tenth!==last){
@@ -82,7 +83,14 @@ export function create(){
         })
       }
       const stop=!playing&&Number.isInteger(t)&&checkpoints[t]?t:-1
-      if(stop===previousStop&&shown===previousView)return
+      // Read the clock and all three counts together on pause or Step.
+      // The live region stays quiet while the clock advances.
+      const pause=playing?null:tenth
+      if(stop===previousStop&&shown===previousView&&pause===previousPause)return
+      previousPause=pause
+      const [short,middle,long]=trips(t)
+      summary.textContent=playing?'':(tenth/10).toFixed(1)+' seconds. Completed round trips. '+
+        'Short '+short+', middle '+middle+', long '+long+'. '
       previousStop=stop
       previousView=shown
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
