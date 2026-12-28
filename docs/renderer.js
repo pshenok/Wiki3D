@@ -21,7 +21,7 @@ function webgl(canvas, gl) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
+  for(const name of ['rot','center','extent','alpha','color','style','pulse','stretch','hover','tissue','paintedBone','pass','grain','depths'])u[name]=gl.getUniformLocation(program,name)
   const shadows=contacts(gl)
   texture(gl)
   gl.uniform1i(u.grain,1)
@@ -105,6 +105,8 @@ function webgl(canvas, gl) {
         gl.depthMask(!order)
         gl.uniform1i(u.tissue,tissue(d))
         if(!depthOnly){
+          // Both tooth rows share a dynamic mesh but keep their natural colour.
+          if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.dynamic&&d.name!=='teeth'?1:0)
           gl.uniform1i(u.style,id)
           gl.uniform1f(u.alpha,alpha)
           gl.uniform3fv(u.color,rgb(col))
