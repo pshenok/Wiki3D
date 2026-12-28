@@ -15,7 +15,7 @@ function setPressed(el,value){
   }
 }
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
-let player, focus='', toast, returnLabel
+let player, focus='', toast, returnLabel, returnControl
 function notice(text){
   const m=$('#message')
   m.textContent=text
@@ -92,14 +92,17 @@ function linkGroup(title,items,cross=false){
     return '<button data-path="'+k+'">'+copy+'</button>'
   }).join('')+'</div>'
 }
-function openPart(key,push=true){
+function openPart(key,push=true,state={}){
   if(!Object.hasOwn(A,key))return
   if(pop.open)pop.close()
   // Anatomy rebuilds its labels on return. Keep the original part ID.
-  if(!focus)returnLabel=document.activeElement.closest('#labels button')?.dataset.key
+  if(!focus){
+    returnLabel=document.activeElement.closest('#labels button')?.dataset.key
+    returnControl=document.activeElement.closest('#comparePelvis')
+  }
   focus=key
   const a=A[key]
-  if(push&&location.hash!=='#'+key)history.pushState({key},'',urlFor(section,key))
+  if(push&&location.hash!=='#'+key)history.pushState({...state,key},'',urlFor(section,key))
   document.title=a.name+' — Wiki3D'
   stage.classList.add('reading')
   $('#home').hidden=false
@@ -114,18 +117,20 @@ function openPart(key,push=true){
     '<div class="src">'+ui.source+' <a href="'+a.url+'" target="_blank" rel="noopener noreferrer">'+a.source+icon('ExternalLink')+'</a></div>'
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
+  const copyButton=$('.copyLink')
+  const studyLink=link=>link+(copyButton.dataset.study??'')
   $('.copyLink').onclick=async()=>{
     const {percent,suffix=''}=player?.motionPosition??{}
     const position=(percent??'')+suffix
     const link=new URL(urlFor(section,key),location.href).href+(position?'@'+position:'')
     try{
-      await navigator.clipboard.writeText(link)
+      await navigator.clipboard.writeText(studyLink(link))
       notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
       if(a.id!==focus||pop.open)return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
-      input.value=link
+      input.value=studyLink(link)
       input.focus()
       input.select()
     }
@@ -138,7 +143,13 @@ function openPart(key,push=true){
   remember(a.path)
   player?.select(focus)
   article.scrollTop=0
-  article.querySelector('h2').focus({preventScroll:true})
+  // Keyboard users returning to the comparison can continue with the next organ.
+  const organ=key==='pelvis'&&history.state?.pelvicView?.returnOrgan
+  const button=organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
+  if(button&&button.getClientRects().length){
+    button.focus({preventScroll:true})
+    button.scrollIntoView({block:'nearest'})
+  }else article.querySelector('h2').focus({preventScroll:true})
 }
 function home(push=true){
   if(pop.open)pop.close()
@@ -153,11 +164,11 @@ function home(push=true){
   if(push&&location.hash)history.pushState(null,'',urlFor(section))
   player?.select('')
   if(restore){
-    const label=returnLabel&&$$('#labels button').find(el=>el.dataset.key===returnLabel)
+    const label=returnControl||returnLabel&&$$('#labels button').find(el=>el.dataset.key===returnLabel)
     const target=label&&label.getClientRects().length?label:$('#model')
     target.focus({preventScroll:true})
   }
-  returnLabel=undefined
+  returnLabel=returnControl=undefined
 }
 function route(){
   if(!section)return

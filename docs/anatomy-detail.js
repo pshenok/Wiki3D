@@ -1,11 +1,11 @@
-import {sceneParts} from './renderer.js'
+import {referenceFor,sceneParts} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
 export const pairedArticles=new Map([
-  ['hands','l'],['feet','l'],['forearm','l'],['humerus','l'],['deltoid','l'],['upperarm','l'],
+  ['patella','l'],['hands','l'],['feet','l'],['forearm','l'],['humerus','l'],['deltoid','l'],['upperarm','l'],
   ['lungs',''],['kidneys',''],['clavicle',''],['scapula',''],['femur',''],['shin',''],['thigh',''],
-  ['calf',''],['ribs',''],['chest',''],['back','']
+  ['calf',''],['ribs',''],['chest',''],['back',''],['ovaries',''],['tubes',''],['mammary','']
 ])
 
 // The five lobes have numeric mesh IDs. Keep the same colour for each
@@ -33,7 +33,98 @@ export const vesselRegions={
   }
 }
 
+export function pelvicOrgans(sex,inBody=false){
+  const parts=sceneParts('organs','',false,sex)
+  const bones=sceneParts('skeleton','pelvis',inBody,sex)
+  const skin=inBody?sceneParts('organs','pelvis',true,sex).filter(d=>d.group==='skin'):[]
+  const keys=sex==='female'?['uterus','ovaries','tubes','vagina']:['prostate']
+  const comparison=[
+    ...parts.filter(d=>keys.includes(d.key)),
+    ...parts.filter(d=>d.key==='bladder').map(d=>({...d,style:[1,'62bcfa',.37,1]})),
+    ...bones.map(d=>({...d,style:[1,'bdd6eb',d.key==='pelvis'?.115:.075,2]})),
+    ...skin
+  ]
+  // Each reference has a different bladder mesh with the same name.
+  // Keep their display surfaces separate and leave body context untouched.
+  if(!inBody)for(const part of comparison)part.surfaceKey='pelvis-'+sex
+  return comparison
+}
+// Keep the opposite side as a translucent landmark. Only the selected
+// side contributes vertices to the locator, including numbered lung lobes.
+export function pairedContext(items,key,side){
+  const selected=[],other=[],context=[]
+  for(const d of items){
+    if(d.key!==key)context.push(d)
+    else if(d.name.endsWith('_'+side)||lobes[d.name]?.[0]===side)selected.push(d)
+    else other.push({...d,style:[d.style[0],d.style[1],.17,1]})
+  }
+  return {parts:[...selected,...other,...context],selected,selection:side}
+}
+export const eggPathOrgans=['uterus','ovaries','tubes']
+// The lesson moves a marker over the same static meshes as the comparison.
+// Share its display surfaces while keeping the measured route unchanged.
+export function eggPathParts(){
+  const parts=eggPathOrgans.flatMap(id=>sceneParts('organs',id))
+  for(const part of parts)part.surfaceKey='pelvis-female'
+  return parts
+}
+
+// Keep static comparisons distinct from numeric animation positions.
+const namedViews=(...ids)=>Object.fromEntries(ids.map(id=>[id,id]))
+const studyViews={
+  pelvis:namedViews('male','female'),
+  brain:namedViews('skull','brainstem','cerebellum'),
+  skull:namedViews('jaws','teeth'),
+  spine:namedViews(...Object.keys(spineRegions)),
+  heart:{trace:'trace',isolated:'coronary'},
+  lungs:{withHeart:'heart'}
+}
+for(const [key,regions] of Object.entries(vesselRegions))studyViews[key]=namedViews(...Object.keys(regions))
+for(const key of eggPathOrgans)studyViews[key]=namedViews('together')
+for(const key of ['small','colon'])studyViews[key]=namedViews('together','inside')
+for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
+// A plain link opens the default view. For hands and feet that is the
+// left side, so the view showing both sides needs its own link.
+const sides={l:'left',r:'right','':'both'}
+for(const [key,initial] of pairedArticles){
+  const choices={...sides,...studyViews[key]}
+  delete choices[initial]
+  studyViews[key]=choices
+}
+// In body keeps the reference. Paired articles also need the side,
+// and the pelvis can show either the skeleton or an organ comparison.
+export function sharedBody(hash,key){
+  const prefix='#'+key+'@body-'
+  if(!hash.startsWith(prefix))return
+  const [sex,word,...extra]=hash.slice(prefix.length).split('-')
+  if(extra.length||!['male','female'].includes(sex))return
+  if((referenceFor(key)??sex)!==sex)return
+  if(!pairedArticles.has(key)){
+    if(word===undefined)return {sex,selection:''}
+    if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
+    return
+  }
+  const selection=Object.keys(sides).find(id=>sides[id]===word)
+  if(selection!==undefined)return {sex,selection}
+}
+export function studySuffix(key,selection,body){
+  if(body){
+    const prefix='@body-'+body
+    if(key==='pelvis'&&selection===body)return prefix+'-organs'
+    if(!pairedArticles.has(key))return prefix
+    if(Object.hasOwn(sides,selection))return prefix+'-'+sides[selection]
+  }
+  const views=studyViews[key]
+  return views&&Object.hasOwn(views,selection)?'@'+views[selection]:''
+}
+export function sharedStudy(hash,key){
+  return Object.keys(studyViews[key]??{}).find(id=>hash==='#'+key+studySuffix(key,id))
+}
+
 export function detailView(items,key,selection,inBody){
+  if(!inBody&&selection==='together'&&eggPathOrgans.includes(key)){
+    return {selection,parts:eggPathParts()}
+  }
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
     const parts=intestineLayers(sceneParts('organs','small'),sceneParts('organs','colon'),selection)
     // Reuse both smooth surfaces when switching the outer wall on and off.

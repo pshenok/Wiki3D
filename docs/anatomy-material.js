@@ -146,9 +146,15 @@ void main(){
  }
  // Match the active label. Concentrate colour near the silhouette so
  // folds and tissue shading remain visible through the highlight.
- float light=.36+.62*max(c.r,max(c.g,c.b))+.32*rim;
- c=mix(c,vec3(.09,.94,1.)*light,hover*(.68+.24*rim));
- a=max(a,.70*hover);
+ if(hover==2.){
+   // Keep the organ's legend colour and lift the edge facing away from us.
+   c=mix(c,color,.25)+.12*color+vec3(.045+.30*rim);
+   a=max(a,.72);
+ }else if(hover>0.){
+   float light=.36+.62*max(c.r,max(c.g,c.b))+.32*rim;
+   c=mix(c,vec3(.09,.94,1.)*light,.68+.24*rim);
+   a=max(a,.70);
+ }
  frag=vec4(c,sat(a));
 }
 `

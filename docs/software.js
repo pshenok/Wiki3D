@@ -92,7 +92,13 @@ function project(item, view, w, h, dst) {
       const dx=px/.156,dy=(py-1.295)/.207
       a*=1-.84*(1-step(.64,1.13,Math.sqrt(dx*dx+dy*dy)))*step(-.012,.053,pz)
     }
-    if(hover){
+    if(hover===2){
+      const edge=.045+.30*rim
+      r=.75*r+.37*red+edge
+      g=.75*g+.37*green+edge
+      b=.75*b+.37*blue+edge
+      a=Math.max(a,.72)
+    }else if(hover){
       const light=.36+.62*Math.max(r,g,b)+.32*rim, hi=.68+.24*rim
       r+=(.09*light-r)*hi
       g+=(.94*light-g)*hi

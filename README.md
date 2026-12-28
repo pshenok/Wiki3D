@@ -18,11 +18,11 @@
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **622 interactive models, 2148 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **622 interactive models, 2155 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
-| Life science | 83 | 361 | Human body, Octopus, Worker honey bee |
+| Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
 | Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
@@ -96,7 +96,7 @@ Upload the contents of this repository to GitHub. Under **Settings → Pages** c
 
 ## Scope and credits
 
-This is an early educational prototype. Architectural models are schematic reconstructions. Weather diagrams emphasize selected flows and exaggerate some heights. Animal models illustrate a few visible structures and simplify motion. It uses selected structures from one adult male model. The heartbeat is illustrative. In the Solar System, orbital periods have real relative lengths, while planet sizes, distances, spins, starting positions and orbit shapes are simplified. Molecular models use separate display scales. Engine timing is illustrative and the cam drives are omitted. The separate Saturn scene shows three selected moons with illustrative motion. The cutaways, biological structures, transmissions and idealized collisions are teaching models. The CPU fallback simplifies shading and some shapes.
+This is an early educational prototype. Architectural models are schematic reconstructions. Weather diagrams emphasize selected flows and exaggerate some heights. Animal models illustrate a few visible structures and simplify motion. In Human body, choose **Male** or **Female** to change the five layers and In body views. Choose **Pelvis** to compare selected organs from the same angle. The adult references are scaled to the same height. Shared close-ups and motion lessons use the original teaching meshes. The heartbeat is illustrative. In the Solar System, orbital periods have real relative lengths, while planet sizes, distances, spins, starting positions and orbit shapes are simplified. Molecular models use separate display scales. Engine timing is illustrative and the cam drives are omitted. The separate Saturn scene shows three selected moons with illustrative motion. The cutaways, biological structures, transmissions and idealized collisions are teaching models. The CPU fallback simplifies shading and some shapes.
 
 The initial implementation and draft articles were developed with assistance from OpenAI Codex. Scientific corrections and expert review are welcome. Wiki3D is an independent project.
 

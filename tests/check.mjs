@@ -10,10 +10,11 @@ import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {rounds,subdivide,splitEdge} from '../docs/anatomy-surface.js'
 import {meshes} from '../docs/model.js'
-import {bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
+import {male,female,prostateBytes} from '../docs/reference-data.js'
+import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -133,6 +134,13 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
     assert.deepEqual(point,new Float32Array([side*.1,2,0]))
   }
   assert.equal(surfacePoint([{key:'scapula'}],'scapula'),undefined)
+  for(const side of [-1,1]){
+    const x=.12*side,edge=.10*side
+    const cap={key:'patella',min:[x-.02,.49,.02],max:[x+.02,.53,.04],
+      vertices:new Float32Array([edge,.51,.03,0,0,1,1,x,.51,.04,0,0,1,1,x,.51,.02,0,0,-1,1])}
+    assert.deepEqual(surfacePoint([cap],'patella'),new Float32Array([x,.51,.04]))
+    assert.deepEqual(surfacePoint([cap],'patella',[edge,.51,.03]),new Float32Array([edge,.51,.03]))
+  }
 }
 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
@@ -843,7 +851,44 @@ for(const [key,regions] of Object.entries(vesselRegions)){
   }
   assert.equal(detailView(source,key,'unknown',false).parts,source)
 }
+for(const sex of ['male','female']){
+  for(const key of Object.keys(articles.human)){
+    if(pairedArticles.has(key))continue
+    const link='#'+key+'@body-'+sex
+    if(referenceFor(key)&&referenceFor(key)!==sex){
+      assert.equal(sharedBody(link,key),undefined)
+      continue
+    }
+    assert.equal('#'+key+studySuffix(key,'',sex),link)
+    assert.deepEqual(sharedBody(link,key),{sex,selection:''})
+    assert.equal(sharedStudy(link,key),undefined)
+  }
+  const organs='#pelvis'+studySuffix('pelvis',sex,sex)
+  assert.equal(organs,'#pelvis@body-'+sex+'-organs')
+  assert.deepEqual(sharedBody(organs,'pelvis'),{sex,selection:sex})
+}
+assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
+assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
+for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
+  '#feet@body-male-right-extra','#hands@body-male-both'])assert.equal(sharedBody(hash,'feet'),undefined)
+assert.equal(sharedBody('#heart@body-male-left','heart'),undefined)
+assert.equal(sharedBody('#ovaries@body-male-right','ovaries'),undefined)
+assert.equal(pairedArticles.get('patella'),'l')
 for(const [key,initial] of pairedArticles){
+  for(const [selection,word] of [['l','left'],['r','right'],['','both']]){
+    for(const sex of ['male','female']){
+      if(referenceFor(key)&&referenceFor(key)!==sex)continue
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+word)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+    }
+    const suffix=studySuffix(key,selection)
+    assert.equal(suffix,selection===initial?'':'@'+word)
+    assert.equal(sharedStudy('#'+key+suffix,key)??initial,selection)
+  }
+  assert.equal(sharedStudy('#'+key+'@60',key),undefined)
+  assert.equal(studySuffix(key,'urinary'),'')
   const layer=articleLayer(key)
   const both=sceneParts(layer,key)
   assert.ok(['l','r',''].includes(initial))
@@ -860,7 +905,15 @@ for(const [key,initial] of pairedArticles){
       assert.deepEqual(both.map(d=>d.style),original)
     }else assert.ok(parts.length && parts.every(d=>d.name.endsWith('_'+side)),key)
     assert.ok(bounds(key,parts).size[0]<bounds(key).size[0],key)
-    assert.equal(detailView(context,key,side,true).parts,context,key)
+    for(const sex of ['male','female']){
+      const scene=sceneParts(layer,key,true,sex)
+      const pair=pairedContext(scene,key,side)
+      assert.equal(pair.parts.length,scene.length)
+      assert.deepEqual(pair.selected.map(d=>d.name).sort(),parts.map(d=>d.name).sort(),key)
+      assert.ok(pair.selected.every(d=>d.style[2]===1))
+      assert.ok(pair.parts.filter(d=>d.key===key&&!pair.selected.includes(d)).every(d=>d.style[2]<.2))
+      assert.ok(scene.filter(d=>d.key===key).every(d=>d.style[2]===1))
+    }
     assert.equal(detailView(context,'',side,false).parts,context,key)
     return parts
   })
@@ -1191,6 +1244,162 @@ function faceNormal({vertices:v,indices:f},i){
   return [y*w-z*t,z*u-x*w,x*t-y*u]
 }
 await MeshoptDecoder.ready
+for(const [file,records] of [['prostate',male],['female',female]]){
+  const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
+  if(file==='prostate')assert.deepEqual(Buffer.from(prostateBytes),bytes)
+  const parts=Object.entries(records).map(([name,d])=>({...d,name}))
+  decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
+  let offset=0
+  for(const {name,bytes:[start,v,i,n,m],vertices,indices,min,max} of parts){
+    assert.equal(start,offset)
+    offset+=v+i
+    assert.equal(vertices.length,n*7)
+    assert.equal(indices.length,m)
+    assert.ok(m>0&&m%3===0&&indices.every(index=>index<n),name)
+    for(let j=0;j<n*7;j+=7)for(let k=0;k<3;k++){
+      assert.ok(vertices[j+k]>=min[k]&&vertices[j+k]<=max[k],name)
+    }
+  }
+  assert.equal(offset,bytes.length)
+  if(file==='female'){
+    // After entering the hollow tube, a ray from the route should meet
+    // both the inner and outer surfaces, including around the tight bend.
+    const {eggPoint}=await import('../docs/egg-path.js')
+    const original=parts.find(d=>d.name==='fallopian_tube_l')
+    for(const tube of [original,subdivide(original)]){
+      const points=Array.from({length:tube.vertices.length/7},(_,i)=>new Vector3().fromArray(tube.vertices,i*7))
+      const ray=new Ray(new Vector3(),new Vector3(.01,.03,1).normalize()),hit=new Vector3()
+      const ids=tube.indices
+      for(let i=20;i<400;i++){
+        ray.origin.fromArray(eggPoint(.1+i*.002))
+        let crossings=0
+        for(let j=0;j<ids.length;j+=3){
+          if(ray.intersectTriangle(points[ids[j]],points[ids[j+1]],points[ids[j+2]],false,hit))crossings++
+        }
+        assert.ok(crossings>=2&&crossings%2===0,'Egg marker off route at sample '+i)
+      }
+    }
+    const blob=await fs.readFile(new URL('../docs/female-lite.bin',import.meta.url))
+    const buffer=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.length)
+    let cursor=0,light=0,full=0
+    for(const part of parts){
+      full+=part.vertices.length
+      if(!part.motion){light+=part.vertices.length;continue}
+      const [start,n,size,count]=part.motion
+      assert.equal(start,cursor)
+      cursor+=2*n+size
+      const preview=motionGeometry(part,buffer)
+      light+=preview.vertices.length
+      assert.equal(preview.vertices.length,7*n)
+      assert.ok(preview.vertices.every(Number.isFinite))
+      assert.ok(count>0&&count%3===0&&count<part.indices.length)
+      assert.ok(preview.indices.length===count&&preview.indices.every(index=>index<n))
+    }
+    assert.equal(cursor,blob.length)
+    assert.ok(light<full*.4)
+    assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
+  }
+  for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
+    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
+    if(!rounds(part))continue
+    let mesh=part
+    for(let level=0;level<rounds(part);level++){
+      const next=subdivide(mesh,level?.000125:.0005)
+      assert.deepEqual(next.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
+      assert.ok(next.vertices.every(Number.isFinite))
+      if(part.name==='uterus'){
+        assert.ok(next.indices.length>mesh.indices.length)
+        assert.ok(next.indices.length<4*mesh.indices.length)
+      }else assert.equal(next.indices.length,4*mesh.indices.length)
+      let offset=0
+      for(let j=0;j<mesh.indices.length;j+=3){
+        const parent=faceNormal(mesh,j)
+        const [a,b,c]=mesh.indices.subarray(j,j+3)
+        const cut=(u,v)=>splitEdge(part.name,mesh.vertices,u,v)
+        const children=1+cut(a,b)+cut(b,c)+cut(c,a)
+        for(let i=0;i<children;i++,offset+=3){
+          const child=faceNormal(next,offset)
+          const alignment=parent.reduce((sum,x,k)=>sum+x*child[k],0)
+          assert.ok(alignment>=0,part.name+' reversed face')
+          if(parent.some(x=>x!==0))assert.ok(alignment>0,part.name+' collapsed face')
+        }
+      }
+      assert.equal(offset,next.indices.length)
+      mesh=next
+    }
+  }
+}
+// Separating the pair must preserve all 13,631 triangles from the combined mesh.
+assert.equal(female.fallopian_tube_l.bytes[4]+female.fallopian_tube_r.bytes[4],13631*3)
+assert.ok(female.fallopian_tube_l.min[0]>0&&female.fallopian_tube_r.max[0]<0)
+assert.ok(female.breast_l.min[0]>0&&female.breast_r.max[0]<0)
+assert.ok(female.ovary_l.min[0]>female.uterus.max[0]&&female.ovary_r.max[0]<female.uterus.min[0])
+for(const [key,choices] of Object.entries({
+  pelvis:['male','female'],tubes:['l','r','together'],ovaries:['l','r','together'],
+  uterus:['together'],mammary:['l','r'],
+  brain:['skull','brainstem','cerebellum'],skull:['jaws','teeth'],
+  heart:['trace','isolated'],lungs:['withHeart'],
+  small:['together','inside'],colon:['together','inside'],
+  trachea:['airways','lungs'],bronchi:['airways','lungs'],
+  spine:Object.keys(spineRegions),arteries:Object.keys(vesselRegions.arteries),
+  veins:Object.keys(vesselRegions.veins)
+})){
+  for(const choice of choices){
+    const suffix=studySuffix(key,choice)
+    assert.ok(suffix)
+    assert.equal(sharedStudy('#'+key+suffix,key),choice)
+  }
+  assert.equal(studySuffix(key,''),'')
+  for(const suffix of ['','@0','@100','@left@20','@constructor','@unknown']){
+    assert.equal(sharedStudy('#'+key+suffix,key),undefined)
+  }
+}
+assert.equal(sharedStudy('#veins@head','veins'),undefined)
+assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
+assert.equal(sharedStudy('#lungs@40-in-airways','lungs'),undefined)
+assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
+assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
+for(const key of ['uterus','ovaries','tubes']){
+  const source=sceneParts('organs',key)
+  const view=detailView(source,key,'together',false)
+  assert.equal(view.selection,'together')
+  assert.ok(view.parts.every(d=>d.surfaceKey==='pelvis-female'))
+  assert.ok(source.every(d=>!d.surfaceKey))
+  assert.deepEqual(view.parts.map(d=>rounds(d)||0).sort(),[1,1,1,2,2])
+  assert.deepEqual(view.parts.map(d=>d.name).sort(),['fallopian_tube_l','fallopian_tube_r','ovary_l','ovary_r','uterus'])
+  assert.deepEqual(detailView(source,key,'',false).parts,source)
+  const body=sceneParts('organs',key,true,'female')
+  assert.equal(detailView(body,key,'together',true).parts,body)
+}
+for(const sex of ['female','male']){
+  const model=sceneParts('organs','',false,sex)
+  const comparison=pelvicOrgans(sex)
+  const located=pelvicOrgans(sex,true)
+  const organs=parts=>parts.filter(d=>d.group==='organs')
+  assert.ok(comparison.every(d=>d.surfaceKey==='pelvis-'+sex))
+  assert.ok(located.every(d=>!d.surfaceKey))
+  assert.deepEqual(organs(located),organs(comparison).map(({surfaceKey,...d})=>d))
+  assert.equal(rounds(comparison.find(d=>d.key==='bladder')),2)
+  assert.ok(comparison.filter(d=>d.group==='skeleton').every(d=>!rounds(d)))
+  for(const group of ['skeleton','skin']){
+    const context=located.filter(d=>d.group===group)
+    assert.ok(context.length>1&&context.every(d=>d.style[2]<.4))
+  }
+  assert.equal(model.filter(d=>d.name.startsWith('lobe')).length,5)
+  for(const key of ['uterus','ovaries','tubes','vagina','mammary','prostate']){
+    const expected=referenceFor(key)===sex
+    assert.equal(model.some(d=>d.key===key),expected,key)
+    assert.equal(comparison.some(d=>d.key===key),expected&&key!=='mammary',key)
+  }
+  assert.ok(comparison.some(d=>d.key==='pelvis'&&d.style[2]<.3))
+  assert.ok(comparison.some(d=>d.key==='bladder'&&d.style[2]<.5))
+  for(const key of Object.keys(articles.human)){
+    const context=sceneParts(articleLayer(key),key,true,sex)
+    assert.ok(context.some(d=>d.key===key&&d.style[2]===1),key)
+    assert.ok(context.every(d=>!referenceFor(d.key)||referenceFor(d.key)===(referenceFor(key)??sex)),key)
+  }
+}
+console.log('Adult references, organ selection and pelvic comparisons OK')
 const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/anatomy-labels.js')
 // A nearby heart target must not intercept a tap on the aorta.
 {
@@ -1210,6 +1419,14 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     const part=sceneParts('vessels','').find(d=>d.key===key)
     return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
       vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
+  }
+  const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
+  pelvic[0].group='skeleton'
+  pelvic.push({...triangle('heart',.19,.3),key:'skin',group:'skin'})
+  for(const parts of [pelvic,pelvic.slice().reverse()]){
+    assert.equal(pick(parts,view,0,0,'pelvic'),'uterus')
+    assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
+    assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   const branch=triangle('arteries',.08,.03)
@@ -1287,7 +1504,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
     if(part.key==='ribs'||part.key==='pelvis')assert.equal(levels,1,name)
     if(part.key==='pelvis')assert.equal(rounds({...part,surfaceKey:'comparison'}),0)
     if(['brainstem','liver','pancreas'].includes(name))assert.equal(levels,name==='pancreas'?2:1,name)
-    const limb=['hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
+    const limb=['patella','hands','feet','forearm','shin','femur','humerus','clavicle','scapula'].includes(part.key)
     if(limb)assert.equal(levels,1,name)
     if(field==='bytes'&&(levels||name==='patella_l')){
       const src=new DataView(raw.buffer),vertices=new Float32Array(n*7)
@@ -1450,6 +1667,11 @@ assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
   parts[0].hover=1
   engine.draw(parts,view)
   assert.ok(frame[2]>original[2]&&frame[1]>original[1])
+  for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
+  // A red key must still match its selected mesh instead of turning cyan.
+  parts[0].hover=2
+  engine.draw(parts,view)
+  assert.ok(frame[0]>original[0]&&frame[0]>frame[1]&&frame[0]>frame[2])
   for(let i=16;i<frame.length;i+=32)assert.deepEqual(frame.slice(i,i+16),original.slice(i,i+16))
   parts[0].hover=0
   engine.draw(parts,view)

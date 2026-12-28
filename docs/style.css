@@ -113,6 +113,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .eyebrow{color:var(--cyan);letter-spacing:.1em;line-height:1.7}
 .anatomy-detail{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:14px;margin:16px 0}
 .anatomy-detail button{flex:1;flex-direction:column;gap:0;min-height:40px;font-size:14px;border-radius:10px}
+.anatomy-detail:has(+ .egg-context) button:nth-child(4){flex:1.8}
 .anatomy-detail.paired-context{display:grid;grid-template-columns:repeat(3,1fr)}
 .paired-context button:last-child{grid-column:1/-1}
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
@@ -224,6 +225,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 .bite-stage{margin-top:14px;color:var(--cyan);font-size:16px;line-height:1.4;min-height:2.8em}
 #article .lead{color:#f4f8fd;font-size:clamp(18px,1.35vw,22px);line-height:1.52;margin:24px 0 22px;letter-spacing:-.01em}
+.egg-guide{position:absolute;inset:0;width:100%;height:100%;font-size:14px;font-weight:600;filter:drop-shadow(0 1px 2px #07121f)}
+.egg-guide text{paint-order:stroke;stroke:#07121f;stroke-width:3px;stroke-linejoin:round}
+.egg-trail{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 1px #07121f)}
+.egg-marker svg{position:absolute;inset:0;width:100%;height:100%}
+.egg-marker{position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 0 0 2px #102030,0 0 10px #fff}
 .anatomy-motion{margin:14px 0}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
 .anatomy-motion>div:last-child{margin-top:6px}
@@ -388,7 +394,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @media(max-width:760px) and (orientation:landscape) and (max-height:510px){
  :root{--head:45px;--floor:5px;--sheet:0px}
  #space{top:0;bottom:0;left:68px;right:0}
- #rail .heading{display:none}
+ #rail .heading:not(:has(#bodyReference)){display:none}
  #layers{right:auto;bottom:0;top:0;display:flex;padding:0 3px;width:72px;border:0}
  #modes{grid-template-columns:1fr;grid-template-rows:repeat(5,1fr);width:100%;gap:0}.mode{height:100%;padding:0;justify-content:center}
  .mode img{height:6.7vh}
@@ -582,3 +588,59 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
 .airflow svg{display:block;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* Adult anatomy references share the same orbit and layer controls. */
+#bodyReference{display:flex;pointer-events:auto;border:1px solid var(--line);background:#0c1a2a;padding:3px;border-radius:14px;gap:2px;width:max-content;margin-top:16px}
+#bodyReference button{border-radius:10px;color:#cfdeec;min-height:38px;min-width:84px;font-size:14px}
+#bodyReference button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:700}
+#bodyReference[aria-busy=true] button[data-reference=female]{opacity:.65}
+#rail:has(#bodyReference) #layers{margin-top:clamp(12px,2.2vh,36px)}
+#bar #comparePelvis{background:#183548;color:#92eef6;margin-left:4px}
+@media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+  .heading:has(#bodyReference) h1{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #bodyReference{margin-top:-4px}
+  #bodyReference button{min-width:69px;font-size:13px}
+  #bar #comparePelvis{padding:0 10px}
+}
+@media(max-height:660px) and (min-width:761px){
+  #bodyReference{margin-top:6px}
+}
+@media(max-width:360px){
+  #bodyReference button{min-width:60px}
+  #bar:has(#comparePelvis:not([hidden])) button{padding-inline:8px}
+}
+header #bodyReference{margin:0 auto;flex:none}
+@media(min-width:711px){
+  header:has(#bodyReference:not([hidden])) #search{padding-inline:8px;gap:5px}
+}
+@media(max-width:550px){
+  header:has(#bodyReference:not([hidden])) .brand span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  header:has(#bodyReference:not([hidden])) .brand img{display:block}
+  header #bodyReference button{min-width:56px}
+}
+@media(min-width:761px) and (max-height:380px){
+  .heading:has(#bodyReference) h1{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #rail:has(#bodyReference){top:4px}
+  #rail:has(#bodyReference) #layers{margin-top:4px}
+}
+/* Cover the previous model while keeping the reference picker usable. */
+#referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px}
+.pelvic-return{min-height:44px;gap:2px;padding:0 8px;font-size:14px;color:var(--cyan)}
+.pelvic-return+.cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#article .pelvic-key{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px}
+.pelvic-key button{user-select:none;-webkit-touch-callout:none;min-height:40px;padding:0 10px;border-radius:12px;font-size:14px;gap:7px;color:#e5f2fd;background:#142739}
+.pelvic-key button::before{content:"";background:var(--organ);width:10px;height:10px;border-radius:50%}
+.pelvic-key button.lit{background:#224764;box-shadow:inset 0 0 0 1px var(--organ)}
+.pelvic-key span{display:block;width:100%;margin-top:6px}
+
+/* Keep every pelvic organ within reach on short phones. The Latin title
+   repeats “Pelvis” and the comparison uses the same controls as Bones. */
+@container motion-article (max-height:350px){
+  #article .eyebrow:has(~ .pelvic-key){float:right;margin-top:8px}
+  #article .latin:has(~ .pelvic-key){display:none}
+  .anatomy-detail:has(+ .pelvic-key){margin:6px 0}
+  #article .pelvic-key span{margin-top:2px;font-size:14px;line-height:1.35}
+}
+@container motion-article (max-width:320px){
+  .pelvic-key button{flex:auto;padding-inline:5px;gap:4px}
+}

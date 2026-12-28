@@ -1,9 +1,30 @@
+import {male,female,prostateBytes} from './reference-data.js'
 import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
 import { human as articles } from './locale.js'
 const data = Object.entries(meshes).map(([name,obj])=>({...obj,name}))
+// Keep the full-resolution teaching meshes and their animation coordinates
+// independent of the body used for the overview and In body views.
+function reference(records){
+  return Object.entries(records).map(([name,d])=>{
+    let base=meshes[name]
+    if(!base){
+      const style=d.key==='mammary'?[1,d.color,.28,4]:[1,d.color,1,0]
+      base={group:'organs',styles:{all:style,organs:style}}
+    }
+    return {...base,...d,name,referenceGeo:{}}
+  })
+}
+const prostate=reference(male),femaleParts=reference(female)
+const maleParts=[...data,...prostate]
+const extra=[...prostate,...femaleParts.filter(d=>!meshes[d.name])]
+const catalog=[...data,...extra]
+export function referenceFor(key){
+  if(key==='prostate')return 'male'
+  if(extra.some(d=>d.key===key))return 'female'
+}
 const colors = {}
 function rgb(hex) {
   return colors[hex] ||= [0,2,4].map(i=>parseInt(hex.substring(i,i+2),16)/255)
@@ -114,7 +135,7 @@ function webgl(canvas, gl) {
         gl.uniform1f(u.pulse,d.pulse)
         if(d.stretch)gl.uniform3fv(u.stretch,d.stretch)
         else gl.uniform3f(u.stretch,1,1,0)
-        const geo=d.previewGeo||byName.get(d.name)
+        const geo=d.previewGeo||d.referenceGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
@@ -127,9 +148,54 @@ function webgl(canvas, gl) {
     gl.bindVertexArray(null)
   }}
 }
-async function load(lite=false) {
-  const [file]=await Promise.all([fetch(lite?'./lite.bin':'./model.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),MeshoptDecoder.ready])
-  for (const d of data) {
+// Software rotation only. Copy the retained vertices from the decoded
+// reference so shared edges and normals match the stationary model.
+export function motionGeometry(part,file){
+  const [start,n,size,count]=part.motion
+  const lookup=new DataView(file,start,2*n)
+  const vertices=new Float32Array(n*7)
+  for(let i=0;i<n;i++){
+    const offset=7*lookup.getUint16(2*i,true)
+    if(offset>=part.vertices.length)throw Error('Invalid motion vertex')
+    vertices.set(part.vertices.subarray(offset,offset+7),i*7)
+  }
+  const indices=new Uint16Array(count)
+  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),count,2,new Uint8Array(file,start+2*n,size))
+  return {vertices,indices}
+}
+let previews,previewRequest,prefetched=false
+function referenceDetail(items,moving){
+  // Give the first drag a chance to use the light meshes. On metered
+  // connections with data saving enabled, wait for actual movement.
+  if(!previewRequest&&(moving||(!prefetched&&!globalThis.navigator?.connection?.saveData))){
+    prefetched=true
+    previewRequest=fetch('./female-lite.bin',{priority:moving?'auto':'low'}).then(async response=>{
+      if(!response.ok)throw Error(response.status)
+      const file=await response.arrayBuffer()
+      const ready=new Map()
+      for(const part of femaleParts)if(part.motion)ready.set(part.name,motionGeometry(part,file))
+      previews=ready
+    }).catch(()=>{
+      // Allow one on-demand retry without issuing requests every frame.
+      if(!moving)previewRequest=null
+    })
+  }
+  if(!moving||!previews)return items
+  return items.map(d=>d.motion?{...d,...previews.get(d.name)}:d)
+}
+let femaleRequest
+export function loadFemale(){
+  return femaleRequest??=load(false,'female',femaleParts).catch(error=>{
+    femaleRequest=null
+    throw error
+  })
+}
+async function load(lite=false,name=lite?'lite':'model',parts=data) {
+  const [file]=await Promise.all([fetch('./'+name+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),MeshoptDecoder.ready])
+  decodeParts(parts,file,lite)
+}
+export function decodeParts(parts,file,lite=false){
+  for (const d of parts) {
     const [start,vsize,isize,n,m]=lite?d.lite:d.bytes
     const block=new Uint8Array(12*n), ids=new Uint8Array(2*m)
     MeshoptDecoder.decodeVertexBuffer(block,n,12,new Uint8Array(file,start,vsize))
@@ -149,6 +215,7 @@ async function load(lite=false) {
     const target=lite?(d.preview={}):d
     target.vertices=out
     target.indices=new Uint16Array(ids.buffer)
+    if(d.referenceGeo)Object.assign(d.referenceGeo,{vertices:target.vertices,indices:target.indices})
   }
 }
 export function transform(yaw,pitch){
@@ -161,7 +228,7 @@ export function project(p,{rot:r,center:q},s,x,y) {
 }
 // Explicit study views may combine structures from several articles.
 export function bounds(key,source) {
-  const parts=source??data.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
+  const parts=source??catalog.filter(d=>Array.isArray(key)?key.includes(d.key):d.key===key||key==='skull'&&d.key==='mandible'||key==='heart'&&d.styles.heart)
   const mid=[],size=[]
   for(let axis=0;axis<3;axis++) {
     const lo=Math.min(...parts.map(d=>d.min[axis]))
@@ -173,7 +240,15 @@ export function bounds(key,source) {
 }
 // A bounding box can center on empty space between paired structures.
 // Snap the preferred label position to the selected anatomy once per view.
-export function surfacePoint(items,key,preferred=bounds(key).mid){
+export function surfacePoint(items,key,preferred){
+  // For a single selected side, aim at the front of that reference's
+  // mesh. The midpoint of both sides pulls the ring to the inner edge.
+  if(!preferred){
+    const part=items.length===1&&items[0].key===key?items[0]:null
+    preferred=part?.min&&part.max
+      ?[(part.min[0]+part.max[0])/2,(part.min[1]+part.max[1])/2,part.max[2]]
+      :bounds(key).mid
+  }
   let best=Infinity,vertices,index
   for(const part of items){
     if(part.key!==key||!part.vertices)continue
@@ -190,13 +265,14 @@ export function surfacePoint(items,key,preferred=bounds(key).mid){
   return vertices?.subarray(index,index+3)
 }
 export function articleLayer(key) {
-  const group=data.find(x=>x.key===key).group
+  const group=catalog.find(x=>x.key===key).group
   if(key==='diaphragm')return 'organs'
   return group
 }
-export function sceneParts(layer,key,inBody=false) {
+export function sceneParts(layer,key,inBody=false,sex='male') {
   const q=[]
-  for (const d of data) {
+  const reference=referenceFor(key)??sex
+  for (const d of reference==='female'?femaleParts:maleParts) {
     let style=d.styles[layer]
     if(key==='heart'&&d.styles.heart&&!inBody){
       q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
@@ -221,6 +297,7 @@ export function sceneParts(layer,key,inBody=false) {
 const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
   if(!data[0].vertices)await load()
+  if(!prostate[0].vertices)decodeParts(prostate,prostateBytes.buffer)
   let engine
   // Keep both sides of a paired organ, but never accumulate a whole tour
   // of subdivided meshes. Rotation and in-body toggles reuse the last set.
@@ -257,6 +334,7 @@ export async function renderer(canvas,forceCPU=false) {
   else load(true).then(()=>{preview=true}).catch(()=>{})
   function restore(){
     surfaces.clear()
+    for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
     for(const d of data)if(d.preview)d.preview.vao=null
     engine=webgl(canvas,gl)
   }
@@ -264,8 +342,12 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
-    if(items.some(d=>d.dynamic)){
+    // In body views put the active organ first. Detect the female scene
+    // by its motion records even when the selected organ has no preview.
+    const largeReference=items.length>10&&items.some(d=>d.motion)
+    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
       selectSurface(null)
+      if(!gpu&&largeReference)items=referenceDetail(items,moving)
       return engine.draw(items,view,moving)
     }
     const light=moving&&preview&&items.length>10
@@ -279,14 +361,17 @@ export async function renderer(canvas,forceCPU=false) {
     if(moving&&['intestines','airways','urinary','spine'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
     if(moving&&key==='ribs'&&items.every(d=>d.key==='ribs'))return engine.draw(items,view,moving)
     const dense=key==='brain'||key==='lungs'||key==='liver'
-    // Keep the original airway and aorta meshes during software rotation.
+    // Keep the original pelvic and tubular meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
-    const tubePreview=!gpu&&(key==='bronchi'||key==='trachea'||key==='aorta')
-    const close=!(moving&&(dense||tubePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
+    const pelvicStudy=key==='pelvis-female'||key==='pelvis-male'
+    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
+    const close=!(moving&&(dense||softwarePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
     engine.draw(items.map(d=>{
-      const source=byName.get(d.name)
+      // Mixed scenes must not pick a preview from the other reference.
+      if(d.referenceGeo&&!close)return d
+      const source=d.referenceGeo?d:byName.get(d.name)
       let geo=source.preview
       if(close){
         const levels=rounds(d,view)
@@ -309,12 +394,15 @@ export function pick(items,v,x,y,layer) {
   // In the vessels layer, bones are translucent landmarks. Let a visible
   // vessel or the heart win first, then pick a bone in the gaps.
   return nearest(items,o,dir,layer,false)||
-    (layer==='vessels'?nearest(items,o,dir,layer,true):'')
+    (layer==='vessels'||layer==='pelvic'?nearest(items,o,dir,layer,true):'')
 }
 function nearest(items,o,dir,layer,background) {
   let best=-Infinity,winner=''
   outer:for(const part of items) {
     if(!articles[part.key])continue
+    // In a pelvic comparison the translucent bladder is a landmark.
+    // Reach the solid organs through it and ignore the surrounding bones.
+    if(layer==='pelvic'&&(part.group==='skeleton'||part.group==='skin'||(part.key==='bladder')!==background))continue
     if(layer==='vessels'&&(part.group==='skeleton')!==background)continue
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2

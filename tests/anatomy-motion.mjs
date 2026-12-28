@@ -380,7 +380,87 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
+const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection,ciliaPath,ciliaView}=await import('../docs/egg-path.js')
+{
+  const {transform,project}=await import('../docs/renderer.js')
+  const rot=transform(eggMotion.yaw,0)
+  const paused=ciliaPath(.6)
+  assert.notEqual(paused,ciliaPath(.65))
+  assert.equal(paused,ciliaPath(.6))
+  for(const [w,h,mobile,compactLandscape] of [[250,272,true,true],[295,272,true,true],[320,235,true],[320,267,true],[390,360,true],[812,720,false]]){
+    const scale=eggMotion.scale(w,h)
+    const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
+    const view={w,h,mobile,compactLandscape,rot,progress:.6}
+    const panel=ciliaView(screen,scale,view)
+    if(w>=295&&h>=267){
+      assert.ok(panel)
+      assert.ok(panel.left>=(compactLandscape?52:12)&&panel.top>=54)
+      assert.ok(panel.left+124*panel.size<panel.x)
+      assert.ok(panel.top+46*panel.size<screen([0,.9339,0])[1])
+    }
+    for(const progress of [0,.22,.9,1])assert.equal(ciliaView(screen,scale,{...view,progress}),null)
+    assert.equal(ciliaView(screen,scale*3,view),null)
+    assert.equal(ciliaView(screen,scale,{...view,rot:transform(Math.PI/2,0)}),null)
+    for(const zoom of [1,1.27,3,6]){
+      for(let i=0;i<=100;i++){
+        const point=eggPoint(i/100)
+        const center=eggMotion.target(point,zoom)
+        const [x,y]=project(point,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+        assert.ok(x>12&&x<w-54&&y>40&&y<h-64)
+      }
+    }
+    for(const progress of [.22,.6]){
+      if(compactLandscape&&progress===.22)continue
+      const zoom=1.27**3,center=eggMotion.target(eggPoint(progress),zoom)
+      const close=p=>project(p,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+      const tag=eggLabel(close,scale*zoom,{progress,w,h,mobile,compactLandscape,rot})
+      assert.equal(tag?.label,'Fallopian tube',w+' × '+h+' at '+progress)
+      assert.ok(tag.ty>=67&&tag.ty<=h-77)
+      assert.ok(Math.hypot(tag.tx-tag.x,tag.ty-tag.y)>=24)
+      if(tag.horizontal)assert.deepEqual([tag.x,tag.y],close(eggPoint(.1)))
+    }
+    const names=eggMotion.steps.map(({at:progress})=>{
+      const tag=eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot})
+      assert.ok(tag&&tag.ty>60&&tag.ty<h-70)
+      assert.equal(eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot:transform(Math.PI/2,0)}),null)
+      return tag.label
+    })
+    assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])
+  }
+}
+{
+  const front=([x,y])=>[1000*x,-1000*y]
+  for(const t of [0,.1,.9,1])assert.equal(eggDirection(t,front),null)
+  assert.equal(eggDirection(.6,()=>[0,0]),null)
+  for(const t of [.22,.6,.85]){
+    const angle=eggDirection(t,front)*Math.PI/180
+    const [x,y]=front(eggPoint(t)),[u,v]=front(eggPoint(t+.01))
+    assert.ok((u-x)*Math.cos(angle)+(v-y)*Math.sin(angle)>0)
+    const reverse=eggDirection(t,([x,y])=>[-1000*x,1000*y])*Math.PI/180
+    assert.ok(Math.abs(Math.cos(angle-reverse)+1)<1e-8)
+  }
+}
+// A sharp turn in the route also jolts the camera at high magnification.
+{
+  const route=eggTrail(1)
+  const direction=route.slice(1).map((p,i)=>p.map((x,k)=>(x-route[i][k])/distance(p,route[i])))
+  for(let i=1;i<direction.length;i++){
+    const dot=direction[i].reduce((sum,x,k)=>sum+x*direction[i-1][k],0)
+    assert.ok(dot>Math.cos(10*Math.PI/180),'Abrupt change in egg travel direction')
+  }
+}
+assert.deepEqual(eggTrail(.1),[])
+assert.deepEqual(eggTrail(1),eggTrail(.9))
+for(let i=11;i<=100;i++){
+  const route=eggTrail(i/100)
+  assert.deepEqual(route[0],eggPoint(0))
+  assert.deepEqual(route.at(-1),eggPoint(i/100))
+  assert.deepEqual(route.slice(0,-1),eggTrail(1).slice(0,route.length-1))
+}
+assert.deepEqual(eggPoint(0),eggPoint(.1))
+assert.deepEqual(eggPoint(.9),eggPoint(1))
+for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)
+for(const {steps} of [eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000

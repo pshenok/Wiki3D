@@ -1,4 +1,92 @@
 export const articles = {
+  "uterus": {
+    "name": "Uterus",
+    "latin": "Uterus",
+    "system": "Reproductive system",
+    "summary": "The uterus is a hollow organ in the pelvis. During pregnancy, a baby develops inside it.",
+    "detail": "Look for the wide, rounded top and the narrower end below. The shape is often compared to an upside-down pear.",
+    "fact": "Another word for the uterus is womb.",
+    "related": [
+      "pelvis",
+      "ovaries",
+      "tubes",
+      "vagina"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/uterus"
+  },
+  "ovaries": {
+    "name": "Ovaries",
+    "latin": "Ovaria",
+    "system": "Reproductive system",
+    "summary": "The ovaries are two small glands, one on each side of the uterus.",
+    "detail": "Egg cells develop in the ovaries. The ovaries also make hormones, including estrogen and progesterone.",
+    "fact": "Open Pelvis and choose Female to find the gold ovaries beside the uterus.",
+    "related": [
+      "uterus",
+      "tubes",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/ovary"
+  },
+  "tubes": {
+    "name": "Fallopian tubes",
+    "latin": "Tubae uterinae",
+    "system": "Reproductive system",
+    "summary": "Each of these narrow tubes runs from the uterus toward an ovary.",
+    "detail": "An egg released by an ovary can enter the nearby tube and travel toward the uterus.",
+    "fact": "Follow the two curved paths from the center toward opposite sides of the pelvis.",
+    "related": [
+      "uterus",
+      "ovaries",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/fallopian-tube"
+  },
+  "vagina": {
+    "name": "Vagina",
+    "latin": "Vagina",
+    "system": "Reproductive system",
+    "summary": "The vagina is a muscular canal that leads from the lower end of the uterus to the outside of the body.",
+    "detail": "During a vaginal birth, the baby moves from the uterus through this canal.",
+    "fact": "The vagina is also called the birth canal.",
+    "related": [
+      "uterus",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/vagina"
+  },
+  "prostate": {
+    "name": "Prostate",
+    "latin": "Prostata",
+    "system": "Reproductive system",
+    "summary": "The prostate is a small gland just below the bladder.",
+    "detail": "The urethra carries urine out of the bladder. The prostate surrounds the first part of this tube.",
+    "fact": "The prostate makes some of the fluid in semen.",
+    "related": [
+      "bladder",
+      "pelvis"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/prostate"
+  },
+  "mammary": {
+    "name": "Mammary glands",
+    "latin": "Glandulae mammariae",
+    "system": "Breast anatomy",
+    "summary": "Mammary glands are the parts of the breasts that can make milk.",
+    "detail": "Breasts also contain fat and connective tissue. This model highlights the glandular tissue on the chest.",
+    "fact": "Choose In body to see where this tissue sits in front of the ribs.",
+    "related": [
+      "chest",
+      "ribs"
+    ],
+    "source": "National Cancer Institute",
+    "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/mammary-gland"
+  },
   "brain": {
     "name": "Brain",
     "latin": "Encephalon",
@@ -246,7 +334,12 @@ export const articles = {
     "related": [
       "spine",
       "femur",
-      "bladder"
+      "bladder",
+      "uterus",
+      "ovaries",
+      "tubes",
+      "vagina",
+      "prostate"
     ],
     "source": "Cleveland Clinic",
     "url": "https://my.clevelandclinic.org/health/body/pelvis"
@@ -259,6 +352,7 @@ export const articles = {
     "detail": "Its rounded head fits into a socket in the hip bone and can turn in several directions. The lower end meets the tibia and the kneecap.",
     "fact": "The femur is the longest bone in the human body.",
     "related": [
+      "patella",
       "pelvis",
       "thigh",
       "shin"
@@ -370,6 +464,21 @@ export const articles = {
     "source": "Cleveland Clinic",
     "url": "https://my.clevelandclinic.org/health/body/24528-radius"
   },
+  "patella": {
+    "name": "Kneecap",
+    "latin": "Patella",
+    "system": "Skeletal system",
+    "summary": "The kneecap protects the front of your knee and helps the muscles in your thigh straighten your leg.",
+    "detail": "Choose Bend knee and follow the gold kneecap. As the knee bends, it slides down a groove in the thighbone. Watch it slide back up as the leg straightens.",
+    "fact": "Your kneecap is the largest bone in your body that grows inside a tendon.",
+    "related": [
+      "thigh",
+      "femur",
+      "shin"
+    ],
+    "source": "Cleveland Clinic",
+    "url": "https://my.clevelandclinic.org/health/body/25038-patella"
+  },
   "shin": {
     "name": "Lower leg bones",
     "latin": "Tibia et fibula",
@@ -378,6 +487,7 @@ export const articles = {
     "detail": "The thicker tibia forms part of both the knee and ankle joints. The slender fibula runs alongside it on the outside of the leg and provides attachment points for muscles and ligaments.",
     "fact": "The bumps on either side of your ankle are the lower ends of these bones. The tibia forms the inner bump and the fibula forms the outer one.",
     "related": [
+      "patella",
       "femur",
       "calf",
       "feet"
@@ -468,6 +578,7 @@ export const articles = {
     "detail": "When you rise from a chair, the quadriceps at the front of the thigh straightens the knee. The hamstrings at the back help extend the hip. They also bend the knee as you walk.",
     "fact": "The sartorius helps turn your leg outward when you rest your ankle on the opposite knee.",
     "related": [
+      "patella",
       "femur",
       "pelvis",
       "calf"
