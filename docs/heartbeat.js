@@ -41,6 +41,11 @@ export function syncBeatSlider(slider,phase){
   return action
 }
 
+// A paused frame can come from a shared link, a step or a manual seek.
+// Preserve its exact position. A finished cycle can be replayed from zero.
+export function singleBeatStart(phase,rate){
+  return rate===0&&phase>0&&phase<1?phase:0
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }

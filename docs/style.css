@@ -142,6 +142,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .lung-speed{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
 .lung-speed span{margin-right:auto}
 .lung-speed>div{display:flex;align-items:center;gap:8px;flex-basis:100%}
+/* Keep the slider still as the button changes between One beat and Finish beat. */
+.lung-speed input:not([hidden])~button{flex:0 0 6.5em}
 .lung-speed input[hidden]~button{flex:1;border:1px solid var(--line)}
 .lung-speed input{flex:1;min-width:0;appearance:auto;height:40px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 .lung-speed button{padding:0 6px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
