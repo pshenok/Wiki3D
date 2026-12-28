@@ -144,6 +144,10 @@ export function gateResultText(time){
   if(open===1)return 'The '+side.toLowerCase()+' gates are open. The boat can pass.'
   return side+' gates '+percent(open)+'% open. The boat stays level.'
 }
+// Allow four seconds to watch one action. Play at the endpoint replays it.
+export function advanceGate(percent,seconds){
+  return Math.min(100,(percent===100?0:percent)+25*seconds)
+}
 function gateChallenge(panel,controls,caption,refresh){
   const start=document.createElement('button')
   start.textContent='Try the gate challenge'
@@ -177,20 +181,41 @@ function gateChallenge(panel,controls,caption,refresh){
   const plan=scrub.querySelector('svg')
   const leaves=plan.querySelector('.leaves')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
-  let round=-1,time
-  function seek(){
-    const percent=slider.valueAsNumber
+  let round=-1,time,position=0
+  function seek(percent){
+    position=percent
+    if(slider.valueAsNumber!==Math.floor(percent))slider.value=Math.floor(percent)
     time=gateResultTime(round,percent)
     if(!plan.hasAttribute('hidden')){
       const {x,dy}=gatePlan(time)
       leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
     }
-    refresh(true,time)
     const text=(percent===0?'Right! ':'')+gateResultText(time)
-    slider.setAttribute('aria-valuetext',text)
-    if(note.textContent!==text)note.textContent=text
+    if(note.textContent!==text){
+      slider.setAttribute('aria-valuetext',text)
+      note.textContent=text
+    }
   }
-  slider.oninput=seek
+  slider.onpointerdown=()=>refresh(true,time)
+  slider.oninput=()=>{
+    note.setAttribute('aria-live','off')
+    seek(slider.valueAsNumber)
+    refresh(true,time)
+  }
+  function advance(t,elapsed){
+    if(round<0||scrub.hidden)return
+    // Reset moves the clock outside this action. Do not start the full
+    // cycle when the reader only asked to watch a single result.
+    if(t!==time){
+      refresh(true,t)
+      return t
+    }
+    const percent=advanceGate(position,elapsed)
+    if(percent===100||position===100)note.setAttribute('aria-live',percent===100?'polite':'off')
+    seek(percent)
+    if(percent===100)refresh(true,time)
+    return time
+  }
   function show(index){
     round=index
     controls.hidden=caption.hidden=start.hidden=index>=0
@@ -207,7 +232,7 @@ function gateChallenge(panel,controls,caption,refresh){
     choices[0].focus()
   }
   start.onclick=()=>show(0)
-  back.onclick=()=>{show(-1);start.focus()}
+  back.onclick=()=>{show(-1);refresh(true,time);start.focus()}
   next.onclick=()=>show((round+1)%gateQuestions.length)
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
@@ -215,14 +240,14 @@ function gateChallenge(panel,controls,caption,refresh){
     next.hidden=!correct
     if(correct){
       group.hidden=true
-      prompt.textContent='Slide to '+actions[round].toLowerCase()
+      prompt.textContent='Play or slide · '+['Fill','Upper gates','Drain','Lower gates'][round]
       slider.ariaLabel=actions[round]
-      slider.value=0
       plan.toggleAttribute('hidden',answer==='Neither')
       scrub.hidden=false
       // The focused slider already announces each measurement.
       note.setAttribute('aria-live','off')
-      seek()
+      seek(0)
+      refresh(true,time)
       slider.focus()
     }else{
       note.textContent=button.textContent==='Neither'?'Try again. One canal matches the chamber level.':
@@ -230,10 +255,12 @@ function gateChallenge(panel,controls,caption,refresh){
         'Try again. The chamber is above the lower canal.'
     }
   }
-  // Playback, stepping and reset all return to the live stage captions.
-  return (t,playing)=>{
-    if(round>=0&&(playing||t!==time))show(-1)
+  // Step and Reset leave the exercise. Play before answering returns
+  // to the full cycle, while Play after answering stays in this round.
+  function update(t,playing){
+    if(round>=0&&(t!==time||playing&&scrub.hidden))show(-1)
   }
+  return {advance,update}
 }
 function levelComparison(article,id,refresh,measure){
   // The guided journey already has its own prediction prompt.
@@ -255,8 +282,8 @@ function levelComparison(article,id,refresh,measure){
   const challenge=id==='water'?gateChallenge(panel,controls,caption,refresh):null
   article.querySelector('.latin').after(panel)
   let previous
-  return (t,shown,playing)=>{
-    challenge?.(t,playing)
+  function draw(t,shown,playing){
+    challenge?.update(t,playing)
     const {phase,fraction}=cycle(t)
     compare?.(phase,fraction)
     const index=gates?upperStage(t):phase
@@ -266,6 +293,8 @@ function levelComparison(article,id,refresh,measure){
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
     if(!compare)caption.textContent=text
   }
+  draw.advance=challenge?.advance
+  return draw
 }
 
 // Both halfway snapshots have the same height. Show which way it is moving.

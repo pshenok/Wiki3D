@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateResultText,gatePlan,gateClue,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateClue,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -396,6 +396,10 @@ for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 // never both. The boat follows the water throughout.
 assert.deepEqual(gateQuestions.map(t=>gateClue(t).match(/rising|highest|falling|lowest/)[0]),
   ['rising','highest','falling','lowest'])
+// Resume at the scrubbed position, stop exactly at the outcome and replay.
+assert.equal(advanceGate(37,.08),39)
+assert.equal(advanceGate(99,.125),100)
+assert.equal(advanceGate(100,0),0)
 for(const [round,t] of gateQuestions.entries()){
   assert.equal(gateClue(gateResultTime(round,100)),gateClue(round<2?6:0))
   const lift=matchingGate(t)==='Neither'

@@ -123,7 +123,11 @@ export async function mount({$,openPart,icon,setPressed}){
   function draw(now){
     frame=0
     const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
-    if(running)time+=last?Math.min(.125,(now-last)/1000):0
+    if(running){
+      const elapsed=last?Math.min(.125,(now-last)/1000):0
+      // A guided action can use the same Play button and frame clock.
+      time=diagram?.advance?.(time,elapsed)??time+elapsed
+    }
     last=now
     const shown=wholeModel?'':focus
     // Thin retinal branches can fall between pixels on a small canvas.
