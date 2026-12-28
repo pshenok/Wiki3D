@@ -118,19 +118,23 @@ function openPart(key,push=true,state={}){
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
   const copyButton=$('.copyLink')
-  const studyLink=link=>link+(copyButton.dataset.study??'')
-  $('.copyLink').onclick=async()=>{
+  function currentStudy(){
     const {percent,suffix=''}=player?.motionPosition??{}
     const position=(percent??'')+suffix
-    const link=new URL(urlFor(section,key),location.href).href+(position?'@'+position:'')
+    const extra=(position?'@'+position:'')+(copyButton.dataset.study??'')
+    return {percent,extra}
+  }
+  copyButton.onclick=async()=>{
+    const {percent,extra}=currentStudy()
+    const link=new URL(urlFor(section,key),location.href).href+extra
     try{
-      await navigator.clipboard.writeText(studyLink(link))
+      await navigator.clipboard.writeText(link)
       notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
       if(a.id!==focus||pop.open)return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
-      input.value=studyLink(link)
+      input.value=link
       input.focus()
       input.select()
     }
@@ -142,6 +146,14 @@ function openPart(key,push=true,state={}){
   syncSaves()
   remember(a.path)
   player?.select(focus)
+  // Save the view at departure so Back restores the chosen region or
+  // paused demonstration. Leave modified clicks and new tabs alone.
+  const lesson=article.querySelector('.lesson-link')
+  if(lesson)lesson.onclick=event=>{
+    if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+    const hash='#'+encodeURIComponent(key)+currentStudy().extra
+    if(location.hash!==hash)history.replaceState(history.state,'',hash)
+  }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.
   const organ=key==='pelvis'&&history.state?.pelvicView?.returnOrgan
