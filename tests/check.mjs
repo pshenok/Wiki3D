@@ -1414,7 +1414,17 @@ for(const [key,choices] of Object.entries({
 }
 assert.equal(sharedStudy('#veins@head','veins'),undefined)
 assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
-assert.equal(sharedStudy('#lungs@40-in-airways','lungs'),undefined)
+for(const [mesh,view] of Object.entries({
+  lobe85:'right-upper',lobe86:'right-middle',lobe87:'right-lower',
+  lobe88:'left-upper',lobe89:'left-lower'
+})){
+  assert.equal(studySuffix('lungs',mesh),'@'+view)
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),mesh)
+  assert.equal(sharedStudy('#hands@'+view,'hands'),undefined)
+}
+for(const view of ['left-middle','right-upper-extra','lobe85','40-in-airways']){
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),undefined)
+}
 assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
 assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
 for(const key of ['uterus','ovaries','tubes']){

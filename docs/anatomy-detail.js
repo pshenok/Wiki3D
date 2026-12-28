@@ -103,6 +103,10 @@ for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lun
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
 const sides={l:'left',r:'right','':'both'}
+// Use anatomical names in shared links so mesh IDs stay internal.
+for(const [name,[side,,label]] of Object.entries(lobes)){
+  studyViews.lungs[name]=sides[side]+'-'+label
+}
 for(const [key,initial] of pairedArticles){
   const choices={...sides,...studyViews[key]}
   delete choices[initial]

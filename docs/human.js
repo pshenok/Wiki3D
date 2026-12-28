@@ -281,13 +281,13 @@ reducedMotion.addEventListener('change',event=>{
 function showsHeartbeat(){
  return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
-function lungStudy(panel,side,parts){
+function lungStudy(panel,side,initial){
  panel.hidden=side!=='l'&&side!=='r'
  if(panel.hidden)side=''
  if(panel.dataset.side!==side){
    panel.dataset.side=side
    panel.replaceChildren()
-   if(!side)return parts
+   if(!side)return
    const title=document.createElement('span')
    title.textContent=ui.highlightLobe
    panel.append(title)
@@ -297,7 +297,7 @@ function lungStudy(panel,side,parts){
      button.textContent=ui.lobeNames[label]
      button.style.setProperty('--lobe','#'+color)
      button.dataset.lobe=name
-     setPressed(button,false)
+     setPressed(button,name===initial)
      button.onclick=()=>{
        const active=panel.querySelector('[aria-pressed=true]')
        if(active)setPressed(active,false)
@@ -307,7 +307,7 @@ function lungStudy(panel,side,parts){
      panel.append(button)
    }
  }
- return highlightLobe(parts,panel.querySelector('[aria-pressed=true]')?.dataset.lobe)
+ return panel.querySelector('[aria-pressed=true]')?.dataset.lobe
 }
 
 function detailControls(){
@@ -513,6 +513,11 @@ function detailControls(){
    panel.setAttribute('role','group')
    panel.ariaLabel=ui.highlightLobe
    speed.after(panel)
+   if(Object.hasOwn(lobes,selection)){
+     const initial=selection
+     selection=lobes[initial][0]
+     lungStudy(panel,selection,initial)
+   }
  }
  if(eggPath){
    const note=document.createElement('p')
@@ -642,8 +647,10 @@ function sync(){
    flow?.remove()
    flow=null
  }
+ const panel=article.querySelector('.lung-lobes')
+ const lobe=panel&&lungStudy(panel,inBody?'':visible.selection)
  const copy=article.querySelector('.copyLink')
- if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,inBody&&digestivePairs.has(focus)?selection:visible.selection,inBody&&sex)
+ if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,inBody&&digestivePairs.has(focus)?selection:(lobe??visible.selection),inBody&&sex)
  const eggContext=article.querySelector('.egg-context')
  if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')
@@ -695,7 +702,7 @@ function sync(){
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,!inBody&&visible.selection&&focus!=='heart'?items:undefined):null
- if(speed)items=lungStudy(article.querySelector('.lung-lobes'),inBody?'':visible.selection,items)
+ if(lobe)items=highlightLobe(items,lobe)
  if(comparingPelvis()){
    // Keep the small organs at the same scale on both sides of the comparison.
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
