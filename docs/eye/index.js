@@ -211,14 +211,17 @@ export function create(){
       if(i<4)vessel(u=>fork(.5+.39*u,-spread*.53*u),8,.012,hue)
     }
   }
+  // Reserve space around the pin for the ring at the far end of the
+  // bundle. A constant screen margin covers only the center of the nerve.
+  nerve.userData.labelClearance=.86
   const cap=ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
   const cord=t=>[2.08+1.70*t,-.47-.62*t+.106*sin(PI*t),-.39-.21*t]
-  tube(nerve,series(16,cord),.324,0xe39c54,28)
+  tube(nerve,series(16,cord),.324,0xb07845,28,{roughness:.68})
   for(let j=0;j<13;j++){
     const a=j*2*PI/13
-    tube(nerve,series(13,t=>{const [x,y,z]=cord(t);return [x,y+.264*cos(a),z+.264*sin(a)]}),.075,j%2?0xffdf87:0xffc965,16)
+    tube(nerve,series(13,t=>{const [x,y,z]=cord(t);return [x,y+.264*cos(a),z+.264*sin(a)]}),.075,j%2?0xe7b86d:0xcd904c,16,{roughness:.65})
   }
-  const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xffeba9)
+  const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xeec788,{roughness:.62})
   tip.rotation.z=-.48
 
   // A ring marks the signal's position across the bundle. Its plane

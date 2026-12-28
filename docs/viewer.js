@@ -210,7 +210,7 @@ export async function mount({$,openPart,icon,setPressed}){
         const blocked=[]
         for(const anchor of anchors){
           const moon=section==='saturn'&&!['saturn','rings'].includes(anchor.tag.id)
-          const padding=moon?zoom*anchor.tag.target.scale.x+6:10
+          const padding=moon?zoom*anchor.tag.target.scale.x+6:Math.max(10,zoom*(anchor.tag.target.userData.labelClearance??0))
           if(anchor.x>left-padding && anchor.x<left+w+padding)
             blocked.push([anchor.y-padding-h/2,anchor.y+padding+h/2])
         }

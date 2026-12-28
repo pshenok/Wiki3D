@@ -149,6 +149,24 @@ for(const s of [-1,1]){
     }
     close(lastX,2.08+1.7*.93)
   }
+  // The label sits below the nerve on narrow phones. Keep its reserved
+  // margin clear of the moving ring in the opening camera projection.
+  const {anchor,labelClearance}=model.targets.nerve.userData
+  const {yaw,pitch}=model.view('')
+  const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
+  const pin=new Vector3(...anchor).dot(up)
+  const ringVertex=new Vector3()
+  for(const step of [4.46,5,5.5,5.75,6]){
+    model.update(step*model.interval)
+    model.root.updateMatrixWorld(true)
+    for(const band of signal.children){
+      const positions=band.geometry.attributes.position
+      for(let i=0;i<positions.count;i++){
+        ringVertex.fromBufferAttribute(positions,i).applyMatrix4(band.matrixWorld)
+        assert.ok(Math.abs(ringVertex.dot(up)-pin)<labelClearance)
+      }
+    }
+  }
   // A paused signal must stay on the same nerve fibers when zooming in.
   for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){
     const t=(7*cycle+step)*model.interval
