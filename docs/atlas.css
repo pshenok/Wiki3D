@@ -167,6 +167,12 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
 .lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
 .lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.lock-levels>button{width:100%;color:var(--cyan)}
+.lock-quiz>div{display:flex;gap:5px;margin-top:5px}
+.lock-quiz button{flex:1}
+.lock-quiz input{appearance:auto;display:block;width:100%;height:44px;margin:5px 0 0;cursor:pointer;touch-action:pan-y;accent-color:var(--cyan)}
+.lock-quiz output{display:block;min-height:2.8em;margin-top:5px}
+.lock-quiz>div:last-child button:last-child{color:var(--cyan)}
 .lock-levels span{display:block;min-height:3em}
 #article:has(.lock-levels){container:lock-article / size}
 @container lock-article (max-height:340px){
@@ -181,6 +187,7 @@ h1{max-width:6.4em;text-wrap:balance}
   .lock-gates>div{grid-template-columns:repeat(2,1fr)}
 }
 @container lock-article (max-height:305px) and (max-width:295px){
+  #article .eyebrow:has(~ .lock-levels .lock-quiz:not([hidden])),
   #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
 }
 .lock-draft>div{display:grid;grid-template-columns:5.4em 1fr 4.9em;align-items:center;gap:6px;min-height:26px;color:#fff7e6}

@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -380,6 +380,46 @@ assert.deepEqual(poses.map(p=>p[0]),[4,1,7,3])
 for(const i of [1,2]){
   close(poses[1][i],poses[3][i])
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
+}
+// The challenge must hide the answer in the gate pose, even at equal levels.
+const closedPose=gateQuestions.map(t=>{
+  canal.update(t,'water')
+  assert.ok(canal.status(t)<4)
+  const height=middle.position.y
+  const match=height===poses[0][1]?'Lower':height===poses[2][1]?'Upper':'Neither'
+  assert.equal(matchingGate(t),match)
+  return gates.map(g=>g.rotation.y)
+})
+assert.deepEqual(gateQuestions.map(matchingGate),['Neither','Upper','Neither','Lower'])
+for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
+// Scrubbing the result can change the water level or swing the gate,
+// never both. The boat follows the water throughout.
+for(const [round,t] of gateQuestions.entries()){
+  const lift=matchingGate(t)==='Neither'
+  let previous
+  for(let percent=0;percent<=100;percent++){
+    const time=gateResultTime(round,percent)
+    if(!percent)assert.equal(time,t)
+    canal.update(time,'water')
+    const y=middle.position.y
+    const boat=canal.targets.vessel.userData.anchor[1]
+    close(boat-poses[0][2],2*(y-poses[0][1]))
+    if(lift){
+      assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
+      if(percent)assert.ok(round===0?y>previous:y<previous)
+      previous=y
+    }else{
+      close(y,round===1?poses[2][1]:poses[0][1])
+      assert.equal(matchingGate(time),matchingGate(t))
+      for(const [i,gate] of gates.entries()){
+        const moving=(gate.position.x<0)===(round===1)
+        if(!moving)close(gate.rotation.y,closedPose[round][i])
+        else if(percent===100)close(Math.abs(gate.rotation.y),Math.PI)
+        else if(percent)assert.ok(Math.abs(gate.rotation.y)>Math.abs(closedPose[round][i]))
+      }
+    }
+  }
+  assert.equal(canal.status(gateResultTime(round,100)),[2,7,0,4][round])
 }
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
