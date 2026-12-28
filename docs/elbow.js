@@ -1,4 +1,4 @@
-import {hingeScene,wrist} from './hinge.js'
+import {hingeScene,jointSurface,jointTarget,wrist,landscapePhone} from './hinge.js'
 // A simplified hinge through the distal end of the left humerus.
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
@@ -7,13 +7,17 @@ function bendAngle(progress){
   return maxBend/2*(1-Math.cos(2*Math.PI*progress))
 }
 export function elbowScene(parts){
-  return hingeScene(parts,'humerus',elbow,bendAngle,[.19,.70,-.09],[.33,1.46,.40])
+  // Rotate the same refined hand used in the wrist lesson together
+  // with the forearm. The upper arm remains fixed at source resolution.
+  const arm=parts.map(part=>part.key==='humerus'?part:jointSurface(part))
+  return hingeScene(arm,'humerus',elbow,bendAngle,[.19,.70,-.09],[.33,1.46,.40])
 }
 
 export const elbowMotion={
   measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
+  target:jointTarget(elbow),
   keywords:'flexion extension straightening biceps triceps brachialis muscles',
   steps:[
     {from:0,at:0,plain:'Start with the arm straight. Watch the forearm.',text:'Start at 0°. Gold shows how far the elbow bends.'},
@@ -64,8 +68,31 @@ export function musclePair(progress){
   }))
 }
 
-function muscleDiagram(name,y){
-  return `<g transform="translate(0 ${y})">
+// Keep both muscles outside the wrist sweep. On short phones the
+// angle fits between the drawings, opposite the moving forearm.
+export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.matches}){
+  if(Math.abs(rot[6])<=.72||h<=228)return null
+  const reverse=rot[6]<0
+  if(split){
+    const room=reverse?x-52:w-x
+    const size=Math.min(1,h/300,(room-14)/94)
+    const cx=reverse?52+46*size:w-8-46*size
+    const top=cx-46*size<115?48:0
+    if(size<=.68||y<top+88*size||y>h-83*size-40)return null
+    return {cx,cy:y,size,offset:54}
+  }
+  const gutter=reverse?(mobile?65:12):mobile?6:w*.0335+68
+  // Below 263 px of viewer height the drawings still fit between
+  // Overview and the bottom bar. Retain clearance for the wrist sweep.
+  const heightScale=mobile?Math.max(.84,h/320):h/320
+  const size=Math.min(1.4,heightScale,((reverse?w-x:x)-.415*scale-gutter)/104)
+  if(size<=.82)return null
+  const inset=gutter+48*size
+  return {cx:reverse?w-inset:inset,cy:h*.52,size,offset:41}
+}
+
+function muscleDiagram(name){
+  return `<g>
     <text text-anchor="middle" y="-17" font-weight="600">${name}</text>
     <g>
       <path d="M-43 0H43" stroke="#f9e1c5" stroke-width="4"/>
@@ -75,6 +102,19 @@ function muscleDiagram(name,y){
     <path d="M-39 17H-10L-15 12M-10 17L-15 22M39 17H10L15 12M10 17L15 22"
       stroke="#83fff5" stroke-width="2" fill="none" stroke-linejoin="round"/>
   </g>`
+}
+
+// Only keep the uninterrupted part of the trail leading to the wrist.
+// At high zoom a tail behind the controls can look like a second arrow.
+export function visibleWristTrail(points,w,h,bar){
+  let first=points.length
+  while(first){
+    const [x,y]=points[first-1]
+    if(x<8||x>w-8||y<8||y>h-8)break
+    if(y>=bar.top-8&&x>=bar.left-8&&x<=bar.right+8)break
+    first--
+  }
+  return first?points.slice(first):points
 }
 
 export function elbowGuide(viewer){
@@ -94,8 +134,8 @@ export function elbowGuide(viewer){
     </g>
     <circle stroke="#ffda87" stroke-width="2" fill="none"/>
     <g stroke-linecap="round">
-      ${muscleDiagram('Biceps',-41)}
-      ${muscleDiagram('Triceps',41)}
+      ${muscleDiagram('Biceps')}
+      ${muscleDiagram('Triceps')}
     </g>
     <defs>
       <linearGradient id="armFibres" x2="0" y2="1">
@@ -105,23 +145,22 @@ export function elbowGuide(viewer){
   const [trace,trail,gauge,pivot,pair]=svg.children
   const [sector,arc,label]=gauge.children
   const [line,arrow]=trail.children
+  let bar
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
     draw(project,scale,{progress,rot,w,h,mobile}){
       const [x,y]=project(elbow)
-      // Keep the comparison outside the hand's full sweep and zoom controls.
-      const reverse=rot[6]<0
-      const gutter=reverse?(mobile?65:12):mobile?6:w*.0335+68
-      const size=Math.min(1.4,h/320,((reverse?w-x:x)-.415*scale-gutter)/104)
-      const show=size>.82&&Math.abs(rot[6])>.72&&h>228
-      pair.setAttribute('display',show?'inline':'none')
-      if(show){
-        const inset=gutter+48*size
-        pair.setAttribute('transform',`translate(${reverse?w-inset:inset} ${h*.52}) scale(${size})`)
+      const layout=muscleLayout(x,y,scale,{rot,w,h,mobile})
+      pair.setAttribute('display',layout?'inline':'none')
+      if(layout){
+        const {cx,cy,size,offset}=layout
+        pair.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
         pair.setAttribute('font-size',Math.max(14,13/size))
         musclePair(progress).forEach(({length,pull},i)=>{
-          const [name,body,arrows]=pair.children[i].children
+          const row=pair.children[i]
+          row.setAttribute('transform',`translate(0 ${i?offset:-offset})`)
+          const [name,body,arrows]=row.children
           name.setAttribute('fill',pull>.2?'#83fff5':'#d2deeb')
           body.setAttribute('transform',`scale(${length} ${1/Math.sqrt(length)})`)
           arrows.setAttribute('opacity',pull)
@@ -133,7 +172,7 @@ export function elbowGuide(viewer){
       const side=Math.sign(rot[6])
       const offset=Math.max(18,scale*.035+7)
       const tx=x+side*offset
-      const fits=side>0?tx+42<w:tx-42>0
+      const fits=side>0?tx+42<w:tx-42>(landscapePhone?.matches?52:0)
       // A foreshortened sector is misleading when viewed along the arm.
       const visible=fits&&y>12&&y<h-12&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
@@ -147,16 +186,24 @@ export function elbowGuide(viewer){
         label.textContent=elbowMotion.measure(progress)
       }
       trace.setAttribute('d','M'+path.map(project).join('L'))
-      const points=wristTrail(progress).map(project)
-      const [a,b]=points[9],[c,d]=points[11]
-      const length=Math.hypot(c-a,d-b)*8
+      if(!bar||bar.w!==w||bar.h!==h){
+        const bounds=viewer.getBoundingClientRect()
+        const rect=document.getElementById('bar').getBoundingClientRect()
+        bar={w,h,left:rect.left-bounds.left,right:rect.right-bounds.left,top:rect.top-bounds.top}
+      }
+      const points=visibleWristTrail(wristTrail(progress).map(project),w,h,bar)
+      const last=points.length-1
+      if(last<2){trail.setAttribute('opacity',0);return}
+      const tip=Math.min(last-1,Math.round(last*.625))
+      const [a,b]=points[tip-1],[c,d]=points[tip+1]
+      const length=Math.hypot(c-a,d-b)*last/2
       // Fade out when the bend is seen edge-on or the arc is too short.
       const opacity=Math.min(1,Math.max(0,(length-18)/18),Math.abs(rot[6])*3)
       trail.setAttribute('opacity',opacity)
       if(!opacity)return
       line.setAttribute('d','M'+points.join('L'))
       const angle=Math.atan2(d-b,c-a)*180/Math.PI
-      arrow.setAttribute('transform',`translate(${points[10]}) rotate(${angle})`)
+      arrow.setAttribute('transform',`translate(${points[tip]}) rotate(${angle})`)
     }
   }
 }

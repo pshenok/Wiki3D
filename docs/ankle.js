@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,muscleLayer,restGuide} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -12,7 +12,7 @@ export function tilt(t){
 // https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs
 export function ankleScene(parts,lowerLeg=[]){
   // Keep the knee in view so the calf has a visible upper attachment.
-  const foot=hingeScene(parts.filter(d=>d.key==='feet'),'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
+  const foot=hingeScene(parts.filter(d=>d.key==='feet').map(jointSurface),'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
   const bones=[...parts.filter(d=>d.key!=='feet'),...foot.items]
   const muscles=lowerLeg.filter(d=>['shin_muscles_l','calf_l'].includes(d.name)).map(part=>
     muscleLayer(part,ankle,tilt,{
@@ -29,24 +29,35 @@ export function ankleScene(parts,lowerLeg=[]){
 }
 
 export const ankleMotion={
+  hasMuscles:true,
   pose:t=>poseName(tilt(t),'Toes up','Toes down'),
   measure:t=>bendDegrees(tilt(t)),
   guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,
-  scale:(w,h,mobile)=>Math.min(w/.42,h*(mobile?1.26:1.43)),
+  scale:(w,h,mobile)=>Math.min(w/.42,mobile?Math.min(h*1.26,sweepScale(h,.234,11)):h*1.43),
+  target:jointTarget(ankle),
   keywords:'dorsiflexion plantar flexion toes calf achilles tendon shin muscles',
   steps:[
     {from:0,at:0,plain:'Watch the toes while the shin stays still.',text:'In side view, gold marks where the toes start.'},
-    {from:.12,at:.25,text:'Shin muscles lift the foot toward the leg (dorsiflexion).'},
+    {from:.12,at:.25,bones:'The toes tilt up toward the shin (dorsiflexion).',text:'Shin muscles lift the foot toward the leg (dorsiflexion).'},
     {from:.30,at:.50,text:'The foot returns. The lower leg stays still.'},
-    {from:.51,at:.75,text:'The calf lifts the heel to point the foot down (plantar flexion).'},
+    {from:.51,at:.75,bones:'The heel rises and the toes point down (plantar flexion).',text:'The calf lifts the heel to point the foot down (plantar flexion).'},
     {from:.80,at:1,text:'The toes rise back to the starting position.'}
   ]
 }
 
 
+// Trace the heel from neutral to the pointed foot and back. The toes
+// travel in the opposite direction around the same ankle pivot.
+export function heelTrail(t,extra=0){
+  const angle=tilt(t)
+  return tipArc(ankle,heel,angle,angle-(t>.75?tilt(.75):0),extra)
+}
+
 // Follow the highlighted muscle only while its shape is readable in profile.
 function ankleGuide(viewer){
-  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose)
+  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose,.11)
+  const lift=guide.trail.cloneNode(true)
+  guide.svg.append(lift)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
     '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'
@@ -57,16 +68,20 @@ function ankleGuide(viewer){
     draw(project,scale,frame){
       guide.draw(project,scale,frame)
       const {progress:t,rot,muscles,w,h}=frame
+      const rising=t>.5&&Math.abs(rot[6])>.8
+      lift.style.display=rising?'':'none'
+      if(rising)drawTrail(lift,heelTrail(t,14/scale).map(project),t)
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)
-      const fits=side>0?tx+38<w-48:tx>48
-      const visible=muscles&&fits&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
+      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-5,side,32,w,h):
+        (side>0?tx+38<w-48:tx>48)?{tx,ty:y-5}:null
+      const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
-      line.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-9])
-      label.setAttribute('x',tx)
-      label.setAttribute('y',y-5)
+      line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+      label.setAttribute('x',point.tx)
+      label.setAttribute('y',point.ty)
       label.setAttribute('text-anchor',side>0?'start':'end')
       const name=front?'Shin':'Calf'
       if(label.textContent!==name)label.textContent=name

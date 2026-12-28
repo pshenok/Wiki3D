@@ -4,25 +4,22 @@
 
 [**Open Wiki3D**](https://wiki3d.online/) · [Follow sound from a record to your ear](https://wiki3d.online/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://wiki3d.online/?section=roottip&journey=leafwater#hairs)
 
-[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](https://raw.githubusercontent.com/pshenok/Wiki3D/main/demo.gif)](https://wiki3d.online/?section=lockchamber#water)
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](.github/readme/canal-lock.gif)](https://wiki3d.online/?section=lockchamber#water)
 
 **When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://wiki3d.online/?section=lockchamber#water) to pause the cycle and rotate the lock.
 
 ## Explore the collection
 
-<p>
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/ear.webp" width="29%" alt="Ear cutaway">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
-</p>
+![A cutaway of the human ear, a jellyfish, a turbofan engine and Saturn with its rings](.github/readme/collection.jpg)
+
+[Human ear](https://wiki3d.online/?section=ear) · [Jellyfish](https://wiki3d.online/?section=jellyfish) · [Turbofan engine](https://wiki3d.online/?section=jet) · [Saturn](https://wiki3d.online/?section=saturn)
 
 <!-- catalog:start -->
-Version 0.10.0 includes **623 interactive models, 2151 articles, 2033 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **623 interactive models, 2158 articles, 2033 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
-| Life science | 83 | 361 | Human body, Octopus, Worker honey bee |
+| Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
 | Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
@@ -96,7 +93,7 @@ Upload the contents of this repository to GitHub. Under **Settings → Pages** c
 
 ## Scope and credits
 
-This is an early educational prototype. Architectural models are schematic reconstructions. Weather diagrams emphasize selected flows and exaggerate some heights. Animal models illustrate a few visible structures and simplify motion. It uses selected structures from one adult male model. The heartbeat is illustrative. In the Solar System, orbital periods have real relative lengths, while planet sizes, distances, spins, starting positions and orbit shapes are simplified. Molecular models use separate display scales. Engine timing is illustrative and the cam drives are omitted. The separate Saturn scene shows three selected moons with illustrative motion. The cutaways, biological structures, transmissions and idealized collisions are teaching models. The CPU fallback simplifies shading and some shapes.
+This is an early educational prototype. Architectural models are schematic reconstructions. Weather diagrams emphasize selected flows and exaggerate some heights. Animal models illustrate a few visible structures and simplify motion. In Human body, choose **Male** or **Female** to change the five layers and In body views. Choose **Pelvis** to compare selected organs from the same angle. The adult references are scaled to the same height. Shared close-ups and motion lessons use the original teaching meshes. The heartbeat is illustrative. In the Solar System, orbital periods have real relative lengths, while planet sizes, distances, spins, starting positions and orbit shapes are simplified. Molecular models use separate display scales. Engine timing is illustrative and the cam drives are omitted. The separate Saturn scene shows three selected moons with illustrative motion. The cutaways, biological structures, transmissions and idealized collisions are teaching models. The CPU fallback simplifies shading and some shapes.
 
 The initial implementation and draft articles were developed with assistance from OpenAI Codex. Scientific corrections and expert review are welcome. Wiki3D is an independent project.
 

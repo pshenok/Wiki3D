@@ -1,8 +1,8 @@
 // Illustrative paths sampled from the two ureter meshes, in model mm.
-// The dots show direction only. The two sides share a teaching clock.
+// Markers show direction only. The two sides share a teaching clock.
 // Follow the center of the connected tube at successive heights, starting
 // below the branching region. Keep extra samples around the pelvic bends.
-const paths=[
+const samples=[
   [
     [38.7,1101,-14.6],[37.4,1100,-14.1],[35.6,1095,-11.9],[33.7,1086,-7.9],
     [32.1,1074,-2.4],[31.3,1062,2.2],[30.1,1032,10.4],[29.8,1009,15.3],
@@ -21,12 +21,37 @@ const paths=[
     [-33.3,907,-33],[-29,902,-30.8],[-24.2,899,-29.1],[-17.1,895,-27.4]
   ]
 ]
+// Give adjacent segments a shared tangent at each measured point.
+// Use chord lengths because the samples are closer together at bends.
+// The markers, trail and close-up camera all follow this same curve.
+const chord=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+const paths=samples.map(points=>{
+  const tangents=points.map((point,i)=>{
+    const a=points[i-1],b=points[i+1]
+    const before=a&&chord(a,point),after=b&&chord(point,b)
+    return point.map((v,k)=>{
+      const incoming=a?(v-a[k])/before:0
+      const outgoing=b?(b[k]-v)/after:0
+      return (incoming+outgoing)/(a&&b?2:1)
+    })
+  })
+  const path=[points[0]]
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],span=chord(a,b)
+    for(let j=1;j<6;j++){
+      const t=j/6,u=1-t
+      path.push(a.map((v,k)=>v+(b[k]-v)*t*t*(3-2*t)
+        +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])))
+    }
+    path.push(b)
+  }
+  return path
+})
 // Advance by distance along the tube so bends do not speed up the dots.
 const distances=paths.map(path=>{
   const lengths=[0]
   for(let i=1;i<path.length;i++){
-    const delta=path[i].map((x,k)=>x-path[i-1][k])
-    lengths.push(lengths[i-1]+Math.hypot(...delta))
+    lengths.push(lengths[i-1]+chord(path[i-1],path[i]))
   }
   return lengths
 })
@@ -37,6 +62,64 @@ export function urinePoint(side,progress){
   while(i<path.length-1&&lengths[i]<distance)i++
   const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1])
   return path[i-1].map((x,k)=>(x+t*(path[i][k]-x))/1000)
+}
+
+// The two ureters have different lengths and heights. Anchor the
+// close-up halfway between the markers, even after rotating the model.
+function markerCentre(progress,project){
+  const [a,b]=paths.map((_,side)=>project(urinePoint(side,progress)))
+  return [(a[0]+b[0])/2,(a[1]+b[1])/2]
+}
+export function urineZoomOrigin(progress,project,{w,h,zoom},nextZoom){
+  const [x,y]=markerCentre(progress,project)
+  if(x<0||x>w||y<0||y>h)return []
+  if(!nextZoom||nextZoom===zoom)return [x,y]
+  // On portrait phones, separate the dots from Overview as they move
+  // apart. Scale their vertical distance from the centre by 1 / zoom.
+  // Solve for the zoom origin so reversing the button press restores it.
+  const ratio=Math.max(1,zoom)/Math.max(1,nextZoom)
+  const shift=(y-h*.53)*(ratio-1)
+  // Leave a small gutter for the right-hand zoom buttons when the
+  // higher kidney is on that side. Undo the offset when zooming out.
+  const gutter=z=>10*(1-1/Math.max(1,z))
+  const delta=1-nextZoom/zoom
+  return [x+(gutter(zoom)-gutter(nextZoom))/delta,y+shift/delta]
+}
+
+// A close-up of the bladder can leave both starting markers off screen.
+// Keep the current framing when both kidneys are already in view.
+export function urineStartFits(project,{w,h,mobile}){
+  return paths.every((_,side)=>{
+    const [x,y]=project(urinePoint(side,0))
+    // Leave the starting dots clear of Overview and the zoom toolbar.
+    if(mobile&&((x<132&&y<58)||(x>w-60&&y<136)))return false
+    return x>=10&&x<=w-10&&y>=10&&y<=h-10
+  })
+}
+
+// Match the vertical framing used by button zoom throughout playback.
+export function urinePan(from,to,project,zoom,portrait=false){
+  if(zoom<=1||from===to)return [0,0]
+  const a=markerCentre(from,project),b=markerCentre(to,project)
+  return a.map((x,i)=>(x-b[i])*(1-1/(portrait&&i===1?zoom*zoom:zoom)))
+}
+
+// Keep every bend already passed, even when seeking or rotating while paused.
+const metres=paths.map(path=>path.map(point=>point.map(x=>x/1000)))
+export function urineTrail(side,progress){
+  if(progress<=0)return []
+  const lengths=distances[side],distance=lengths.at(-1)*progress
+  const stop=lengths.findIndex(length=>length>=distance)
+  return [...metres[side].slice(0,stop),urinePoint(side,progress)]
+}
+
+// Sample both sides of the marker to follow the bend even after rotation.
+// Use a dot at the endpoints or when looking straight down the tube.
+export function urineDirection(side,progress,project){
+  if(progress<=0||progress>=1)return null
+  const [x,y]=project(urinePoint(side,Math.max(0,progress-.035)))
+  const [u,v]=project(urinePoint(side,Math.min(1,progress+.035)))
+  return Math.hypot(u-x,v-y)<1?null:Math.atan2(x-u,v-y)
 }
 
 // Seek by distance so every slider movement advances the dots.
@@ -50,29 +133,104 @@ export function urineFrame(ms){
   return {stage,progress:Math.max(0,Math.min(1,(ms-3000)/5000))}
 }
 
-export function urinaryFlow(group,viewer,ui,icon,request){
+export function urineStep(ms,direction){
+  const index=urineFrame(ms).stage
+  return stops[(index+direction+stops.length)%stops.length]
+}
+
+// Reserve the endpoints for the kidney and bladder captions in shared links.
+export function urinePercent(ms){
+  if(ms<3000)return 0
+  if(ms>=8000)return 100
+  return Math.max(1,Math.floor((ms-3000)/50))
+}
+
+// Point to one example on the side opposite the zoom controls. The
+// ureter landmark stays at mid-length until a close-up crops it.
+const landmarks=[
+  [[.063,1.108,-.02],[-.061,1.094,-.012]],
+  [urinePoint(0,.5),urinePoint(1,.5)],
+  [[0,.887,.013]]
+]
+export function urineLabel(stage,project,{w,h,scale,rot,left}){
+  if(Math.abs(rot[8])<.8||Math.abs(rot[7])>.4)return null
+  const sign=left?-1:1
+  const points=landmarks[stage].map(project)
+  const side=points.length===2&&sign*(points[1][0]-points[0][0])>0?1:0
+  let [x,y]=points[side]
+  const ty=Math.max(left?68:20,Math.min(h-66,y))
+  if(stage===1&&ty!==y){
+    // Intersect the projected tube with the nearest clear label row.
+    // Extending a leader to the cropped midpoint can cross Overview.
+    const path=metres[side]
+    let [a,b]=project(path[0]),found=false
+    for(let i=1;i<path.length;i++){
+      const [u,v]=project(path[i])
+      if(b<=ty&&ty<=v&&v>b){
+        x=a+(u-a)*(ty-b)/(v-b)
+        y=ty
+        found=true
+        break
+      }
+      a=u;b=v
+    }
+    if(!found)return null
+  }
+  const room=left?x:w-x
+  const clearance=stage===1?16:.041*scale
+  if(room<clearance+69||room>w||y<12||y>h-48)return null
+  const tx=x+sign*Math.min(room-69,clearance+Math.max(26,.04*scale))
+  return {x,y,tx,ty}
+}
+
+export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLessonKeys){
   const box=document.createElement('section')
   box.className='urine-flow'
-  box.innerHTML='<div><button></button><button>'+icon('Step')+ui.discover.step+'</button>'+
-    '<button aria-label="'+ui.close+'">'+icon('X')+'</button></div>'+
+  // Add playback controls to the left so Step stays under the finger.
+  box.innerHTML='<div><button aria-label="End urine flow demonstration">'+icon('X')+'</button>'+
+    '<button class="urine-play"></button>'+
+    '<button data-lesson-back aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
+    '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
+    '</div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
-  group.after(box)
-  const [play,step,end]=box.querySelectorAll('button'),note=box.lastElementChild
+  group.before(box)
+  const [end,play,back,step]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
+  const guide=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  guide.classList.add('urine-guide')
+  guide.setAttribute('aria-hidden','true')
+  guide.setAttribute('display','none')
+  guide.innerHTML='<line stroke="currentColor" stroke-width="1.5"/><text fill="currentColor" dy="5"/>'
+  const [line,label]=guide.children
+  // The organ covers the inner end of the leader.
+  viewer.prepend(guide)
+  // Draw the travelled route above the model but below the moving markers.
+  const trail=guide.cloneNode(false)
+  trail.classList.add('urine-trail')
+  trail.innerHTML='<path fill="none" stroke="#ffe47c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'.repeat(paths.length)
+  viewer.append(trail)
+  const landscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const dots=paths.map(()=>{
     const dot=document.createElement('i')
     dot.className='urine-dot'
+    dot.innerHTML='<svg viewBox="0 0 18 20"><path d="M6 2h6v8l5-2-8 10L1 8l5 2Z"/></svg>'
     dot.hidden=true
     dot.setAttribute('aria-hidden','true')
     viewer.append(dot)
     return dot
   })
-  let elapsed=0,playing=false,active=false,last
+  let elapsed=0,playing=false,active=false,last,lastProgress
+  function position(){
+    return urinePercent(elapsed)
+  }
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
     if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
-    slider.parentElement.hidden=note.hidden=end.hidden=!active
+    // The trace can open or close without rebuilding the article.
+    const changed=back.hidden===active
+    slider.parentElement.hidden=note.hidden=end.hidden=back.hidden=!active
+    if(changed)syncLessonKeys()
     note.setAttribute('aria-live',playing?'off':'polite')
     request()
   }
@@ -90,8 +248,10 @@ export function urinaryFlow(group,viewer,ui,icon,request){
     playing=!playing
     controls()
   }
-  step.onclick=()=>{
-    elapsed=active?stops[(urineFrame(elapsed).stage+1)%3]:0
+  back.onclick=()=>move(-1)
+  step.onclick=()=>move(1)
+  function move(direction){
+    elapsed=active?urineStep(elapsed,direction):0
     active=true
     playing=false
     controls()
@@ -99,12 +259,38 @@ export function urinaryFlow(group,viewer,ui,icon,request){
   end.onclick=()=>{
     elapsed=0
     active=playing=false
+    // Leave the close-up with the entire route visible at the chosen angle.
+    fit()
     controls()
     play.focus()
   }
   controls()
   return {
-    remove(){box.remove();dots.forEach(dot=>dot.remove())},
+    zoomOrigin(project,nextZoom){
+      // During playback the next pan starts at the last displayed markers.
+      if(!active)return []
+      const view=viewport()
+      return urineZoomOrigin(urineFrame(elapsed).progress,project,view,
+        view.mobile&&!landscape.matches?nextZoom:undefined)
+    },
+    get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
+    // A local return can preserve time within the initial three-second hold.
+    // Shared links continue to use a rounded distance along the ureters.
+    get bookmark(){return active?{time:elapsed}:null},
+    restore({percent=0,still=false,time=urineTime(percent)}){
+      elapsed=time
+      active=!still
+      playing=false
+      controls()
+    },
+    start(paused){
+      elapsed=0
+      active=true
+      playing=!paused
+      controls()
+      play.focus({preventScroll:true})
+    },
+    remove(){guide.remove();trail.remove();box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
     draw(time,running,project){
       if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
@@ -112,15 +298,48 @@ export function urinaryFlow(group,viewer,ui,icon,request){
       last=playing&&running?time:undefined
       if(playing&&running)request()
       const {stage,progress}=urineFrame(elapsed)
-      const percent=Math.max(0,Math.floor((elapsed-3000)/50))
+      if(active&&lastProgress!==undefined&&progress!==lastProgress){
+        const view=viewport()
+        const [dx,dy]=urinePan(lastProgress,progress,project,view.zoom,view.mobile&&!landscape.matches)
+        if(dx||dy)pan(dx,dy)
+      }
+      if(active&&progress===0&&(lastProgress===undefined||lastProgress===1)&&
+         !urineStartFits(project,viewport()))fit()
+      lastProgress=active?progress:undefined
+      const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
       const text=ui.urineStages[stage]
+      const description=percent+'%. '+text
+      if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       if(note.textContent!==text)note.textContent=text
+      const view=viewport()
+      const left=view.mobile&&!landscape.matches
+      const tag=active&&urineLabel(stage,project,{...view,left})
+      guide.setAttribute('display',tag?'inline':'none')
+      if(tag){
+        const {x,y,tx,ty}=tag
+        const name=ui.urineLabels[stage]
+        if(label.textContent!==name)label.textContent=name
+        label.setAttribute('text-anchor',left?'end':'start')
+        label.setAttribute('x',tx+(left?-6:6))
+        label.setAttribute('y',ty)
+        line.setAttribute('x1',tx)
+        line.setAttribute('y1',ty)
+        line.setAttribute('x2',x)
+        line.setAttribute('y2',y)
+      }
+      trail.setAttribute('display',active&&progress>0?'inline':'none')
       dots.forEach((dot,i)=>{
         dot.hidden=!active
         if(!active)return
         const [x,y]=project(urinePoint(i,progress))
-        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+        if(progress>0){
+          const points=urineTrail(i,progress).map(point=>project(point).slice(0,2))
+          trail.children[i].setAttribute('d','M'+points.join('L'))
+        }
+        const angle=urineDirection(i,progress,project)
+        dot.classList.toggle('directed',angle!==null)
+        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad)'
       })
     }
   }

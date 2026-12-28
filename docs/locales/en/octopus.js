@@ -23,10 +23,10 @@ export const articles = {
   },
   "eyes": {
     "name": "Eyes",
-    "subtitle": "A pupil on each side",
-    "body": "Turn the head to bring one amber eye into profile. The horizontal dark slit in the middle is the pupil, the opening that admits light.\n\nThe two eyes sit between the mantle and the crown of arms. The shape of the pupil varies among cephalopods.",
-    "source": "Smithsonian Ocean · Octopuses, Squids and Relatives",
-    "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives",
+    "subtitle": "How the pupil responds to light",
+    "body": "Press Play to watch the dark opening in the amber iris change shape. Press Step to compare the two light levels with the eye held still.\n\nIn bright light the common octopus has a horizontal slit for a pupil. In dim light the opening becomes rounder. The model slows the response so you can follow it.",
+    "source": "Frontiers in Physiology · The Pupillary Response of the Common Octopus",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7530272/",
     "related": [
       "arms",
       "siphon"

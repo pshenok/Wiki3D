@@ -1,8 +1,56 @@
+export const organLessons=[
+  {article:'lungs',label:'Breathe',terms:'lungs breathing inhale exhale diaphragm airflow airways bronchi trachea'},
+  {article:'heart',label:'Heartbeat',terms:'heart beat pulse pump blood circulation ventricles aorta'},
+  {article:'kidneys',label:'Trace urine',terms:'kidneys ureters bladder urine urinary flow'}
+]
+
 export function sharedPosition(hash,key){
   const prefix='#'+key+'@'
   if(!hash.startsWith(prefix))return null
   const value=hash.slice(prefix.length)
   return /^(100|[1-9]?[0-9])$/.test(value)?Number(value):null
+}
+
+// The muscle layer and guide overlays can be hidden independently.
+// Keep the original percentage-only links as the default view.
+export function motionPosition(percent,guided,muscles){
+  return {percent,suffix:(muscles?'':'-bones')+(guided?'':'-plain')}
+}
+export function sharedMotion(hash,key,motion){
+  const guided=!hash.endsWith('-plain')
+  if(!guided&&!motion.guide)return null
+  const pose=guided?hash:hash.slice(0,-6)
+  const muscles=!pose.endsWith('-bones')
+  if(!muscles&&!motion.hasMuscles)return null
+  const percent=sharedPosition(muscles?pose:pose.slice(0,-6),key)
+  return percent===null?null:{percent,guided,muscles}
+}
+
+// Organ lessons share the same percentage format as joint movements,
+// with an explicit mode so a plain article link always keeps its meaning.
+export function sharedLesson(hash,key){
+  // With ureters can be studied before starting the trace. At 0% the
+  // trace is already active, with markers and the first caption visible.
+  if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
+  const breathing=['lungs','diaphragm','trachea','bronchi'].includes(key)
+  const once=(breathing||key==='heart')&&hash.endsWith('-once')
+  if(once)hash=hash.slice(0,-5)
+  const guided=!(breathing&&hash.endsWith('-plain'))
+  const [position,mode,option,...extra]=(guided?hash:hash.slice(0,-6)).split('-')
+  const percent=sharedPosition(position,key)
+  if(percent===null||extra.length)return null
+  if(key==='lungs'&&mode==='beat'&&option===undefined&&guided&&!once){
+    return {percent,withHeart:true}
+  }
+  if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
+    return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}
+  }
+  if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
+  if(breathing&&['in','out'].includes(mode)&&
+     (option===undefined||option==='airways')){
+    return {percent,once,guided,exhaling:mode==='out',branches:option==='airways'}
+  }
+  return null
 }
 
 export function stepIndex(steps,progress){
@@ -48,12 +96,17 @@ export function motionPercent(progress){
   return nearest/100>progress?nearest-1:nearest
 }
 
-export function motionControls(article,icon,motion,change,initialPercent=null){
+export function motionCaption(step,guided,muscles){
+  if(!muscles&&step.bones)return step.bones
+  return guided?step.text:step.plain??step.text
+}
+
+export function motionControls(article,icon,motion,change,initial=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
   box.innerHTML='<div><button></button>'+
-    '<button hidden aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
-    '<button aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
+    '<button hidden data-lesson-back aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
+    '<button data-lesson-step aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" list="motionSteps" aria-label="'+motion.label+' progress">'+
     '<datalist id="motionSteps">'+motion.steps.map(({at})=>'<option value="'+motionPercent(at)+'"></option>').join('')+'</datalist></div>'+
     '<p></p><div hidden>'+
@@ -65,8 +118,17 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
-  let active=initialPercent!==null,playing=false,progress=(initialPercent??0)/100,previous
-  let stop=1,guided=true,speed=1,held=null
+  // Keep the angle readable when the camera crops or hides the 3D guide.
+  // The slider already announces the same measurement to screen readers.
+  const angle=motion.measure?document.createElement('span'):null
+  if(angle){
+    angle.className='motion-angle'
+    angle.setAttribute('aria-hidden','true')
+    slider.after(angle)
+  }
+  let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
+  let muscles=initial?.muscles??true
+  let stop=1,guided=initial?.guided??true,speed=1,held=null
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
@@ -90,8 +152,14 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     const position=(index+1)+'/'+motion.steps.length
     if(count.textContent!==position)count.textContent=position
     const step=motion.steps[index]
-    const text=guided?step.text:step.plain??step.text
-    const measurement=motion.measure?', '+motion.measure(progress)+' '+(motion.pose?.(progress)??'bend'):''
+    const text=motionCaption(step,guided,muscles)
+    let measurement=''
+    if(angle){
+      const degrees=motion.measure(progress),pose=motion.pose?.(progress)
+      const value=pose?degrees+'\n'+pose:degrees
+      if(angle.textContent!==value)angle.textContent=value
+      measurement=', '+degrees+' '+(pose??'bend')
+    }
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
     if(note.textContent!==text)note.textContent=text
@@ -100,7 +168,7 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
-      guided=true;held=null
+      guided=muscles=true;held=null
       loop.setAttribute('aria-pressed','false')
       autoPause.setAttribute('aria-pressed','false')
       speed=1
@@ -133,7 +201,9 @@ export function motionControls(article,icon,motion,change,initialPercent=null){
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
-    get percent(){return motionPercent(progress)},
+    get position(){return motionPosition(motionPercent(progress),guided,muscles)},
+    get muscles(){return muscles},
+    showMuscles(show){muscles=show;paint()},
     get guided(){return guided},
     showGuides(show){guided=show;paint()},
     get active(){return active},

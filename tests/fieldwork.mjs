@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {create as humanEye} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -10,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -21,6 +22,116 @@ for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
+}
+// Follow the actual light markers through the aperture and both faces
+// of the lens. No ray may finish beyond the inner retinal surface.
+{
+  const model=humanEye()
+  const retina=model.targets.retina
+  const disc=retina.getObjectByName('optic disc')
+  const vessels=retina.children.filter(m=>m.name==='retinal vessel')
+  assert.ok(disc&&vessels.length)
+  // Keep the entire branching network inside the lining and away from
+  // the light path in the exposed plane, including after tapering.
+  const vertex=new Vector3()
+  for(const mesh of [disc,...vessels]){
+    const {position}=mesh.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i)
+      assert.ok(vertex.length()>2.08&&vertex.length()<2.16&&vertex.z<0)
+    }
+  }
+  for(const mesh of vessels){
+    const {position}=mesh.geometry.attributes
+    const stride=mesh.geometry.parameters.radialSegments+1
+    const width=i=>vertex.fromBufferAttribute(position,i).distanceTo(
+      new Vector3().fromBufferAttribute(position,i+Math.floor(stride/2)))
+    assert.ok(width(position.count-stride)<width(0))
+  }
+  const beam=model.root.getObjectByName('light path')
+  const markers=beam.children.filter(m=>m.name==='light marker')
+  assert.equal(markers.length,3)
+  for(let frame=0;frame<500;frame++){
+    const t=frame*model.interval/100
+    model.update(t)
+    const phase=model.status(t)
+    assert.equal(phase,Math.floor(frame/100))
+    for(const {position:{x,y,z}} of markers){
+      close(z,0)
+      assert.ok(x<=2.16+1e-7)
+      if(frame%100<45){
+        if(phase===0)close(x,-3.48)
+        if(phase===1)close(x,-2.86+.84*(y/1.465)**2)
+        if(phase===2){close(x,-2.06);assert.ok(Math.abs(y)<.4)}
+        if(phase===3)close(x,-1.07)
+        if(phase===4){close(x,2.16);close(y,0)}
+      }
+    }
+  }
+  // Only the pupil changes size. The outer rim stays anchored and
+  // switching back to the light path restores the original geometry.
+  const iris=model.targets.iris
+  const edge=name=>iris.getObjectByName(name).geometry.attributes.position
+  const outer=edge('iris edge').array.slice()
+  const inner=edge('pupil edge'),original=inner.array.slice()
+  const radius=()=>Math.hypot(inner.getY(0),inner.getZ(0))
+  const resting=radius()
+  model.update(0,'iris')
+  const narrow=radius()
+  assert.ok(narrow<resting)
+  assert.equal(beam.visible,false)
+  const dim=model.nextStep(0,'iris')
+  const bright=model.nextStep(dim,'iris')
+  let previous=narrow
+  for(let i=1;i<=200;i++){
+    const t=bright*i/200
+    model.update(t,'iris')
+    const r=radius()
+    assert.ok(t<=dim?r>=previous:r<=previous)
+    if(t===dim)assert.ok(r>resting)
+    previous=r
+    assert.deepEqual(edge('iris edge').array,outer)
+  }
+  close(radius(),narrow)
+  model.update(dim,'iris')
+  model.update(dim)
+  assert.deepEqual(inner.array,original)
+  assert.equal(model.nextStep(dim,''),undefined)
+  // Both ends of each zonule remain embedded as the lens thickens.
+  const lens=model.targets.lens
+  const crystal=lens.getObjectByName('crystalline lens')
+  const muscle=lens.getObjectByName('ciliary body')
+  const fibers=lens.children.filter(o=>o.name==='zonule')
+  const near=model.nextStep(0,'lens')
+  const far=model.nextStep(near,'lens')
+  const originalScale=crystal.scale.clone()
+  const lengths=fibers.map(f=>f.scale.y)
+  assert.ok(fibers.length>0)
+  for(let i=0;i<=100;i++){
+    const t=far*i/100
+    model.update(t,'lens')
+    const {x,y,z}=crystal.scale
+    close(x*y*z,originalScale.x*originalScale.y*originalScale.z)
+    if(i===50){
+      assert.ok(x>originalScale.x&&y<originalScale.y&&muscle.scale.y<1)
+      assert.ok(fibers.every((f,j)=>f.scale.y<lengths[j]))
+    }
+    for(const f of fibers){
+      const start=f.position.clone().divide(muscle.scale)
+      assert.ok(Math.hypot(start.x+1.65,Math.hypot(start.y,start.z)-1.39)<.184)
+      const end=new Vector3(0,f.scale.y,0).applyQuaternion(f.quaternion).add(f.position)
+      const r=end.sub(crystal.position).divide(crystal.scale).length()
+      assert.ok(r>.98&&r<=1)
+    }
+  }
+  assert.deepEqual(crystal.scale,originalScale)
+  model.update(near,'lens')
+  assert.ok(fibers.some(f=>!f.visible))
+  model.update(5*model.interval)
+  assert.deepEqual(crystal.scale,originalScale)
+  assert.ok(fibers.every(f=>f.visible))
+  assert.equal(beam.visible,true)
+  assert.equal(model.status(5*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {
@@ -259,6 +370,17 @@ for(const t of [3,9]){
     assert.ok(!passage.visible)
   }
 }
+// Direct comparisons preserve both open-gate poses and reverse flow
+// at exactly the same water and vessel heights.
+const poses=waterStages.map(([,t])=>{
+  canal.update(t,'water')
+  return [canal.status(t),middle.position.y,canal.targets.vessel.userData.anchor[1]]
+})
+assert.deepEqual(poses.map(p=>p[0]),[4,1,7,3])
+for(const i of [1,2]){
+  close(poses[1][i],poses[3][i])
+  assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
+}
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 // The five horizontal braces swing with each leaf as one rigid frame.
@@ -278,6 +400,21 @@ for(const gate of gates){
     const ray=new Raycaster(origin,new Vector3(0,0,-1).transformDirection(frame.matrixWorld))
     assert.equal(ray.intersectObject(frame).length>0,j%2===0)
   }
+}
+// The gate comparison shows the same water level and the same opening
+// angle in both swing directions, with the arrows reversed.
+const angles=gateStages.map(([,time],i)=>{
+  canal.update(time,'gates')
+  assert.equal(upperStage(time),i)
+  assert.equal(canal.status(time),[2,8,7,9][i])
+  return gates.map(g=>g.rotation.y)
+})
+assert.notDeepEqual(angles[0],angles[1])
+assert.notDeepEqual(angles[1],angles[2])
+angles[1].forEach((a,i)=>close(a,angles[3][i]))
+for(let i=0;i<=2400;i++){
+  const time=i/100
+  assert.equal(upperStage(time),({7:2,8:1,9:3})[canal.status(time)]??0)
 }
 // In close-up, each arrow must point along the actual path of its leaf.
 for(const id of ['','water'])assert.equal(canal.nextStep(3,id),undefined)
@@ -454,6 +591,10 @@ for(let step=0;step<=8;step++){
   const bottom=new Box3().setFromObject(hull).min.y
   close(h-bottom,draft)
   const line=new Box3().setFromObject(white),gap=new Box3().setFromObject(yellow)
+  const fraction=(h-waterline(lower))/(waterline(upper)-waterline(lower))
+  const lengths=canal.vesselMeasurements(fraction)
+  close(lengths.draft,line.max.y-line.min.y)
+  close(lengths.gap,gap.max.y-gap.min.y)
   close(line.max.y,h)
   close(line.min.y,bottom)
   close(gap.max.y,bottom)
@@ -697,7 +838,7 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
 
 // The first bone stays against the moving center while the outer rim is fixed.
 {
-  const {create}=await import('../docs/ear/index.js')
+  const {create,pitchStops}=await import('../docs/ear/index.js')
   const ear=create()
   // A canal viewed edge-on loses almost all its projected area.
   const loops=ear.targets.balance.getObjectsByProperty('name','canalLoop')
@@ -708,20 +849,58 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   const {yaw,pitch}=ear.view('balance')
   const eye=ear.root.position.clone().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
   assert.equal(new Set(colors()).size,3)
-  for(const loop of loops){
-    const path=loop.geometry.parameters.path.getPoints(36)
-    const area=path.reduce((sum,p,i)=>sum+p.clone().cross(path[(i+1)%path.length]).dot(eye),0)/2
-    assert.ok(Math.abs(area)>.5)
+  const chamber=ear.targets.balance.getObjectByName('vestibule')
+  const normals=loops.map(loop=>{
+    // Both open ends of the tube must disappear into the chamber.
+    const {position}=loop.geometry.attributes
+    const ring=loop.geometry.parameters.radialSegments+1
+    for(const start of [0,position.count-ring])for(let i=0;i<ring;i++){
+      const p=new Vector3().fromBufferAttribute(position,start+i)
+      assert.ok(p.sub(chamber.position).divide(chamber.scale).length()<1)
+    }
+    const path=loop.geometry.parameters.path.getPoints(96)
+    const area=path.reduce((sum,p,i)=>sum.add(p.clone().cross(path[(i+1)%path.length])),new Vector3())
+    assert.ok(Math.abs(area.dot(eye))/2>.5)
+    return area.normalize()
+  })
+  for(let i=0;i<3;i++)assert.ok(Math.abs(normals[i].dot(normals[(i+1)%3]))<.05)
+  // At each pause only one loop is edge-on. A full tour restores the
+  // starting camera, and other ear articles retain the fine time step.
+  let stop=0
+  for(const edge of [0,2,1]){
+    stop=ear.nextStep(stop,'balance')
+    ear.update(stop,'balance')
+    const view=ear.view('balance')
+    const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-view.pitch,view.yaw)
+    normals.forEach((normal,i)=>{
+      const projection=Math.abs(normal.dot(direction))
+      assert.ok(i===edge?projection<.01:projection>.4)
+    })
+    ear.update(stop+.5,'balance')
+    assert.deepEqual(ear.view('balance'),view)
   }
+  stop=ear.nextStep(stop,'balance')
+  ear.update(stop,'balance')
+  close(ear.view('balance').yaw,yaw)
+  close(ear.view('balance').pitch,pitch)
+  assert.equal(ear.nextStep(stop,'cochlea'),undefined)
   ear.update(8*ear.interval,'balance')
   close(ear.root.rotation.y,0)
   ear.update(0,'')
   assert.deepEqual(colors(),overview)
   const membrane=ear.root.getObjectByName('membrane')
   const bones=ear.root.getObjectByName('boneChain')
-  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
   const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
   const original=parts.map(o=>o.material)
+  // Cast from both sides of a contact point. The actual bone surface
+  // must enclose it, even when the two parts are viewed edge-on.
+  function touches(mesh,point){
+    for(const sign of [-1,1]){
+      const dir=new Vector3(0,0,sign)
+      const ray=new Raycaster(point.clone().sub(dir),dir,0,1)
+      assert.ok(ray.intersectObject(mesh).length>0,mesh.name)
+    }
+  }
   const pose=ear.view('ossicles')
   const axis=new Vector3().setFromSphericalCoords(1,Math.PI/2-pose.pitch,pose.yaw)
   const surface=membrane.children[0].geometry.attributes.position
@@ -744,6 +923,15 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
       const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
       const center=point(0)
       assert.ok(center.distanceTo(tip)<.083)
+      if(id==='ossicles'){
+        touches(parts[0],center)
+        const joint=bones.localToWorld(new Vector3(-.097,.59,.032))
+        const stirrup=bones.localToWorld(new Vector3(.61,-.13,.105))
+        touches(parts[0],joint)
+        touches(parts[1],joint)
+        touches(parts[1],stirrup)
+        touches(parts[2],stirrup)
+      }
       centers.push(center)
       edges.push(point(12))
     }
@@ -771,20 +959,31 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   }
   // Trace the whole spiral without disappearing into the hidden nerve view.
   const guide=ear.targets.cochlea.getObjectByName('coilGuide')
-  assert.ok(!guide.visible)
+  const trail=ear.targets.cochlea.getObjectByName('coilTrail')
+  assert.ok(!guide.visible&&!trail.visible)
   const spiral=[]
   for(let i=0;i<34;i++){
     ear.update(i*ear.interval,'cochlea')
     assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible&&guide.visible)
     close(ear.root.rotation.y,0)
+    assert.ok(trail.visible)
+    const {index,drawRange}=trail.geometry
+    assert.equal(drawRange.count,index.count*(i%17)/16)
     if(i<17)spiral.push(guide.position.clone())
     else close(spiral[i-17].distanceTo(guide.position),0)
   }
   const radius=p=>Math.hypot(p.x-2.62,(p.y+.97)/.98)
   assert.ok(radius(spiral[0])>1.2&&radius(spiral[16])<.024)
   for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
+  const [[,high],[,low]]=pitchStops
+  assert.ok(radius(spiral[high])>1&&radius(spiral[low])<.4)
+  for(const i of [low,high,low]){
+    ear.update(i*ear.interval,'cochlea')
+    close(guide.position.distanceTo(spiral[i]),0)
+    assert.equal(trail.geometry.drawRange.count,trail.geometry.index.count*i/16)
+  }
   ear.update(0,'')
-  assert.ok(!guide.visible)
+  assert.ok(!guide.visible&&!trail.visible)
   // Follow one pressure change until it reaches the moving membrane.
   const ring=ear.targets.canal.getObjectByName('pressureGuide')
   const normal=ring.material
@@ -808,4 +1007,35 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   ear.update(0,'')
   assert.equal(ring.material,normal)
   close(ring.rotation.z,0)
+}
+
+// The software renderer must honor the same triangle ranges as WebGL,
+// including an empty trail and a range starting partway into a mesh.
+{
+  const {software}=await import('../docs/software-scene.js')
+  const T=await import('../docs/lib/three.module.min.js')
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,10)
+  camera.position.z=2
+  camera.updateMatrixWorld()
+  const plane=new T.PlaneGeometry(1,1)
+  for(const geometry of [plane,plane.toNonIndexed()]){
+    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
+    let pixels
+    const context={
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:frame=>{pixels=frame.data}
+    }
+    const renderer=software({getContext:()=>context},mesh,camera)
+    renderer.setSize(32,32)
+    function coverage(start,count){
+      geometry.setDrawRange(start,count)
+      renderer.render()
+      return pixels.filter((c,i)=>i%4===3&&c>0).length
+    }
+    const all=coverage(0,Infinity)
+    assert.ok(all>0)
+    assert.equal(coverage(0,0),0)
+    assert.equal(coverage(6,3),0)
+    for(const half of [coverage(0,3),coverage(3,Infinity)])assert.ok(half>0&&half<all)
+  }
 }

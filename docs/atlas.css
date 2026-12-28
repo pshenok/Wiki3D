@@ -8,12 +8,31 @@ header{gap:clamp(16px,2.5vw,56px);padding-inline:3%}
 #search .icon{flex:none}
 #rail{max-width:min(27vw,470px)}
 h1{max-width:6.4em;text-wrap:balance}
+.eye-comparison>div{display:flex;gap:7px;margin:12px 0 6px}
+.eye-comparison button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+.eye-comparison button[aria-pressed=true]{background:#66ebee;color:#041424}
+.eye-comparison span{font-size:15px;color:#bceef2}
 #article .detail{margin-top:14px}
 .src a{display:inline;line-height:1.65;overflow-wrap:anywhere}
 .src svg{display:inline;margin-left:5px;vertical-align:middle}
 #results .badge{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:#75e6fa0c}
 #results .badge svg{margin:0;width:22px;height:22px}
 .links svg{width:16px;height:16px}
+:is(.coil-pitch,.bone-guide)>div{display:flex;gap:6px;margin:10px 0 6px}
+:is(.coil-pitch,.bone-guide) button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+:is(.coil-pitch,.bone-guide) button[aria-pressed=true]{background:#ffda60;color:#041424}
+:is(.coil-pitch,.bone-guide) span{color:#ffdf87;font-size:15px}
+.bone-guide button{padding-inline:3px;font-size:13px}
+.bone-guide button[aria-pressed=true]:first-child{background:#ffc4ac}
+.bone-guide button[aria-pressed=true]:last-child{background:#c6bcff}
+#article:has(.bone-guide){container:middle-ear / size}
+@container middle-ear (max-height:330px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{font-size:11px;line-height:1.4}
+  #article h2{font-size:22px;margin:3px 0}
+  #article .latin{font-size:14px}
+  .bone-guide span{display:block;font-size:14px;line-height:1.35}
+}
 .scene #viewer{mask-image:none}
 .scene:not(.reading){--cx:58%}
 .scene:not(.reading) #space{top:3%;bottom:calc(68px + var(--floor));left:24%;right:8%}
@@ -135,11 +154,40 @@ h1{max-width:6.4em;text-wrap:balance}
 
 /* The phase fits opposite the Articles button even when the sidebar does not. */
 @media(max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
- [data-section=moon] .scene #info{display:block;position:static;margin:0;max-width:none}
- [data-section=moon] .heading,[data-section=moon] #note,[data-section=moon] #status::before{display:none}
- [data-section=moon] #status:not(:empty){font-size:14px;margin:0}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
+ :is([data-section=moon],[data-section=eye]) .scene #info{display:block;position:static;margin:0;max-width:none}
+ :is([data-section=moon],[data-section=eye]) .heading,:is([data-section=moon],[data-section=eye]) #note,:is([data-section=moon],[data-section=eye]) #status::before{display:none}
+ :is([data-section=moon],[data-section=eye]) #status:not(:empty){font-size:14px;margin:0}
 }
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
+}
+
+.lock-levels{margin-top:12px;font-size:15px;line-height:1.4;color:#d7e9fa}
+.lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
+.lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
+.lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.lock-levels span{display:block;min-height:3em}
+#article:has(.lock-levels){container:lock-article / size}
+@container lock-article (max-height:340px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .eyebrow{font-size:11px}
+  #article .latin{font-size:14px}
+  .lock-levels{margin-top:6px;font-size:14px}
+  .lock-levels span{min-height:4.2em}
+}
+@container lock-article (max-width:295px){
+  .lock-gates>div{grid-template-columns:repeat(2,1fr)}
+}
+@container lock-article (max-height:305px) and (max-width:295px){
+  #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
+}
+.lock-draft>div{display:grid;grid-template-columns:5.4em 1fr 4.9em;align-items:center;gap:6px;min-height:26px;color:#fff7e6}
+.lock-draft>div+div{color:#ffc342}
+.lock-draft i{height:6px;background:currentColor;transform-origin:left}
+.lock-draft b{font-weight:inherit}
+@container lock-article (max-width:240px){
+  .lock-draft{font-size:13px}
+  #article .eyebrow:has(~ .lock-levels .lock-draft){display:none}
 }

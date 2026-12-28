@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,muscleLayer,tipArc} from './hinge.js'
+import {bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -20,7 +20,10 @@ export function kneeScene(parts,thigh=[]){
   })
   const leg=hingeScene(parts.filter(d=>d.key!=='patella'),'femur',knee,flex,
     [.03,-.02,-.50],[.18,.58,.14])
-  const cap=hingeScene(parts.filter(d=>d.key==='patella'),'femur',knee,glide,
+  // Round the gold kneecap once in the rest pose. The hinge then
+  // carries the same surface through every step and reverse seek.
+  const caps=parts.filter(d=>d.key==='patella').map(jointSurface)
+  const cap=hingeScene(caps,'femur',knee,glide,
     [.06,.41,-.03],[.11,.49,.03])
   for(const part of cap.items)part.style[1]='ffb34d'
   const bones=[...leg.items,...cap.items]
@@ -35,17 +38,52 @@ export function kneeScene(parts,thigh=[]){
 }
 
 export const kneeMotion={
+  hasMuscles:true,
   name:'knee',label:'Bend knee',keywords:'thigh hamstrings quadriceps kneecap patella flexion extension shin',
   mid:[.08,.46,-.024],yaw:-1.45,
   scale:(w,h)=>Math.min(w/.53,h*1.9),
   measure:t=>bendDegrees(flex(t)),guide:kneeGuide,
   steps:[
     {from:0,at:0,plain:'Watch the small bone at the front of the knee.',text:'Find the gold kneecap in front of the straight leg.'},
-    {from:.10,at:.25,text:'Hamstrings at the back of the thigh bend the knee.'},
+    {from:.10,at:.25,bones:'The shin swings back while the thighbone stays still.',text:'Hamstrings at the back of the thigh bend the knee.'},
     {from:.43,at:.50,text:'The kneecap has slid down a groove in the thighbone.'},
-    {from:.56,at:.75,text:'Quadriceps at the front pull the kneecap up to straighten the leg.'},
+    {from:.56,at:.75,bones:'The shin swings forward as the kneecap slides up.',text:'Quadriceps at the front pull the kneecap up to straighten the leg.'},
     {from:1,at:1,text:'The shin is back in line with the thighbone.'}
   ]
+}
+
+// Both anchors sit above the deforming tendon region. Only name the
+// pulling muscle while its highlight and the direction arrow are visible.
+export function kneePull(t){
+  const speed=Math.sin(2*Math.PI*t)
+  if(Math.abs(speed)<.01)return null
+  return speed>0?{name:'Hamstrings',anchor:[.1,.58,-.055]}:
+    {name:'Quadriceps',anchor:[.09,.58,.025]}
+}
+
+// Leave room for two digits and the degree sign. At high zoom the
+// slider still shows the bend when the model fills the available space.
+export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
+  if(y<62||y>h-64)return null
+  const left=compactLandscape?52:mobile?8:w*.0335+56
+  const right=w-(mobile&&!compactLandscape&&y<140?54:8)
+  if(jx<left||jx>right)return null
+  const room=(side>0?jx-left:right-jx)-30
+  const offset=Math.min(.07*scale+12,room)
+  return offset>=.05*scale+6?jx-side*offset:null
+}
+
+// On short phones the muscle anchor can sit level with Overview.
+// Drop the label below the button without moving the anchor off the muscle.
+export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
+  const ty=mobile?Math.max(60,py):py
+  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-32)return null
+  const edge=dir>0?w-(mobile&&ty<136?54:8):mobile?8:w*.0335+56
+  const room=dir*(edge-px)
+  const gap=.022*scale+10
+  if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
+  if(!mobile||room<88||ty-py>18)return null
+  return {dx:dir*Math.min(gap,room-76),dy:ty-py,font:13}
 }
 
 function kneeGuide(viewer){
@@ -62,10 +100,15 @@ function kneeGuide(viewer){
   const trail=svg.children[1]
   const [curve,arrow]=trail.children
   const [label,angle]=svg.lastElementChild.children
+  const pull=document.createElementNS(svg.namespaceURI,'g')
+  pull.innerHTML='<path fill="none" stroke="#ffbea6" stroke-width="1.5"/>'+
+    '<circle r="3" fill="#ffbea6"/><text fill="#ffbea6" font-size="14" font-weight="600" y="5"/>'
+  svg.append(pull)
+  const [pointer,,name]=pull.children
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress:t,rot,w,h}){
+    draw(project,scale,{progress:t,rot,w,h,muscles,mobile}){
       const side=-Math.sign(rot[6])
       const [x,y]=project(tipArc(knee,front,glide(t)).at(-1))
       const [jx,jy]=project(knee)
@@ -77,14 +120,20 @@ function kneeGuide(viewer){
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
-      const fits=side>0?tx+68<w:tx-68>0
+      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
+        (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
+      const fits=!!point
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
-      leader.setAttribute('d','M'+[x,y]+'L'+[tx-side*4,y-12])
-      label.setAttribute('x',tx)
-      label.setAttribute('y',y-8)
-      label.setAttribute('text-anchor',side>0?'start':'end')
-      angle.setAttribute('x',jx-side*(.07*scale+12))
+      if(point){
+        leader.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+        label.setAttribute('x',point.tx)
+        label.setAttribute('y',point.ty)
+        label.setAttribute('text-anchor',side>0?'start':'end')
+      }
+      const ax=kneeAngleX(jx,jy-10,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
+      angle.setAttribute('display',ax===null?'none':'inline')
+      if(ax!==null)angle.setAttribute('x',ax)
       angle.setAttribute('y',jy-10)
       angle.setAttribute('text-anchor',side>0?'end':'start')
       const degrees=bendDegrees(radians)
@@ -92,10 +141,33 @@ function kneeGuide(viewer){
       // The same bend occurs twice. Show the direction of the next movement.
       const speed=Math.sin(2*Math.PI*t)
       trail.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+      pull.style.display='none'
       if(Math.abs(speed)<.01)return
       const sign=Math.sign(speed)
+      const active=muscles&&kneePull(t)
+      if(active&&!landscapePhone?.matches&&Math.abs(rot[6])>.9){
+        const [px,py]=project(active.anchor)
+        const dir=-side*sign
+        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile})
+        if(tag){
+          pull.style.display=''
+          pull.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+          pull.setAttribute('transform','translate('+px+' '+py+')')
+          pointer.setAttribute('d','M0 0L'+[tag.dx-dir*5,tag.dy])
+          name.setAttribute('x',tag.dx)
+          name.setAttribute('y',tag.dy+5)
+          name.setAttribute('font-size',tag.font)
+          name.setAttribute('text-anchor',dir>0?'start':'end')
+          if(name.textContent!==active.name)name.textContent=active.name
+        }
+      }
       const begin=radians-sign*.21
       const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,.018).map(project)
+      // A clipped arrowhead leaves a line with no direction.
+      if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
+        trail.setAttribute('opacity',0)
+        return
+      }
       const [a,b]=points[11],[c,d]=points[12]
       curve.setAttribute('d','M'+points.join('L'))
       arrow.setAttribute('transform','translate('+c+' '+d+') rotate('+Math.atan2(d-b,c-a)*180/Math.PI+')')

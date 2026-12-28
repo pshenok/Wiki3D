@@ -46,6 +46,81 @@ function cycle(t){
   return {distance,fraction,phase}
 }
 
+// Compare opposite flows at the same height, then check each end with
+// the matching gates open. Step still visits the closed-gate holds.
+export const waterStages=[
+  ['Low',0,'The water levels match across the lower gates.'],
+  ['Fill',3,'Water enters from the upper canal and lifts the boat.'],
+  ['High',6,'The water levels match across the upper gates.'],
+  ['Drain',9,'Water drains into the lower canal and the boat moves down.']
+]
+// Compare the same gap between the upper leaves in both directions.
+const midSwing=(hold+closed)/2
+export const gateStages=[
+  ['Closed',4.5,'The water levels match. The upper gates can open.'],
+  ['Opening',6-midSwing,'The leaves swing toward the walls. The gap widens.'],
+  ['Open',6,'Both leaves lie along the walls. The way is clear.'],
+  ['Closing',6+midSwing,'The leaves swing together to form a V.']
+]
+export function upperStage(t){
+  const delta=6-cycle(t).distance
+  if(delta>=closed)return 0
+  if(delta<=hold)return 2
+  return t%12<6?1:3
+}
+// Use a common scale for both bars, measured from the same keel and
+// chamber floor as the vertical marks in the cutaway.
+function draftComparison(panel,measure){
+  const key=document.createElement('section')
+  key.className='lock-draft'
+  key.setAttribute('aria-label','Compare the white and yellow bars')
+  key.innerHTML='<div>Draft<i></i>Same</div><div>Gap below<i></i><b></b></div>'
+  panel.lastElementChild.replaceWith(key)
+  const [draft,gap]=key.querySelectorAll('i')
+  const note=key.querySelector('b')
+  const max=measure(1).gap
+  draft.style.transform='scaleX('+(measure(0).draft/max)+')'
+  let previous
+  return (phase,fraction)=>{
+    if(fraction!==previous){
+      previous=fraction
+      gap.style.transform='scaleX('+(measure(fraction).gap/max)+')'
+    }
+    const text=['Smallest','Growing','Largest','Shrinking'][phase]
+    if(note.textContent!==text)note.textContent=text
+  }
+}
+function levelComparison(article,id,refresh,measure){
+  // The guided journey already has its own prediction prompt.
+  const gates=id==='gates'
+  if((!gates&&id!=='water'&&id!=='vessel')||article.classList.contains('guided'))return
+  const stages=gates?gateStages:waterStages
+  const panel=document.createElement('div')
+  panel.className=gates?'lock-levels lock-gates':'lock-levels'
+  panel.innerHTML='<div role="group" aria-label="Choose a lock stage and pause"></div><span></span>'
+  const [controls,caption]=panel.children
+  const compare=id==='vessel'?draftComparison(panel,measure):null
+  const buttons=stages.map(([name,time])=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>refresh(true,time)
+    controls.append(button)
+    return button
+  })
+  article.querySelector('.latin').after(panel)
+  let previous
+  return t=>{
+    const {phase,fraction}=cycle(t)
+    compare?.(phase,fraction)
+    const index=gates?upperStage(t):phase
+    const text=gates&&phase!==2?'The upper gates stay shut while the levels differ.':stages[index][2]
+    if(text===previous)return
+    previous=text
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+    if(!compare)caption.textContent=text
+  }
+}
+
 // Both halfway snapshots have the same height. Show which way it is moving.
 function motionArrow(parent,name,x,y,z){
   const arrow=group(parent,null,x,y,z)
@@ -107,8 +182,7 @@ export function create(){
   w.interval=12/8
   // The gate camera only sees the upper pair. Skip the lower gate holds
   // and spend those two steps on the opening and closing swings instead.
-  const midSwing=(hold+closed)/2
-  const stops=[3,4.5,6-midSwing,6,6+midSwing,7.5,9,12]
+  const stops=[3,...gateStages.map(([,time])=>time),7.5,9,12]
   w.nextStep=(t,id)=>{
     const elapsed=t%12
     // The hull stays at the same height throughout each gate swing.
@@ -266,7 +340,12 @@ export function create(){
   const stripe=box(boat,cream,.53,.086,.022,0,.043-lift/boat.scale.y,.586)
   stripe.name='waterline'
   const keel=new T.Box3().setFromObject(boat).min.y
-  const measure=draftGuide(c,new T.Box3().setFromObject(floor).max.y)
+  const floorY=new T.Box3().setFromObject(floor).max.y
+  const measure=draftGuide(c,floorY)
+  const levelAt=fraction=>lowLevel+(highLevel-lowLevel)*fraction
+  const draft=-lift-keel
+  w.vesselMeasurements=fraction=>({draft,gap:levelAt(fraction)-draft-floorY})
+  w.articleDiagram=(article,id,refresh)=>levelComparison(article,id,refresh,w.vesselMeasurements)
   wheelhouse(boat)
   w.motion.push((t,id)=>{
     const cutaway=id==='vessel'
@@ -280,7 +359,7 @@ export function create(){
         mat.needsUpdate=true
       }
     }
-    const y=lowLevel+(highLevel-lowLevel)*state.fraction
+    const y=levelAt(state.fraction)
     gauges(id==='water',y)
     passage(id,state)
     direction.visible=(!id||id==='water'||cutaway)&&(state.phase===1||state.phase===3)

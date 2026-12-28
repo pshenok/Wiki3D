@@ -1,21 +1,68 @@
+import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
+import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
-import {knee as kneePivot,kneeMotion,kneeScene} from '../docs/knee-motion.js'
+import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
-import {tipArc,tipTrail} from '../docs/hinge.js'
-import {tilt,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
+import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
-const {stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition}=await import('../docs/anatomy-motion.js')
+// Keep the normal distance when possible, then reserve the last 34 px
+// for the angle. Never push the text over the bones to make it fit.
+assert.equal(gaugeOffset(160,70),82)
+assert.equal(gaugeOffset(100,70),66)
+assert.equal(gaugeOffset(90,70),null)
+assert.equal(gaugeOffset(-10,70),null)
+
+// Labels at the narrowest tested landscape size must clear the tools.
+const narrowKnee={w:320,h:267,mobile:true}
+assert.equal(kneeAngleX(160,80,-1,1300,narrowKnee),236)
+assert.equal(kneeAngleX(160,80,-1,3000,narrowKnee),null)
+assert.equal(Math.round(kneeAngleX(160,80,1,1300,narrowKnee)),57)
+assert.equal(kneeAngleX(160,80,1,1300,{...narrowKnee,compactLandscape:true}),82)
+assert.equal(kneeAngleX(160,220,1,500,narrowKnee),null)
+const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
+assert.ok(kneecap.tx>=69&&kneecap.ty>=60&&kneecap.ty<80)
+assert.deepEqual(landscapeLabel(110,65,105,-1,34,250,272),{tx:86,ty:105})
+assert.deepEqual(landscapeLabel(165,188,91,1,32,250,272),{tx:188,ty:91})
+assert.equal(landscapeLabel(55,25,120,-1,61,250,272),null)
+assert.equal(landscapeLabel(226,249,90,1,32,250,272),null)
+
+const {motionCaption,stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
+for(const {steps} of [ankleMotion,wristMotion,kneeMotion]){
+  for(const step of steps){
+    if(step.at===.25||step.at===.75)assert.ok(step.bones)
+    for(const guided of [true,false]){
+      const original=guided?step.text:step.plain??step.text
+      assert.equal(motionCaption(step,guided,true),original)
+      const bones=motionCaption(step,guided,false)
+      assert.equal(bones,step.bones??original)
+      assert.doesNotMatch(bones,/muscles|hamstrings|quadriceps|calf|tendons/i)
+    }
+  }
+}
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)
+  for(const [key,motion] of [['hands',wristMotion],['thigh',kneeMotion],['feet',ankleMotion],['shin',ankleMotion],['calf',ankleMotion]]){
+    for(const guided of [true,false])for(const muscles of [true,false]){
+      const {percent,suffix}=motionPosition(i,guided,muscles)
+      const hash='#'+key+'@'+percent+suffix
+      assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles})
+    }
+  }
+}
+assert.equal(sharedMotion('#hands@50-plain','hands',{}),null)
+assert.equal(sharedMotion('#femur@50-bones','femur',hipMotion),null)
+for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-']){
+  assert.equal(sharedMotion('#hands@50'+suffix,'hands',wristMotion),null)
 }
 for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hands@2.5','#hands@25@0','#hands@05','#hands@2x']){
   assert.equal(sharedPosition(hash,'hands'),null)
 }
 assert.equal(motionPercent(1-Number.EPSILON),99)
-const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection}=await import('../docs/swallow.js')
+const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
   {opening:0,slice:0},{opening:0,slice:0},{opening:1,slice:0},
@@ -30,6 +77,9 @@ for(let i=0;i<=1000;i++){
     assert.deepEqual(point,centre(point[1]))
   }
   const {opening,slice}=ringSection(i/1000)
+  const {rim,lining,depth}=ringProfile(opening)
+  assert.ok(rim>=18*slice&&rim<lining&&lining<33)
+  assert.ok(Math.abs(rim+depth-lining)<1e-10)
   assert.ok(opening>=0&&opening<=1&&slice>=0&&slice<=opening)
 }
 assert.deepEqual(swallowMotion.steps.map(({at})=>squeezeAt(at).opacity),[0,1,0,0,0])
@@ -37,21 +87,81 @@ assert.deepEqual(centre(1.18),[.055,1.18,.035])
 assert.deepEqual(centre(1.34),[.001,1.34,-.029])
 for(let k=1;k<=274;k++){
   const point=centre(1.454-k*.001),previous=centre(1.454-(k-1)*.001)
-  assert.ok(Math.hypot(...point.map((n,i)=>n-previous[i]))<.003)
+  const delta=point.map((n,i)=>n-previous[i])
+  assert.ok(Math.hypot(...delta)<.003)
+  // At one millimetre of descent per sample, the lateral step should
+  // change gradually even at the sharp turn into the stomach.
+  if(k>1){
+    const before=centre(1.454-(k-2)*.001)
+    assert.ok(Math.hypot(...delta.map((v,i)=>v-(previous[i]-before[i])))<.0005)
+  }
 }
 assert.ok(wave(1.32,1.32)>1)
 assert.ok(wave(1.349,1.32)<.5)
 assert.ok(Math.abs(wave(1.25,1.32)-1)<.001)
+// On a bend near the stomach, a vertical strip moves relative to the
+// centreline. Check its normal against the deformed strip on both slopes.
+{
+  const y=1.233,z=centre(y)[2]+.007
+  const vertices=new Float32Array([y-.00005,y,y+.00005].flatMap(h=>[.007,h,z,0,0,1,1]))
+  const scene=swallowScene({vertices},{})
+  const v=scene.items[2].vertices
+  for(const t of [.79,.81,.84,.89,.92]){
+    scene.move(t)
+    const slope=(v[16]-v[2])/(v[15]-v[1])
+    assert.ok(Math.abs(v[11]+slope*v[12])<.0001)
+    assert.ok(Math.abs(Math.hypot(v[10],v[11],v[12])-1)<1e-6)
+  }
+}
 const wallPoint=new Float32Array([.008,1.32,-.028,1,0,0,1])
 const originalWall=wallPoint.slice()
 const demo=swallowScene({vertices:wallPoint},{})
-const [bite,,wall]=demo.items
+const [bite,stomachOverlay,wall]=demo.items
+assert.equal(wall.rest,wallPoint)
+assert.deepEqual(bite.rest,bite.vertices)
+assert.notEqual(bite.rest,bite.vertices)
+assert.ok(stomachOverlay.cutaway&&wall.cutaway)
+assert.equal(bite.style[2],1)
 assert.ok(bite.indices.every(i=>i<bite.vertices.length/7))
+// Each edge is shared and all faces point outwards, including the caps.
+{
+  const edges=new Map(),v=bite.vertices
+  for(let i=0;i<bite.indices.length;i+=3){
+    const face=bite.indices.subarray(i,i+3)
+    const [a,b,c]=Array.from(face,k=>k*7)
+    const [x,y,z]=[0,1,2].map(j=>v[b+j]-v[a+j])
+    const [u,w,t]=[0,1,2].map(j=>v[c+j]-v[a+j])
+    assert.ok((y*t-z*w)*v[a+3]+(z*u-x*t)*v[a+4]+(x*w-y*u)*v[a+5]>0)
+    for(let j=0;j<3;j++){
+      const key=[face[j],face[(j+1)%3]].sort().join(',')
+      edges.set(key,(edges.get(key)??0)+1)
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2))
+}
 for(let step=0;step<=100;step++){
   const t=step/100
-  demo.move(t)
+  const tracked=demo.move(t)
   assert.ok(wall.vertices.every(Number.isFinite)&&bite.vertices.every(Number.isFinite))
   const point=centre(1.454-.274*t)
+  assert.deepEqual(tracked,point)
+  assert.equal(swallowMotion.target(point,1),swallowMotion.mid)
+  for(const zoom of [1.27,3,6]){
+    const target=swallowMotion.target(point,zoom)
+    for(const [i,v] of point.entries()){
+      const original=v-swallowMotion.mid[i]
+      const shift=original/zoom-(v-target[i])*zoom
+      if(i===1&&t<.8)assert.ok(shift>=-1e-9&&shift<.015*zoom)
+      else assert.ok(Math.abs(shift)<1e-9)
+    }
+  }
+  // At the squeeze step, clear Overview above and Guides below on a small phone.
+  if(t===.4){
+    const h=267,scale=swallowMotion.scale(320,h,true)*6
+    const projectY=y=>h/2+(swallowMotion.target(point,6)[1]-y)*scale
+    assert.ok(projectY(squeezeAt(t).point[1])>64)
+    assert.ok(projectY(point[1]-.013)<h-56)
+  }
   const organ=t<.9?meshes.esophagus:meshes.stomach
   point.forEach((n,k)=>assert.ok(n>=organ.min[k]&&n<=organ.max[k]))
 }
@@ -64,13 +174,15 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,bendArc,musclePair}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
 const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
+assert.equal(arm.items[1].rest,lower.vertices)
+assert.equal(arm.items[2].rest,hand.vertices)
 const reach=distance(lower.vertices,hand.vertices)
 for(let i=0;i<=40;i++){
   const t=i/40
@@ -104,16 +216,50 @@ for(let i=0;i<=40;i++){
   assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
   if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
 }
+const guideBar={left:103,right:217,top:211}
+const visibleTrail=points=>visibleWristTrail(points,320,267,guideBar)
+const shortTrail=[[90,222],[80,210],[70,196]]
+assert.deepEqual(visibleTrail([[240,250],[110,236],...shortTrail]),shortTrail)
+assert.deepEqual(visibleTrail([[0,210],...shortTrail]),shortTrail)
+assert.deepEqual(visibleTrail([...shortTrail,[99,221]]),[])
+assert.equal(visibleTrail(shortTrail),shortTrail)
 assert.ok(distance(wristTrail(.25).at(-1),wristTrail(.75).at(-1))<1e-6)
 assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail}=await import('../docs/jaw.js')
+const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
 assert.deepEqual(jawPose(1),restPose)
+// Both the fixed and sliding rings must clear the mobile guide bar
+// and zoom controls when examining the joint from either side.
+assert.equal(jawMotion.target(null,1),jawMotion.mid)
+for(const [w,h] of [[320,267],[390,361]]){
+  for(const zoom of [1,2,4,6]){
+    const center=jawMotion.target(null,zoom)
+    const scale=jawMotion.scale(w,h,true)*zoom
+    const radius=Math.max(9,.012*scale)+2
+    for(const sign of [1,-1]){
+      const rot=transform(sign*jawMotion.yaw,0)
+      for(const pose of [restPose,widePose]){
+        const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
+        assert.ok(x-radius>0&&x+radius<w-50)
+        assert.ok(y-radius>50&&y+radius<h-56)
+      }
+    }
+  }
+}
+// At the same jaw position the glide cue reverses on closing.
+for(const t of [0,.5,1])assert.ok(glideArrow(t).opacity<1e-10)
+for(const t of [.25,.75])assert.equal(glideArrow(t).opacity,1)
+for(let i=1;i<50;i++){
+  const t=i/100,out=glideArrow(t),back=glideArrow(1-t)
+  assert.ok(out.turn>90&&out.turn<180)
+  assert.ok(Math.abs(out.turn-back.turn-180)<1e-6)
+  assert.ok(Math.abs(out.opacity-back.opacity)<1e-9)
+}
 const startJoint=jointDetail(restPose)
 assert.deepEqual(startJoint,{x:14,y:-20,turn:15})
 for(let i=0;i<=100;i++){
@@ -143,11 +289,77 @@ for(let i=0;i<=100;i++){
 const pelvis=point('pelvis',[.10,.96,-.02])
 const thigh=point('femur',hip),knee=point('patella',[.082,.46,.01]),foot=point('feet',hipHeel)
 const profile={w:804,h:724,mobile:false,rot:[0,0,0,0,0,0,1]}
+// A short portrait screen still has room to show which muscle pulls.
+for(const [w,h,x] of [[320,234,195],[360,249,217]]){
+  const layout={...profile,w,h,mobile:true,split:false}
+  const scale=elbowMotion.scale(w,h,true)
+  const pair=muscleLayout(x,h*.4,scale,layout)
+  assert.ok(pair.cy-(pair.offset+17)*pair.size-14>48)
+  assert.ok(pair.cy+(pair.offset+22)*pair.size<h-56)
+  assert.ok(pair.cx+43*pair.size<x-.415*scale)
+  assert.equal(muscleLayout(x,h*.4,scale*2,layout),null)
+}
+// Landscape phones place the zoom toolbar on the left.
+for(const [w,x] of [[250,166],[333,208],[374,229]]){
+  const layout={...profile,w,h:272,mobile:true,split:true,progress:.25}
+  const pair=muscleLayout(x,107,247,layout)
+  assert.ok(pair.cx-43*pair.size>x&&pair.cx+43*pair.size<w)
+  assert.ok(pair.cy-(pair.offset+32)*pair.size>0)
+  const reverse={...layout,rot:[0,0,0,0,0,0,-1]}
+  const mirrored=muscleLayout(182,135,247,reverse)
+  assert.ok(mirrored.cx-43*mirrored.size>=52)
+  assert.equal(muscleLayout(70,107,247,reverse),null)
+  if(w>=333){
+    const socket=socketView([x-10,57],150,layout)
+    assert.ok(socket.cx-43*socket.size>=52)
+  }
+}
+// A 568 × 320 phone leaves 296 × 272 for the moving leg.
+for(const progress of [.25,.50,.75]){
+  const layout={...profile,w:296,h:272,mobile:true,split:true,progress}
+  const socket=socketView([181,56],150,layout)
+  assert.ok(socket&&socket.cx-43*socket.size>=52)
+  assert.ok(socket.cy-64*socket.size>=54)
+  assert.ok(socket.cx+52*socket.size+(socket.cy-56)+15<181)
+  assert.equal(socketView([165,56],150,layout),null)
+}
 const socketAt=(progress,side)=>socketView([402+side*120,107],550,
   {...profile,progress,rot:[0,0,0,0,0,0,side]})
 assert.equal(socketAt(.25,0),null)
 assert.equal(socketView([60,100],550,profile),null)
 assert.equal(socketView([-50,100],550,profile),null)
+// A whole sweep, including the arrowhead, must clear the phone toolbar.
+for(const [motion,joint,tip,rotation] of [
+  [wristMotion,wrist,[.278,.733,.093],bend],
+  [ankleMotion,ankle,[.117,.013,.135],tilt]
+]){
+  for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
+    const scale=motion.scale(w,h,true)
+    for(let i=0;i<=100;i++){
+      for(const p of tipTrail(joint,tip,rotation,i/100,15/scale)){
+        const y=.437*h+(motion.mid[1]-p[1])*scale
+        assert.ok(y+6<=h-56,motion.name)
+      }
+    }
+  }
+}
+// Button zoom must keep the pivot in frame even as the limb swings
+// away from the centre of the opening view.
+for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wrist],[ankleMotion,ankle]]){
+  assert.equal(motion.target(null,1),motion.mid)
+  for(const [w,h,mobile] of [[320,267,true],[390,361,true],[804,724,false]]){
+    const scale=motion.scale(w,h,mobile)
+    for(const zoom of [1.27,2,4,6]){
+      const center=motion.target(null,zoom)
+      for(const yaw of [motion.yaw,0,Math.PI/2]){
+        const rot=transform(yaw,0)
+        const [x,y]=project(pivot,{rot,center},scale*zoom,w/2,h/2)
+        assert.ok(x>54&&x<w-54&&y>50&&y<h-60,motion.name)
+        if(zoom===6)assert.ok(Math.hypot(x-w/2,y-h/2)<h*.08,motion.name)
+      }
+    }
+  }
+}
 const stride=hipScene([pelvis,thigh,knee,foot])
 assert.deepEqual(hipMotion.steps.map(({at})=>hipMotion.measure(at)),['0°','42°','0°','12°','0°'])
 for(let i=0;i<=100;i++){
@@ -168,7 +380,87 @@ for(let i=0;i<=100;i++){
   else assert.equal(end[2]>hipHeel[2],i<50)
 }
 
-for(const {steps} of [jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
+const {eggMotion,eggPoint,eggLabel,eggTrail,eggDirection,ciliaPath,ciliaView}=await import('../docs/egg-path.js')
+{
+  const {transform,project}=await import('../docs/renderer.js')
+  const rot=transform(eggMotion.yaw,0)
+  const paused=ciliaPath(.6)
+  assert.notEqual(paused,ciliaPath(.65))
+  assert.equal(paused,ciliaPath(.6))
+  for(const [w,h,mobile,compactLandscape] of [[250,272,true,true],[295,272,true,true],[320,235,true],[320,267,true],[390,360,true],[812,720,false]]){
+    const scale=eggMotion.scale(w,h)
+    const screen=p=>project(p,{rot,center:eggMotion.mid},scale,w/2,h*(mobile?.437:.46))
+    const view={w,h,mobile,compactLandscape,rot,progress:.6}
+    const panel=ciliaView(screen,scale,view)
+    if(w>=295&&h>=267){
+      assert.ok(panel)
+      assert.ok(panel.left>=(compactLandscape?52:12)&&panel.top>=54)
+      assert.ok(panel.left+124*panel.size<panel.x)
+      assert.ok(panel.top+46*panel.size<screen([0,.9339,0])[1])
+    }
+    for(const progress of [0,.22,.9,1])assert.equal(ciliaView(screen,scale,{...view,progress}),null)
+    assert.equal(ciliaView(screen,scale*3,view),null)
+    assert.equal(ciliaView(screen,scale,{...view,rot:transform(Math.PI/2,0)}),null)
+    for(const zoom of [1,1.27,3,6]){
+      for(let i=0;i<=100;i++){
+        const point=eggPoint(i/100)
+        const center=eggMotion.target(point,zoom)
+        const [x,y]=project(point,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+        assert.ok(x>12&&x<w-54&&y>40&&y<h-64)
+      }
+    }
+    for(const progress of [.22,.6]){
+      if(compactLandscape&&progress===.22)continue
+      const zoom=1.27**3,center=eggMotion.target(eggPoint(progress),zoom)
+      const close=p=>project(p,{rot,center},scale*zoom,w/2,h*(mobile?.437:.46))
+      const tag=eggLabel(close,scale*zoom,{progress,w,h,mobile,compactLandscape,rot})
+      assert.equal(tag?.label,'Fallopian tube',w+' × '+h+' at '+progress)
+      assert.ok(tag.ty>=67&&tag.ty<=h-77)
+      assert.ok(Math.hypot(tag.tx-tag.x,tag.ty-tag.y)>=24)
+      if(tag.horizontal)assert.deepEqual([tag.x,tag.y],close(eggPoint(.1)))
+    }
+    const names=eggMotion.steps.map(({at:progress})=>{
+      const tag=eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot})
+      assert.ok(tag&&tag.ty>60&&tag.ty<h-70)
+      assert.equal(eggLabel(screen,scale,{progress,w,h,mobile,compactLandscape,rot:transform(Math.PI/2,0)}),null)
+      return tag.label
+    })
+    assert.deepEqual(names,['Left ovary','Fallopian tube','Fallopian tube','Uterus'])
+  }
+}
+{
+  const front=([x,y])=>[1000*x,-1000*y]
+  for(const t of [0,.1,.9,1])assert.equal(eggDirection(t,front),null)
+  assert.equal(eggDirection(.6,()=>[0,0]),null)
+  for(const t of [.22,.6,.85]){
+    const angle=eggDirection(t,front)*Math.PI/180
+    const [x,y]=front(eggPoint(t)),[u,v]=front(eggPoint(t+.01))
+    assert.ok((u-x)*Math.cos(angle)+(v-y)*Math.sin(angle)>0)
+    const reverse=eggDirection(t,([x,y])=>[-1000*x,1000*y])*Math.PI/180
+    assert.ok(Math.abs(Math.cos(angle-reverse)+1)<1e-8)
+  }
+}
+// A sharp turn in the route also jolts the camera at high magnification.
+{
+  const route=eggTrail(1)
+  const direction=route.slice(1).map((p,i)=>p.map((x,k)=>(x-route[i][k])/distance(p,route[i])))
+  for(let i=1;i<direction.length;i++){
+    const dot=direction[i].reduce((sum,x,k)=>sum+x*direction[i-1][k],0)
+    assert.ok(dot>Math.cos(10*Math.PI/180),'Abrupt change in egg travel direction')
+  }
+}
+assert.deepEqual(eggTrail(.1),[])
+assert.deepEqual(eggTrail(1),eggTrail(.9))
+for(let i=11;i<=100;i++){
+  const route=eggTrail(i/100)
+  assert.deepEqual(route[0],eggPoint(0))
+  assert.deepEqual(route.at(-1),eggPoint(i/100))
+  assert.deepEqual(route.slice(0,-1),eggTrail(1).slice(0,route.length-1))
+}
+assert.deepEqual(eggPoint(0),eggPoint(.1))
+assert.deepEqual(eggPoint(.9),eggPoint(1))
+for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)
+for(const {steps} of [eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
@@ -218,11 +510,20 @@ export function checkJawMesh(name,raw,indices){
   const source=new DataView(raw.buffer),vertices=new Float32Array(n*7)
   for(let k=0;k<n;k++)for(let axis=0;axis<3;axis++){
     vertices[k*7+axis]=source.getInt16(k*12+axis*2,true)/36000+(axis===1?.86:0)
+    vertices[k*7+3+axis]=source.getInt8(k*12+6+axis)/127
   }
   const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
   const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+  const rest=moved.slice()
+  assert.deepEqual(scene.items[0].rest,rest)
+  assert.notEqual(scene.items[0].rest,moved)
+  assert.deepEqual(rest.subarray(0,original.length),original)
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
+    const faces=scene.items[0].indices
+    assert.equal(faces.length,part.indices.filter(i=>mask[i]).length*16)
+    assert.ok(faces.every(i=>i>=n||mask[i]))
+    assert.ok(rest.length>original.length)
     let tip=0
     for(let k=7;k<vertices.length;k+=7)if(vertices[k+2]>vertices[tip+2])tip=k
     for(let frame=0;frame<=40;frame++){
@@ -244,12 +545,17 @@ export function checkJawMesh(name,raw,indices){
     assert.equal(mask[a],mask[b])
     assert.equal(mask[b],mask[c])
   }
+  // The added surface must rotate rigidly with the source landmarks.
+  for(let j=original.length;j<rest.length;j+=7){
+    const distance=(v,pose)=>Math.hypot(v[j+1]-pose.y,v[j+2]-pose.z)
+    assert.ok(Math.abs(distance(rest,restPose)-distance(moved,widePose))<1e-6)
+  }
   scene.move(1)
-  assert.deepEqual(moved,original)
+  assert.deepEqual(moved,rest)
   assert.deepEqual(vertices,original)
 }
 
-const toe=point('feet',[.1,.02,.13]),heel=point('feet',[.08,.02,-.07])
+const toe=point('feet',[.1,.02,.13]),heel=point('feet',hipHeel)
 const shin=point('shin',[.08,.44,-.02])
 const leg=ankleScene([shin,toe,heel,point('feet',ankle)])
 const footLength=distance(toe.vertices,heel.vertices)
@@ -260,6 +566,12 @@ for(let i=0;i<=100;i++){
   assert.equal(fixed,shin.vertices)
   assert.ok(distance(centre,ankle)<1e-6)
   assert.ok(Math.abs(distance(front,back)-footLength)<1e-6)
+  if(i>50){
+    const trace=heelTrail(t)
+    assert.ok(distance(trace.at(-1),back)<1e-6)
+    assert.ok((trace.at(-1)[1]-trace[0][1])*(i<=75?1:-1)>0)
+    if(i<=75)assert.ok(distance(trace[0],hipHeel)<1e-6)
+  }
   if(i%50===0)assert.deepEqual(front,toe.vertices)
   else if(i<50)assert.ok(front[1]>toe.vertices[1]&&back[1]<heel.vertices[1])
   else assert.ok(front[1]<toe.vertices[1]&&back[1]>heel.vertices[1])
@@ -307,6 +619,28 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 }
 
 
+// The same knee angle needs a different cue on the way back.
+assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
+  [undefined,'Hamstrings',undefined,'Quadriceps',undefined])
+for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
+  const {anchor}=kneePull(t)
+  assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
+  assert.ok(anchor[1]>=.58)
+  for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
+    const scale=kneeMotion.scale(w,h)
+    const view={rot:transform(kneeMotion.yaw,0),center:kneeMotion.mid}
+    const [px,py]=project(anchor,view,scale,w/2,h*.437)
+    const [,jy]=project(kneePivot,view,scale,w/2,h*.437)
+    const dir=t===.25?1:-1
+    const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile:true})
+    assert.ok(tag&&dir*tag.dx>=12)
+    const end=px+tag.dx+dir*(tag.font===13?76:86)
+    assert.ok(end>=8&&end<=w-54)
+    assert.ok(py+tag.dy>=60&&py+tag.dy<jy-32)
+    assert.equal(kneePullLabel(px,10,jy,dir,scale,{w,h,mobile:true}),null)
+  }
+}
+
 // The shin and foot stay together while the kneecap follows a shorter arc.
 {
   const thigh=point('femur',kneePivot),cap=point('patella',[.082,.46,.012])
@@ -346,6 +680,8 @@ export function checkLimbMuscle(name,raw){
   const scene=build([],[{name,key:meshes[name].key,vertices,style}])
   const [item]=scene.items
   const v=item.vertices
+  assert.equal(item.rest,vertices)
+  assert.notEqual(item.rest,v)
   for(let i=0;i<=20;i++){
     const t=i/20
     scene.move(t)
@@ -376,4 +712,29 @@ export function checkLimbMuscle(name,raw){
   assert.deepEqual(vertices,original)
   assert.deepEqual(v,original)
   assert.equal(style[1],'da5441')
+}
+
+export function checkSwallowMesh(vertices,indices){
+  // Test the actual wall faces against the moving ellipsoid up to
+  // the open ring. The source tube ends in a closed cap there.
+  const scene=swallowScene({vertices,indices,key:'esophagus'}, {})
+  const [food,,wall]=scene.items
+  const triangle=new Triangle(),zero=new Vector3(),hit=new Vector3()
+  const ids=wall.indices
+  const height=food.vertices[1]
+  let width=0
+  for(let k=0;k<food.vertices.length;k+=7)width=Math.max(width,food.vertices[k])
+  const points=Array.from({length:wall.vertices.length/7},()=>new Vector3())
+  for(let step=0;step<=88;step++){
+    const [x,y,z]=scene.move(step/100),v=wall.vertices
+    const sx=(food.vertices[0]-x)/height,sz=(food.vertices[2]-z)/height
+    for(let k=0;k<points.length;k++){
+      const j=k*7,dy=v[j+1]-y
+      points[k].set((v[j]-x-dy*sx)/width,dy/height,(v[j+2]-z-dy*sz)/width)
+    }
+    for(let j=0;j<ids.length;j+=3){
+      triangle.set(points[ids[j]],points[ids[j+1]],points[ids[j+2]])
+      assert.ok(triangle.closestPointToPoint(zero,hit).lengthSq()>1,'Bite crosses wall at '+step+'%')
+    }
+  }
 }

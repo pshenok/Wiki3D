@@ -8,6 +8,7 @@ uniform float alpha;
 uniform int style;
 uniform float hover;
 uniform int tissue;
+uniform bool paintedBone;
 uniform int pass;
 uniform highp sampler3D grain;
 uniform highp sampler2D depths;
@@ -95,7 +96,9 @@ void main(){
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
    float gloss=.98;
    if(bone){
-     c=mix(c,vec3(.94,.88,.75),.42);
+     // Keep the lesson's turquoise and gold distinct from ivory even
+     // on thin bones. Retain the same grain, highlights and shadows.
+     if(!paintedBone)c=mix(c,vec3(.94,.88,.75),.42);
      variation*=.64;
      gloss=.21;
    }else if(muscle){
@@ -143,9 +146,15 @@ void main(){
  }
  // Match the active label. Concentrate colour near the silhouette so
  // folds and tissue shading remain visible through the highlight.
- float light=.36+.62*max(c.r,max(c.g,c.b))+.32*rim;
- c=mix(c,vec3(.09,.94,1.)*light,hover*(.68+.24*rim));
- a=max(a,.70*hover);
+ if(hover==2.){
+   // Keep the organ's legend colour and lift the edge facing away from us.
+   c=mix(c,color,.25)+.12*color+vec3(.045+.30*rim);
+   a=max(a,.72);
+ }else if(hover>0.){
+   float light=.36+.62*max(c.r,max(c.g,c.b))+.32*rim;
+   c=mix(c,vec3(.09,.94,1.)*light,.68+.24*rim);
+   a=max(a,.70);
+ }
  frag=vec4(c,sat(a));
 }
 `

@@ -103,12 +103,15 @@ export async function mount({$,openPart,icon,setPressed}){
   function request(){
     if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)
   }
+  function setResolution(ratio){
+    const dpr=Math.min(ratio,2,Math.sqrt((gl?2500000:840000)/(width*height)))
+    renderer.setSize(Math.round(width*dpr),Math.round(height*dpr),false)
+  }
   function size(){
     width=Math.max(1,space.clientWidth)
     height=Math.max(1,space.clientHeight)
     aspect=width/height
-    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt((gl?2500000:840000)/(width*height)))
-    renderer.setSize(Math.round(width*dpr),Math.round(height*dpr),false)
+    setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
     if(current.category==='space')stars($('#stars'))
@@ -123,8 +126,14 @@ export async function mount({$,openPart,icon,setPressed}){
     if(running)time+=last?Math.min(.125,(now-last)/1000):0
     last=now
     const shown=wholeModel?'':focus
+    // Thin retinal branches can fall between pixels on a small canvas.
+    // The software renderer reuses its buffer while the size is unchanged.
+    if(!gl&&section==='eye'&&focus==='retina'){
+      const detail=shown&&!playing&&width*height<200000
+      setResolution(detail?2:devicePixelRatio||1)
+    }
     world.update(time,shown,aspect)
-    diagram?.(time,shown)
+    diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(pose.center)
@@ -148,13 +157,13 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove("pending")
     if(show&&!focus)place()
     if(world.status&&current.phases){
-      const inArticle=focus&&focus===world.statusArticle
+      const inArticle=focus&&(focus===world.statusArticle||(wholeModel&&world.statusInWhole))
       const label=inArticle?$('#article .latin'):$('#status')
       let txt=current.phases[world.status(time)]
       if(inArticle&&!playing&&world.illuminatedFraction){
         txt+=' · '+Math.round(100*world.illuminatedFraction(time))+ui.discover.percentLit
       }
-      if(world.statusArticle){
+      if(world.statusArticle||world.statusInWhole){
         const live=playing?'off':'polite'
         if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
       }
@@ -280,8 +289,8 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
-    diagram=next?world.articleDiagram?.($('#article'),next,restart=>{
-      if(restart){playing=false;last=time=0}
+    diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
+      if(restart){playing=false;last=0;time=position}
       buttons()
     }):null
     hovering=false
@@ -294,6 +303,10 @@ export async function mount({$,openPart,icon,setPressed}){
     size()
   }
   function updateWholeButton(){
+    if(world.statusInWhole){
+      $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
+      if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
+    }
     locator.select(wholeModel?A[focus].name:'')
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
@@ -404,7 +417,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.onclick=()=>{
       playing=false
       last=0
-      time=world.nextStep?.(time,wholeModel?'':focus)??
+      time=world.nextStep?.(time,wholeModel?'':focus,focus)??
         (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }

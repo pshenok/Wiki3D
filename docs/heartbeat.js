@@ -12,11 +12,57 @@ export function beatPercent(phase){
   return phase<squeezed?Math.max(1,Math.min(stop-1,percent)):
     Math.max(stop+1,Math.min(99,percent))
 }
+export function beatAction(phase){
+  if(phase===0||phase===1)return 'Filled'
+  if(phase===squeezed)return 'Squeezed'
+  return phase<squeezed?'Squeezing':'Filling'
+}
+// During slow playback describe the movement ahead, without flashing a
+// one-frame stop label. Pausing names the exact pose shown in the lungs.
+export function lungBeatCaption(phase,rate){
+  if(phase===null||rate===1)return null
+  const out=rate?phase%1<squeezed:beatFrame(phase).out
+  const action=rate?(out?'Squeezing':'Filling'):beatAction(phase)
+  if(action==='Squeezed')return {action,note:'The heart is smaller. Both ventricles just pushed blood out.'}
+  if(action==='Filled')return {action,note:'The heart is larger. Both ventricles have filled with blood.'}
+  return {action,note:flowNote('',out,false)}
+}
+// The heart and lung articles share the same two stops and percentage scale.
+export const beatSliderMarkup=
+    '<input type="range" min="0" max="100" step="1" value="0" aria-label="One heartbeat" list="beatStops">'+
+    '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist>'
+
+export function syncBeatSlider(slider,phase){
+  const percent=beatPercent(phase)
+  const action=beatAction(phase)
+  const description=action+', '+percent+'% of one beat'
+  if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+  if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
+  return action
+}
+
+// A paused frame can come from a shared link, a step or a manual seek.
+// Preserve its exact position. A finished cycle can be replayed from zero.
+export function singleBeatStart(phase,rate){
+  return rate===0&&phase>0&&phase<1?phase:0
+}
+export function updateSingleBeat(button,phase,rate){
+  const resume=singleBeatStart(phase,rate)>0
+  button.textContent=resume?'Finish beat':'One beat'
+  button.ariaLabel=resume?'Finish beat in slow motion':'One beat in slow motion'
+  button.title=resume?'Continue from this position and stop when filled':'Watch one slow heartbeat and stop'
+}
+// The two filled endpoints show the same pose. Wrap past the duplicate
+// so each tap moves to a visibly different stage in either direction.
+export function previousBeatStop(phase){
+  return phase>0&&phase<=squeezed?0:squeezed
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
-export function advanceBeat(phase,ms,slow,once){
-  const next=phase+Math.min(160,ms)/(slow?slowBeatMs:850)
+export function advanceBeat(phase,ms,slow,once,rate=1){
+  // Limit elapsed time before scaling so even a delayed frame respects ¼×.
+  const next=phase+Math.max(0,Math.min(160,ms))*rate/(slow?slowBeatMs:850)
   return once?Math.min(1,next):next%1
 }
 export function beatFrame(phase){
@@ -27,6 +73,15 @@ export function beatFrame(phase){
 }
 function flowFrame(out,travel){
   return {out,travel,pulse:-.057*(out?travel:1-travel)}
+}
+
+// In a teaching beat, point out one example vessel per phase. Keep the
+// ordinary model clear and avoid switching labels at full speed. A route
+// chosen by the reader stays pinned through both phases.
+export function beatGuide(selected,out,studying,fast){
+  if(selected)return selected
+  if(!studying||fast)return ''
+  return out?'Left':'Right'
 }
 
 // Let readers follow one circuit without stopping the other side.
@@ -70,18 +125,53 @@ export function vesselArrow(side,{out,travel,pulse},fast,project,rot){
   }
   const end=c||b,length=Math.hypot(end[0]-a[0],end[1]-a[1])
   if(length<14)return null
-  return {centre,angle:Math.atan2(tangent[1],tangent[0]),size:Math.min(32,length*.57),
+  // In close-ups, trace the part of the vessel already traversed.
+  // Rebuild the curve at the current contraction so a reverse seek
+  // keeps the trail on the vessel. The quadratic ends along the arrow.
+  let trail=null
+  if(active&&!fast&&t>.3&&length>48){
+    const start=centre.map((_,i)=>c ? .49*a[i]+.42*b[i]+.09*c[i]:.7*a[i]+.3*b[i])
+    const control=c?centre.map((v,i)=>v-(t-.3)*tangent[i]):null
+    const distance=Math.hypot(centre[0]-start[0],centre[1]-start[1])
+    if(distance>14)trail={start,control,opacity:Math.min(1,(distance-14)/12)}
+  }
+  return {centre,trail,angle:Math.atan2(tangent[1],tangent[0]),size:Math.min(32,length*.57),
     opacity:(fast||active?1:.32)*Math.min(1,(rot[8]-.78)*10)}
+}
+
+// Zoom around the middle of the visible vessel. A fixed half-contraction
+// keeps a zoom in and back out reversible even while the arrow is moving.
+export function vesselZoomOrigin(side,project,rot,w,h){
+  const point=vesselArrow(side,flowFrame(true,.5),true,project,rot)
+  if(!point)return []
+  const [x,y]=point.centre
+  return x>=0&&x<=w&&y>=0&&y<=h?[x,y]:[]
+}
+
+// When Step changes the example vessel, compensate for magnification
+// so zooming back out restores the original view of the heart.
+export function vesselStepPan(from,to,project,rot,zoom){
+  if(zoom<=1||from===to)return [0,0]
+  const a=vesselArrow(from,flowFrame(true,.5),true,project,rot)
+  const b=vesselArrow(to,flowFrame(true,.5),true,project,rot)
+  if(!a||!b)return [0,0]
+  return a.centre.map((v,i)=>(v-b.centre[i])*(1-1/zoom))
 }
 
 // Keep the text still while the arrow travels. Leave room for the camera
 // controls and hide the caption when zooming pushes the vessel out of view.
-export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile}){
+export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split,toolEdge=0}){
   const right=side==='Right'
   const ty=Math.max(right?78:56,cy)
-  const gutter=mobile?10:72
+  // Landscape phones put the zoom controls on the left. Route the
+  // vein label above the model, clear of both the controls and Overview.
+  if(split&&right){
+    if(w<218||x<54||x>w-112||y<50||y>h-60)return null
+    return {tx:w-12,ty:21,above:true}
+  }
+  const gutter=mobile?10:Math.max(72,toolEdge+6)
   const tx=right?Math.max(gutter+72,cx-.085*scale):
-    Math.min(w-(mobile&&ty<136?105:60),cx+.085*scale)
+    Math.min(w-(mobile&&!split&&ty<136?105:60),cx+.085*scale)
   if(x<12||x>w-12||y<12||y>h-12||ty>h-76)return null
   if(right?tx>x-25:tx<x+25)return null
   return {tx,ty}
@@ -109,10 +199,16 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   label.classList.add('beat-label')
   label.setAttribute('aria-hidden','true')
   label.setAttribute('display','none')
-  label.innerHTML='<path stroke="currentColor" stroke-width="1.5"/>'+
+  label.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.5"/>'+
     '<text fill="currentColor" text-anchor="end">Superior<tspan x="0" dy="16">vena cava</tspan></text>'+
     '<text fill="currentColor" dy="5">Aorta</text>'
   const [leader,vein,artery]=label.children
+  const trace=document.createElementNS(label.namespaceURI,'path')
+  trace.setAttribute('fill','none')
+  trace.setAttribute('stroke','currentColor')
+  trace.setAttribute('stroke-linecap','round')
+  trace.setAttribute('stroke-width','3')
+  label.prepend(trace)
   viewer.append(label,marker)
   const panel=document.createElement('section')
   panel.className='heartbeat'
@@ -123,68 +219,102 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     const label=[start,side.toLowerCase()+' heart',end.toLowerCase()].join(' to ')+'. Show the '+vessel+'.'
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
-  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
+  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button data-lesson-back aria-label="Previous heartbeat step">Back</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once"></button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
-    '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat"></div>'
+    beatSliderMarkup+'</div>'
   article.querySelector('.latin').after(panel)
-  const [play,speed,step,single]=panel.querySelectorAll('button')
+  const [play,speed,back,step,single]=panel.querySelectorAll('button')
   const note=panel.querySelector('.beat-note')
   const scrub=panel.lastElementChild,slider=scrub.querySelector('input')
   let phase=0,playing=!quiet,slow=false,once=false,previous,selected=''
+  let studying=false
   const routes=panel.querySelectorAll('.beat-route')
+  function markStudy(){studying=true}
+  panel.addEventListener('click',markStudy)
+  slider.addEventListener('input',markStudy)
   for(const route of routes)route.onclick=()=>{
+    const out=beatFrame(phase).out
+    const from=beatGuide(selected,out,studying&&!playing,false)
     selected=selected===route.dataset.side?'':route.dataset.side
-    if(selected)locate(selected)
+    const to=beatGuide(selected,out,!playing,false)
+    if(selected)locate(to,from,true)
+    else if(to&&to!==from)locate(to,from)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
-    describe(beatFrame(phase).out)
     redraw()
   }
-  function describe(out){
+  function describe(side,out,fast){
     const text=once&&phase===1&&!selected
       ?'One beat complete. Both ventricles have filled again.'
-      :flowNote(selected,out,playing&&!slow)
+      :flowNote(side,out,fast)
     if(note.textContent!==text)note.textContent=text
   }
   function update(){
     previous=undefined
+    updateSingleBeat(single,phase,playing?1:0)
     single.classList.toggle('active',once&&phase<1)
     scrub.hidden=playing&&!slow
     note.setAttribute('aria-live',playing&&slow?'off':'polite')
-    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+'Play'
+    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+(once&&phase===1?'Loop':'Play')
     speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
-  single.onclick=()=>{
-    phase=0
-    slow=once=playing=true
+  function start(paused,from=0){
+    studying=true
+    phase=from
+    slow=once=true
+    playing=!paused
     update()
+    play.focus({preventScroll:true})
   }
+  single.onclick=()=>start(false,singleBeatStart(phase,playing?1:0))
   play.onclick=()=>{
     if(phase===1)once=false
     playing=!playing
     update()
   }
   speed.onclick=()=>{slow=!slow;update()}
-  step.onclick=()=>{
+  // Seeking pauses the current lesson. Only playing past its end
+  // switches a single beat to a loop.
+  function seek(next){
+    if(!selected&&studying&&!playing){
+      const from=beatGuide('',beatFrame(phase).out,true,false)
+      const to=beatGuide('',beatFrame(next).out,true,false)
+      if(from!==to)locate(to,from)
+    }
     playing=false
-    once=false
-    phase=nextBeatStop(phase)
+    phase=next
     update()
   }
+  back.onclick=()=>seek(previousBeatStop(phase))
+  step.onclick=()=>seek(nextBeatStop(phase))
   function pause(){
     if(playing){playing=false;update()}
   }
   slider.onpointerdown=pause
-  slider.oninput=()=>{
-    pause()
-    once=false
-    phase=slider.valueAsNumber/100
-    update()
-  }
+  slider.oninput=()=>seek(slider.valueAsNumber/100)
   update()
   return {
-    pause,
+    pause,start,stepPan:vesselStepPan,
+    zoomOrigin(project,rot,w,h){
+      // A paused step has a stable guide even without a pinned route.
+      // During playback only a pinned vessel stays the same across phases.
+      const side=beatGuide(selected,beatFrame(phase).out,studying&&!playing,false)
+      return vesselZoomOrigin(side,project,rot,w,h)
+    },
+    get position(){
+      if(!studying)return null
+      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')}
+    },
+    restore({percent,side,once:singleBeat=false}){
+      once=singleBeat
+      studying=slow=true
+      playing=false
+      phase=percent/100
+      selected=side
+      for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
+      update()
+    },
     get playing(){return playing},
     remove(){marker.remove();label.remove()},
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;label.setAttribute('display','none');previous=undefined},
@@ -197,36 +327,58 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       const frame=beatFrame(phase)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
-        const percent=beatPercent(phase)
-        const action=phase===0||phase===1?'Filled':phase===squeezed?'Squeezed':out?'Squeezing':'Filling'
-        const description=action+', '+percent+'% of one beat'
+        const action=syncBeatSlider(slider,phase)
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
-        if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-        if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       }
-      const point=vesselArrow(selected,frame,playing&&!slow,project,rot)
-      marker.hidden=!point
-      const tag=point&&vesselLabel(selected,point.centre,project([.024,1.365,.03]),viewport)
+      const fast=playing&&!slow
+      // Phase zero is also the last filled pose. Avoid flashing the vein
+      // on the initial frame when a slow contraction is about to start.
+      const side=beatGuide(selected,out,studying&&!(playing&&phase===0),fast)
+      const point=vesselArrow(side,frame,fast,project,rot)
+      const tag=point&&vesselLabel(side,point.centre,project([.024,1.365,.03]),viewport)
+      marker.hidden=!point||(!selected&&!tag)
       label.setAttribute('display',tag?'inline':'none')
       if(tag){
         const {tx,ty}=tag,[x,y]=point.centre
-        const right=selected==='Right',sign=right?-1:1
+        const right=side==='Right',sign=right?-1:1
         label.style.color=right?'#92efff':'#ffb4a4'
         label.style.opacity=Math.min(1,(rot[8]-.78)*10)
         vein.setAttribute('display',right?'inline':'none')
         artery.setAttribute('display',right?'none':'inline')
         const text=right?vein:artery
         text.setAttribute('transform',`translate(${tx} ${ty})`)
-        leader.setAttribute('d',`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`)
+        const path=tag.above
+          ?`M${tx-76} ${ty+4}L${Math.max(123,x+point.size)} 49L${x+point.size*.4} ${y-point.size*.4}`
+          :`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`
+        leader.setAttribute('d',path)
+        trace.setAttribute('display',point.trail?'inline':'none')
+        if(point.trail){
+          let {start,control,opacity}=point.trail
+          // The straight vein can extend under Overview on narrow phones.
+          // Trim the tail without moving the arrow or changing its slope.
+          if(right&&viewport.mobile&&start[0]<128&&start[1]<54){
+            const [u,v]=start
+            if(y<=54)opacity=0
+            else{
+              start=[u+(x-u)*(54-v)/(y-v),54]
+              opacity*=Math.min(1,(y-54)/20)
+            }
+          }
+          trace.setAttribute('opacity',opacity)
+          trace.setAttribute('d','M'+start+(control?'Q'+control+' ':'L')+point.centre)
+        }
       }
       if(point){
         const {centre:[x,y],angle,size,opacity}=point
         marker.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${size/24})`
         marker.style.opacity=opacity
       }
+      // Keep the words steady at full speed. During study, emphasize
+      // where each side receives blood from or sends it to.
+      panel.classList.toggle('beat-study',studying&&!fast)
       panel.classList.toggle('pumping',out)
       panel.style.setProperty('--travel',travel)
-      describe(out)
+      describe(side,out,fast)
       return pulse
     }
   }
