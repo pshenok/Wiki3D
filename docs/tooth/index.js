@@ -23,14 +23,21 @@ export function create(){
     return [x*cos(a),y+.156*u*x*sin(4*a)-.12*u*x*sin(a)**2,-.928*x*sin(a)]
   }
   const white=paint(0xd2dfec,{roughness:.34})
+  const cutEdge=paint(0xdce5eb,{roughness:.57,emissive:0xf7fbff,emissiveIntensity:.21})
   sheet(enamel,44,50,(u,v)=>crown(outer,u,PI*v),white)
+  // Close the narrow rim at the neck, matching both shell grids and
+  // the midpoint of each cut face so the cap stays sealed from below.
+  sheet(enamel,50,2,(u,v)=>{
+    const a=crown(inner,0,PI*u),b=crown(outer,0,PI*u)
+    return a.map((x,i)=>x+(b[i]-x)*v)
+  },cutEdge)
   for(const side of [-1,1]){
     const point=(path,u,z=0)=>{const q=path.getPoint(u);return [side*q.x,q.y,z]}
     const bridge=(g,a,b,c,z=0)=>sheet(g,44,2,(u,v)=>{
       const q=a.getPoint(u).lerp(b.getPoint(u),side>0?v:1-v)
       return [side*q.x,q.y,z]
     },c)
-    bridge(enamel,outer,inner,paint(0xdce5eb,{roughness:.57,emissive:0xf7fbff,emissiveIntensity:.21}))
+    bridge(enamel,outer,inner,cutEdge)
     bridge(dentin,inner,pulpShape,paint(0xffd991,{emissive:0xfab455,emissiveIntensity:.36}),.014)
     tube(dentin,points(37,t=>point(inner,t,.02)),.029,0xf0b45d,37,5)
     sheet(pulp,41,4,(u,v)=>{const [x,y]=point(pulpShape,side>0?u:1-u);return [x*v,.335+(y-.335)*v,.034]},paint(0xdc5252,{emissive:0xee514f,emissiveIntensity:.44}))

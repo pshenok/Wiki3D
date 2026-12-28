@@ -13,6 +13,24 @@ import assert from 'node:assert/strict'
   const {enamel,dentin}=tooth.targets
   const lining=enamel.children.find(m=>dentin.children.some(n=>n.geometry===m.geometry))
   assert.ok(lining)
+  // Match shared edges across the separate materials, including the thin
+  // rim at the neck. Ignore collapsed triangles at the crown's center.
+  const edges=new Map()
+  for(const {geometry} of enamel.children){
+    const {position}=geometry.attributes
+    const vertices=Array.from({length:position.count},(_,i)=>
+      new T.Vector3().fromBufferAttribute(position,i).toArray().map(x=>Math.round(x*1e6)).join(','))
+    const ids=geometry.index.array
+    for(let i=0;i<ids.length;i+=3){
+      const triangle=[vertices[ids[i]],vertices[ids[i+1]],vertices[ids[i+2]]]
+      if(new Set(triangle).size<3)continue
+      for(let j=0;j<3;j++){
+        const edge=[triangle[j],triangle[(j+1)%3]].sort().join('|')
+        edges.set(edge,(edges.get(edge)??0)+1)
+      }
+    }
+  }
+  assert.equal([...edges.values()].filter(count=>count!==2).length,0,'Open or overlapping enamel edges')
   // Both surfaces must fit even when the shorter canvas dimension
   // constrains the camera. Check in tooth coordinates before the swing.
   const {center,span}=tooth.view('enamel')
