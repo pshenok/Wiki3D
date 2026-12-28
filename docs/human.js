@@ -775,7 +775,11 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
- if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches,controlTop)
+ if(demo?.active){
+   const leftTools=compactLandscape.matches
+     ?$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left:0
+   baseScale=demo.motion.scale(W,H,mobile.matches,controlTop,leftTools)
+ }
  if(!seam.hidden){
    const origin=space.getBoundingClientRect().left
    const left=mobile.matches?0:$('#modes').getBoundingClientRect().right-origin

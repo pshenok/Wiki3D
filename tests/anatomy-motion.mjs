@@ -496,6 +496,16 @@ for(const [w,h,bar] of [[320,234,178],[320,267,211],[390,350,294],[296,272,232]]
     }
   }
 }
+// In compact landscape, the zoom stack is on the left of the route.
+for(const w of [220,250,296]){
+  const scale=circulation.scale(w,272,true,232,45)
+  for(const yaw of [0,-.2,-.5,Math.PI]){
+    const rot=transform(yaw,.6)
+    const [x]=project(bloodPoint(1),{rot,center:circulation.mid},scale,w/2,119)
+    assert.ok(x>=45+18)
+  }
+}
+assert.equal(circulation.scale(296,272,true,232,45),circulation.scale(296,272,true,232))
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),

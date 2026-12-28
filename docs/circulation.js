@@ -40,12 +40,16 @@ const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
  yaw:0,mid,
- scale(w,h,mobile,controlTop=h-56){
+ scale(w,h,mobile,controlTop=h-56,leftTools=0){
    // Shifting the camera up to clear Guides can push the lung label
    // under Overview. Fit both gas exchanges on short upright screens.
    const span=lung[1]-hand[1]
    const fit=Math.max(.6*h,(controlTop-18-54)/span)
-   return Math.min(w/.86,mobile?Math.min(.98*h,fit):1.16*h)
+   // On short landscape screens the hand can pass behind Reset. Allow
+   // for the cell's halo and the widest projection as the body turns.
+   const reach=Math.hypot(hand[0]-mid[0],hand[2]-mid[2])
+   const across=leftTools?Math.max(.6*w,(w/2-leftTools-18)/reach):Infinity
+   return Math.min(w/.86,across,mobile?Math.min(.98*h,fit):1.16*h)
  },
  target(point,zoom,rot,room=Infinity){
    // Tilting the body can project the hand behind the playback controls.
