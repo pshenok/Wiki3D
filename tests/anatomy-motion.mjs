@@ -4,7 +4,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {digestion,foodPoint} from '../docs/digestion.js'
+import {digestion,foodPoint,foodLabel} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -742,6 +742,27 @@ export function checkSwallowMesh(vertices,indices){
 
 // Follow the same esophagus as the detailed swallowing lesson, then
 // visit the digestive organs in order without jumping at stage joins.
+assert.deepEqual(digestion.steps.map(s=>s.organ),[
+  'Mouth','Esophagus','Stomach','Small intestine','Large intestine','Rectum'
+])
+for(const [w,h,mobile,compactLandscape] of [
+  [320,267,true,false],[390,362,true,false],[295,272,true,true],[760,740,false,false]
+]){
+  const layout={w,h,mobile,compactLandscape}
+  const scale=digestion.scale(w,h)
+  for(const {at,organ} of digestion.steps){
+    const p=foodPoint(at)
+    const x=w/2+p[0]*scale,y=h*(mobile?.437:.46)+(digestion.mid[1]-p[1])*scale
+    const lines=organ.split(' ').length,width=organ==='Esophagus'?78:64
+    const {tx,ty,side}=foodLabel(x,y,width,lines,layout)
+    assert.ok((tx-x)*side>=21)
+    assert.ok(ty>=lines*8&&ty+lines*8<h-40)
+    assert.ok(tx+side*width>0&&tx+side*width<w)
+    if(mobile&&!compactLandscape&&ty-lines*8<137&&side>0)assert.ok(tx+width<=w-56)
+  }
+  assert.equal(foodLabel(-1,100,60,1,layout),null)
+  assert.equal(foodLabel(w-8,150,60,1,layout).side,-1)
+}
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){
   const p=foodPoint(at),{min,max}=meshes[stops[i]]

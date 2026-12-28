@@ -3,22 +3,22 @@ import {centre} from './swallow.js'
 // https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
 // Model metres. Show the order of organs, not transit times or every bowel loop.
 const stages=[
-  {from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
+  {organ:'Mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
     points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
-  {from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
+  {organ:'Esophagus',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
     points:Array.from({length:37},(_,i)=>centre(1.468-.288*i/36))},
-  {from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
+  {organ:'Stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
     points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
-  {from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
+  {organ:'Small intestine',from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
-  {from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
+  {organ:'Large intestine',from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
       [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
-  {from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
+  {organ:'Rectum',from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
     points:[[0,.916,-.043],[0,.894,-.064],[0,.872,-.071],[0,.848,-.063]]}
 ]
 // Parameterize each stage by distance so uneven sample spacing does not
@@ -59,14 +59,32 @@ export function digestiveScene(viewer,sceneParts){
     return foodPoint(t)
   }}
 }
+// Leave space for the overview button, camera tools and bottom controls.
+// Prefer one side throughout a stage, even when the food changes direction.
+export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape}){
+  if(x<0||x>w||y<0||y>h)return null
+  const half=lines*8
+  const ty=Math.max(half+8,Math.min(y-12,h-half-(compactLandscape?47:68)))
+  const nearTools=mobile&&!compactLandscape&&ty-half<137
+  const right=w-width-(nearTools?56:10)
+  const left=width+(mobile?(compactLandscape?53:10):Math.max(100,w*.12))
+  const offset=Math.max(60,Math.min(w*.23,145))
+  const tx=Math.min(right,Math.max(x+26,w/2+offset))
+  if(tx>=x+21)return {tx,ty,side:1}
+  if(ty-half>=55&&left<=x-21)return {tx:Math.max(left,Math.min(x-26,w/2-offset)),ty,side:-1}
+  return null
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
   svg.setAttribute('aria-hidden','true')
-  svg.innerHTML='<path stroke="#122438" stroke-width="5"/><path stroke="#ffe488" stroke-width="2" stroke-dasharray="3 4"/><path stroke="white" stroke-width="3"/>'
+  svg.innerHTML='<path stroke="#122438" stroke-width="5"/><path stroke="#ffe488" stroke-width="2" stroke-dasharray="3 4"/><path stroke="white" stroke-width="3"/><g><path stroke="#ffeaaf" stroke-width="1.5"/><text/></g>'
   viewer.insertBefore(svg,viewer.querySelector('.food-marker'))
-  const [outline,next,trail]=svg.children
-  return {remove:()=>svg.remove(),draw(project,scale,{progress}){
+  const [outline,next,trail,callout]=svg.children
+  const [leader,label]=callout.children
+  let last,width
+  return {remove:()=>svg.remove(),draw(project,scale,layout){
+    const {progress}=layout
     const xy=p=>project(p).slice(0,2)
     const stage=stages.findLast(s=>progress>=s.from)
     const line='M'+stage.points.map(xy).join('L')
@@ -75,5 +93,28 @@ function foodGuide(viewer){
     const start=Math.max(stage.from,progress-.04)
     const tail=[foodPoint(start),...route.filter(([t])=>t>start&&t<progress).map(([,p])=>p),foodPoint(progress)]
     trail.setAttribute('d','M'+tail.map(xy).join('L'))
+    const [x,y]=xy(tail.at(-1))
+    if(last!==stage){
+      last=stage
+      label.replaceChildren()
+      callout.removeAttribute('display')
+      for(const word of stage.organ.split(' ')){
+        const row=document.createElementNS(svg.namespaceURI,'tspan')
+        row.textContent=word
+        label.append(row)
+      }
+      width=Math.ceil(Math.max(...Array.from(label.children,row=>row.getComputedTextLength())))+4
+    }
+    const count=label.children.length
+    const pos=foodLabel(x,y,width,count,layout)
+    callout.setAttribute('display',pos?'inline':'none')
+    if(!pos)return
+    const {tx,ty,side}=pos
+    label.setAttribute('text-anchor',side>0?'start':'end')
+    Array.from(label.children).forEach((row,i)=>{
+      row.setAttribute('x',tx)
+      row.setAttribute('y',ty+5+(i-(count-1)/2)*16)
+    })
+    leader.setAttribute('d','M'+x+','+y+'L'+(tx-side*13)+','+ty+'H'+(tx-side*5))
   }}
 }
