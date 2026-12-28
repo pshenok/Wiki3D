@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateClue,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateResultText,gateClue,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -407,7 +407,16 @@ for(const [round,t] of gateQuestions.entries()){
     const y=middle.position.y
     const boat=canal.targets.vessel.userData.anchor[1]
     close(boat-poses[0][2],2*(y-poses[0][1]))
+    const text=gateResultText(time)
+    const reading=Number(text.match(/([0-9]+)%/)?.[1])
     if(lift){
+      const travel=(y-poses[0][1])/(poses[2][1]-poses[0][1])
+      if(percent===100)assert.match(text,/levels match/)
+      else{
+        assert.ok(Math.abs(reading-100*(round===0?travel:1-travel))<1)
+        assert.ok(text.includes(round===0?'way up':'way down'))
+        assert.ok(reading<100)
+      }
       assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
       if(percent)assert.ok(round===0?y>previous:y<previous)
       previous=y
@@ -416,6 +425,13 @@ for(const [round,t] of gateQuestions.entries()){
       assert.equal(matchingGate(time),matchingGate(t))
       for(const [i,gate] of gates.entries()){
         const moving=(gate.position.x<0)===(round===1)
+        if(moving){
+          const shut=Math.abs(closedPose[round][i])
+          const swing=(Math.abs(gate.rotation.y)-shut)/(Math.PI-shut)
+          if(percent===0)assert.match(text,/levels match/)
+          else if(percent===100)assert.match(text,/boat can pass/)
+          else assert.ok(reading>0&&reading<100&&Math.abs(reading-100*swing)<1)
+        }
         if(!moving)close(gate.rotation.y,closedPose[round][i])
         else if(percent===100)close(Math.abs(gate.rotation.y),Math.PI)
         else if(percent)assert.ok(Math.abs(gate.rotation.y)>Math.abs(closedPose[round][i]))

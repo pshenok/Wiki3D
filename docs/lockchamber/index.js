@@ -116,6 +116,22 @@ export function gateClue(time){
     'The water is falling between the two canal levels.'
   ][phase]
 }
+const gateOpening=delta=>1-ease(progress(delta,hold,closed))
+// Slider travel measures time. Report the eased motion of the model and
+// reserve the endpoint messages for a true level match or open gate.
+export function gateResultText(time){
+  const {phase,distance,fraction}=cycle(time)
+  const percent=value=>Math.max(1,Math.min(99,Math.round(value*100)))
+  if(phase===1||phase===3){
+    const up=phase===1
+    return 'Boat '+percent(up?fraction:1-fraction)+'% of the way '+(up?'up':'down')+'. Gates stay shut.'
+  }
+  const side=phase===2?'Upper':'Lower'
+  const open=gateOpening(phase===2?6-distance:distance)
+  if(open===0)return 'The levels match at the '+side.toLowerCase()+' gates.'
+  if(open===1)return 'The '+side.toLowerCase()+' gates are open. The boat can pass.'
+  return side+' gates '+percent(open)+'% open. The boat stays level.'
+}
 function gateChallenge(panel,controls,caption,refresh){
   const start=document.createElement('button')
   start.textContent='Try the gate challenge'
@@ -142,16 +158,8 @@ function gateChallenge(panel,controls,caption,refresh){
     const percent=slider.valueAsNumber
     time=gateResultTime(round,percent)
     refresh(true,time)
-    const match=matchingGate(gateQuestions[round])
-    let text
-    if(match==='Neither'){
-      text=percent===100?'The levels now match at the '+matchingGate(time).toLowerCase()+' gates.':
-        'Right! Both gates stay shut as the boat '+(round===0?'rises.':'falls.')
-    }else{
-      text=percent===100?'The '+match.toLowerCase()+' gates are open. The boat can pass.':
-        'Right! The levels match. The boat stays at the same height.'
-    }
-    slider.setAttribute('aria-valuetext',percent+'% complete. '+(percent===100?text:gateClue(time)))
+    const text=(percent===0?'Right! ':'')+gateResultText(time)
+    slider.setAttribute('aria-valuetext',text)
     if(note.textContent!==text)note.textContent=text
   }
   slider.oninput=seek
@@ -160,6 +168,7 @@ function gateChallenge(panel,controls,caption,refresh){
     controls.hidden=caption.hidden=start.hidden=index>=0
     quiz.hidden=index<0
     if(index<0)return
+    note.setAttribute('aria-live','polite')
     note.textContent=gateClue(gateQuestions[index])
     prompt.textContent='Which gates can open now?'
     next.textContent=index===gateQuestions.length-1?'Try again':'Next level'
@@ -182,6 +191,8 @@ function gateChallenge(panel,controls,caption,refresh){
       slider.ariaLabel=actions[round]
       slider.value=0
       slider.hidden=false
+      // The focused slider already announces each measurement.
+      note.setAttribute('aria-live','off')
       seek()
       slider.focus()
     }else{
@@ -425,7 +436,7 @@ export function create(){
       }
       w.motion.push(()=>{
         const delta=high?6-state.distance:state.distance
-        const open=1-ease(progress(delta,hold,closed))
+        const open=gateOpening(delta)
         g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
         if(s<0)axis.set(cos(g.rotation.y),-Math.sin(g.rotation.y))
       })
