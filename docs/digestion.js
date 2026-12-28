@@ -11,7 +11,7 @@ const stages=[
     points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
   {organ:'Small intestine',key:'small',from:.43,at:.51,text:'Gold dots show nutrients passing through the wall of the small intestine.',
-    plain:'The small intestine breaks food down further. Most nutrients pass through its wall.',
+    plain:'The small intestine digests food and absorbs most nutrients.',
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
