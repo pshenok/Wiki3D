@@ -493,7 +493,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
     assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
   }
-  const {skullLayer,sharedSkull}=await import('../docs/anatomy-detail.js')
+  const {skullLayer,skullTarget,sharedSkull}=await import('../docs/anatomy-detail.js')
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
   assert.ok(skull.every(d=>(d.surfaceKey??d.key)==='brain'))
@@ -516,8 +516,11 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const femaleHead=structureContext(sceneParts('organs','brain',true,'female'),'brain','skull').parts
   for(const study of [skull,enclosed,femaleHead]){
     const original=study.map(d=>d.style.slice())
-    for(const percent of [0,24,36,83,100]){
+    for(const percent of [0,24,36,83,99,100,99,0]){
       const layer=skullLayer(study,percent)
+      const target=skullTarget(layer)
+      assert.equal(target,percent===100?'skull':'brain')
+      assert.ok(layer.some(d=>d.key===target&&d.style[2]===1))
       assert.equal(layer.some(d=>d.key==='brain'),percent<100)
       assert.equal(layer.filter(d=>d.cutaway).length,3)
       layer.forEach(d=>{

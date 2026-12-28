@@ -15,7 +15,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {skullLayer,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
+import {skullLayer,skullTarget,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -444,7 +444,7 @@ function detailControls(){
  if(focus==='brain'){
    const panel=document.createElement('div')
    panel.className='skull-opacity'
-   panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span></span></label><button>Reset</button>'
+   panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span aria-hidden="true"></span></label><button aria-label="Reset skull opacity">Reset</button>'
    const slider=panel.querySelector('input')
    if(overlay)slider.dataset.opacity=overlay.opacity
    slider.oninput=()=>{
@@ -552,9 +552,17 @@ function updateSkull(panel){
  const slider=panel.querySelector('input')
  const value=Number(slider.dataset.opacity??(inBody?36:24))
  slider.value=value
- slider.setAttribute('aria-valuetext',value+'%')
+ const description=value===100?', brain hidden':value===0?', skull hidden':''
+ slider.setAttribute('aria-valuetext',value+'%'+description)
  panel.querySelector('span').textContent=value+'%'
+ const previousTarget=skullTarget(items)
  items=skullLayer(skullSource,value)
+ const target=skullTarget(items)
+ // Recompute the landmark only when crossing the solid endpoint.
+ if(inBody&&target!==previousTarget){
+   anchor=surfacePoint(items,target,spots[target])
+   locator.select(A[target].name)
+ }
  const copy=article.querySelector('.copyLink')
  const prefix=inBody?'@body-'+sex+'-skull':'@skull'
  if(copy)copy.dataset.study=prefix+(inBody||slider.dataset.opacity!==undefined?'-'+value:'')

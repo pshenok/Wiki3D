@@ -380,6 +380,10 @@ export function skullLayer(parts,percent){
       depthBias:d.name==='skull'&&d.referenceGeo?bias:0}
     :d)
 }
+// At full opacity the brain is absent from the rendered layer.
+export function skullTarget(parts){
+  return parts.some(d=>d.key==='brain')?'brain':'skull'
+}
 export function sharedSkull(hash){
   const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)
   if(match)return {sex:match[1],selection:'skull',opacity:Number(match[2])}
