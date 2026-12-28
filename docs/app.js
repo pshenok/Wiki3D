@@ -152,12 +152,18 @@ function openPart(key,push=true,state={}){
   if(lesson)lesson.onclick=event=>{
     if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
     const hash='#'+encodeURIComponent(key)+currentStudy().extra
-    if(location.hash!==hash)history.replaceState(history.state,'',hash)
+    // Keyboard and assistive activation have no pointer click count.
+    // Keep the return target in this history entry, outside shared URLs.
+    const returnLesson=event.detail===0?lesson.href:null
+    if(location.hash!==hash||returnLesson||history.state?.returnLesson){
+      history.replaceState({...history.state,returnLesson},'',hash)
+    }
   }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.
   const organ=key==='pelvis'&&history.state?.pelvicView?.returnOrgan
-  const button=organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
+  const restoreLink=lesson&&lesson.href===state.previousURL&&history.state?.returnLesson===lesson.href
+  const button=restoreLink?lesson:organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
   if(button&&button.getClientRects().length){
     button.focus({preventScroll:true})
     button.scrollIntoView({block:'nearest'})
@@ -182,11 +188,11 @@ function home(push=true){
   }
   returnLabel=returnControl=undefined
 }
-function route(){
+function route(event){
   if(!section)return
   const hash=location.hash.slice(1)
   const id=anatomy?hash.split('@',1)[0]:hash
-  if(Object.hasOwn(A,id))openPart(id,false)
+  if(Object.hasOwn(A,id))openPart(id,false,{previousURL:event?.oldURL})
   else home(false)
 }
 function modal(title,markup){
