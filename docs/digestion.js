@@ -1,0 +1,79 @@
+import {centre} from './swallow.js'
+
+// https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
+// Model metres. Show the order of organs, not transit times or every bowel loop.
+const stages=[
+  {from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
+    points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
+  {from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
+    points:Array.from({length:37},(_,i)=>centre(1.468-.288*i/36))},
+  {from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
+    points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
+      [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
+  {from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
+    points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
+      [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
+      [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
+  {from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
+    points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
+      [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
+      [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
+  {from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
+    points:[[0,.916,-.043],[0,.894,-.064],[0,.872,-.071],[0,.848,-.063]]}
+]
+// Parameterize each stage by distance so uneven sample spacing does not
+// make the marker jump. Store the route once, including the shared joins.
+const route=[]
+for(const [i,{from,points}] of stages.entries()){
+  const end=stages[i+1]?.from??1,lengths=[0]
+  for(let j=1;j<points.length;j++){
+    lengths.push(lengths[j-1]+Math.hypot(...points[j].map((v,k)=>v-points[j-1][k])))
+  }
+  points.slice(0,-1).forEach((p,j)=>route.push([from+(end-from)*lengths[j]/lengths.at(-1),p]))
+}
+route.push([1,stages.at(-1).points.at(-1)])
+export function foodPoint(t){
+  const i=route.findIndex(([time])=>time>=t)
+  if(i<=0)return route[i===0?0:route.length-1][1]
+  if(route[i][0]===t)return route[i][1]
+  const [a,p]=route[i-1],[b,q]=route[i]
+  const point=p.map((v,k)=>v+(q[k]-v)*(t-a)/(b-a))
+  return t>=stages[1].from&&t<stages[2].from?centre(point[1]):point
+}
+const mid=[0,1.188,0]
+export const digestion={
+  name:'digestion',label:'Follow food',keywords:'digestion digestive tract food mouth stomach intestine nutrients waste',
+  yaw:0,mid,scale:(w,h)=>Math.min(w/.64,h,Math.max(.72*h,(.54*h-69)/.34)),
+  target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
+  steps:stages,guide:foodGuide
+}
+export function digestiveScene(viewer,sceneParts){
+  const items=sceneParts('organs').filter(d=>d.group==='skin'||['esophagus','stomach','small','colon'].includes(d.key))
+  const marker=document.createElement('i')
+  marker.className='food-marker'
+  marker.setAttribute('aria-hidden','true')
+  viewer.append(marker)
+  return {items,marker,move(t){
+    marker.classList.toggle('mixed',t>=stages[2].at&&t<stages[4].at)
+    marker.classList.toggle('waste',t>=stages[4].at)
+    return foodPoint(t)
+  }}
+}
+function foodGuide(viewer){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.classList.add('food-guide')
+  svg.setAttribute('aria-hidden','true')
+  svg.innerHTML='<path stroke="#122438" stroke-width="5"/><path stroke="#ffe488" stroke-width="2" stroke-dasharray="3 4"/><path stroke="white" stroke-width="3"/>'
+  viewer.insertBefore(svg,viewer.querySelector('.food-marker'))
+  const [outline,next,trail]=svg.children
+  return {remove:()=>svg.remove(),draw(project,scale,{progress}){
+    const xy=p=>project(p).slice(0,2)
+    const stage=stages.findLast(s=>progress>=s.from)
+    const line='M'+stage.points.map(xy).join('L')
+    outline.setAttribute('d',line)
+    next.setAttribute('d',line)
+    const start=Math.max(stage.from,progress-.04)
+    const tail=[foodPoint(start),...route.filter(([t])=>t>start&&t<progress).map(([,p])=>p),foodPoint(progress)]
+    trail.setAttribute('d','M'+tail.map(xy).join('L'))
+  }}
+}

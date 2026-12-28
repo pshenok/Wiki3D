@@ -4,6 +4,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
+import {digestion,foodPoint} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -737,4 +738,22 @@ export function checkSwallowMesh(vertices,indices){
       assert.ok(triangle.closestPointToPoint(zero,hit).lengthSq()>1,'Bite crosses wall at '+step+'%')
     }
   }
+}
+
+// Follow the same esophagus as the detailed swallowing lesson, then
+// visit the digestive organs in order without jumping at stage joins.
+const stops=['head','esophagus','stomach','small_intestine','colon','colon']
+for(const [i,{from,at,points}] of digestion.steps.entries()){
+  const p=foodPoint(at),{min,max}=meshes[stops[i]]
+  assert.ok(p.every((v,k)=>v>=min[k]&&v<=max[k]),stops[i])
+  assert.equal(stepIndex(digestion.steps,at),i)
+  assert.deepEqual(foodPoint(from),points[0])
+  if(i)assert.deepEqual(points[0],digestion.steps[i-1].points.at(-1))
+}
+for(let i=1;i<=1000;i++){
+  const t=i/1000,p=foodPoint(t)
+  assert.ok(distance(p,foodPoint(t-.001))<.004)
+  if(t>=.12&&t<=.28)assert.ok(distance(p,centre(p[1]))<.002)
+  assert.deepEqual(digestion.target(p,1),digestion.mid)
+  assert.ok(distance(digestion.target(p,4),p)<.025)
 }
