@@ -136,6 +136,16 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .latin:has(~ .brain-parts){display:inline;font-size:14px}
   #article .brain-parts{margin-block:4px}
 }
+/* Browser controls can leave less than 240px for the article. Keep
+   the opacity track and Reset fully visible at their usual touch size. */
+@container brain-article (max-height:222px){
+  #article .article-controls{padding-block:0;margin-bottom:0}
+}
+@container brain-article (max-height:213px){
+  #article h2[tabindex]:has(~ .brain-parts){font-size:20px;margin-block:0}
+  #article .brain-parts{padding:1px;gap:2px;margin-block:2px}
+  #article .brain-parts button{min-height:34px}
+}
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
 .vessel-regions{flex-wrap:wrap}
 #article:has(.vessel-regions){container:vessel-article / size}
