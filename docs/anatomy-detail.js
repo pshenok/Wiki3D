@@ -167,6 +167,7 @@ export function structureContext(items,key,selection){
   if(!selection)return null
   if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
   if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
+  if(selection==='urinary'&&(key==='kidneys'||key==='bladder'))return urinaryContext(items)
   if(key==='brain')return brainContext(items,selection)
   if(key!=='heart')return boneContext(items,key,selection)
   if(selection!=='trace'&&selection!=='isolated')return null
@@ -179,6 +180,19 @@ export function structureContext(items,key,selection){
   const {parts}=detailView([...selected,...heart],key,selection,false)
   parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
   return {parts,selected}
+}
+
+// Keep the entire route visible while the flow lesson is paused. Use the
+// current body's meshes, including its own bladder and both ureters.
+function urinaryContext(items){
+  const frameParts=[],background=[]
+  for(const d of items){
+    if(!['kidneys','ureter','bladder'].includes(d.key)){background.push(d);continue}
+    const colour=d.key==='ureter'?'ffdb73':d.style[1]
+    frameParts.push({...d,style:[1,colour,1,0]})
+  }
+  if(!frameParts.length)return null
+  return {parts:[...frameParts,...background],frameParts}
 }
 
 function lungOverlay(items){

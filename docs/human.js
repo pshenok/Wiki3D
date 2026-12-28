@@ -23,6 +23,8 @@ const locator=createLocator(space)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={
+ // The bladder mesh extends down the outlet. Mark the rounded sac.
+ bladder:[0,.895,-.01],
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
  ribs:[-.111,1.31,.052]
 }
@@ -766,7 +768,7 @@ function articlePose(){
  if(breath?.active)return
  cam.yaw=angles(focus)
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
- if(selection==='urinary'&&!inBody)cam.yaw=Math.PI-.15
+ if(selection==='urinary')cam.yaw=Math.PI-.15
  // Leave the rib cage in view without losing the fine coronary branches.
  if(focus==='heart'&&inBody&&selection)cam.zoom=1.45
  if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){

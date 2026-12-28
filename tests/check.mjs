@@ -666,6 +666,18 @@ for(const key of ['kidneys','bladder']){
     assert.notEqual(tube.style[1],kidney.style[1])
   }
   assert.equal(detailView(context,key,'urinary',true).parts,context)
+  const original=context.map(d=>d.style.slice())
+  const body=structureContext(context,key,'urinary')
+  assert.deepEqual(bounds(key,body.frameParts),frame)
+  assert.equal(body.parts.length,context.length)
+  assert.deepEqual(body.parts.slice(0,5),body.frameParts)
+  for(const part of parts){
+    const match=body.frameParts.find(d=>d.name===part.name)
+    assert.deepEqual(match.style,part.style)
+    assert.equal(match.min,context.find(d=>d.name===part.name).min)
+    assert.ok(!match.surfaceKey)
+  }
+  assert.deepEqual(context.map(d=>d.style),original)
 }
 {
   const source=sceneParts('organs','lungs')
