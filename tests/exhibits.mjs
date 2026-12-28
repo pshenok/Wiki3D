@@ -255,6 +255,22 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   assert.ok(Math.abs(middle[0]) < 1e-6 && Math.abs(middle[1]) < 1e-6)
   assert.ok(end[0] < -.5 && end[1] > .5)
   assert.ok(start[2] < middle[2] && middle[2] < end[2])
+  const gases=['oxygen','carbon dioxide'].map(name=>section.getObjectByName(name))
+  assert.deepEqual(gases.map(m=>m.children.length),[2,3])
+  // Isolating a path only hides its counterpart. The underlying exchange
+  // and the change in blood color must continue at the same rate.
+  for(const choice of [0,1,2]){
+    lungs.selectGas(choice)
+    for(let step=0;step<32;step++){
+      lungs.update(step*lungs.interval,'exchange')
+      assert.deepEqual(gases.map(m=>m.parent.visible),[choice!==1,choice!==0])
+      close(height('oxygen'),-height('carbon dioxide'))
+      const ordered=cells.slice().sort((a,b)=>a.position.x-b.position.x)
+      const red=ordered.map(cell=>cell.material.color.r)
+      assert.ok(red.every((value,i)=>!i||value>=red[i-1]))
+      assert.ok(red[4]>red[0]+.4)
+    }
+  }
   lungs.update(1)
   assert.ok(!section.visible && sacs.visible && capillaries.visible)
   assert.equal(exchange.scale.x, sacs.scale.x)
