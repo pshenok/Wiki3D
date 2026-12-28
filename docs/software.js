@@ -13,6 +13,7 @@ function project(item, view, w, h, dst) {
   const type=tissue(item),bone=type===1
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
+  const liver=type===8
   const hover = item.hover || 0, pulse = item.pulse || 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
@@ -72,7 +73,9 @@ function project(item, view, w, h, dst) {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
       const gloss=bone?.2:type===3?.47:type===2||type===4?.68:1
-      const shine=gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      if(liver){r*=.87;g*=.89;b*=.83}
+      const shine=liver?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
+        :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
       const shadow=ao*(1.12-.12*ao), edge=side*side, back=sat(-L)
       r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
       g=(g*light+.033*diffuse+.025*back+.79*shine+.28*edge+.13*rim)*(.19+.81*shadow)
@@ -359,12 +362,12 @@ function textureSurface(image,depth,view,item,region){
   const m=view.rot,o=view.center,stride=2*(right-left)
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
-  const coarse=.14*step(300,700,scale)
-  const fine=(type===3?.25:.11)*step(900,1900,scale)
+  const coarse=(type===8?.105:.14)*step(300,700,scale)
+  const fine=(type===3?.25:type===8?.048:.11)*step(900,1900,scale)
   // Use the WebGL muscle pattern only when the strands are large enough
   // to resolve. Choose the direction per article to avoid a visible seam.
   const strands=type===2?.29*step(1150,2700,scale):0
-  const pores=(type===3?.295:.095)*step(2400,4900,scale)
+  const pores=(type===3?.295:type===8?.035:.095)*step(2400,4900,scale)
   for(let y=top;y<bottom;y++){
     const v=(y-(h-1)*.5)*sy
     for(let x=left,i=(y*w+left)*4,j=(y-top)*stride*2;x<right;x++,i+=4,j+=2){

@@ -529,6 +529,33 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
   assert.equal(source.length,2)
 }
+for(const key of ['liver','gallbladder']){
+  const source=sceneParts('organs',key)
+  const pair=detailView(source,key,'together',false).parts
+  const cut=detailView(source,key,'inside',false).parts
+  assert.deepEqual(pair.map(d=>d.key),['gallbladder','liver'])
+  assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  assert.deepEqual(bounds(key,pair),bounds(key,cut))
+  assert.ok([...pair,...cut].every(d=>d.surfaceKey==='biliary'))
+  assert.ok(cut[1].cutaway&&cut[1].style[2]>0&&cut[1].style[2]<.5)
+  assert.deepEqual(cut[0].style,pair[0].style)
+  for(const sex of ['male','female']){
+    const context=sceneParts('organs',key,true,sex)
+    const original=context.map(d=>d.style.slice())
+    for(const [selection,close] of [['together',pair],['inside',cut]]){
+      const body=structureContext(context,key,selection)
+      assert.deepEqual(body.frameParts.map(d=>d.style),close.map(d=>d.style))
+      assert.equal(body.parts.length,context.length)
+      for(const d of body.frameParts){
+        assert.equal(d.bytes,context.find(p=>p.key===d.key).bytes)
+        assert.ok(!d.surfaceKey)
+      }
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+    }
+    assert.deepEqual(context.map(d=>d.style),original)
+  }
+}
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -1193,6 +1220,7 @@ for(const side of ['Left','Right']){
 const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
+assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 // A ray starting inside the closed tube crosses its surface an odd number
@@ -1357,6 +1385,7 @@ for(const [key,choices] of Object.entries({
   uterus:['together'],mammary:['l','r'],
   brain:['skull','brainstem','cerebellum'],skull:['jaws','teeth'],
   heart:['trace','isolated'],lungs:['withHeart'],
+  liver:['together','inside'],gallbladder:['together','inside'],
   small:['together','inside'],colon:['together','inside'],
   trachea:['airways','lungs'],bronchi:['airways','lungs'],
   spine:Object.keys(spineRegions),arteries:Object.keys(vesselRegions.arteries),
@@ -1486,6 +1515,17 @@ const movingBones=new Map([
 ])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
+  // The default paired view should reveal the sac even with an opaque liver.
+  const {pick,transform}=await import('../docs/renderer.js')
+  const {digestivePairs}=await import('../docs/anatomy-detail.js')
+  const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
+  decodeParts(pair,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
+  for(const center of [[-.05,1.14,.063],[-.044,1.15,.055],[-.04,1.155,.05]]){
+    const visible=pitch=>pick(pair,{rot:transform(-.27,pitch),center},0,0,'organs')
+    assert.equal(visible(0),'liver')
+    assert.equal(visible(digestivePairs.get('liver').pitch),'gallbladder')
+  }
   for(const [name,part] of Object.entries(meshes)){
     const [start,v,i,n,m]=part[field]
     assert.ok(start+v+i<=buffer.length,name)

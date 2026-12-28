@@ -61,6 +61,7 @@ export function tissue(d){
   if(d.name==='coronary_arteries')return 5
   if(d.group==='vessels')return 6
   if(d.key==='heart')return 7
+  if(d.key==='liver')return 8
   return 0
 }
 
