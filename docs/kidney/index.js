@@ -2,6 +2,38 @@ import {scene,points,curve,TAU} from '../lib/organics.js'
 import {ink} from '../lib/forms.js'
 const {sin,cos,exp,PI}=Math
 
+const interval=.375
+export const ureterStages=[
+  ['Fill',0,'The circle shows a slice at the dotted line. Urine stretches the wall here.'],
+  ['Squeeze',3,'The muscle tightens behind the urine, pushing it toward the bladder.'],
+  ['Relax',5,'The wall relaxes. This traveling wave of squeezing is called peristalsis.']
+]
+function articleDiagram(article,id,refresh){
+  if(id!=='ureter'||article.classList.contains('guided'))return
+  const panel=document.createElement('div')
+  panel.className='ureter-stages'
+  panel.innerHTML='<div role="group" aria-label="Pause a muscle wave at the dotted line"></div><span></span>'
+  const [row,hint]=panel.children
+  const choices=ureterStages.map(([label,step])=>{
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>refresh(true,step*interval)
+    row.append(button)
+    return button
+  })
+  article.querySelector('.latin').after(panel)
+  let previous
+  return (t,shown,playing)=>{
+    if(panel.hidden!==!shown)panel.hidden=!shown
+    const step=playing?-1:t/interval%12
+    const index=ureterStages.findIndex(([,n])=>Math.abs(step-n)<1e-5)
+    if(index===previous)return
+    previous=index
+    choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+    hint.textContent=index<0?'Watch the circle at the dotted line. When is the opening smallest?':ureterStages[index][2]
+  }
+}
+
 // A frontal cut through a kidney. Distinct colors separate the paths of
 // blood and urine. The pyramids and collecting spaces are schematic.
 export function create(){
@@ -174,6 +206,28 @@ export function create(){
     batch(g)
     squeeze.push(g)
   }
+  // A magnified cross section stays at one level while the wave passes it.
+  // Sample the middle mesh row directly, including the fluid boundary.
+  const slice=group(section,[-2.54,0,0])
+  slice.name='fixed slice'
+  // Adjacent flat rings keep the same cut visible from either side.
+  function ring(name,color){
+    const mesh=sheet(slice,48,1,(u,v)=>[v*cos(TAU*u),v*sin(TAU*u),0],ink(color),true)
+    mesh.name=name
+    const pos=mesh.geometry.attributes.position
+    const unit=pos.array.slice()
+    return (inner,outer)=>{
+      for(let i=0;i<pos.count;i+=2){
+        const x=1.35*unit[3*(i+1)],y=1.35*unit[3*(i+1)+1]
+        pos.setXYZ(i,x*inner,y*inner,0)
+        pos.setXYZ(i+1,x*outer,y*outer,0)
+      }
+      pos.needsUpdate=true
+    }
+  }
+  const wall=ring('wall',0xef8667),lining=ring('rim',0xffdab3)
+  const opening=ring('opening',0x612a32),urine=ring('fluid',0xffbe15)
+  for(let i=0;i<6;i++)oval(section,[-1.53+.15*i,0,.04],.033,white,8)
   function contract(t){
     const wrap=d=>d-length*Math.floor(d/length+.5)
     const wave=wrap(1.2-length*(t/4.5%1))
@@ -186,6 +240,12 @@ export function create(){
       // by the lining even as the ends of the wave cross the cut planes.
       const outer=Math.sqrt(inner*inner+.26)
       const liquid=Math.min(inner-.018,.487*Math.sqrt(packet))
+      if(i===rows/2){
+        wall(inner+.05,outer)
+        lining(inner,inner+.05)
+        opening(liquid,inner)
+        urine(0,liquid)
+      }
       for(const {geo,n,loop,at} of layers){
         const pos=geo.attributes.position
         for(let j=0;j<(loop?n:n+1);j++){
@@ -248,10 +308,10 @@ export function create(){
   }
   function view(id,aspect=1){
     if(id==='pelvis')return camera([.05,0,.28,3.36,0,.035])
-    if(id==='ureter')return camera([0,0,0,5.52,.13,.075])
+    if(id==='ureter')return camera([-.96,0,0,5.52,.06,.035])
     const [x,y,z,span]=frames[id]||[.08,-.12,-.11,8.14/Math.min(1.19,Math.max(1,1/aspect))]
     return camera([x,y,z,span,.217,.115])
   }
   update()
-  return {root,targets,update,view,interval:.375}
+  return {root,targets,update,view,interval,articleDiagram}
 }

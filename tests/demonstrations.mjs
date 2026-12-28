@@ -133,7 +133,7 @@ function near(value,expected,label,tolerance=1e-6){
   }
 }
 {
-  const {create}=await import('../docs/kidney/index.js')
+  const {create,ureterStages}=await import('../docs/kidney/index.js')
   const w=create(),flow=w.targets.vessels.getObjectByName('blood flow')
   assert.ok(!flow.visible)
   const markers=['inflow','outflow','inflow branch','outflow branch'].map(name=>flow.getObjectByName(name))
@@ -178,10 +178,20 @@ function near(value,expected,label,tolerance=1e-6){
   const section=w.targets.ureter.getObjectByName('ureter section')
   const surface=name=>section.getObjectByName(name).geometry.attributes.position
   const inside=surface('lining'),outside=surface('outside'),fluid=surface('urine')
+  const slice=section.getObjectByName('fixed slice')
+  const radius=(name,j=1)=>slice.getObjectByName(name).geometry.attributes.position.getX(j)/1.35
   const rows=inside.count/27
+  const center=(rows-1)/2
+  near(inside.getY(center*27),slice.position.y,'Fixed slice height')
   for(let step=0;step<=12;step+=.5){
     w.update(step*w.interval,'ureter')
     assert.ok(section.visible && !flow.visible)
+    near(radius('wall'),outside.getX(center*27),'Slice follows outer wall')
+    near(radius('opening'),-inside.getX(center*27),'Slice follows the lumen')
+    near(radius('fluid'),fluid.getX(center),'Slice follows the urine')
+    near(radius('wall',0),radius('rim'),'Wall meets lining')
+    near(radius('rim',0),radius('opening'),'Lining meets opening')
+    near(radius('opening',0),radius('fluid'),'Fluid fits inside opening')
     let narrow=Infinity,peak=0,pinchY,liquidY
     for(let i=0;i<rows;i++){
       const r=-inside.getX(i*27),s=outside.getX(i*27),f=fluid.getX(i)
@@ -195,6 +205,15 @@ function near(value,expected,label,tolerance=1e-6){
     assert.ok(peak>.47)
     near((pinchY-liquidY+4.8)%4.8,1.07,'Urine stays ahead of contraction',.03)
   }
+  const snapshots=ureterStages.map(([,step])=>{
+    w.update(step*w.interval,'ureter')
+    return [radius('opening'),radius('fluid')]
+  })
+  const [fill,squeeze,relax]=snapshots
+  assert.ok(fill[1]>.47&&fill[0]>relax[0])
+  near(squeeze[0],.03,'Squeeze at the dotted line')
+  assert.ok(relax[0]>.3&&relax[0]<.33)
+  assert.equal(squeeze[1]+relax[1],0)
   w.update(1)
   assert.ok(!columns.visible && !dots.visible && !route.visible)
   assert.ok(!section.visible && w.targets.ureter.visible)
