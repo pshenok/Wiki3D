@@ -2,7 +2,7 @@ export const articles = {
   "balls": {
     "name": "Steel balls",
     "subtitle": "Momentum and energy",
-    "body": "At impact, one moving ball sends a compression wave through the row. A ball at the far end swings outward. The gold color marks the two end balls, which have the same mass as the others.\n\nIn this idealized collision, the outgoing ball leaves with the incoming ball’s speed. Actual cradles lose a little mechanical energy on each swing, so the height gradually decreases.",
+    "body": "The incoming balls send a compression wave through the row. Lift two together and two swing out at the far end. The gold color marks the two end balls, which have the same mass as the others.\n\nIn this idealized collision, each outgoing ball leaves with the same speed as each incoming ball. Actual cradles lose a little mechanical energy on each swing, so the height gradually decreases.",
     "source": "Western Washington University · Physics & Astronomy",
     "url": "https://physics.wwu.edu/conservation-momentum-and-kinetic-energy-newtons-cradle",
     "related": [
