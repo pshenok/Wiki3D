@@ -708,6 +708,7 @@ for(const key of ['kidneys','bladder']){
   const original=context.map(d=>d.style.slice())
   const body=structureContext(context,'lungs','withHeart').parts
   assert.deepEqual(body.filter(d=>d.key==='lungs').map(d=>d.style),parts.slice(4).map(d=>d.style))
+  assert.deepEqual(bounds('lungs',body.filter(d=>d.key==='lungs')),bounds('lungs'))
   assert.ok(body.some(d=>d.key==='ribs')&&body.some(d=>d.key==='aorta'))
   assert.equal(body.filter(d=>d.name==='arch').length,0)
   for(const name of ['heart','coronary_arteries','vena_cava_superior']){
@@ -746,6 +747,7 @@ for(const key of ['trachea','bronchi']){
     assert.deepEqual(body.parts.filter(d=>d.key==='lungs').map(d=>d.name).sort(),
       parts.slice(2).map(d=>d.name).sort())
     assert.equal(body.frameParts.length,7)
+    assert.deepEqual(bounds(key,body.frameParts),bounds(key,detailView(source,key,'lungs',false).parts))
     assert.equal(new Set(body.parts.map(d=>d.name)).size,body.parts.length)
     assert.deepEqual(context.map(d=>d.style),styles)
   }
@@ -851,6 +853,7 @@ for(const [key,initial] of pairedArticles){
     const {parts,selected}=structureContext(body,'heart',mode)
     assert.equal(selected[0],parts[0])
     assert.equal(parts[0].name,'coronary_arteries')
+    assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
     assert.deepEqual(parts[0].style,isolated.parts[0].style)
     assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
       mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])

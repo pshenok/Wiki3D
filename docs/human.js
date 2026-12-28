@@ -238,9 +238,12 @@ function detailControls(){
        if(value&&zoom>1)zoomAtMarker(zoom)
        return
      }
-     // Compare the two layers without leaving the body or moving the camera.
-     if(inBody&&intestine){
-       const refit=!!value!==!!selection
+     const heartOverlay=lungs&&(value==='withHeart'||!value&&selection==='withHeart')
+     // Preserve the angle and zoom for overlays on the same anatomy.
+     // Refit only when adding or removing the rest of an organ system.
+     if(inBody&&(intestine||airway||heart||heartOverlay)){
+       const refit=(intestine||airway)&&!!value!==!!selection||
+         heartOverlay&&(selection==='l'||selection==='r')
        selection=value
        if(refit)cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
        sync()
@@ -384,7 +387,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
-   if(note&&(focus==='small'||focus==='colon'||selection==='withHeart'))note.hidden=false
+   if(note&&(focus==='small'||focus==='colon'||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){
    const {mid,size}=bounds(focus,region.selected)
