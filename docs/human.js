@@ -395,7 +395,12 @@ function sync(){
    if(note&&(focus==='small'||focus==='colon'||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){
-   const {mid,size}=bounds(focus,region.selected)
+   const target=region.cava?[region.cava]:region.selected
+   if(region.cava){
+     note.textContent=ui.venaCava[selection]
+     note.hidden=false
+   }
+   const {mid,size}=bounds(focus,target)
    const vessels=Object.hasOwn(vesselRegions,focus)
    // Keep the head marker clear of the caption on short screens.
    if(vessels&&selection==='head')frame.mid[1]+=.25
@@ -406,9 +411,9 @@ function sync(){
      anchor=surfacePoint(region.selected,'mandible',mid)
    }else{
      if(selection==='teeth'||focus==='heart')mid[2]+=size[2]/2
-     anchor=surfacePoint(region.selected,region.selected[0].key,mid)
+     anchor=surfacePoint(target,target[0].key,mid)
    }
-   const label=vessels?ui.vesselParts[selection]+' · '+A[focus].name:
+   const label=region.cava?ui.cavaLabel[selection]:vessels?ui.vesselParts[selection]+' · '+A[focus].name:
      focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
      selection==='cerebellum'?A.cerebellum.name:ui[selection]
    locator.select(label)

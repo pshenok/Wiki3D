@@ -806,6 +806,12 @@ for(const [key,regions] of Object.entries(vesselRegions)){
     assert.ok(bounds(key,parts).size[1]<bounds(key).size[1]*.6)
     const located=structureContext(context,key,region)
     assert.deepEqual(located.selected.map(d=>d.name).sort(),names.slice().sort())
+    if(key==='veins'&&['chest','abdomen'].includes(region)){
+      assert.equal(located.cava.name,region==='chest'?'vena_cava_superior':'vena_cava_inferior')
+      assert.ok(located.selected.includes(located.cava))
+      assert.equal(located.cava.style[1],'61e5eb')
+      assert.ok(ui.venaCava[region].includes(ui.cavaLabel[region].toLowerCase()))
+    }else assert.equal(located.cava,undefined)
     assert.deepEqual(located.parts.slice(0,names.length),located.selected)
     assert.ok(located.selected.every(d=>d.style[2]===1&&d.style[3]===0))
     assert.ok(located.parts.slice(names.length).filter(d=>d.key===key)

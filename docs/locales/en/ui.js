@@ -21,6 +21,7 @@ export const ui = {
   heartView:'Heart layers', wholeHeart:'Heart', traceHeart:'See-through heart', coronaryArteries:'Coronary arteries',
   vesselNote:'Only some branches are shown. Choose All to see where this region fits in the body.',
   // https://my.clevelandclinic.org/health/body/22619-vena-cava
+  cavaLabel:{chest:'Superior vena cava',abdomen:'Inferior vena cava'},
   venaCava:{
     chest:'The superior vena cava in turquoise returns blood from the upper body to the heart.',
     abdomen:'The inferior vena cava in turquoise returns blood from the lower body to the heart.'

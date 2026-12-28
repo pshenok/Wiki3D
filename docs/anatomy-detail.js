@@ -253,7 +253,10 @@ function vesselContext(items,key,selection){
       background.push({...d,style})
     }
   }
-  return selected.length?{parts:[...selected,...background],selected}:null
+  if(!selected.length)return null
+  // Center zoom on the highlighted trunk, not a nearby tributary.
+  const cava=selected.find(d=>d.name.startsWith('vena_cava_'))
+  return {parts:[...selected,...background],selected,cava}
 }
 
 // Draw the selected structure first so the surrounding brain can
