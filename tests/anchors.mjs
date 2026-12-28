@@ -95,7 +95,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
-      if(id==='suckers')assert.equal(octopus.nextStep(t,'',id),next)
+      if(id==='suckers'||id==='eyes')assert.equal(octopus.nextStep(t,'',id),next)
       assert.ok(next>t&&next<=t+2*octopus.interval)
       assert.equal(next%octopus.interval,0)
       assert.equal(stage(next),(stage(t)+1)%count)
@@ -286,7 +286,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       if(i===60)assert.deepEqual(pos.array,initial[eye])
     }
   }
-  octopus.update(octopus.interval,'eyes')
+  // The whole-model toggle keeps the lighting experiment active.
+  // Closing the article restores the normal overview at the same time.
+  for(const t of [0,2.25,3,5.25]){
+    octopus.update(t,'eyes')
+    const expected=heights()
+    octopus.update(t,'',1,'eyes')
+    assert.ok(eyes.visible&&arms.visible&&suckers.visible)
+    assert.deepEqual(heights(),expected)
+  }
   octopus.update(octopus.interval,'')
   assert.deepEqual(heights(),narrow)
   octopus.update(0,'suckers')

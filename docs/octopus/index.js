@@ -109,7 +109,7 @@ const status=t=>pumpFrame(t).rate>0?0:1
 function nextStep(time,id,article=id){
   const next=(Math.floor(time/interval)+1)*interval
   if(id==='arms')return next
-  if(id==='eyes')return pupilFrame(time).dim===pupilFrame(next).dim?next+interval:next
+  if(article==='eyes')return pupilFrame(time).dim===pupilFrame(next).dim?next+interval:next
   // The sucker diagram stays visible while viewing the whole animal.
   const stage=article==='suckers'?t=>grip(t/interval).index:status
   return stage(time)===stage(next)?next+interval:next
@@ -314,13 +314,14 @@ export function create(){
     swivel.push({a,arm,cups,highlight:armHighlight(limb),...flexArm(line,limb,cups,rows,j*2.22)})
   }
   let counting=false
-  function update(t=0,id=''){
+  function update(t=0,id='',aspect=1,article=id){
     raise(id==='mantle'?texture:.35)
     shade(id==='mantle'?pigment:.5)
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
-    const openness=id==='eyes'?pupilFrame(t).openness:0
+    // Keep both pupils in the chosen light while viewing the whole animal.
+    const openness=article==='eyes'?pupilFrame(t).openness:0
     for(const pupil of pupils)pupil(openness)
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
@@ -371,8 +372,9 @@ export function create(){
       dim.onclick=()=>refresh(true,interval)
       const note=panel.lastElementChild
       let previous
-      return (t,shown)=>{
-        panel.hidden=shown!=='eyes'
+      return (t,shown,playing)=>{
+        const live=playing?'off':'polite'
+        if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         const low=pupilFrame(t).dim
         if(previous===low)return
         previous=low
