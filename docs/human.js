@@ -6,7 +6,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {digestivePairs,lobes,highlightLobe} from './anatomy-detail.js'
+import {digestivePairs,lobes,highlightLobe,lobeCenter} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
@@ -705,7 +705,11 @@ function sync(){
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,!inBody&&visible.selection&&focus!=='heart'?items:undefined):null
- if(lobe)items=highlightLobe(items,lobe)
+ if(lobe){
+   items=highlightLobe(items,lobe)
+   const selected=items.find(d=>d.name===lobe)
+   if(selected)frame.lobe=bounds(focus,[selected]).mid
+ }
  if(comparingPelvis()){
    // Keep the small organs at the same scale on both sides of the comparison.
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
@@ -845,7 +849,7 @@ function size(){
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?frame.mid:[0,full?.86:1.28,0]
+ const mid=focus?lobeCenter(frame,cam.zoom):[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
    const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
@@ -1164,6 +1168,12 @@ function applyZoom(f,x,y){
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
  cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
+ if(x!==undefined&&frame?.lobe){
+   const rot=transform(cam.yaw,cam.pitch)
+   const [dx,dy]=project(lobeCenter(frame,cam.zoom),{rot,center:lobeCenter(frame,old)},baseScale*cam.zoom,0,0)
+   cam.dx+=dx
+   cam.dy+=dy
+ }
  // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
  if(x!==undefined&&motionScene&&demo.motion.target){
    const target=z=>demo.motion.target(motionScene.point,z)

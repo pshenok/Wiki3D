@@ -24,6 +24,13 @@ export function highlightLobe(parts,name){
   ).sort((a,b)=>a.style[3]-b.style[3])
 }
 
+// Keep the entire lung framed at normal scale. As the reader zooms in,
+// reduce the selected lobe's projected distance from the centre by 1/zoom.
+export function lobeCenter({mid,lobe},zoom){
+  if(!lobe||zoom<=1)return mid
+  return lobe.map((v,i)=>v+(mid[i]-v)/(zoom*zoom))
+}
+
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
 // Study selected branches without cutting vessels at a screen boundary.

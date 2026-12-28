@@ -14,7 +14,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {highlightLobe,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {highlightLobe,lobeCenter,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -930,6 +930,17 @@ for(const [key,initial] of pairedArticles){
       const colors=parts.map(d=>d.style.slice())
       for(const target of lobes){
         const study=highlightLobe(parts,target.name)
+        const frame=bounds(key,parts)
+        assert.equal(lobeCenter(frame,4),frame.mid)
+        frame.lobe=bounds(key,[target]).mid
+        for(const zoom of [.5,1,1.27,3,6,1]){
+          const center=lobeCenter(frame,zoom)
+          if(zoom<=1)assert.equal(center,frame.mid)
+          for(const [i,v] of frame.lobe.entries()){
+            const offset=(v-center[i])*zoom
+            assert.ok(Math.abs(offset-(v-frame.mid[i])*Math.min(zoom,1/zoom))<1e-10)
+          }
+        }
         assert.equal(study.length,lobes.length)
         assert.equal(study[0].name,target.name)
         assert.equal(study[0].style[1],target.style[1])
