@@ -191,3 +191,9 @@ h1{max-width:6.4em;text-wrap:balance}
   .lock-draft{font-size:13px}
   #article .eyebrow:has(~ .lock-levels .lock-draft){display:none}
 }
+
+.fret-compare{margin-top:12px;font-size:15px;line-height:1.4;color:#bceef2}
+.fret-compare span{display:block;min-height:2.8em}
+.fret-compare>div{display:flex;gap:6px;margin-bottom:6px}
+.fret-compare button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
+.fret-compare button[aria-pressed=true]{background:var(--cyan);color:#041424}

@@ -340,7 +340,66 @@ export function create(){
   mountStrings(saddles,strings,batch)
   w.interval=step
   w.status=selected
-  w.motion.push(electronics(pickups,controls),stringMotion(strings,
-    [stringX(2,bridge),bridge,.392],[stringX(2,nut),nut,.396],quarterPeriod,-2))
+  const start=[stringX(2,bridge),bridge,.392],end=[stringX(2,nut),nut,.396]
+  const open=group(strings),short=group(strings)
+  open.name='openString'
+  short.name='twelfthFret'
+  short.visible=false
+  // The fret crown is at .344 + .011. Rest the string radius above it.
+  const halfway=bridge+scale/2
+  const contact=[stringX(2,halfway),halfway,.367]
+  const traceX=-2.18
+  const fullMotion=stringMotion(open,start,end,quarterPeriod,traceX)
+  const halfMotion=stringMotion(short,start,contact,quarterPeriod/2,traceX)
+  bar(short,nickel,.012,contact,end,8)
+  bead(short,blue,.072,...contact,16)
+  let stopped=false
+  w.setFretted=pressed=>{stopped=pressed}
+  w.motion.push(electronics(pickups,controls),(t,id)=>{
+    short.visible=stopped&&id==='strings'
+    open.visible=!short.visible
+    if(short.visible)halfMotion(t,id)
+    else fullMotion(t,id)
+  })
+  // One common time step resolves both peaks of the faster vibration.
+  const tick=quarterPeriod/2
+  w.nextStep=(t,id)=>{
+    if(id==='strings')return (Math.floor(t/tick+1e-6)+1)*tick
+  }
+  w.articleDiagram=(article,id,refresh)=>{
+    stopped=false
+    if(id!=='strings'||article.classList.contains('guided'))return
+    const panel=document.createElement('div')
+    panel.className='fret-compare'
+    panel.innerHTML=`<div role="group" aria-label="Choose a vibrating length and pause">
+      <button>Open string</button><button>12th fret</button>
+    </div><span role="status"></span>`
+    article.querySelector('.latin').after(panel)
+    const buttons=panel.querySelectorAll('button')
+    const hint=panel.querySelector('span')
+    function choose(pressed){
+      w.setFretted(pressed)
+      buttons[0].setAttribute('aria-pressed',String(!pressed))
+      buttons[1].setAttribute('aria-pressed',String(pressed))
+    }
+    choose(false)
+    buttons.forEach((button,i)=>button.onclick=()=>{
+      choose(i===1)
+      refresh(true,0)
+    })
+    return (t,shown,playing)=>{
+      const result=stopped?'Half length · Two vibrations in eight steps.':
+        'Full length · One vibration in eight steps.'
+      const elapsed=Math.round(t/tick)
+      const index=elapsed%8
+      let text=result
+      if(!playing&&Math.abs(t/tick-elapsed)<1e-5){
+        if(!elapsed)text='Press Step eight times. How many full vibrations do you see?'
+        else if(index)text='Step '+index+' of 8 · Follow the yellow dot.'
+        else text='Step 8 of 8 · '+(stopped?'Two full vibrations.':'One full vibration.')
+      }
+      if(hint.textContent!==text)hint.textContent=text
+    }
+  }
   return w
 }
