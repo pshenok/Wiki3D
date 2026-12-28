@@ -1262,6 +1262,24 @@ for(const [file,records] of [['prostate',male],['female',female]]){
   }
   assert.equal(offset,bytes.length)
   if(file==='female'){
+    // Keep all source triangles around the eye sockets, jaw and teeth.
+    for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
+      assert.equal(records[name].bytes[4],count)
+    }
+    // Regressions in the upstream fit crossed the midline at the sternum
+    // and left one clavicle and the corresponding ribs visibly displaced.
+    for(const name of ['chest_muscles','clavicle','ribs','deltoid','humerus','hand']){
+      const left=records[name+'_l'],right=records[name+'_r']
+      assert.ok(left.min[0]>0&&right.max[0]<0,name)
+      for(const bound of ['min','max']){
+        for(const axis of [1,2])assert.ok(Math.abs(left[bound][axis]-right[bound][axis])<.004,name)
+      }
+    }
+    for(const side of ['l','r']){
+      const hand=records['hand_'+side],arm=records['forearm_'+side]
+      assert.ok(hand.max[1]>=arm.min[1]&&hand.max[1]-arm.min[1]<.015)
+      assert.ok(hand.min[0]>=records.skin.min[0]&&hand.max[0]<=records.skin.max[0])
+    }
     // After entering the hollow tube, a ray from the route should meet
     // both the inner and outer surfaces, including around the tight bend.
     const {eggPoint}=await import('../docs/egg-path.js')
