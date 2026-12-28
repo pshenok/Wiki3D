@@ -138,6 +138,13 @@ h1{max-width:6.4em;text-wrap:balance}
  .scene:not(.reading) .tools button{width:34px}
  .marker{font-size:12px}
 }
+.gas-study{margin-top:10px;color:#bceef2;font-size:15px;line-height:1.4}
+.gas-study>div{display:flex;gap:6px;margin-bottom:6px}
+.gas-study button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:16px}
+.gas-study button[aria-pressed=true]{background:#e2efff;color:#041424}
+.gas-study button:first-child[aria-pressed=true]{background:#39d9e2}
+.gas-study button:nth-child(2)[aria-pressed=true]{background:#ffb94d}
+.gas-study span{display:block;min-height:3em}
 @media(max-height:690px) and (max-width:760px){
  .scene #info{top:40px}
  header .brand{height:45px}

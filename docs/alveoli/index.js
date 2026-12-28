@@ -1,9 +1,20 @@
 import {scene,curve,points,TAU,V} from '../lib/organics.js'
 import {redCell} from '../lib/red-cell.js'
-import {ink} from '../lib/forms.js'
+import {T,ink} from '../lib/forms.js'
 const {sin,cos,PI}=Math
+const progress=t=>(t/3+.125)%1
+const playingHints=[
+  'Follow the pair of spheres from the air sac into the blood.',
+  'Follow the three joined spheres from the blood into the air sac.',
+  'Which gas enters the blood as the red cells turn brighter?'
+]
+const captions=[
+  ['Oxygen starts in the air sac above the blood.','Oxygen crosses the thin walls of the air sac and capillary.','In the blood, oxygen binds to hemoglobin in red cells.'],
+  ['Blood brings carbon dioxide from the body.','Carbon dioxide crosses from the capillary into the air sac.','Carbon dioxide enters the air sac. You breathe it out.'],
+  ['Which gas moves into the blood? Press Step to follow both arrows.','The gases cross the same thin barrier in opposite directions.','Oxygen enters the blood. Carbon dioxide enters the air sac.']
+]
 export function create(){
-  const {root,targets,part,group,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,oval,tube,rim,sheet,batch,show,camera}=scene()
   const airway=part('bronchiole',[-.477,1.784,.308]),sacs=part('sacs',[1.517,-.77,1.149])
   const network=part('capillaries',[-1.51,-1.247,.661]),gas=part('exchange',[.025,.034,1.782])
   const blush=0xf6afa6,rose=0xd9556e,pink=0xf18b93,cream=0xffd6b3
@@ -152,8 +163,9 @@ export function create(){
     sheet(detail,2,32,(u,v)=>[side*(1.98+1.12*(side>0?u:1-u)),-.67+.62*cos(PI*v),.62*sin(PI*v)],rose)
     tube(detail,points(32,u=>[side*1.98,-.67+.62*cos(PI*u),.62*sin(PI*u)]),.044,pink,32)
   }
+  const dark=new T.Color(0x841631),bright=new T.Color(0xe83130)
   for(let i=0;i<5;i++){
-    const cell=sheet(blood,28,18,(u,v)=>redCell(PI*v,-TAU*u),0xcf2235,true)
+    const cell=sheet(blood,28,18,(u,v)=>redCell(PI*v,-TAU*u),paint(0xcf2235),true)
     cell.scale.setScalar(.96)
     cell.rotation.set(.54+.22*sin(i*3),.34*cos(i*4),0)
   }
@@ -163,10 +175,49 @@ export function create(){
     arrow.rotation.z=d<0?PI:0
     tube(arrow,[[0,-.78,0],[0,.57,0]],.061,line,2)
     tube(arrow,[[0,.52,0],[0,.91,0]],u=>.209*(1-u),line,2,20)
-    const bead=oval(arrow,[0,0,.13],.135,tint,18)
-    bead.name=name
-    return bead
+    // Enlarged symbols distinguish the gases even without color.
+    const molecule=group(arrow,[0,0,.155])
+    molecule.name=name
+    const pair=d<0
+    for(const side of [-1,1])oval(molecule,[side*(pair?.111:.209),0,0],.127,tint,16)
+    if(!pair)oval(molecule,[0,0,.012],.114,0x354354,16)
+    return molecule
   })
+  let selection=2
+  function selectGas(index){
+    selection=index
+    markers.forEach((m,i)=>{m.parent.visible=index===2||index===i})
+  }
+  function articleDiagram(article,id,refresh){
+    selectGas(2)
+    if(id!=='exchange'||article.classList.contains('guided'))return
+    const panel=document.createElement('div')
+    panel.className='gas-study'
+    panel.innerHTML=`<div role="group" aria-label="Choose a gas to follow and pause at the start">
+      <button aria-label="Oxygen">O₂</button>
+      <button aria-label="Carbon dioxide">CO₂</button>
+      <button>Both</button>
+    </div><span></span>`
+    const [row,hint]=panel.children
+    const buttons=[...row.children]
+    buttons.forEach((button,i)=>button.onclick=()=>{
+      selectGas(i)
+      refresh(true,0)
+    })
+    article.querySelector('.latin').after(panel)
+    let previous
+    return (t,shown,playing)=>{
+      if(panel.hidden!==!shown)panel.hidden=!shown
+      const u=progress(t)
+      const text=playing?playingHints[selection]:captions[selection][u<.4?0:u>.6?2:1]
+      const live=playing?'off':'polite'
+      if(hint.getAttribute('aria-live')!==live)hint.setAttribute('aria-live',live)
+      if(text===previous)return
+      previous=text
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selection)))
+      hint.textContent=text
+    }
+  }
   function update(t=0,id=''){
     show(id)
     cut.position.z=id==='sacs'?.86:0
@@ -192,10 +243,12 @@ export function create(){
     }
     if(detail.visible){
       gas.scale.setScalar(1)
-      for(const bead of markers)bead.position.y=-.74+1.48*((t/3+.125)%1)
+      for(const molecule of markers)molecule.position.y=-.74+1.48*progress(t)
       blood.children.forEach((cell,i)=>{
         const x=5.2*((i/5+.1+t/12)%1-.5)
         cell.position.set(x,-.67,0)
+        // A qualitative cue for oxygen uptake along the exposed capillary.
+        cell.material.color.lerpColors(dark,bright,Math.max(0,Math.min(1,(x+1.7)/3.4)))
       })
       return
     }
@@ -224,5 +277,5 @@ export function create(){
     return camera(frames[id]||[-.01,.295,.103,6.935,-.289,.298])
   }
   update()
-  return {root,targets,update,view,interval:.375}
+  return {root,targets,update,view,interval:.375,articleDiagram,selectGas}
 }

@@ -35,7 +35,7 @@ export const articles = {
   "exchange": {
     "name": "Gas exchange",
     "subtitle": "Two gases cross a thin barrier",
-    "body": "Find the red blood cells moving below the air sac. The two thin pink lines between air and blood show the walls of the sac and the capillary in this enlarged cutaway.\n\nFollow the turquoise dot down. Oxygen crosses both walls into the blood. The amber dot travels up. Carbon dioxide crosses into the air sac and leaves when you breathe out.",
+    "body": "Find the red blood cells moving below the air sac. The two thin pink lines between air and blood show the walls of the sac and the capillary in this enlarged cutaway.\n\nFollow the turquoise pair down into the blood. It represents oxygen (O₂). The three joined spheres moving up represent carbon dioxide (CO₂). These symbols are greatly enlarged.\n\nWatch a red cell move to the right. Its color brightens as its hemoglobin picks up oxygen. Both gases cross the walls at the same time, even when you follow just one.",
     "source": "NHLBI · The Respiratory System",
     "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
     "related": [
