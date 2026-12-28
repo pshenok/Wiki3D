@@ -209,3 +209,19 @@
 .article-controls .cat span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .copyFallback{padding:10px 22px 24px}
 .copyFallback input{color:#9af9fe;display:block;background:#19273d;border-radius:8px;padding:12px;width:100%;margin-top:15px;user-select:text}
+
+/* Leave room for the observation and the fixed journey navigation
+   when a short screen also needs the anatomy playback controls. */
+@container motion-article (max-height:375px){
+  #article.guided .guideScroll .article-controls{padding-block:0;margin-bottom:0}
+  #article.guided .eyebrow{display:none}
+  #article.guided h2[tabindex]{display:inline-block;margin:0 7px 0 0;font-size:20px}
+  #article.guided .latin{display:inline;font-size:13px}
+  #article.guided .anatomy-detail,#article.guided .anatomy-motion{margin:4px 0}
+  #article.guided .observe{font-size:15px;line-height:1.3;margin:6px 0;padding-left:9px}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #article.guided .observe{font-size:14px;line-height:1.25;margin:3px 0;padding-left:8px}
+  #article.guided:has(.anatomy-motion) .latin{display:none}
+  #article.guided .anatomy-motion p{font-size:14px;line-height:1.3}
+}

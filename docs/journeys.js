@@ -76,6 +76,7 @@ const itineraries={
   cargopath: ["bulker", "containership/stacks", "bulker/cover", "bulker/hold", "hoppercar/slope", "hoppercar/gates", "haultruck/body"],
   islandwater: ["reefs", "barrierisland/beach", "barrierisland/marsh", "reefs/fringe", "reefs/barrier", "reefs/atoll"],
   reeds: ["bassoon", "saxophone/neck", "bassoon/reed", "bassoon/boot", "flute/head", "flute/pads", "saxophone/keys"],
+  digestion:['tooth','tooth/enamel','human/mandible','human/esophagus','human/stomach','human/small','human/colon'],
   boatuphill: ["lockchamber", "lockchamber/gates", "gatevalve/passage", "buoyancy/half", "lockchamber/vessel", "lockchamber/water"]
 }
 export const routes=Object.entries(itineraries).map(([id,[cover,...steps]])=>({
