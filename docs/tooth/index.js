@@ -1,6 +1,12 @@
 import {scene,curve,points} from '../lib/organics.js'
 const {cos,sin,PI}=Math
 
+export const enamelViews=[
+  {label:'Outside',yaw:PI-.15,pitch:.95,zoom:1.09},
+  {label:'Cut edge',yaw:0,pitch:0,zoom:1.09},
+  {label:'Inside',yaw:.1,pitch:-1.22,zoom:1.09}
+]
+
 // A two-rooted molar cut through its long axis. A rounded crown transitions
 // into two tapered roots. Soft tissue and vessel widths are enlarged.
 export function create(){
@@ -79,6 +85,22 @@ export function create(){
   function view(id,aspect=1){
     return camera(frames[id]||[0,-.09,-.38,7.41/Math.min(1.35,Math.max(1,1/aspect)),-.28,.21])
   }
+  function articleDiagram(article,id,refresh,lookAt){
+    if(id!=='enamel'||article.classList.contains('guided'))return
+    const views=document.createElement('div')
+    views.className='bite-views enamel-views'
+    views.setAttribute('role','group')
+    views.ariaLabel='View the enamel cap'
+    for(const {label,yaw,pitch,zoom} of enamelViews){
+      const button=document.createElement('button')
+      button.textContent=label
+      // Compensate for the current swing so Cut edge always faces us.
+      button.onclick=()=>lookAt({yaw:yaw+root.rotation.y,pitch,zoom})
+      views.append(button)
+    }
+    article.querySelector('.latin').after(views)
+    return (t,shown)=>{views.hidden=!shown}
+  }
   update()
-  return {root,targets,view,update,shadowExtent:3.8}
+  return {root,targets,view,update,articleDiagram,shadowExtent:3.8}
 }

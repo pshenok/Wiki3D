@@ -8,10 +8,25 @@ import assert from 'node:assert/strict'
 // Enamel and dentin meet at one surface. Show its cool inner face only
 // when the enamel is lifted away from the rest of the tooth.
 {
-  const tooth=(await import('../docs/tooth/index.js')).create()
+  const {create,enamelViews}=await import('../docs/tooth/index.js')
+  const tooth=create()
   const {enamel,dentin}=tooth.targets
   const lining=enamel.children.find(m=>dentin.children.some(n=>n.geometry===m.geometry))
   assert.ok(lining)
+  // Both surfaces must fit even when the shorter canvas dimension
+  // constrains the camera. Check in tooth coordinates before the swing.
+  const {center,span}=tooth.view('enamel')
+  const origin=new T.Vector3(...center),point=new T.Vector3()
+  for(const {yaw,pitch,zoom} of enamelViews){
+    const rotation=new T.Euler(pitch,-yaw,0,'XYZ')
+    for(const mesh of enamel.children){
+      const {position}=mesh.geometry.attributes
+      for(let i=0;i<position.count;i++){
+        point.fromBufferAttribute(position,i).sub(origin).applyEuler(rotation)
+        assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))*zoom<span*.47)
+      }
+    }
+  }
   for(const id of ['','enamel','root','enamel','dentin','pulp','enamel','']){
     tooth.update(1,id)
     assert.equal(lining.visible,id==='enamel')
