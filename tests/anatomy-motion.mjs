@@ -785,7 +785,7 @@ for(const [w,h,mobile,compactLandscape] of [
     const p=foodPoint(at)
     const x=w/2+p[0]*scale,y=h*(mobile?.437:.46)+(digestion.mid[1]-p[1])*scale
     const lines=organ.split(' ').length,width=organ==='Esophagus'?78:64
-    const {tx,ty,side}=foodLabel(x,y,width,lines,layout,organ==='Esophagus')
+    const {tx,ty,side}=foodLabel(x,y,width,lines,layout,organ==='Esophagus'||organ==='Large intestine')
     if(organ==='Esophagus'){
       const project=([u,v])=>[w/2+u*scale,y+(p[1]-v)*scale]
       const pinch=foodSqueeze(p,project,scale)
@@ -845,6 +845,22 @@ for(const stage of digestion.steps){
     }
   }
   assert.deepEqual(absorption(stage,at),paused)
+}
+// A sudden reversal in a schematic bend also jerks the tracking camera.
+// Check the turn between successive 3D segments, including the straight joins.
+for(const stage of digestion.steps.filter(s=>['stomach','small','colon'].includes(s.key))){
+  const {points,from,end}=stage
+  let previous
+  for(let i=1;i<points.length;i++){
+    const delta=points[i].map((v,k)=>v-points[i-1][k])
+    const length=Math.hypot(...delta)
+    assert.ok(length>0)
+    const direction=delta.map(v=>v/length)
+    if(previous)assert.ok(direction.reduce((sum,v,k)=>sum+v*previous[k],0)>Math.cos(Math.PI/10))
+    previous=direction
+  }
+  assert.deepEqual(foodPoint(from),points[0])
+  assert.deepEqual(foodPoint(end),points.at(-1))
 }
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){

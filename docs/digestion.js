@@ -23,6 +23,31 @@ const stages=[
   {organ:'Rectum',from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
     points:[[0,.916,-.043],[0,.894,-.064],[0,.872,-.071],[0,.848,-.063]]}
 ]
+// Round the schematic bends before measuring distance. Keep the same
+// organ junctions and stay inside each bend's triangle. The bite, trail
+// and released particles all follow this one curve in model space.
+function roundedBends(points){
+  const path=[points[0]]
+  for(let i=1;i<points.length-1;i++){
+    const corner=points[i]
+    const toward=p=>{
+      const delta=p.map((v,k)=>v-corner[k])
+      const f=Math.min(.44,.017/Math.hypot(...delta))
+      return delta.map(v=>v*f)
+    }
+    const a=toward(points[i-1]),b=toward(points[i+1])
+    for(let j=0;j<=12;j++){
+      const t=j/12
+      path.push(corner.map((v,k)=>v+(1-t)**2*a[k]+t*t*b[k]))
+    }
+  }
+  path.push(points.at(-1))
+  return path
+}
+for(const stage of stages){
+  stage.folded=['stomach','small','colon'].includes(stage.key)
+  if(stage.folded)stage.points=roundedBends(stage.points)
+}
 // Parameterize each stage by distance so uneven sample spacing does not
 // make the marker jump. Store the route once, including the shared joins.
 const route=[]
@@ -153,11 +178,11 @@ function foodGuide(viewer){
     const {progress}=layout
     const xy=p=>project(p).slice(0,2)
     const stage=stages.findLast(s=>progress>=s.from)
-    // At phone scale the full path hides the folds it is meant to explain.
-    // Keep the next bend visible and reveal the whole route when zoomed in.
-    const compact=scale<460&&(stage.key==='small'||stage.key==='stomach')
-    const start=Math.max(stage.from,progress-(compact ? .019 : .04))
-    const path=compact?segment(start,Math.min(stage.end,progress+.055)):stage.points
+    // Show the next bend without covering the rest of the bowel with
+    // the completed route. Shorter trails keep the folds legible at zoom.
+    const {folded}=stage
+    const start=Math.max(stage.from,progress-(folded ? .018 : .04))
+    const path=folded?segment(start,Math.min(stage.end,progress+.045)):stage.points
     const line='M'+path.map(xy).join('L')
     outline.setAttribute('d',line)
     next.setAttribute('d',line)
@@ -208,7 +233,10 @@ function foodGuide(viewer){
       }
     }
     const count=label.children.length
-    const pos=foodLabel(x,y,width,count,layout,stage.key==='esophagus')
+    // Keep the label below the next bend from the front and above the
+    // departing water drops when looking at the colon from behind.
+    const below=stage.key==='esophagus'||(stage.key==='colon'&&layout.rot[0]>=0)
+    const pos=foodLabel(x,y,width,count,layout,below)
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     const {tx,ty,side}=pos
