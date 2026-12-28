@@ -635,6 +635,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 #bodyReference button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:700}
 #bodyReference[aria-busy=true] button[data-reference=female]{opacity:.65}
 #rail:has(#bodyReference) #layers{margin-top:clamp(12px,2.2vh,36px)}
+#layerSeam{position:absolute;inset:0 auto;width:1px;background:linear-gradient(transparent 6%,#bff7ffb3 20% 76%,transparent 89%);pointer-events:none}
+#layerSeam [role=slider]{position:absolute;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:ew-resize;user-select:none;color:white;font:20px Arial;border-radius:50%;background:radial-gradient(circle,#092336 12px,var(--cyan) 13px,transparent 14px)}
+#layerSeam [role=slider]:focus-visible{outline:2px solid var(--cyan)}
+#bar #splitLayers{margin-left:4px;padding-inline:12px;background:#183548;color:#92eef6}
+#bar #splitLayers[aria-pressed=true]{background:var(--cyan);color:#0c2030}
+@media(max-width:400px){
+  #bar:has(#splitLayers:not([hidden])) #spin span{display:none}
+  #bar:has(#splitLayers:not([hidden])) #spin .icon{display:block}
+}
 #bar #comparePelvis{background:#183548;color:#92eef6;margin-left:4px}
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
   .heading:has(#bodyReference) h1{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
