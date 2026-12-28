@@ -34,6 +34,15 @@ h1{max-width:6.4em;text-wrap:balance}
   #article :is(.cradle-comparison,.swing-trips)>div{margin-top:6px}
   .cradle-energy{margin:6px 0}
 }
+@media(max-height:600px) and (orientation:portrait){
+  #article:has(.swing-trips) .article-controls{padding-block:0;margin-bottom:0}
+  #article:has(.swing-trips) h2[tabindex]{font-size:20px;line-height:23px;margin:0}
+  #article .latin:has(+ .swing-trips){display:block;font-size:13px;line-height:17px}
+  #article .swing-trips{margin-top:3px;font-size:14px;line-height:18px}
+  #article .swing-trips span{font-size:14px}
+  #article .swing-trips>div.swing-counts{margin:1px 0 4px}
+  #article .swing-trips>div[role=group]{margin:4px 0}
+}
 #article .detail{margin-top:14px}
 .src a{display:inline;line-height:1.65;overflow-wrap:anywhere}
 .src svg{display:inline;margin-left:5px;vertical-align:middle}
