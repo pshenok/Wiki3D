@@ -13,6 +13,14 @@ function section(rows,v){
   return b.map((x,k)=>x+.5*t*((c[k]-a[k])+t*((2*a[k]-5*x+4*c[k]-d[k])+t*(3*(x-c[k])+d[k]-a[k]))))
 }
 
+// The slider follows the closing half of the cycle without its end holds.
+// The displayed opening is relative to this reconstruction, not a fossil angle.
+export function biteTime(percent,interval){
+  if(percent===0)return 0
+  if(percent===100)return 2*interval
+  return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
+}
+
 export function create(){
   const {root,targets,part,camera,batch,paint,oval,tube,sheet,group}=scene()
   const jaws=part('jaws',[-3.04,3.39,.33])
@@ -40,7 +48,8 @@ export function create(){
         const ridge=(cx,cy,rx,ry)=>Math.exp(-(((x-cx)/rx)**2+((y+h-cy)/ry)**2))
         width+=.091*ridge(-2.4,3.56,.24,.095)-.047*ridge(-2.46,3.4,.19,.105)
           +.048*ridge(-2.37,3.16,.27,.09)-.049*ridge(-2.88,3.27,.2,.14)
-          +.009*sin(x*48)*sin(h*51)
+          +.023*ridge(-3.42,3.28,.18,.07)-.031*ridge(-3.49,3.25,.075,.042)
+          +.004*sin(x*48+sin(h*32))*sin(h*51+x*15)
       }
       return [vertical?x+h:x,vertical?y:y+h,z+soft(sin(TAU*u),e)*width]
     },hide,true)
@@ -54,8 +63,8 @@ export function create(){
       if(name==='skull'){
         const socket=Math.exp(-(((x+2.45)/.235)**2+((y-3.41)/.142)**2))
         base.lerp(peat,.94*socket)
-        const grain=sin(98*x+41*z)*cos(93*y-14*x)
-        base.multiplyScalar(1+.19*grain+.08*cos(66*z+31*y)*sin(86*x))
+        const grain=sin(98*x+41*z+1.8*sin(42*y))*cos(93*y-14*x+sin(31*z))
+        base.multiplyScalar(1+.14*grain+.095*cos(66*z+31*y)*sin(86*x))
       }
       return blend(base,peat,(vertical?.22:.09)+.13*mottling+Math.max(0,stripe-.22)*.78*(vertical?.63:Math.max(0,h+.3)))
     })
@@ -67,13 +76,13 @@ export function create(){
     [.03,2.37,.97,.82,0],[.59,2.43,.8,.75,0],[1.18,2.41,.58,.57,0],
     [1.93,2.32,.43,.4,.02],[2.82,2.2,.29,.27,.12],[3.68,2.03,.19,.17,.34],
     [4.48,1.97,.105,.091,.59],[5.28,2.03,.013,.013,.72]],'trunk')
-  loft(jaws,[[-3.75,3.13,.01,.01],[-3.71,3.14,.16,.22],[-3.56,3.16,.243,.342],
-    [-3.27,3.2,.289,.366],[-2.94,3.23,.346,.385],[-2.63,3.28,.39,.432],
+  loft(jaws,[[-3.75,3.13,0,0],[-3.71,3.17,.18,.22],[-3.56,3.19,.273,.342],
+    [-3.27,3.23,.315,.366],[-2.94,3.235,.356,.385],[-2.63,3.28,.39,.432],
     [-2.4,3.31,.463,.533],[-2.16,3.245,.53,.57],[-1.94,3.15,.49,.523],
     [-1.77,3.1,.264,.361],[-1.72,3.09,.02,.02]],'skull',false,.63)
   const lower=group(jaws,[-2.015,2.833,0])
   lower.name='mandible'
-  loft(lower,[[-1.68,-.024,.012,.01],[-1.61,-.016,.103,.227],[-1.38,-.016,.13,.318],
+  loft(lower,[[-1.68,-.024,0,0],[-1.61,-.016,.103,.227],[-1.38,-.016,.13,.318],
     [-1.06,-.02,.129,.34],[-.69,-.012,.136,.365],[-.38,.014,.18,.405],
     [-.1,.058,.225,.436],[.125,.085,.172,.286],[.21,.087,.01,.01]],'chin',false,.72)
   oval(lower,[-.922,.098,0],[.647,.074,.249],0x973e39,24)
@@ -81,11 +90,15 @@ export function create(){
   // Keep the tooth rows in separate batches so the lower crowns move
   // with the jaw. The broad bases taper gently before the curved tips.
   const top=group(jaws),bottom=group(lower)
-  function tooth(parent,x,y,z,r,length){
+  function tooth(parent,x,y,z,r,length,front=false){
     sheet(parent,14,10,(u,v)=>{
       const a=TAU*u
       const w=r*pow(1-v*v,.64)*(1-.14*v)*(.82+.18*Math.min(1,v*4))
-      return [x+.055*v*v-.016*sin(Math.PI*v)+w*cos(a),y+v*length,z+.88*w*sin(a)]
+      // The small front crowns have a round outward face and flatter back.
+      const back=cos(a)
+      const profile=front&&back>0?.34*back:back
+      const curve=front?.024:.055
+      return [x+curve*v*v-.016*sin(Math.PI*v)+w*profile,y+v*length,z+.88*w*sin(a)]
     },ivory,true)
   }
   function hook(parent,at,tip,r,color){
@@ -93,7 +106,21 @@ export function create(){
     mid[0]-=r*.4
     tube(parent,[at,mid,tip],t=>r*pow(1-.994*t,.69),color,7,9)
   }
+  // Four premaxillary positions per side. Tooth counts farther back vary.
+  // Smith (2005), Heterodonty in Tyrannosaurus rex, JVP 25, 865–887.
+  const frontUpper=[],frontLower=[]
   for(const s of [-1,1]){
+    const append=(row,p)=>s<0?row.unshift(p):row.push(p)
+    for(let i=0;i<4;i++){
+      const x=[-3.699,-3.689,-3.663,-3.616][i],z=s*(.03+i*.059)
+      const y=2.999-.013*i
+      const jawX=[-1.614,-1.604,-1.585,-1.552][i]
+      const jawZ=s*(.026+.051*i)
+      append(frontUpper,[x,y,z])
+      append(frontLower,[jawX,.077,jawZ])
+      tooth(top,x,y+.013,z,.032+.002*i,-.17-.012*i,true)
+      tooth(bottom,jawX,.058,jawZ,.027+.001*i,.13+.009*i)
+    }
     oval(jaws,[-3.488,3.249,s*.337],[.068,.031,.024],0x2f251e,14).rotation.z=.27
     oval(jaws,[-2.437,3.408,s*.457],[.118,.098,.057],shade,18)
     oval(jaws,[-2.45,3.408,s*.501],[.071,.066,.036],0xd68d29,16)
@@ -102,9 +129,13 @@ export function create(){
     tube(jaws,[[-2.57,3.419,s*.455],[-2.45,3.475,s*.504],[-2.32,3.43,s*.528]],u=>.012+.025*sin(Math.PI*u),shade,14,9)
     const upperGum=[],lowerGum=[]
     for(let i=0;i<12;i++){
-      const x=-3.584+i*.102,z=s*(.21+.117*sin(i*.216))
+      const x=-3.532+i*.097,z=s*(.245+.082*sin(i*.216))
       const y=2.959+.022*sin(i*.32)-.083*(i/11)**4
       upperGum.push([x,y,z])
+      if(i===0){
+        append(frontUpper,[x,y,z])
+        append(frontLower,[x+2.073,.096,z*.78])
+      }
       tooth(top,x,y+.018,z,.043+.007*sin(i*.32),2.761-.064*sin(i*.327)+.011*cos(4*i)-y)
       if(i<10){
         lowerGum.push([x+2.073,.096,z*.78])
@@ -137,6 +168,8 @@ export function create(){
       hook(arms,pad,[pad[0]-.091,pad[1]-.141,pad[2]-s*.024],.045,claw)
     }
   }
+  tube(jaws,frontUpper,.041,0x803c34,36,10)
+  tube(lower,frontLower,.038,0x9a4940,36,10)
   for(const node of [jaws,lower,arms,legs]){
     const surfaces=node.children.filter(o=>decorated.has(o))
     for(const surface of surfaces)node.remove(surface)
@@ -175,15 +208,22 @@ export function create(){
   function nextStep(t,id){
     return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
   }
-  function articleDiagram(article,id){
+  function articleDiagram(article,id,refresh){
     if(id!=='jaws')return
     const note=document.createElement('div')
     note.className='bite-stage'
-    article.querySelector('.latin').after(note)
-    const captions=['Open · Compare the two rows of teeth.','Closing · The lower jaw swings up.',
+    const control=document.createElement('label')
+    control.className='bite-control'
+    control.innerHTML='Open<input type="range" min="0" max="100" value="0" aria-label="Move the lower jaw from open to a narrow gap">Narrow'
+    const slider=control.querySelector('input')
+    slider.oninput=()=>refresh(true,biteTime(slider.valueAsNumber,interval))
+    article.querySelector('.latin').after(control,note)
+    const captions=['Open · Turn the snout toward you to see the smaller front teeth.','Closing · Watch the tip travel farther than the hinge.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
     return (t,shown)=>{
-      note.hidden=!shown
+      note.hidden=control.hidden=!shown
+      const percent=Math.round(100*(.498-lower.rotation.z)/.288)
+      if(slider.valueAsNumber!==percent)slider.value=percent
       const text=captions[status(t)]
       if(note.textContent!==text)note.textContent=text
     }
