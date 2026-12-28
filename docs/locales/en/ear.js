@@ -18,12 +18,12 @@ export const articles={
   },
   ossicles:{
     name:'Middle ear bones',subtitle:'Malleus, incus and stapes',
-    body:'Find the long handle touching the blue eardrum. In this close-up, the peach bone is the malleus, or hammer. Follow it up to the gold incus, or anvil. Its long arm reaches the purple stapes, or stirrup. Can you see through the opening between its two arms?\n\nPress Step four times. Watch the handle and the flat foot of the stirrup move together.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
+    body:'Find the long handle of the hammer touching the blue eardrum. Follow it up to the anvil. The long arm of the anvil reaches the stirrup. Can you see through the opening between the two arms of the stirrup?\n\nPress Step four times. Watch the handle of the hammer and the flat foot of the stirrup move together.\n\nThe chain transfers vibration to the fluid of the inner ear. The foot of the stapes moves against a small opening called the oval window.',
     source:'Cleveland Clinic · Ossicles',url:'https://my.clevelandclinic.org/health/body/ossicles',related:['cochlea','eardrum']
   },
   cochlea:{
     name:'Cochlea',subtitle:'From vibration to a nerve signal',
-    body:'Follow the yellow dot along the pale line. To trace the spiral yourself, pause and press Reset. Press Step 16 times to move from the broad base to the narrow tip. Where does the spiral curl most tightly?\n\nThe dot is a guide. The cochlea is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.\n\nDifferent regions respond best to different pitches. High pitches peak near the base and low pitches farther into the spiral.',
+    body:'Look for the broad base and the narrow tip of the spiral. High pitches peak near the base and low pitches farther into the spiral.\n\nTo trace the spiral yourself, pause and press Reset. Press Step 16 times to reach the narrow tip. The gold trail shows your progress.\n\nThe cochlea is filled with fluid. Vibrations entering its broad end set up a wave along an internal membrane. Sensory hair cells respond as their tiny projections bend.',
     ...hearing,related:['nerve','ossicles','balance']
   },
   nerve:{
@@ -33,7 +33,7 @@ export const articles={
   },
   balance:{
     name:'Semicircular canals',subtitle:'Sensing head movement',
-    body:'Find the three openings. Trace each colored loop back to the round chamber. Now rotate the model until one loop looks like a line. Can you still see through the other two?\n\nEach canal curves in a different plane. Together they help you sense turns in different directions. When your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. Switch to the full ear to find the blue spiral nearby. It serves hearing.',
+    body:'Pause and press Reset. Find the three openings. Press Step to turn the model until one loop looks almost like a line. Can you still see through the other two? Press Step again to compare the next loop.\n\nEach canal curves in a different plane. Together they help you sense turns in different directions. When your head turns, fluid in the canals moves relative to their walls. Sensory cells detect this motion and signals travel along the vestibular nerve. Switch to the full ear to find the blue spiral nearby. It serves hearing.',
     ...anatomy,related:['cochlea','nerve']
   }
 }

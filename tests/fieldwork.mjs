@@ -838,7 +838,7 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
 
 // The first bone stays against the moving center while the outer rim is fixed.
 {
-  const {create}=await import('../docs/ear/index.js')
+  const {create,pitchStops}=await import('../docs/ear/index.js')
   const ear=create()
   // A canal viewed edge-on loses almost all its projected area.
   const loops=ear.targets.balance.getObjectsByProperty('name','canalLoop')
@@ -849,20 +849,58 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   const {yaw,pitch}=ear.view('balance')
   const eye=ear.root.position.clone().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
   assert.equal(new Set(colors()).size,3)
-  for(const loop of loops){
-    const path=loop.geometry.parameters.path.getPoints(36)
-    const area=path.reduce((sum,p,i)=>sum+p.clone().cross(path[(i+1)%path.length]).dot(eye),0)/2
-    assert.ok(Math.abs(area)>.5)
+  const chamber=ear.targets.balance.getObjectByName('vestibule')
+  const normals=loops.map(loop=>{
+    // Both open ends of the tube must disappear into the chamber.
+    const {position}=loop.geometry.attributes
+    const ring=loop.geometry.parameters.radialSegments+1
+    for(const start of [0,position.count-ring])for(let i=0;i<ring;i++){
+      const p=new Vector3().fromBufferAttribute(position,start+i)
+      assert.ok(p.sub(chamber.position).divide(chamber.scale).length()<1)
+    }
+    const path=loop.geometry.parameters.path.getPoints(96)
+    const area=path.reduce((sum,p,i)=>sum.add(p.clone().cross(path[(i+1)%path.length])),new Vector3())
+    assert.ok(Math.abs(area.dot(eye))/2>.5)
+    return area.normalize()
+  })
+  for(let i=0;i<3;i++)assert.ok(Math.abs(normals[i].dot(normals[(i+1)%3]))<.05)
+  // At each pause only one loop is edge-on. A full tour restores the
+  // starting camera, and other ear articles retain the fine time step.
+  let stop=0
+  for(const edge of [0,2,1]){
+    stop=ear.nextStep(stop,'balance')
+    ear.update(stop,'balance')
+    const view=ear.view('balance')
+    const direction=new Vector3().setFromSphericalCoords(1,Math.PI/2-view.pitch,view.yaw)
+    normals.forEach((normal,i)=>{
+      const projection=Math.abs(normal.dot(direction))
+      assert.ok(i===edge?projection<.01:projection>.4)
+    })
+    ear.update(stop+.5,'balance')
+    assert.deepEqual(ear.view('balance'),view)
   }
+  stop=ear.nextStep(stop,'balance')
+  ear.update(stop,'balance')
+  close(ear.view('balance').yaw,yaw)
+  close(ear.view('balance').pitch,pitch)
+  assert.equal(ear.nextStep(stop,'cochlea'),undefined)
   ear.update(8*ear.interval,'balance')
   close(ear.root.rotation.y,0)
   ear.update(0,'')
   assert.deepEqual(colors(),overview)
   const membrane=ear.root.getObjectByName('membrane')
   const bones=ear.root.getObjectByName('boneChain')
-  const {Raycaster,Vector3}=await import('../docs/lib/three.module.min.js')
   const parts=['malleus','incus','stapes'].map(name=>bones.getObjectByName(name))
   const original=parts.map(o=>o.material)
+  // Cast from both sides of a contact point. The actual bone surface
+  // must enclose it, even when the two parts are viewed edge-on.
+  function touches(mesh,point){
+    for(const sign of [-1,1]){
+      const dir=new Vector3(0,0,sign)
+      const ray=new Raycaster(point.clone().sub(dir),dir,0,1)
+      assert.ok(ray.intersectObject(mesh).length>0,mesh.name)
+    }
+  }
   const pose=ear.view('ossicles')
   const axis=new Vector3().setFromSphericalCoords(1,Math.PI/2-pose.pitch,pose.yaw)
   const surface=membrane.children[0].geometry.attributes.position
@@ -885,6 +923,15 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
       const tip=bones.localToWorld(bones.position.clone().set(-.42,-.42,.04))
       const center=point(0)
       assert.ok(center.distanceTo(tip)<.083)
+      if(id==='ossicles'){
+        touches(parts[0],center)
+        const joint=bones.localToWorld(new Vector3(-.097,.59,.032))
+        const stirrup=bones.localToWorld(new Vector3(.61,-.13,.105))
+        touches(parts[0],joint)
+        touches(parts[1],joint)
+        touches(parts[1],stirrup)
+        touches(parts[2],stirrup)
+      }
       centers.push(center)
       edges.push(point(12))
     }
@@ -912,20 +959,31 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   }
   // Trace the whole spiral without disappearing into the hidden nerve view.
   const guide=ear.targets.cochlea.getObjectByName('coilGuide')
-  assert.ok(!guide.visible)
+  const trail=ear.targets.cochlea.getObjectByName('coilTrail')
+  assert.ok(!guide.visible&&!trail.visible)
   const spiral=[]
   for(let i=0;i<34;i++){
     ear.update(i*ear.interval,'cochlea')
     assert.ok(ear.targets.cochlea.visible&&!ear.targets.nerve.visible&&guide.visible)
     close(ear.root.rotation.y,0)
+    assert.ok(trail.visible)
+    const {index,drawRange}=trail.geometry
+    assert.equal(drawRange.count,index.count*(i%17)/16)
     if(i<17)spiral.push(guide.position.clone())
     else close(spiral[i-17].distanceTo(guide.position),0)
   }
   const radius=p=>Math.hypot(p.x-2.62,(p.y+.97)/.98)
   assert.ok(radius(spiral[0])>1.2&&radius(spiral[16])<.024)
   for(let i=1;i<=16;i++)assert.ok(radius(spiral[i])<radius(spiral[i-1]))
+  const [[,high],[,low]]=pitchStops
+  assert.ok(radius(spiral[high])>1&&radius(spiral[low])<.4)
+  for(const i of [low,high,low]){
+    ear.update(i*ear.interval,'cochlea')
+    close(guide.position.distanceTo(spiral[i]),0)
+    assert.equal(trail.geometry.drawRange.count,trail.geometry.index.count*i/16)
+  }
   ear.update(0,'')
-  assert.ok(!guide.visible)
+  assert.ok(!guide.visible&&!trail.visible)
   // Follow one pressure change until it reaches the moving membrane.
   const ring=ear.targets.canal.getObjectByName('pressureGuide')
   const normal=ring.material
@@ -949,4 +1007,35 @@ console.log('Orbital tracks, earth science diagrams, canal gates, air parcels an
   ear.update(0,'')
   assert.equal(ring.material,normal)
   close(ring.rotation.z,0)
+}
+
+// The software renderer must honor the same triangle ranges as WebGL,
+// including an empty trail and a range starting partway into a mesh.
+{
+  const {software}=await import('../docs/software-scene.js')
+  const T=await import('../docs/lib/three.module.min.js')
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,10)
+  camera.position.z=2
+  camera.updateMatrixWorld()
+  const plane=new T.PlaneGeometry(1,1)
+  for(const geometry of [plane,plane.toNonIndexed()]){
+    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
+    let pixels
+    const context={
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:frame=>{pixels=frame.data}
+    }
+    const renderer=software({getContext:()=>context},mesh,camera)
+    renderer.setSize(32,32)
+    function coverage(start,count){
+      geometry.setDrawRange(start,count)
+      renderer.render()
+      return pixels.filter((c,i)=>i%4===3&&c>0).length
+    }
+    const all=coverage(0,Infinity)
+    assert.ok(all>0)
+    assert.equal(coverage(0,0),0)
+    assert.equal(coverage(6,3),0)
+    for(const half of [coverage(0,3),coverage(3,Infinity)])assert.ok(half>0&&half<all)
+  }
 }

@@ -133,7 +133,7 @@ export async function mount({$,openPart,icon,setPressed}){
       setResolution(detail?2:devicePixelRatio||1)
     }
     world.update(time,shown,aspect)
-    diagram?.(time,shown)
+    diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(pose.center)
