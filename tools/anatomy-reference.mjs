@@ -3,6 +3,7 @@
 // Upstream revision and attribution are in CREDITS.md. Only the listed meshes
 // from these known GLBs are supported. Units are metres, with Y pointing up.
 import fs from 'node:fs'
+import {fitMusculoskeletal} from './fit-musculoskeletal.mjs'
 import {MeshoptDecoder as dec} from '../docs/lib/meshopt.js'
 import {meshes} from '../docs/model.js'
 import {MeshoptEncoder as enc,MeshoptSimplifier as sim} from 'meshoptimizer'
@@ -57,6 +58,7 @@ for(const sex of ['male','female']){
  let offset=0,total=0
  const input=read(sex)
  if(sex==='female'){
+   fitMusculoskeletal(input,read('male'),meshes)
    // Both source gland meshes lie on the same side. Use a mirrored pair
    // for the teaching model, reversing the winding on the reflected side.
    const gland=input.breast_r
@@ -101,7 +103,9 @@ for(const sex of ['male','female']){
  }
  for(const [name,{v,nor,ids}] of Object.entries(input)){
   if(sex==='male'?name!=='prostate':!meshes[name]&&!extra[name])continue
-  const count=ids.length,target=Math.min(count,Math.max(1200,Math.round((['skin','head'].includes(name) ? 1 : extra[name]&&!name.startsWith('breast') ? .95 : .5)*count/3)*3))
+  // Preserve the orbital rims, cranial sutures and bite in the still view.
+  const full=['skin','head','skull','mandible','teeth'].includes(name)
+  const count=ids.length,target=Math.min(count,Math.max(1200,Math.round((full ? 1 : extra[name]&&!name.startsWith('breast') ? .95 : .5)*count/3)*3))
   const points=new Map(),normals=new Float32Array(v.length)
   const weld=new Uint32Array(v.length/3)
   for(let i=0;i<weld.length;i++){
