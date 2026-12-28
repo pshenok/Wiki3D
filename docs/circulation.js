@@ -29,6 +29,13 @@ export function oxygenOffset(t){
  if(t<=.98)return 0
  return 36*(t-.98)/.02
 }
+// Show CO₂ exchange with blood only while the marker rests at a capillary.
+// Keep the arrow visible at the two reading stops, including after seeking.
+export function carbonExchange(t){
+ if(t>=.38&&t<=.44)return {outward:true,phase:(t-.38)/(.44-.38)}
+ if(t>=.98&&t<=1)return {outward:false,phase:(t-.98)/(1-.98)}
+ return null
+}
 const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
@@ -38,10 +45,10 @@ export const circulation={
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
   {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
-  {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, gains oxygen\u00a0(O₂) and turns brighter red.'},
+  {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,text:'Blood flows through pulmonary veins to the left atrium, then into the left ventricle.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
-  {from:.98,at:1,text:'The red cell releases some oxygen\u00a0(O₂) to cells in the hand. Blood turns darker red.'}
+  {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
 }
 
@@ -93,6 +100,34 @@ export function flowArrows(points,cell){
  return arrows
 }
 
+function carbonGuide(svg){
+ const group=document.createElementNS(svg.namespaceURI,'g')
+ group.setAttribute('class','carbon-exchange')
+ group.setAttribute('display','none')
+ group.innerHTML='<path stroke="#94f7ee" stroke-width="2"/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
+ svg.append(group)
+ const [arrow,dot,label]=group.children
+ return (progress,[x,y],{w,mobile,compactLandscape})=>{
+   const exchange=carbonExchange(progress)
+   group.setAttribute('display',exchange?'inline':'none')
+   if(!exchange)return
+   // Leave the horizontal path clear for oxygen and avoid the zoom buttons.
+   const tools=mobile&&!compactLandscape&&y<210?56:0
+   const dx=x+67>w-tools?-1:1,dy=y<49?1:-1
+   const {outward,phase}=exchange
+   group.setAttribute('transform','translate('+x+' '+y+')')
+   label.setAttribute('x',dx*46)
+   label.setAttribute('y',dy*35+5)
+   const turn='scale('+dx+' '+dy+')'
+   arrow.setAttribute('transform',turn)
+   arrow.setAttribute('d',outward?'M13 10L31 24M23 24L31 24L29 16':'M31 24L13 10M21 10L13 10L15 18')
+   // Fade the moving dot at the tip so a paused arrow stays readable.
+   dot.setAttribute('opacity',Math.min(1,5*(1-phase)))
+   const u=outward?phase:1-phase
+   dot.setAttribute('transform',turn+' translate('+(13+18*u)+' '+(10+14*u)+')')
+ }
+}
+
 function routeGuide(viewer){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('aria-hidden','true')
@@ -105,7 +140,9 @@ function routeGuide(viewer){
  cell.append(oxygen)
  viewer.insertBefore(svg,cell)
  const [outline,route,trail,heads]=svg.children
- return {remove(){svg.remove();oxygen.remove()},draw(project,scale,{progress,w}){
+ const exchange=carbonGuide(svg)
+ return {remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
+   const {progress,w}=layout
    const xy=p=>project(p).slice(0,2)
    // Only show the current leg of the journey. At phone scale the two
    // arm vessels would otherwise overlap and hide the direction.
@@ -114,6 +151,7 @@ function routeGuide(viewer){
    const line='M'+leg.join('L')
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
+   exchange(progress,point,layout)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    if(offset!==null){

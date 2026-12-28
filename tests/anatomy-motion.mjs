@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated,oxygenOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -481,6 +481,19 @@ assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
   [null,36,18,0,0,0,18,36])
+// CO₂ moves out of blood at the lung and into blood at the hand.
+// Rewinding either stop must restore the same phase.
+for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
+  const mid=(start+end)/2
+  const paused=carbonExchange(mid)
+  assert.equal(paused.outward,outward)
+  assert.ok(Math.abs(paused.phase-.5)<1e-10)
+  assert.equal(carbonExchange(start).phase,0)
+  assert.equal(carbonExchange(end).phase,1)
+  assert.deepEqual(carbonExchange(mid),paused)
+  assert.deepEqual(bloodPoint(start),bloodPoint(end))
+}
+for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
