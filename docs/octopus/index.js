@@ -173,7 +173,7 @@ export function create(){
   for(const s of [-1,1]){
     const g=group(head,[s*.57,.646,.47])
     g.rotation.y=s*.68
-    const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,30)
+    const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,40)
     socket.rotation.z=-s*.26
     // Both surfaces use the same aperture. The iris stretches between
     // its moving inner edge and a fixed outer rim hidden under the lids.
@@ -186,10 +186,14 @@ export function create(){
         const gold=new Color(0xffc658),bronze=new Color(0x492013)
         tint(mesh,(x,y,v)=>{
           const a=Math.atan2(-y,x)
-          const streaks=.23*sin(31*a+3*v)+.17*cos(51*a)+.16*sin(18*a-5*v)
-          const flecks=patch(x,y,v,14)-.5
-          const shade=.13+.52*sin(PI*v**.62)-.09*y
-          return blend(bronze,gold,shade+streaks+.44*flecks-.23*Math.exp(-v*12))
+          // Sample pigment on the resting rings. Streaks follow the opening
+          // while the darker inner rim stays distinct from the pupil.
+          const phase=a+.017*sin(9*a+3*v)+.012*cos(16*a-2*v)
+          const streaks=.17*sin(31*phase+3*v)+.15*cos(51*phase)+.11*sin(79*a-3*v)
+          const flecks=patch(x,y,v,19)-.5
+          const band=sin(PI*v**.62)
+          const shade=.17+.46*band-.07*y+.11*sin(17*a-4*v)
+          return blend(bronze,gold,shade+band*(streaks+.53*flecks)-.13*Math.exp(-v*12))
         },.36)
       }
       return (width,height)=>{
@@ -207,7 +211,7 @@ export function create(){
         mesh.geometry.boundingSphere=null
       }
     }
-    const iris=eyeSurface(true,128,14,skin)
+    const iris=eyeSurface(true,192,14,skin)
     const pupil=eyeSurface(false,48,7,paint(ink,{roughness:.3}))
     let last
     pupils.push(openness=>{
@@ -229,7 +233,8 @@ export function create(){
     tint(glint,(x,y,z,i)=>blend(dark,light,(1-((i%7)/6)**2)**3),.3)
     // Roll the skin around the opening and taper the outer fold into
     // the socket. Leave the full pupil clear at both light levels.
-    const lid=sheet(g,80,12,(u,v)=>{
+    const lidRings=16
+    const lid=sheet(g,112,lidRings,(u,v)=>{
       const a=TAU*u,c=cos(a),h=-sin(a)
       const brow=Math.max(0,h)*sin(PI*v)
       const edge=.008*sin(5*a+2*v)+.005*cos(9*a-v)
@@ -237,9 +242,11 @@ export function create(){
         .248+.058*Math.exp(-((v-.18)**2)/.016)-.205*v*v+.042*brow+edge*v]
     },skin,true)
     tint(lid,(x,y,z,i)=>{
-      const v=(i%13)/12
+      const v=(i%(lidRings+1))/lidRings
       const pigment=blend(mantleSkin(x+.31,y,z),wine,.56*patch(x,y,z,39))
-      return blend(blend(wine,pigment,Math.min(1,4*v)),sand,.23*Math.exp(-((v-.21)**2)/.009))
+      const freckles=Math.max(0,patch(x,y,z,52)-.60)
+      const rim=.23*Math.exp(-((v-.21)**2)/.009)
+      return blend(blend(wine,pigment,Math.min(1,4*v)),sand,rim+2*freckles**2*sin(PI*v))
     },.49)
     tint(socket,mantleSkin,.63)
   }

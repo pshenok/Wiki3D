@@ -264,6 +264,18 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   const irises=eyes.getObjectsByProperty('name','iris')
   assert.equal(irises.length,2)
   const initial=irises.map(m=>m.geometry.attributes.position.array.slice())
+  // Keep the opening legible against the amber band, with the same
+  // pigment attached to each vertex as the iris stretches.
+  const irisPigment=irises.map(mesh=>{
+    const {color}=mesh.geometry.attributes
+    let inner=0,band=0
+    for(let i=0;i<color.count;i+=15){
+      inner+=color.getY(i)
+      band+=color.getY(i+5)
+    }
+    assert.ok(band>2*inner)
+    return color.array.slice()
+  })
   const narrow=heights()
   assert.equal(pupilFrame(0).dim,false)
   for(let i=0;i<=60;i++){
@@ -295,6 +307,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
         assert.ok(Math.abs(edge-1)<1e-5)
         for(let k=0;k<3;k++)assert.equal(pos.array[3*(j+14)+k],initial[eye][3*(j+14)+k])
       }
+      if(i===30||i===60)assert.deepEqual(iris.geometry.attributes.color.array,irisPigment[eye])
       if(i===60)assert.deepEqual(pos.array,initial[eye])
     }
   }
