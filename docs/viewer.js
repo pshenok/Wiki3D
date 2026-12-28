@@ -136,7 +136,7 @@ export async function mount({$,openPart,icon,setPressed}){
     diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
-    const center=point.fromArray(pose.center)
+    const center=point.fromArray(cam.center??pose.center)
     camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
@@ -292,10 +292,10 @@ export async function mount({$,openPart,icon,setPressed}){
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
       if(restart){playing=false;last=0;time=position}
       buttons()
-    },({yaw,pitch,zoom=1})=>{
+    },({yaw,pitch,zoom=1,center})=>{
       // Compare the same instant from a different angle, even mid-step.
       const pose=world.view(next,aspect)
-      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom}
+      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom,center}
       playing=false
       last=0
       buttons()

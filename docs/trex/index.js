@@ -21,6 +21,9 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+// Orbit the forward foot itself so its claws stay in view when turned.
+export const footView={center:[-.22,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.05}
+
 export const jawViews={
   side:{yaw:0,pitch:0,zoom:1.08},
   front:{yaw:-Math.PI/2,pitch:0,zoom:1.28}
@@ -158,9 +161,22 @@ export function create(){
     for(let i=-1;i<=1;i++){
       const x=dx-.066+.136*i*i,z=k+i*.284
       const skin=digits.legs[1+i*s]
-      tube(legs,[[.626+dx,.158,k],[.389+dx,.143,k+i*.131],[x+.13,.106,z],[x,.093,z]],u=>.127-.042*u-.009*sin(3*Math.PI*u)**2-.012*u**12,skin,21,12)
-      oval(legs,[x,.093,z],[.095,.085,.085],skin)
-      hook(legs,[x+.006,.096,z],[x-.174,.022,z+i*.036],.083,claw)
+      // A continuous pad fans out from the foot. Keep the underside
+      // smooth and shape the folds on the upper surface only.
+      sheet(legs,14,30,(u,v)=>{
+        const top=cos(TAU*u),spread=1-(1-v)**1.55
+        const radius=.122-.041*v+.008*sin(5*Math.PI*v)
+        const fold=.011*Math.max(0,top)*sin(9*Math.PI*v)**4
+        const taper=(1-.34*Math.max(0,(v-.86)/.14)**2)*Math.min(1,v*10)
+        return [.626+dx+(x-.036-.626-dx)*v,
+          .096+.062*(1-v)**2+top*(radius*taper-fold),
+          k+(z-k)*spread-sin(TAU*u)*radius*taper]
+      },skin,true)
+      // Match the last pad ring exactly, then curve down to the claw tip.
+      sheet(legs,14,8,(u,v)=>{
+        const r=.081*.66*(1-v)**.72
+        return [x-.036-.138*v,.096-.074*v*v+r*cos(TAU*u),z+i*.036*v-r*sin(TAU*u)]
+      },claw,true)
     }
     const z=.736*s
     tube(arms,[[-.965,2.394,z*.68],[-1.024,2.148,z*.91],[-1.031,1.88,z],[-1.346,1.754,z]],u=>.19-.11*u,hide,22,14)
@@ -214,6 +230,28 @@ export function create(){
     return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
   }
   function articleDiagram(article,id,refresh,lookAt){
+    if(id==='legs'){
+      const views=document.createElement('div')
+      views.className='bite-views'
+      views.innerHTML='<button>Both legs</button><button>Foot close-up</button>'
+      views.firstChild.onclick=()=>lookAt(view('legs'))
+      views.lastChild.onclick=()=>lookAt(footView)
+      const note=document.createElement('div')
+      note.className='bite-stage'
+      note.setAttribute('aria-live','polite')
+      const captions=['Which toe reaches farthest? Press Step to compare.',
+        '1 of 3 · Start with the inner toe.',
+        '2 of 3 · The middle toe reaches farthest.',
+        '3 of 3 · The outer toe completes the fan.']
+      article.querySelector('.latin').after(views,note)
+      return (t,shown,playing)=>{
+        views.hidden=note.hidden=shown!=='legs'
+        const text=captions[Math.floor(t/interval+1e-6)%captions.length]
+        const live=playing?'off':'polite'
+        if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+        if(note.textContent!==text)note.textContent=text
+      }
+    }
     if(id!=='jaws')return
     const note=document.createElement('div')
     note.className='bite-stage'

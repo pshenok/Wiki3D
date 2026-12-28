@@ -339,6 +339,39 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.ok(point(lower,10).distanceTo(tooth)<1e-6)
 }
 
+// Each forward claw meets a toe pad along a closed ring. The close-up
+// frames all three tips and shows the extra reach of the middle toe.
+{
+  const {create,footView}=await import('../docs/trex/index.js')
+  const rex=create()
+  const {center,yaw,pitch,zoom}=footView
+  const half=rex.view('legs').span/(2*zoom)
+  const camera=new T.OrthographicCamera(-half,half,half,-half,.01,300)
+  const target=new T.Vector3(...center)
+  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  const parts=rex.targets.legs.children
+  const vertices=m=>{
+    const p=m.geometry.attributes.position
+    return Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
+  }
+  const claws=vertices(parts.find(m=>m.material.color.getHex()===0x342b24))
+  const points=new Set(claws.map(v=>v.toArray().join()))
+  for(const mesh of parts.filter(m=>m.material.name.startsWith('legs digit'))){
+    const pad=vertices(mesh)
+    assert.ok(pad.every(v=>v.y>=0))
+    assert.equal(pad.filter(v=>points.has(v.toArray().join())).length,28)
+  }
+  const tips=claws.filter(v=>v.z<0&&v.y<.023).map(v=>v.project(camera))
+  assert.ok(tips.every(p=>Math.abs(p.x)<.8&&Math.abs(p.y)<.8))
+  const distinct=[...new Map(tips.map(v=>[v.x,v])).values()].sort((a,b)=>a.x-b.x)
+  assert.equal(distinct.length,3)
+  const [outer,middle,inner]=distinct
+  assert.ok(middle.x-outer.x>.4&&inner.x-middle.x>.4)
+  assert.ok(middle.y<outer.y&&middle.y<inner.y)
+}
+
 // Step counts matching digits on both sides together, then clears the guide.
 {
   const rex=(await import('../docs/trex/index.js')).create()
