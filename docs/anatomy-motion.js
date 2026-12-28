@@ -13,17 +13,23 @@ export function sharedPosition(hash,key){
 
 // The muscle layer and guide overlays can be hidden independently.
 // Keep the original percentage-only links as the default view.
-export function motionPosition(percent,guided,muscles){
-  return {percent,suffix:(muscles?'':'-bones')+(guided?'':'-plain')}
+export function motionPosition(percent,guided,muscles,mode='',slow=false){
+  const layers=(muscles?'':'-bones')+(guided?'':'-plain')
+  return {percent,suffix:layers+(mode?'-'+mode:'')+(slow?'-slow':'')}
 }
 export function sharedMotion(hash,key,motion){
+  // Restore pacing without starting playback, even for a repeating lesson.
+  const slow=hash.endsWith('-slow')
+  if(slow)hash=hash.slice(0,-5)
+  const mode=hash.endsWith('-loop')?'loop':hash.endsWith('-steps')?'steps':''
+  if(mode)hash=hash.slice(0,-mode.length-1)
   const guided=!hash.endsWith('-plain')
   if(!guided&&!motion.guide)return null
   const pose=guided?hash:hash.slice(0,-6)
   const muscles=!pose.endsWith('-bones')
   if(!muscles&&!motion.hasMuscles)return null
   const percent=sharedPosition(muscles?pose:pose.slice(0,-6),key)
-  return percent===null?null:{percent,guided,muscles}
+  return percent===null?null:{percent,guided,muscles,mode,slow}
 }
 
 // Organ lessons share the same percentage format as joint movements,
@@ -129,6 +135,12 @@ export function motionControls(article,icon,motion,change,initial=null){
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
+  if(initial?.mode==='steps')autoPause.setAttribute('aria-pressed','true')
+  if(initial?.mode==='loop')loop.setAttribute('aria-pressed','true')
+  if(initial?.slow){
+    speed=.5
+    slow.setAttribute('aria-pressed','true')
+  }
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
@@ -201,7 +213,11 @@ export function motionControls(article,icon,motion,change,initial=null){
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
-    get position(){return motionPosition(motionPercent(progress),guided,muscles)},
+    get position(){
+      const mode=autoPause.getAttribute('aria-pressed')==='true'?'steps':
+        loop.getAttribute('aria-pressed')==='true'?'loop':''
+      return motionPosition(motionPercent(progress),guided,muscles,mode,speed===.5)
+    },
     get muscles(){return muscles},
     showMuscles(show){muscles=show;paint()},
     get guided(){return guided},

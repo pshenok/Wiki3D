@@ -49,15 +49,17 @@ for(let i=0;i<=100;i++){
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)
   for(const [key,motion] of [['hands',wristMotion],['thigh',kneeMotion],['feet',ankleMotion],['shin',ankleMotion],['calf',ankleMotion]]){
     for(const guided of [true,false])for(const muscles of [true,false]){
-      const {percent,suffix}=motionPosition(i,guided,muscles)
-      const hash='#'+key+'@'+percent+suffix
-      assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles})
+      for(const mode of ['','steps','loop'])for(const slow of [true,false]){
+        const {percent,suffix}=motionPosition(i,guided,muscles,mode,slow)
+        const hash='#'+key+'@'+percent+suffix
+        assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles,mode,slow})
+      }
     }
   }
 }
 assert.equal(sharedMotion('#hands@50-plain','hands',{}),null)
 assert.equal(sharedMotion('#femur@50-bones','femur',hipMotion),null)
-for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-']){
+for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-','-slow-loop','-loop-steps','-steps-loop','-slow-slow','-steps-steps','-loop-plain']){
   assert.equal(sharedMotion('#hands@50'+suffix,'hands',wristMotion),null)
 }
 for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hands@2.5','#hands@25@0','#hands@05','#hands@2x']){
