@@ -869,6 +869,18 @@ const {syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,
 }
 {
   const clock=heartbeat()
+  assert.equal(clock(0,'once',0),0)
+  for(let ms=100;ms<=slowBeatMs;ms+=100){
+    assert.ok(Math.abs(clock(ms,'once')-ms/slowBeatMs)<1e-12)
+  }
+  assert.equal(clock(slowBeatMs+100,'once'),1)
+  assert.equal(clock(0,0),1)
+  assert.equal(clock(),1)
+  assert.equal(clock(0,'once',0),0)
+  assert.equal(clock(150,'once'),150/slowBeatMs)
+  const held=clock(0,0)
+  assert.equal(clock(5000,'once'),held)
+  assert.equal(clock(5100,.25),advanceBeat(held,100,false,false,.25))
   const step=()=>clock(0,0,nextBeatStop(clock()))
   for(const stop of [squeezed,1,squeezed,1]){
     assert.equal(step(),stop)

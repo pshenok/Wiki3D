@@ -141,7 +141,7 @@ function setRate(rate,seek){
  const phase=phaseAt(0,0,seek)
  const speed=article.querySelector('.lung-speed')
  if(speed){
-   for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,Number(button.dataset.rate)===rate)
+   for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,button.dataset.rate===String(rate))
    article.querySelector('.detail-note').setAttribute('aria-live',rate?'off':'polite')
    showBeatCaption(speed,phase)
  }
@@ -268,7 +268,17 @@ function detailControls(){
    step.ariaLabel='Next heartbeat step'
    step.onclick=()=>{pausedByUser=true;setRate(0,nextBeatStop(phaseAt()))}
    speed.append(step)
-   speed.insertAdjacentHTML('beforeend',beatSliderMarkup)
+   const cycle=document.createElement('div')
+   cycle.innerHTML=beatSliderMarkup
+   const single=document.createElement('button')
+   single.textContent='One beat'
+   single.ariaLabel='One beat in slow motion'
+   single.title='Watch one slow heartbeat and stop'
+   single.dataset.rate='once'
+   setPressed(single,beatRate==='once')
+   single.onclick=()=>{pausedByUser=false;setRate('once',0)}
+   cycle.append(single)
+   speed.append(cycle)
    const slider=speed.querySelector('input')
    slider.hidden=beatRate===1
    slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
@@ -570,8 +580,13 @@ function renderFrame(t,autoplay){
  if(engine){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
    const wholeHeart=showsHeartbeat()
-   const running=wholeHeart&&(heart?heart.playing:beatRate>0)&&!document.hidden&&!pop.open
+   let running=wholeHeart&&(heart?heart.playing:!!beatRate)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
+   if(running&&!heart&&beatRate==='once'&&phase===1){
+     running=false
+     pausedByUser=true
+     setRate(0)
+   }
    if(wholeHeart&&!heart&&beatRate!==1)showBeatCaption(article.querySelector('.lung-speed'),phase)
    const beat=wholeHeart&&(heart?running:phase!==null)
    const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0

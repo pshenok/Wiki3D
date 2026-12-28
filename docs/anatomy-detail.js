@@ -148,7 +148,9 @@ export function heartbeat(){
     if(seek!==undefined){phase=seek;previous=null}
     if(rate){
       phase??=0
-      if(previous!==null)phase=advanceBeat(phase,time-previous,false,false,rate)
+      // A single cycle uses the same teaching speed as the heart article.
+      const once=rate==='once'
+      if(previous!==null)phase=advanceBeat(phase,time-previous,once,once,once?1:rate)
     }
     previous=rate?time:null
     return phase
