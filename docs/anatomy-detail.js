@@ -10,9 +10,18 @@ export const pairedArticles=new Map([
 
 // The five lobes have numeric mesh IDs. Keep the same colour for each
 // corresponding lobe on both sides, only in the single-lung study view.
-const lobes={
-  lobe85:['r','f59884'],lobe86:['r','dc774c'],lobe87:['r','ab5069'],
-  lobe88:['l','f59884'],lobe89:['l','ab5069']
+export const lobes={
+  lobe85:['r','f59884','upper'],lobe86:['r','dc774c','middle'],lobe87:['r','ab5069','lower'],
+  lobe88:['l','f59884','upper'],lobe89:['l','ab5069','lower']
+}
+
+// The full lung surface would obscure the highlighted lobe from behind.
+export function highlightLobe(parts,name){
+  if(!lobes[name]||!parts.some(d=>d.name===name))return parts
+  return parts.filter(d=>lobes[d.name]).map(d=>d.name===name
+    ?{...d,style:[1,d.style[1],1,0]}
+    :{...d,cutaway:true,style:[1,'91bace',.22,1]}
+  ).sort((a,b)=>a.style[3]-b.style[3])
 }
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}

@@ -14,7 +14,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {highlightLobe,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -927,6 +927,17 @@ for(const [key,initial] of pairedArticles){
       const lobes=parts.filter(d=>d.name.startsWith('lobe'))
       assert.equal(lobes.length,side==='l'?2:3)
       assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      const colors=parts.map(d=>d.style.slice())
+      for(const target of lobes){
+        const study=highlightLobe(parts,target.name)
+        assert.equal(study.length,lobes.length)
+        assert.equal(study[0].name,target.name)
+        assert.equal(study[0].style[1],target.style[1])
+        assert.equal(study[0].style[2],1)
+        assert.ok(study.slice(1).every(d=>d.cutaway&&d.style[2]<.3))
+      }
+      assert.equal(highlightLobe(parts,side==='l'?'lobe86':'lobe88'),parts)
+      assert.deepEqual(parts.map(d=>d.style),colors)
       assert.ok(parts.some(d=>d.name==='lung_'+side))
       assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
       assert.deepEqual(both.map(d=>d.style),original)
