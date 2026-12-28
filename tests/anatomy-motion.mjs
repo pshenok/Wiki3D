@@ -836,6 +836,12 @@ for(const [w,h,mobile,compactLandscape] of [
     assert.equal(side,-1)
     assert.ok(ty-lines*8>=55&&tx-width>=10)
     assert.ok(x-tx>=21&&x-tx<=Math.ceil(Math.min(w*.23,145)))
+    const overview=mobile?{right:121,bottom:48}:{right:170,bottom:74}
+    for(const x of [12,w-48]){
+      const label=foodLabel(x,33,width,lines,{...layout,overview})
+      assert.ok(label.ty-lines*8>=overview.bottom+7)
+      assert.equal(label.side,x===12?1:-1)
+    }
     const other=foodLabel(30,100,width,lines,layout)
     assert.ok(other.tx-30<=Math.ceil(Math.min(w*.23,145)))
   }

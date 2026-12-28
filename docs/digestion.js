@@ -113,7 +113,7 @@ export function digestiveScene(viewer,sceneParts){
 }
 // Leave space for the overview button, camera tools and bottom controls.
 // Prefer one side throughout a stage, even when the food changes direction.
-export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape},below=false){
+export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape,overview},below=false){
   if(x<0||x>w||y<0||y>h)return null
   const half=lines*8
   const ty=Math.max(half+8,Math.min(y+(below?12:-12),h-half-(compactLandscape?47:68)))
@@ -123,10 +123,16 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape},below=fa
   const offset=Math.max(60,Math.min(w*.23,145))
   // Keep the leader near the bite when panning moves it past the center.
   const tx=Math.min(right,x+offset,Math.max(x+26,w/2+offset))
-  if(tx>=x+21)return {tx,ty,side:1}
+  // After a pan even a right-facing label can land under Overview.
+  // Keep its leader close to the bite by moving only the text row.
+  const clearTop=overview?overview.bottom+7:55
+  if(tx>=x+21){
+    const row=overview&&tx<overview.right+6?Math.max(ty,clearTop+half):ty
+    if(row+half<=h-(compactLandscape?47:68))return {tx,ty:row,side:1}
+  }
   // When the zoom buttons block the right side, slide the opposite
   // label below Overview even if the bite is near the top edge.
-  const row=Math.max(55+half,ty)
+  const row=Math.max(clearTop+half,ty)
   if(left<=x-21&&row+half<=h-(compactLandscape?47:68)){
     return {tx:Math.max(left,x-offset,Math.min(x-26,w/2-offset)),ty:row,side:-1}
   }

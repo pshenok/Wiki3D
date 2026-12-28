@@ -75,7 +75,7 @@ const demonstrations=[
 ]
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
-let demo,motionScene,demoTimer
+let demo,motionScene,demoTimer,overview
 const guides=document.createElement('button')
 guides.id='motionGuides'
 guides.hidden=true
@@ -784,9 +784,13 @@ function size(){
    travel=Math.max(1,Math.min(cx-left,right-cx)-24)
    moveDivider(position)
  }
- if(mobile.matches&&demo?.active&&demo.motion.centerY){
-   const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
-   cy=demo.motion.centerY(cy,baseScale,barTop)
+ if(demo?.active){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   overview={right:home.right-area.left,bottom:home.bottom-area.top}
+   if(mobile.matches&&demo.motion.centerY){
+     const barTop=$('#bar').getBoundingClientRect().top-area.top
+     cy=demo.motion.centerY(cy,baseScale,barTop)
+   }
  }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
@@ -816,7 +820,7 @@ function camera(){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
  }
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,compactLandscape:compactLandscape.matches,rot})
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{overview,progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,compactLandscape:compactLandscape.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
