@@ -11,7 +11,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {structureContext,veinZoomOrigin} from './anatomy-detail.js'
+import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop,singleBeatStart,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -225,6 +225,19 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
+     if(inBody&&(regions||spine||skull)){
+       spin(false)
+       if(selection===value)return
+       // Reapply magnification from the fitted view so the next landmark
+       // stays in sight even when switching from head to feet.
+       const zoom=cam.zoom
+       selection=value
+       cam.dx=cam.dy=0
+       cam.zoom=Math.min(1,zoom)
+       sync()
+       if(value&&zoom>1)zoomAtMarker(zoom)
+       return
+     }
      // Compare the two layers without leaving the body or moving the camera.
      if(inBody&&intestine){
        const refit=!!value!==!!selection
@@ -732,13 +745,13 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- if(Object.hasOwn(vesselRegions,focus)){
+ if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull')){
    const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
    const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
    if(target){
      camera()
      const point=project(target,view,scale,cx,H/2)
-     const origin=veinZoomOrigin(point,{w:W,h:H,cx,cy,zoom:cam.zoom},clamp(cam.zoom*factor,.5,6))
+     const origin=regionZoomOrigin(point,{w:W,h:H,cx,cy,zoom:cam.zoom},clamp(cam.zoom*factor,.5,6))
      return zoomBy(factor,...origin)
    }
  }
