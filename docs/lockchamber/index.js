@@ -90,6 +90,59 @@ function draftComparison(panel,measure){
     if(note.textContent!==text)note.textContent=text
   }
 }
+// Stop before either pair swings, so an open gate never gives away the answer.
+export const gateQuestions=[3,4.5,9,10.5]
+export function matchingGate(time){
+  const {fraction}=cycle(time)
+  return fraction===1?'Upper':fraction===0?'Lower':'Neither'
+}
+function gateChallenge(panel,controls,caption,refresh){
+  const start=document.createElement('button')
+  start.textContent='Try the gate challenge'
+  const quiz=document.createElement('section')
+  quiz.className='lock-quiz'
+  quiz.hidden=true
+  quiz.innerHTML=`<strong>Which gates can open now?</strong>
+    <div role="group" aria-label="Which gates can open now?">
+      <button>Upper</button><button>Lower</button><button>Neither</button>
+    </div>
+    <output></output>
+    <div><button>Back to stages</button><button>Next level</button></div>`
+  panel.append(start,quiz)
+  const choices=quiz.querySelectorAll('[role=group] button')
+  const note=quiz.querySelector('output')
+  const [back,next]=quiz.lastElementChild.children
+  let round=-1
+  function show(index){
+    round=index
+    controls.hidden=caption.hidden=start.hidden=index>=0
+    quiz.hidden=index<0
+    if(index<0)return
+    note.textContent='Compare the blue lines on each side of each gate.'
+    next.hidden=true
+    refresh(true,gateQuestions[index])
+    choices[0].focus()
+  }
+  start.onclick=()=>show(0)
+  back.onclick=()=>{show(-1);start.focus()}
+  next.onclick=()=>show((round+1)%gateQuestions.length)
+  for(const button of choices)button.onclick=()=>{
+    const answer=matchingGate(gateQuestions[round])
+    const correct=button.textContent===answer
+    next.hidden=!correct
+    if(correct){
+      note.textContent=answer==='Neither'?'Right! The middle level differs from both canals.':
+        'Right! The water lines match at the '+answer.toLowerCase()+' gates.'
+    }else{
+      note.textContent=button.textContent==='Neither'?'Look again. Two water lines match.':
+        'Try again. The yellow bar shows a difference at the '+button.textContent.toLowerCase()+' gates.'
+    }
+  }
+  // Playback, stepping and reset all return to the live stage captions.
+  return (t,playing)=>{
+    if(round>=0&&(playing||t!==gateQuestions[round]))show(-1)
+  }
+}
 function levelComparison(article,id,refresh,measure){
   // The guided journey already has its own prediction prompt.
   const gates=id==='gates'
@@ -107,9 +160,11 @@ function levelComparison(article,id,refresh,measure){
     controls.append(button)
     return button
   })
+  const challenge=id==='water'?gateChallenge(panel,controls,caption,refresh):null
   article.querySelector('.latin').after(panel)
   let previous
-  return t=>{
+  return (t,shown,playing)=>{
+    challenge?.(t,playing)
     const {phase,fraction}=cycle(t)
     compare?.(phase,fraction)
     const index=gates?upperStage(t):phase

@@ -167,6 +167,11 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
 .lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
 .lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.lock-levels>button{width:100%;color:var(--cyan)}
+.lock-quiz>div{display:flex;gap:5px;margin-top:5px}
+.lock-quiz button{flex:1}
+.lock-quiz output{display:block;min-height:2.8em;margin-top:5px}
+.lock-quiz>div:last-child button:last-child{color:var(--cyan)}
 .lock-levels span{display:block;min-height:3em}
 #article:has(.lock-levels){container:lock-article / size}
 @container lock-article (max-height:340px){

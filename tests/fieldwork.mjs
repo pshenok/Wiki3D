@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -381,6 +381,17 @@ for(const i of [1,2]){
   close(poses[1][i],poses[3][i])
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
+// The challenge must hide the answer in the gate pose, even at equal levels.
+const closedPose=gateQuestions.map(t=>{
+  canal.update(t,'water')
+  assert.ok(canal.status(t)<4)
+  const height=middle.position.y
+  const match=height===poses[0][1]?'Lower':height===poses[2][1]?'Upper':'Neither'
+  assert.equal(matchingGate(t),match)
+  return gates.map(g=>g.rotation.y)
+})
+assert.deepEqual(gateQuestions.map(matchingGate),['Neither','Upper','Neither','Lower'])
+for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 // The five horizontal braces swing with each leaf as one rigid frame.
