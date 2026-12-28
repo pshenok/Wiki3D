@@ -162,8 +162,46 @@ split.textContent='Split'
 split.title=split.ariaLabel='Split view with bones on the left and muscles on the right'
 const seam=document.createElement('div')
 seam.id='layerSeam'
-seam.setAttribute('aria-hidden','true')
-$('#viewer').append(seam)
+const grip=document.createElement('div')
+grip.tabIndex=0
+grip.setAttribute('role','slider')
+grip.setAttribute('aria-label','Bones and muscles divider')
+grip.title='Drag or use arrow keys to reveal bones on the left and muscles on the right'
+grip.textContent='↔'
+seam.append(grip)
+space.append(seam)
+let position=50,seamX,gripY,travel,dragStart
+function moveDivider(value){
+ position=clamp(Math.round(value),0,100)
+ seamX=cx+travel*(position-50)/50
+ seam.style.left=seamX+'px'
+ grip.setAttribute('aria-valuenow',position)
+ grip.setAttribute('aria-valuetext',position===50?'Centered':Math.abs(position-50)*2+'% toward '+(position<50?'muscles':'bones'))
+ request()
+}
+grip.onpointerdown=e=>{
+ e.stopPropagation()
+ if(e.button!==0||dragStart)return
+ grip.setPointerCapture(e.pointerId)
+ dragStart={id:e.pointerId,x:e.clientX,position}
+ highlight('')
+}
+grip.onpointermove=e=>{
+ e.stopPropagation()
+ if(e.pointerId!==dragStart?.id)return
+ previewMotion()
+ moveDivider(dragStart.position+(e.clientX-dragStart.x)*50/travel)
+}
+grip.onlostpointercapture=e=>{
+ if(e.pointerId===dragStart?.id)dragStart=null
+}
+grip.onkeydown=e=>{
+ const steps={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100}
+ if(!Object.hasOwn(steps,e.key))return
+ e.stopPropagation()
+ e.preventDefault()
+ moveDivider(position+steps[e.key])
+}
 $('#bar').append(split,compare)
 let comparingLayers=false
 split.onclick=()=>{
@@ -727,7 +765,15 @@ function size(){
    cy=H*.493
  }
  if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
- if(!seam.hidden)seam.style.left=cx+'px'
+ if(!seam.hidden){
+   const origin=space.getBoundingClientRect().left
+   const left=mobile.matches?0:$('#modes').getBoundingClientRect().right-origin
+   const right=$('.tools').getBoundingClientRect().left-origin
+   gripY=H*.56
+   grip.style.top=gripY+'px'
+   travel=Math.max(1,Math.min(cx-left,right-cx)-24)
+   moveDivider(position)
+ }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
@@ -749,7 +795,9 @@ function camera(){
    const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
- view={rot,center,split:!seam.hidden,extent:[2*scale/plotWidth,2*scale/H]}
+ // The canvas extends beyond the viewport when the model is off center.
+ const splitAt=seam.hidden ? .5 : .5+(seamX-cx)/plotWidth
+ view={rot,center,split:!seam.hidden,splitAt,extent:[2*scale/plotWidth,2*scale/H]}
  if(motionScene?.marker&&motionScene.point){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
@@ -867,7 +915,7 @@ function renderFrame(t,autoplay){
    const beat=wholeHeart&&(heart?running:phase!==null)
    const pulse=heart&&wholeHeart?heart.tick(t,running,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()):beat?beatFrame(phase%1).pulse:0
    const moving=autoplay||!!settleTimer||(dragged&&points.size>0)
-   const next=[focus,layer,view.split,inBody,full,moving,...view.center,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
+   const next=[focus,layer,view.split,view.splitAt,inBody,full,moving,...view.center,cam.yaw,cam.pitch,cam.zoom,cam.dx,cam.dy].join(',')
    if(next===lastDraw&&!beat&&!autoplay){placeTags();return}
    lastDraw=next
    const amount=breath?.active?expansion(breath.phase):0
@@ -982,7 +1030,8 @@ function placeTags(){
      else X=inset
    }
    const len=(X-x)*side
-   const hide=(view.split&&(x-cx)*side<7)||markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
+   const blocked=view.split&&((x-seamX)*side<7||(Math.abs(x-seamX)<42&&Math.abs(y-gripY)<42))
+   const hide=blocked||markers.some(p=>Math.hypot(p.x-x,p.y-y)<14)||
      overlapsMarker(x,y,bar)||overlapsMarker(x,y,dock)||
      (full&&['trachea','colon','small'].includes(key))||x<8||x>W-8||y<10||y>H-12||Y>bot||len<(tiny?10:26)||(Y>barTop-16&&Math.abs(X-cx)<170)
    el.style.display=hide?'none':''
@@ -1106,6 +1155,7 @@ function articlePose(){
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){
+ if(!seam.hidden)position=50
  highlight('')
  spin(false);cam=pose()
  if(demo?.active)cam.yaw=demo.motion.yaw

@@ -266,7 +266,7 @@ export function software(canvas) {
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
         project(item,view,width*factor,height*factor,projected)
         // The split is in canvas coordinates, even for cropped 2x samples.
-        const clipLeft=view.split&&item.group==='muscles'?Math.max(0,Math.floor(width/2)*factor-left):0
+        const clipLeft=view.split&&item.group==='muscles'?Math.max(0,Math.floor(width*(view.splitAt??.5))*factor-left):0
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top,clipLeft)
       }
       if(!moving){

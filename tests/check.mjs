@@ -1450,7 +1450,9 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
   // The split follows the screen, even when the body is off center.
   const chest={...triangle('ribs',.2,.2),key:'chest',group:'muscles'}
   for(const parts of [[ribs,chest],[chest,ribs]]){
-    const split={...view,center:[.01,0,0],split:true}
+    const split={...view,center:[.01,0,0],split:true,extent:[4,2]}
+    assert.equal(pick(parts,{...split,splitAt:.55},.02,0,'muscles'),'ribs')
+    assert.equal(pick(parts,{...split,splitAt:.45},-.02,0,'muscles'),'chest')
     assert.equal(pick(parts,split,-.02,0,'muscles'),'ribs')
     assert.equal(pick(parts,split,.02,0,'muscles'),'chest')
     assert.equal(pick(parts,view,-.02,0,'muscles'),'chest')
