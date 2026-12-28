@@ -330,6 +330,18 @@ console.log('Lunar phase order, Earth-facing camera and sunlight OK')
   const angles=()=>[short,middle,long].map(bob=>bob.rotation.z)
   experiment.update(0)
   const start=angles()
+  // Each Step prompt depends on which bobs just reached the starting side.
+  const returns=['','S','M','SL','','SM','','SL','M','S','','SML']
+  let timeAtStep=0
+  for(const expected of returns){
+    const before=experiment.trips(timeAtStep)
+    timeAtStep=experiment.nextStep(timeAtStep)
+    experiment.update(timeAtStep)
+    const names=['S','M','L']
+    assert.equal(names.filter((_,i)=>angles()[i]===start[i]).join(''),expected)
+    const after=experiment.trips(timeAtStep)
+    assert.equal(names.filter((_,i)=>after[i]===before[i]+1).join(''),expected)
+  }
   for(const [time,counts] of [[0,[0,0,0]],[1.999,[0,0,0]],[4,[2,1,1]],[6,[3,2,1]],[12,[6,4,3]],[2,[1,0,0]]]){
     experiment.update(time)
     assert.deepEqual(experiment.trips(time),counts)

@@ -2,6 +2,23 @@ import {model,metal,bead,bar,path,sky,coral,aqua,tau} from '../lib/forms.js'
 // A short pendulum completes a round trip in two model seconds.
 // Use the same period for the animation and the completed-trip counters.
 const period=length=>2*Math.sqrt(length)
+// Step visits every second of the first shared cycle. Later cycles have
+// higher counts, so keep the first-trip prompts out of those pauses.
+const checkpoints=[
+  'One long trip takes 4 s. How many short trips fit?',
+  'Short is halfway. Why is its count still zero?',
+  'Short is back. Only a full round trip counts.',
+  'Middle is back. Who is still on the first trip?',
+  'Two short trips take as long as one long trip.',
+  'Short is halfway again. Who returns with it next?',
+  'Short and middle return. Long is on the other side.',
+  'Long is heading back. Will short get there too?',
+  'Short and long return together. What about middle?',
+  'Middle finishes its third trip, one second later.',
+  'Short has made 5 trips. Long has made 2½.',
+  'One more second. Which ones will return together?',
+  'All three return together after 6, 4 and 3 trips.'
+]
 export function create(){
   const {root,part,targets}=model()
   const steel=metal(0x93b8da)
@@ -56,17 +73,14 @@ export function create(){
           if(node.textContent!==value)node.textContent=value
         })
       }
-      const stop=!playing&&stops.includes(t)?t:-1
+      const stop=!playing&&Number.isInteger(t)&&checkpoints[t]?t:-1
       if(stop===previousStop&&shown===previousView)return
       previousStop=stop
       previousView=shown
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
-      const text=stop===0?'One long trip takes 4 s. How many short trips fit?':
-        stop===4?'Two short trips take as long as one long trip.':
-        stop===6?'Short and middle return. Long is on the other side.':
-        stop===12?'All three return together after 6, 4 and 3 trips.':
-        shown?'Choose Whole model to watch all three together.':'Watch the shorter pendulums return more often.'
-      hint.textContent=text
+      hint.textContent=checkpoints[stop]??(shown?
+        'Choose Whole model to watch all three together.':
+        'Watch the shorter pendulums return more often.')
     }
   }
   return {root,targets,update,view,trips,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
