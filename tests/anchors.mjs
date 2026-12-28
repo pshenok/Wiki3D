@@ -144,7 +144,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   const bulb=octopus.targets.mantle.children[0]
   // The same pattern must return after scrubbing. Pigment stays attached
   // to the vertices, and only the skin moves, not the water markers.
-  const {relief}=await import('../docs/octopus/skin.js')
+  const {relief,pigmentControl}=await import('../docs/octopus/skin.js')
   const surface=bulb.children[0].geometry.clone()
   const {position,normal,color}=surface.attributes
   const smooth=position.array.slice(),pigment=color.array.slice()
@@ -165,6 +165,21 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.deepEqual(position.array,smooth)
   setHeight(1)
   assert.deepEqual(position.array,rough)
+  assert.deepEqual(color.array,pigment)
+  const shade=pigmentControl(surface)
+  shade(0)
+  const pale=color.array.slice()
+  shade(1)
+  assert.ok(color.array.every((v,i)=>v>=0&&v<=pigment[i]&&v<=pale[i]&&pale[i]<=1))
+  assert.ok(color.array.some((v,i)=>pale[i]-v>.5))
+  assert.deepEqual(position.array,rough)
+  const revision=color.version
+  shade(1)
+  assert.equal(color.version,revision)
+  setHeight(0)
+  shade(0)
+  assert.deepEqual(color.array,pale)
+  shade(.5)
   assert.deepEqual(color.array,pigment)
   // The cutaway and the moving mantle must always agree on the stroke.
   for(let i=0;i<120;i++){

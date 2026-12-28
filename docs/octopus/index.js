@@ -1,4 +1,4 @@
-import {patch,relief,skinControl} from './skin.js'
+import {patch,relief,pigmentControl,skinControl} from './skin.js'
 import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
 import {Color,ConeGeometry} from '../lib/three.module.min.js'
@@ -138,7 +138,8 @@ export function create(){
   },skin,true),mantleSkin,.57)
 
   const raise=relief(dome.geometry)
-  let texture=.35
+  const shade=pigmentControl(dome.geometry)
+  let texture=.35,pigment=.5
 
   // One continuous collar flares between the eight arm roots.
   const head=group(eyes)
@@ -284,6 +285,7 @@ export function create(){
   let counting=false
   function update(t=0,id=''){
     raise(id==='mantle'?texture:.35)
+    shade(id==='mantle'?pigment:.5)
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
@@ -384,8 +386,10 @@ export function create(){
       let time=0,panel
       if(id==='mantle'){
         texture=.35
-        panel=skinControl(article,amount=>{
-          texture=amount
+        pigment=.5
+        panel=skinControl(article,(height,amount)=>{
+          texture=height
+          pigment=amount
           refresh(true,time)
         })
       }

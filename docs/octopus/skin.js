@@ -44,13 +44,48 @@ export function relief(geometry){
   }
 }
 
+// Approximate the collective effect of dark chromatophores on the mantle.
+// Start each change from the original pattern so scrubbing is reversible.
+export function pigmentControl(geometry){
+  const {color}=geometry.attributes
+  const rest=color.array.slice()
+  const pale=[.82,.53,.32]
+  let last=.5
+  return amount=>{
+    if(last===amount)return
+    last=amount
+    const light=Math.max(0,1-2*amount)
+    const dark=Math.max(0,2*amount-1)
+    for(let i=0;i<rest.length;i+=3){
+      // Preserve the irregular lighter flecks even at full expansion.
+      const coverage=.84*dark*(1-.55*rest[i])
+      const exposed=light*Math.min(.85,.12+1.6*rest[i])
+      for(let k=0;k<3;k++){
+        const base=rest[i+k]
+        color.array[i+k]=base*(1-coverage)+exposed*(pale[k]-base)
+      }
+    }
+    color.needsUpdate=true
+  }
+}
+
 export function skinControl(article,change){
   const panel=document.createElement('div')
   panel.className='mantle-skin'
   panel.innerHTML='<label>Smooth<input type="range" aria-label="Raise skin bumps" min="0" max="100" value="35">Raised</label>'+
-    '<span>Slide to raise the bumps called papillae. They help an octopus blend in with rough rocks. The model enlarges them so you can see the change.</span>'
+    '<span>Raise the bumps called papillae to mimic rough rocks. The model enlarges them for clarity.</span>'+
+    '<label>Pale<input type="range" aria-label="Spread dark pigment on the mantle" min="0" max="100" value="50">Dark</label>'+
+    '<div><svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="31" fill="#ffd7ab"/>'+
+    '<path d="M-28 0H28M0-28V28M-20-20L20 20M-20 20L20-20" stroke="#c57754" stroke-width="3" stroke-linecap="round"/>'+
+    '<circle r="14" fill="#702633"/></svg>'+
+    '<span>Slide toward Dark. Tiny muscles stretch a sac of color in a skin cell called a chromatophore. The pigment covers more skin.</span></div>'
   article.querySelector('.grip').after(panel)
-  const slider=panel.querySelector('input')
-  slider.oninput=()=>change(slider.valueAsNumber/100)
+  const [height,pigment]=panel.querySelectorAll('input')
+  const sac=panel.querySelector('circle:last-child')
+  height.oninput=pigment.oninput=()=>{
+    const amount=pigment.valueAsNumber/100
+    sac.setAttribute('r',4+20*amount)
+    change(height.valueAsNumber/100,amount)
+  }
   return panel
 }
