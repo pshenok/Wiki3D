@@ -116,6 +116,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-detail:has(+ .egg-context) button:nth-child(4){flex:1.8}
 .anatomy-detail.paired-context{display:grid;grid-template-columns:repeat(3,1fr)}
 .paired-context button:last-child{grid-column:1/-1}
+.skull-opacity:not([hidden]){display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:#def0ff}
+.skull-opacity label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.skull-opacity input{flex:1;min-width:0;appearance:auto;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+.skull-opacity span{width:5ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--cyan)}
+.skull-opacity button{min-height:44px;padding:0 10px;border-radius:10px;background:#193044;font-size:14px}
+@media(max-width:760px) and (max-height:690px){
+  #article .eyebrow:has(~ .skull-opacity:not([hidden])){display:none}
+  .brain-parts:has(+ .skull-opacity:not([hidden])){margin-block:4px}
+}
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
 .vessel-regions{flex-wrap:wrap}
 #article:has(.vessel-regions){container:vessel-article / size}

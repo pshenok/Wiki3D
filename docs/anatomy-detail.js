@@ -365,6 +365,21 @@ function vesselContext(items,key,selection){
   return {parts:[...selected,...background],selected,cava}
 }
 
+// Keep the current framing at both ends of the slider. At full opacity
+// the bones must write depth so rear surfaces cannot cover nearer ones.
+export function skullLayer(parts,percent){
+  // The reference surfaces intersect in places. At the solid endpoint
+  // show the skull alone so brain tissue never pokes through the bone.
+  const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
+  return visible.map(d=>d.cutaway&&(d.key==='skull'||d.key==='mandible')
+    ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1]}
+    :d)
+}
+export function sharedSkull(hash){
+  const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)
+  if(match)return {sex:match[1],selection:'skull',opacity:Number(match[2])}
+}
+
 // Draw the selected structure first so the surrounding brain can
 // remain visible as a translucent reference from any viewing angle.
 function brainContext(items,selection){

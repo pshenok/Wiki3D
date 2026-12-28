@@ -493,6 +493,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
     assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
   }
+  const {skullLayer,sharedSkull}=await import('../docs/anatomy-detail.js')
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
   assert.ok(skull.every(d=>(d.surfaceKey??d.key)==='brain'))
@@ -512,6 +513,31 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
   assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
   assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
+  for(const study of [skull,enclosed]){
+    const original=study.map(d=>d.style.slice())
+    for(const percent of [0,24,36,83,100]){
+      const layer=skullLayer(study,percent)
+      assert.equal(layer.some(d=>d.key==='brain'),percent<100)
+      assert.equal(layer.filter(d=>d.cutaway).length,3)
+      layer.forEach(d=>{
+        const source=study.find(part=>part.name===d.name)
+        if(!d.cutaway)return assert.equal(d,source)
+        assert.equal(d.style[2],percent/100)
+        assert.equal(d.style[3],percent===100?0:1)
+        assert.equal(d.vertices,source.vertices)
+      })
+      assert.deepEqual(study.map(d=>d.style),original)
+    }
+  }
+  for(const sex of [undefined,'male','female']){
+    const prefix=sex?'body-'+sex+'-':''
+    for(const opacity of [0,1,36,100]){
+      assert.deepEqual(sharedSkull('#brain@'+prefix+'skull-'+opacity),{sex,selection:'skull',opacity})
+    }
+  }
+  for(const hash of ['#skull@skull-50','#brain@skull-101','#brain@skull-01','#brain@skull--1','#brain@skull-3x']){
+    assert.equal(sharedSkull(hash),undefined)
+  }
   assert.deepEqual(body.parts.map(d=>d.style),original)
   for(const name of ['brainstem','cerebellum']){
     const {selected,parts}=structureContext(body.parts,'brain',name)

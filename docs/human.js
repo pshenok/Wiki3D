@@ -15,7 +15,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
+import {skullLayer,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -285,8 +285,9 @@ function detailControls(){
  article.querySelector('.lung-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
- const context=sharedBody(location.hash,focus)
- if(context){sex=context.sex;inBody=true}
+ const overlay=focus==='brain'?sharedSkull(location.hash):null
+ const context=overlay??sharedBody(location.hash,focus)
+ if(context?.sex){sex=context.sex;inBody=true}
  selection=context?.selection??sharedStudy(location.hash,focus)??pairedArticles.get(focus)??''
  if(focus==='pelvis'&&selection)sex=selection
  const eggPath=eggPathOrgans.includes(focus)
@@ -440,6 +441,25 @@ function detailControls(){
  // it so a second tap at the same position advances the lesson.
  const controls=article.querySelector('.anatomy-motion')??article.querySelector('.latin')
  controls.after(group)
+ if(focus==='brain'){
+   const panel=document.createElement('div')
+   panel.className='skull-opacity'
+   panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span></span></label><button>Reset</button>'
+   const slider=panel.querySelector('input')
+   if(overlay)slider.dataset.opacity=overlay.opacity
+   slider.oninput=()=>{
+     slider.dataset.opacity=slider.value
+     updateSkull(panel)
+     previewMotion()
+     request()
+   }
+   panel.querySelector('button').onclick=()=>{
+     delete slider.dataset.opacity
+     updateSkull(panel)
+     request()
+   }
+   group.after(panel)
+ }
  if(lungs){
    const speed=document.createElement('div')
    speed.className='lung-speed'
@@ -524,6 +544,21 @@ function restoreComparison(){
 }
 function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
+}
+let skullSource
+function updateSkull(panel){
+ panel.hidden=focus!=='brain'||selection!=='skull'
+ if(panel.hidden)return
+ const slider=panel.querySelector('input')
+ const value=Number(slider.dataset.opacity??(inBody?36:24))
+ slider.value=value
+ slider.setAttribute('aria-valuetext',value+'%')
+ panel.querySelector('span').textContent=value+'%'
+ items=skullLayer(skullSource,value)
+ const copy=article.querySelector('.copyLink')
+ const prefix=inBody?'@body-'+sex+'-skull':'@skull'
+ if(copy)copy.dataset.study=prefix+(inBody||slider.dataset.opacity!==undefined?'-'+value:'')
+ lastDraw=''
 }
 function sync(){
  if(focus==='pelvis'){
@@ -680,6 +715,9 @@ function sync(){
    if(region.frameParts)frame=bounds(focus,region.frameParts)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
+ skullSource=focus==='brain'&&selection==='skull'?items:null
+ const opacity=article.querySelector('.skull-opacity')
+ if(opacity)updateSkull(opacity)
  if(region?.selected){
    const target=region.cava?[region.cava]:region.selected
    if(region.cava){
