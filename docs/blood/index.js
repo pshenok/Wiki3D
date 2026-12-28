@@ -1,3 +1,4 @@
+import {passage} from './passage.js'
 import {redCell as cell} from '../lib/red-cell.js'
 import {scene,points,TAU} from '../lib/organics.js'
 const {sin,cos,PI}=Math
@@ -58,6 +59,49 @@ export function create(){
   },0xff8c74).name='cut'
   section.rotation.x=-PI/2+.34
 
+  const channel=passage(red,{group,sheet,batch,tube},membrane)
+  let crossing=false
+  function setPassage(value){crossing=value}
+  function articleDiagram(article,id,refresh){
+    setPassage(false)
+    if(id!=='red'||article.classList.contains('guided'))return
+    const panel=document.createElement('div')
+    panel.className='cell-passage'
+    panel.innerHTML='<div role="group" aria-label="Pause at a red cell shape"></div><span></span>'
+    const [row,caption]=panel.children
+    const stages=[
+      ['Disc','Where is the disc thinnest? Compare it with the cut surface.'],
+      ['Enter','The cell is wider than the narrow passage ahead. How can it fit?'],
+      ['Bend','The cell bends into a cup and slips through the narrow capillary.'],
+      ['Exit','With more room, the cell returns to its disc shape.']
+    ]
+    const buttons=stages.map(([label],i)=>{
+      const button=document.createElement('button')
+      button.textContent=label
+      button.onclick=()=>{
+        setPassage(i>0)
+        refresh(true,Math.max(0,i-1)*quarter)
+      }
+      row.append(button)
+      return button
+    })
+    article.querySelector('.latin').after(panel)
+    let previous
+    return (t,shown)=>{
+      if(panel.hidden!==!shown)panel.hidden=!shown
+      const index=crossing?1+Math.round(t/quarter)%3:0
+      if(index===previous)return
+      previous=index
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+      caption.textContent=stages[index][1]
+    }
+  }
+  function nextStep(t,id){
+    if(crossing&&id==='red'){
+      return (Math.floor(t/quarter+1e-6)+1)%3*quarter
+    }
+  }
+
   const leukocyte=group(white),pale=0xc8b0ff
   const envelope=paint(0xc1b0f9,{opacity:.24,roughness:.26,transparent:true,depthWrite:false})
   sheet(leukocyte,64,38,(u,v)=>{
@@ -104,7 +148,8 @@ export function create(){
     back.material=liquid?amber:butter
     reference.visible=compare
     reference.rotation.x=.24+.18*sin(.6*t)
-    study.visible=id==='red'
+    channel.update(crossing&&id==='red',t/quarter)
+    study.visible=id==='red'&&!crossing
     disc.rotation.x=t*PI/(2*quarter)
     const alone=id==='white'
     leukocyte.position.set(alone?0:.413*sin(.571*t),0,alone?0:.744)
@@ -151,10 +196,11 @@ export function create(){
   function view(id,aspect=1){
     if(id==='platelets')return camera([0,0,0,Math.max(1.65,3.37/Math.max(1,aspect)),.035,.055])
     if(id==='plasma')return camera([0,0,0,Math.max(4.59,8.55/Math.max(1,aspect)),.33,.15])
+    if(id==='red'&&crossing)return camera([0,0,0,Math.max(2.1,4.9/Math.max(1,aspect)),-.39,.055])
     if(id==='red')return camera([0,0,0,Math.max(1.28,2.46/Math.max(1,aspect)),0,0])
     if(id==='white')return camera([0,0,0,1.835,.176,.064])
     return camera([0,0,0,8.219/Math.min(1.494,Math.max(1,aspect)),.409,.374])
   }
   update()
-  return {root,targets,update,view,interval:quarter}
+  return {root,targets,update,view,interval:quarter,articleDiagram,nextStep,setPassage}
 }
