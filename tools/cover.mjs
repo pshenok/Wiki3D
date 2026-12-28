@@ -173,6 +173,7 @@ const presets={
   inertia:[1.33,1.12],
   pulses:[1.33,2.63],
   buoyancy:[1.33,0],
+  waterpressure:[1.33,1.9],
   seismic:[1.33,1.08],
   tsunami:[1.33,5.95],
   cones:[1.33,1.08],
