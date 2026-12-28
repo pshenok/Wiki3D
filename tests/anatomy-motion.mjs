@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -498,7 +498,7 @@ assert.deepEqual(bloodPoint(0),bloodPoint(1))
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
   assert.equal(links.size,6)
-  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:3,arteries:5,esophagus:2,stomach:3})){
+  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:4,arteries:7,esophagus:2,stomach:3})){
     const food=['esophagus','stomach'].includes(article)
     const motion=food?digestion:circulation
     const link=links.get(article)
@@ -508,7 +508,26 @@ assert.deepEqual(bloodPoint(0),bloodPoint(1))
     assert.equal(position.percent/100,motion.steps[step-1].at)
   }
 }
-assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,true,true,true,false])
+assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,false,true,true,true,true,false])
+const chambers=circulation.steps.filter(s=>s.chamber)
+assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
+  [.20,'Right atrium'],[.24,'Right ventricle'],[.55,'Left atrium'],[.60,'Left ventricle']
+])
+for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,true],[800,730,false,false]]){
+  for(const yaw of [0,Math.PI]){
+    const rot=transform(yaw,0),layout={w,h,mobile,compactLandscape,rot}
+    for(const step of circulation.steps){
+      const point=project(bloodPoint(step.at),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
+      const label=chamberLabel(step,point,layout)
+      if(!step.chamber){assert.equal(label,null);continue}
+      const {side,tx,ty}=label
+      assert.ok((tx-point[0])*side>=23)
+      assert.ok(tx+61*side>=0&&tx+61*side<=w)
+      assert.ok(ty>=70&&ty<h-60)
+      assert.equal(chamberLabel(step,[-1,0],layout),null)
+    }
+  }
+}
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
@@ -525,7 +544,7 @@ for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,
     assert.equal(stepIndex(steps,motionPercent(t)/100),stepIndex(steps,t))
   }
   const visible=steps.map(()=>0)
-  for(let frame=0;frame<200&&progress<1;frame++){
+  for(let frame=0;frame<Math.max(200,steps.length*32)&&progress<1;frame++){
     visible[stepIndex(steps,progress)]+=100
     const next=advanceMotion(steps,progress,100)
     const half=advanceMotion(steps,progress,100,1,.5)

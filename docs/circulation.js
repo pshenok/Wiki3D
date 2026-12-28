@@ -44,10 +44,12 @@ export const circulation={
  guide:routeGuide,
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
-  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
+  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
+  {from:.23,at:.24,chamber:'Right ventricle',text:'The right ventricle squeezes, pushing blood through the pulmonary artery to the lungs.'},
   {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
-  {from:.53,at:.55,text:'Blood flows through pulmonary veins to the left atrium, then into the left ventricle.'},
-  {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
+  {from:.53,at:.55,chamber:'Left atrium',text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
+  {from:.58,at:.60,chamber:'Left ventricle',text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
+  {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
   {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
 }
@@ -128,6 +130,47 @@ function carbonGuide(svg){
  }
 }
 
+// Keep the label anchored to the chamber as the cell leaves for the
+// next stop. Body right appears on screen left from the front.
+export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape}){
+ if(!step.chamber||x<0||x>w||y<0||y>h)return null
+ const preferred=(step.chamber.startsWith('Right')?-1:1)*(rot[0]<0?-1:1)
+ const ty=Math.max(71,Math.min(y+16,h-(compactLandscape?69:84)))
+ const left=compactLandscape?57:10
+ const right=w-(mobile&&!compactLandscape&&ty<157?56:10)
+ for(const side of [preferred,-preferred]){
+   const space=side===1?right-x:x-left
+   const offset=Math.min(space-61,Math.max(52,w*.18))
+   if(offset>=23)return {side,tx:x+side*offset,ty}
+ }
+ return null
+}
+function chamberGuide(svg){
+ const group=document.createElementNS(svg.namespaceURI,'g')
+ group.setAttribute('class','chamber')
+ group.innerHTML='<path stroke="#ffe0a0" stroke-width="1.5"/><text><tspan x="0" y="-2"/><tspan x="0" y="13"/></text>'
+ svg.append(group)
+ const [leader,label]=group.children
+ let last
+ return (point,layout,xy)=>{
+   const step=circulation.steps.findLast(s=>layout.progress>=s.from)
+   const anchor=step.chamber?xy(bloodPoint(step.at)):point
+   const pos=chamberLabel(step,anchor,layout)
+   group.setAttribute('display',pos?'inline':'none')
+   if(!pos)return
+   const {tx,ty,side}=pos
+   if(last!==step){
+     const [half,name]=step.chamber.split(' ')
+     label.firstChild.textContent=half
+     label.lastChild.textContent=name
+     last=step
+   }
+   label.setAttribute('text-anchor',side===1?'start':'end')
+   label.setAttribute('transform','translate('+tx+' '+ty+')')
+   leader.setAttribute('d','M'+anchor+'L'+(tx-side*6)+' '+ty)
+ }
+}
+
 function routeGuide(viewer){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('aria-hidden','true')
@@ -141,6 +184,7 @@ function routeGuide(viewer){
  viewer.insertBefore(svg,cell)
  const [outline,route,trail,heads]=svg.children
  const exchange=carbonGuide(svg)
+ const chamber=chamberGuide(svg)
  return {remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
    const {progress,w}=layout
    const xy=p=>project(p).slice(0,2)
@@ -152,6 +196,7 @@ function routeGuide(viewer){
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    exchange(progress,point,layout)
+   chamber(point,layout,xy)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    if(offset!==null){
