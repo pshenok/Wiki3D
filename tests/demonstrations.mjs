@@ -9,6 +9,38 @@ import {create as oscillator} from '../docs/spring/index.js'
 import {create as automaton} from '../docs/rule90/index.js'
 import {create as binary} from '../docs/bisect/index.js'
 
+// The same line of sight should pass through the empty vertebral canal
+// and then meet the cord when its layer is revealed.
+{
+  const {create}=await import('../docs/spine/index.js')
+  const w=create(),{vertebrae,cord,discs,nerves}=w.targets
+  w.update(4,'vertebrae')
+  w.root.updateMatrixWorld(true)
+  const down=(x,z)=>new Raycaster(new Vector3(x,5,z),new Vector3(0,-1,0))
+  const canal=w.view('vertebrae')
+  assert.ok(vertebrae.visible&&!cord.visible&&!discs.visible&&!nerves.visible)
+  assert.equal(down(0,-.489).intersectObject(vertebrae).length,0)
+  w.update(8,'vertebrae')
+  assert.deepEqual(w.view('vertebrae'),canal)
+  assert.ok(vertebrae.visible&&cord.visible&&!nerves.visible)
+  const color=(x,z)=>down(x,z).intersectObject(cord)[0].object.material.color.getHex()
+  assert.equal(color(0,-.489),0x432c38)
+  for(const side of [-1,1]){
+    assert.ok(down(side*.79,-.4).intersectObject(vertebrae).length>0)
+    assert.equal(color(side*.14,-.68),0x96523b)
+    assert.equal(color(side*.145,-.34),0x96523b)
+    assert.equal(color(side*.32,-.49),0xffdc94)
+  }
+  w.update(12,'vertebrae')
+  assert.ok(Object.values(w.targets).every(part=>part.visible))
+  w.update(16,'vertebrae')
+  assert.ok(vertebrae.visible&&!cord.visible&&!discs.visible&&!nerves.visible)
+  w.update(0,'cord')
+  assert.ok(cord.visible&&nerves.visible&&!vertebrae.visible&&!discs.visible)
+  w.update(0)
+  assert.ok(Object.values(w.targets).every(part=>part.visible))
+}
+
 function near(value,expected,label,tolerance=1e-6){
   assert.ok(Math.abs(value-expected)<=tolerance,label+' '+value+' vs '+expected)
 }

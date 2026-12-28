@@ -61,6 +61,11 @@ h1{max-width:6.4em;text-wrap:balance}
 .scene #labels{overflow:hidden}
 .scene #bar:has(#tags[hidden]) .divider{display:none}
 #poster{pointer-events:none}
+.spine-study{margin-top:10px;color:#bceef2;font-size:15px;line-height:1.4}
+.spine-study>div{display:flex;gap:5px;margin-bottom:6px}
+.spine-study button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
+.spine-study button[aria-pressed=true]{background:var(--cyan);color:#041424}
+.spine-study span{display:block;min-height:4.2em}
 @media(max-width:1160px){
  .right{gap:1.5vw}
  header{padding-inline:2.6%}
