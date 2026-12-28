@@ -1,3 +1,4 @@
+import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
@@ -1226,6 +1227,12 @@ for(const labels of [frontLabels,rearLabels])for(const [layer,rows] of Object.en
   }
 }
 for(const [key,point] of Object.entries(frontPoints))landmarks.add([key,point])
+const movingBones=new Map([
+  ['hand_l',[[wristScene,wrist],[elbowScene,elbow]]],
+  ['forearm_l',[[elbowScene,elbow]]],
+  ['foot_l',[[ankleScene,ankle]]],
+  ['patella_l',[[kneeScene,knee]]]
+])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
   for(const [name,part] of Object.entries(meshes)){
@@ -1288,8 +1295,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       if(name==='esophagus')checkSwallowMesh(vertices,new Uint16Array(indices.buffer))
       if(name==='arch')smoothArch(vertices)
       let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
-      if(['patella_l','hand_l','foot_l'].includes(name)){
-        const [create,pivot]=name==='hand_l'?[wristScene,wrist]:name==='foot_l'?[ankleScene,ankle]:[kneeScene,knee]
+      for(const [create,pivot] of movingBones.get(name)??[]){
         const scene=create([mesh])
         const [bone]=scene.items
         const rest=bone.vertices.slice()

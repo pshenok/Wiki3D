@@ -1,4 +1,4 @@
-import {hingeScene,jointTarget,wrist,landscapePhone} from './hinge.js'
+import {hingeScene,jointSurface,jointTarget,wrist,landscapePhone} from './hinge.js'
 // A simplified hinge through the distal end of the left humerus.
 // Keep the radius, ulna and hand together with the wrist neutral.
 export const elbow=[.212,1.12,-.031]
@@ -7,7 +7,10 @@ function bendAngle(progress){
   return maxBend/2*(1-Math.cos(2*Math.PI*progress))
 }
 export function elbowScene(parts){
-  return hingeScene(parts,'humerus',elbow,bendAngle,[.19,.70,-.09],[.33,1.46,.40])
+  // Rotate the same refined hand used in the wrist lesson together
+  // with the forearm. The upper arm remains fixed at source resolution.
+  const arm=parts.map(part=>part.key==='humerus'?part:jointSurface(part))
+  return hingeScene(arm,'humerus',elbow,bendAngle,[.19,.70,-.09],[.33,1.46,.40])
 }
 
 export const elbowMotion={
