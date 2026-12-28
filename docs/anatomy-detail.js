@@ -69,9 +69,7 @@ export function detailView(items,key,selection,inBody){
   }
   if(!inBody&&key==='lungs'&&selection==='withHeart'){
     const parts=sceneParts('organs','heart')
-    for(const lung of items){
-      if(lobes[lung.name])parts.push({...lung,surfaceKey:'heart',cutaway:true,style:[1,'89bedc',.34,1]})
-    }
+    for(const lung of lungOverlay(items,.34))parts.push({...lung,surfaceKey:'heart'})
     return {selection,parts}
   }
   if(!inBody&&(key==='trachea'||key==='bronchi')&&(selection==='airways'||selection==='lungs')){
@@ -161,6 +159,7 @@ export function heartbeat(){
 export function structureContext(items,key,selection){
   if(!selection)return null
   if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
+  if(key==='lungs'&&selection==='withHeart')return heartbeatContext(items)
   if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
   if(selection==='urinary'&&(key==='kidneys'||key==='bladder'))return urinaryContext(items)
   if((key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
@@ -205,8 +204,19 @@ function urinaryContext(items){
   return {parts:[...frameParts,...background],frameParts}
 }
 
-function lungOverlay(items){
-  return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',.28,1]}))
+function lungOverlay(items,opacity=.28){
+  return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',opacity,1]}))
+}
+
+// Keep the beating heart in its own reference body. The full aorta
+// replaces the short arch used in the isolated close-up.
+function heartbeatContext(items){
+  const heart=items.filter(d=>d.styles.heart).map(d=>({...d,style:d.styles.heart}))
+  if(!heart.some(d=>d.key==='heart'))return null
+  const vessels=items.filter(d=>d.key==='aorta'||d.name==='vena_cava_inferior')
+    .map(d=>({...d,style:[3,d.style[1],.48,1]}))
+  const landmarks=items.filter(d=>d.group==='skeleton'||d.group==='skin')
+  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...landmarks]}
 }
 
 // Keep both articles on the same chest view while the locator stays on

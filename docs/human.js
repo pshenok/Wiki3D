@@ -150,7 +150,7 @@ reducedMotion.addEventListener('change',event=>{
  else if(!pausedByUser&&!beatRate)setRate(1)
 })
 function showsHeartbeat(){
- return !breath?.active&&!inBody&&((focus==='heart'&&!selection)||(focus==='lungs'&&selection==='withHeart'))
+ return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
 function detailControls(){
  article.querySelector('.lung-speed')?.remove()
@@ -348,7 +348,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
-   if(note&&(focus==='small'||focus==='colon'))note.hidden=false
+   if(note&&(focus==='small'||focus==='colon'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){
    const {mid,size}=bounds(focus,region.selected)

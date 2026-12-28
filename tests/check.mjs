@@ -705,6 +705,19 @@ for(const key of ['kidneys','bladder']){
   assert.ok(source.every(d=>d.style[2]===1))
   assert.deepEqual(bounds('lungs',parts),bounds('lungs'))
   assert.equal(detailView(context,'lungs','withHeart',true).parts,context)
+  const original=context.map(d=>d.style.slice())
+  const body=structureContext(context,'lungs','withHeart').parts
+  assert.deepEqual(body.filter(d=>d.key==='lungs').map(d=>d.style),parts.slice(4).map(d=>d.style))
+  assert.ok(body.some(d=>d.key==='ribs')&&body.some(d=>d.key==='aorta'))
+  assert.equal(body.filter(d=>d.name==='arch').length,0)
+  for(const name of ['heart','coronary_arteries','vena_cava_superior']){
+    const matches=body.filter(d=>d.name===name)
+    assert.equal(matches.length,1)
+    assert.deepEqual(matches[0].style,parts.find(d=>d.name===name).style)
+    assert.equal(matches[0].min,context.find(d=>d.name===name).min)
+  }
+  assert.ok(body.every(d=>!d.surfaceKey))
+  assert.deepEqual(context.map(d=>d.style),original)
 }
 for(const key of ['trachea','bronchi']){
   const source=sceneParts('organs',key)
