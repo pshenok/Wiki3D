@@ -1221,6 +1221,8 @@ const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
+assert.equal(tissue(meshes.kidney_l),tissue(meshes.kidney_r))
+for(const name of ['bladder','liver'])assert.notEqual(tissue(meshes.kidney_l),tissue(meshes[name]))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 // A ray starting inside the closed tube crosses its surface an odd number
@@ -1924,8 +1926,8 @@ console.log('Subject and progress filters OK')
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
   const textures=[]
-  for(const key of ['lungs','thigh','chest']){
-    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+  for(const key of ['lungs','thigh','chest','kidneys']){
+    const part={...plane,key,group:['lungs','kidneys'].includes(key)?'organs':'muscles'}
     view.center[0]=0
     engine.draw([part],view)
     const first=frame
@@ -1937,6 +1939,18 @@ console.log('Subject and progress filters OK')
       assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
   }
   assert.notDeepEqual(textures[1],textures[2])
+  // The renal highlight follows the surface normal. Compare identical
+  // patches facing the second light and facing away from it.
+  view.center[0]=0
+  function renalLift(x){
+    const vertices=plane.vertices.map((v,i)=>[x,.22,.885][i%7-3]??v)
+    engine.draw([{...plane,vertices,key:'liver'}],view)
+    const base=frame[1]
+    engine.draw([{...plane,vertices,key:'kidneys'}],view)
+    return frame[1]-base
+  }
+  assert.ok(renalLift(-.41)>40)
+  assert.equal(renalLift(.41),0)
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}

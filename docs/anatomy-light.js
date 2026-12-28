@@ -62,6 +62,7 @@ export function tissue(d){
   if(d.group==='vessels')return 6
   if(d.key==='heart')return 7
   if(d.key==='liver')return 8
+  if(d.key==='kidneys')return 9
   return 0
 }
 
