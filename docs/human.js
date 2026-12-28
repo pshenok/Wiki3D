@@ -784,6 +784,10 @@ function size(){
    travel=Math.max(1,Math.min(cx-left,right-cx)-24)
    moveDivider(position)
  }
+ if(mobile.matches&&demo?.active&&demo.motion.centerY){
+   const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+   cy=demo.motion.centerY(cy,baseScale,barTop)
+ }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})

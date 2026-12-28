@@ -69,9 +69,16 @@ export function foodPoint(t){
   return t>=stages[1].from&&t<stages[2].from?centre(point[1]):point
 }
 const mid=[0,1.188,0]
+// Allow for tilt as well as the straight-on distance to the last stop.
+const endRadius=Math.hypot(...foodPoint(1).map((v,i)=>v-mid[i]))
 export const digestion={
   name:'digestion',label:'Follow food',keywords:'digestion digestive tract food mouth stomach intestine nutrients waste',
   yaw:0,mid,scale:(w,h)=>Math.min(w/.64,h,Math.max(.72*h,(.54*h-69)/.34)),
+  // Move the whole route up together on short phones. Keep the bite
+  // clear of Guides without shrinking the organs or panning at each stop.
+  centerY(y,scale,barTop){
+    return Math.min(y,barTop-14-endRadius*scale)
+  },
   target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
   steps:stages,guide:foodGuide
 }

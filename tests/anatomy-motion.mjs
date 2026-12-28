@@ -785,6 +785,19 @@ for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
   }
   assert.deepEqual(stomachMix(.34),paused)
 }
+// The final bite used to slip under Guides on a 320 by 480 screen.
+for(const height of [194,203,234,267,362]){
+  const scale=digestion.scale(320,height)
+  const barTop=height-57
+  const y=digestion.centerY(.437*height,scale,barTop)
+  if(height>=234)assert.equal(y,.437*height)
+  for(let i=0;i<=100;i++){
+    const point=foodPoint(i/100)
+    const radius=Math.hypot(...point.map((v,j)=>v-digestion.mid[j]))*scale
+    assert.ok(y-radius>=12)
+    if(point[1]<=digestion.mid[1])assert.ok(y+radius+14<=barTop+1e-8)
+  }
+}
 // Follow the same esophagus as the detailed swallowing lesson, then
 // visit the digestive organs in order without jumping at stage joins.
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
