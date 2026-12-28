@@ -210,6 +210,10 @@
 .copyFallback{padding:10px 22px 24px}
 .copyFallback input{color:#9af9fe;display:block;background:#19273d;border-radius:8px;padding:12px;width:100%;margin-top:15px;user-select:text}
 
+/* Guided articles move the side padding inside the scroll area. Measure
+   playback rows there, keeping height queries on the full article. */
+.guideScroll:has(.anatomy-motion){container:motion-article / inline-size}
+
 /* Leave room for the observation and the fixed journey navigation
    when a short screen also needs the anatomy playback controls. */
 @container motion-article (max-height:375px){
