@@ -274,13 +274,17 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article .pupil-study .pupil-phase{margin:7px 0;color:var(--cyan);line-height:1.45;font-size:16px}
 .arm-count{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;color:var(--cyan);font-size:14px}
 .arm-count>div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
-#article:has(.arm-count){container:arm-article / size}
-@container arm-article (max-height:340px){
+#article:has(.arm-count,.pupil-study){container:octopus-article / size}
+@container octopus-article (max-height:340px){
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article h2[tabindex]{font-size:23px;margin:3px 0}
-  #article .eyebrow:has(~ .arm-count){display:none}
+  #article .eyebrow:has(~ .arm-count,~ .pupil-study){display:none}
   #article .latin{font-size:14px}
-  .arm-count{margin-top:6px}
+  .arm-count,.pupil-study>div{margin-top:6px}
+}
+@container octopus-article (max-width:225px){
+  .pupil-study button{font-size:14px;gap:3px}
+  .pupil-study svg{max-width:18%}
 }
 .arm-count button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;background:#193044}
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
