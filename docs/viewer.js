@@ -285,6 +285,15 @@ export async function mount({$,openPart,icon,setPressed}){
     }
   }
 
+  // A close-up can replay a shorter segment of the whole animation.
+  function changeView(next,whole){
+    const from=wholeModel?'':focus
+    const to=whole?'':next
+    if(from!==to)time=world.timeForView?.(time,from,to)??time
+    focus=next
+    wholeModel=whole
+    updateWholeButton()
+  }
   function select(next){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
@@ -301,10 +310,8 @@ export async function mount({$,openPart,icon,setPressed}){
       buttons()
     },()=>cam.center):null
     hovering=false
-    focus=next
-    wholeModel=!!focus&&$('#article').classList.contains('guided')&&
-      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+focus)
-    updateWholeButton()
+    changeView(next,!!next&&$('#article').classList.contains('guided')&&
+      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+next))
     labels.hidden=!show||!!focus
     buttons()
     size()
@@ -322,9 +329,8 @@ export async function mount({$,openPart,icon,setPressed}){
     zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
-    wholeModel=!wholeModel
     cam=initial()
-    updateWholeButton()
+    changeView(focus,!wholeModel)
     buttons()
   }
   function pick(e){

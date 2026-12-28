@@ -344,6 +344,16 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 {
   const {create,footView}=await import('../docs/trex/index.js')
   const rex=create()
+  // Each count resumes independently, even via the whole-model toggle.
+  const bite=1.25*rex.interval
+  assert.equal(rex.timeForView(bite,'jaws','legs'),0)
+  const middleToe=2*rex.interval
+  assert.equal(rex.timeForView(middleToe,'legs',''),bite)
+  assert.equal(rex.timeForView(bite,'','arms'),0)
+  assert.equal(rex.timeForView(rex.interval,'arms','legs'),middleToe)
+  assert.equal(rex.timeForView(middleToe,'legs','jaws'),bite)
+  assert.equal(rex.timeForView(0,'jaws','arms'),rex.interval)
+  assert.equal(rex.timeForView(0,'arms',''),0)
   const {center,yaw,pitch,zoom}=footView
   const half=rex.view('legs').span/(2*zoom)
   const camera=new T.OrthographicCamera(-half,half,half,-half,.01,300)

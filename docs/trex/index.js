@@ -272,6 +272,14 @@ export function create(){
     arms:[-1.32,1.795,.736,1.08,-.55,-.28],
     legs:[.25,1.27,0,3.78,-1.48,.36]
   }
+  // The overview shows the bite. Counting fingers or toes should neither
+  // advance the jaw nor skip the first digit when the article opens.
+  const times={arms:0,legs:0,jaws:0}
+  function timeForView(t,from,to){
+    const track=id=>digits[id]?id:'jaws'
+    times[track(from)]=t
+    return times[track(to)]
+  }
   // Slow the swing for comparison. Keep a gap so both tooth rows are visible.
   const interval=1.8
   // Center each Step pose in its caption. Hold the open and narrow
@@ -385,5 +393,5 @@ export function create(){
     return camera(frames[id]||[.58,1.92,0,Math.max(9.91/aspect,5.97)*Math.min(aspect,1),-.35,.148])
   }
   update()
-  return {root,targets,view,update,interval,status,nextStep,articleDiagram}
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView}
 }
