@@ -10,11 +10,13 @@ const stages=[
   {organ:'Stomach',key:'stomach',from:.28,at:.34,text:'The stomach churns food with acid and enzymes to make a thick liquid.',
     points:[centre(1.18),[.08,1.19,.033],[.079,1.162,.052],[.05,1.141,.071],
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
-  {organ:'Small intestine',key:'small',from:.43,at:.51,text:'The small intestine breaks food down further. Most nutrients pass through its wall.',
+  {organ:'Small intestine',key:'small',from:.43,at:.51,text:'Gold dots show nutrients passing through the wall of the small intestine.',
+    plain:'The small intestine breaks food down further. Most nutrients pass through its wall.',
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
-  {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'The large intestine absorbs more water. The remaining waste becomes firmer.',
+  {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'Blue drops show more water leaving the large intestine. Waste becomes firmer.',
+    plain:'The large intestine absorbs more water. The remaining waste becomes firmer.',
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
       [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
@@ -96,6 +98,25 @@ function segment(start,end){
   const points=route.filter(([t])=>t>start&&t<end).map(([,p])=>p)
   return [foodPoint(start),...points,foodPoint(end)]
 }
+// Start each symbol at the bite's earlier position. A fixed release point
+// lets it leave the route even as the bite rounds another bend. Use the
+// lesson clock for both travel and fading so seeking restores the same frame.
+const releases=[.01,.16,.31,.46,.61]
+export function absorption(stage,progress){
+  if(stage.key!=='small'&&stage.key!=='colon')return []
+  const span=stage.end-stage.from
+  const particles=[]
+  for(const [i,start] of releases.entries()){
+    const time=stage.from+start*span
+    const age=(progress-time)/(.38*span)
+    if(age<=0||age>=1)continue
+    particles.push({
+      point:foodPoint(time),dx:-38*age,dy:-(i%2?7:26)*age,
+      opacity:Math.min(1,age*6,(1-age)*4)
+    })
+  }
+  return particles
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -104,6 +125,10 @@ function foodGuide(viewer){
   viewer.insertBefore(svg,viewer.querySelector('.food-marker'))
   const [outline,next,trail,callout]=svg.children
   const [leader,label]=callout.children
+  const transfer=document.createElementNS(svg.namespaceURI,'g')
+  transfer.setAttribute('stroke','#092036')
+  transfer.setAttribute('stroke-width','1.5')
+  svg.insertBefore(transfer,callout)
   let last,width
   return {remove:()=>svg.remove(),draw(project,scale,layout){
     const {progress}=layout
@@ -122,6 +147,15 @@ function foodGuide(viewer){
     const [x,y]=xy(tail.at(-1))
     if(last!==stage){
       last=stage
+      transfer.replaceChildren()
+      if(stage.key==='small'||stage.key==='colon'){
+        const symbol=stage.key==='small'
+          ?'<circle r="4" fill="#ffdc53"/>'
+          :'<path d="M0 -6 Q-8 5 0 5 Q8 5 0 -6Z" fill="#51d9ff"/>'
+        // Up to three releases overlap.
+        const color=stage.key==='small'?'#ffdc53':'#51d9ff'
+        transfer.innerHTML=('<g><path stroke="'+color+'" opacity=".7"/>'+symbol+'</g>').repeat(3)
+      }
       // The esophagus can be narrower than the dark outline on a phone.
       outline.setAttribute('stroke-width',stage.key==='esophagus'?2.5:5)
       label.replaceChildren()
@@ -132,6 +166,18 @@ function foodGuide(viewer){
         label.append(row)
       }
       width=Math.ceil(Math.max(...Array.from(label.children,row=>row.getComputedTextLength())))+4
+    }
+    if(transfer.childElementCount){
+      const particles=absorption(stage,progress)
+      for(const [i,node] of Array.from(transfer.children).entries()){
+        const particle=particles[i]
+        node.setAttribute('opacity',particle?.opacity??0)
+        if(!particle)continue
+        const [px,py]=xy(particle.point)
+        const {dx,dy}=particle
+        node.setAttribute('transform','translate('+(px+dx)+' '+(py+dy)+')')
+        node.firstElementChild.setAttribute('d','M0 0L'+(-dx)+' '+(-dy))
+      }
     }
     const count=label.children.length
     const pos=foodLabel(x,y,width,count,layout)

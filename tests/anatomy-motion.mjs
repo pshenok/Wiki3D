@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorption,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -815,6 +815,27 @@ for(const [w,h,mobile,compactLandscape] of [
   assert.ok(focus(.74,true))
   assert.ok(focus(1,true))
   assert.deepEqual(organs.map(d=>d.style),original)
+}
+for(const stage of digestion.steps){
+  const {from,end,at,key}=stage
+  const active=key==='small'||key==='colon'
+  assert.deepEqual(absorption(stage,from),[])
+  assert.deepEqual(absorption(stage,end),[])
+  const paused=absorption(stage,at)
+  if(active){
+    assert.ok(paused.length>=2)
+    assert.match(motionCaption(stage,true,true),key==='small'?/Gold dots/:/Blue drops/)
+    assert.doesNotMatch(motionCaption(stage,false,true),/dots|drops/)
+  }else assert.deepEqual(paused,[])
+  for(let i=0;i<=100;i++){
+    const particles=absorption(stage,from+(end-from)*i/100)
+    assert.ok(particles.length<=3)
+    for(const {opacity,dx,dy,point} of particles){
+      assert.ok(opacity>0&&opacity<=1&&dx<0&&dy<0)
+      assert.ok(point.every(Number.isFinite))
+    }
+  }
+  assert.deepEqual(absorption(stage,at),paused)
 }
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){
