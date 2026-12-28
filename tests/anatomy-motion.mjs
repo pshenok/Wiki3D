@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorption,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorption,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -785,7 +785,16 @@ for(const [w,h,mobile,compactLandscape] of [
     const p=foodPoint(at)
     const x=w/2+p[0]*scale,y=h*(mobile?.437:.46)+(digestion.mid[1]-p[1])*scale
     const lines=organ.split(' ').length,width=organ==='Esophagus'?78:64
-    const {tx,ty,side}=foodLabel(x,y,width,lines,layout)
+    const {tx,ty,side}=foodLabel(x,y,width,lines,layout,organ==='Esophagus')
+    if(organ==='Esophagus'){
+      const project=([u,v])=>[w/2+u*scale,y+(p[1]-v)*scale]
+      const pinch=foodSqueeze(p,project,scale)
+      assert.ok(pinch.y<y&&ty>y)
+      assert.ok(pinch.opacity===1&&pinch.gap>=7&&Math.abs(pinch.angle)<10)
+      assert.equal(foodSqueeze(p,()=>[x,y],scale),null)
+      for(const t of [.12,.27])assert.equal(foodSqueeze(foodPoint(t),project,scale),null)
+      assert.deepEqual(foodSqueeze(foodPoint(at),project,scale),pinch)
+    }
     assert.ok((tx-x)*side>=21)
     assert.ok(ty>=lines*8&&ty+lines*8<h-40)
     assert.ok(tx+side*width>0&&tx+side*width<w)

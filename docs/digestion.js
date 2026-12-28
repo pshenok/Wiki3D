@@ -1,4 +1,4 @@
-import {centre} from './swallow.js'
+import {centre,squeezeAtHeight} from './swallow.js'
 
 // https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
 // Model metres. Show the order of organs, not transit times or every bowel loop.
@@ -81,10 +81,10 @@ export function digestiveScene(viewer,sceneParts){
 }
 // Leave space for the overview button, camera tools and bottom controls.
 // Prefer one side throughout a stage, even when the food changes direction.
-export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape}){
+export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape},below=false){
   if(x<0||x>w||y<0||y>h)return null
   const half=lines*8
-  const ty=Math.max(half+8,Math.min(y-12,h-half-(compactLandscape?47:68)))
+  const ty=Math.max(half+8,Math.min(y+(below?12:-12),h-half-(compactLandscape?47:68)))
   const nearTools=mobile&&!compactLandscape&&ty-half<137
   const right=w-width-(nearTools?56:10)
   const left=width+(mobile?(compactLandscape?53:10):Math.max(100,w*.12))
@@ -117,6 +117,18 @@ export function absorption(stage,progress){
   }
   return particles
 }
+// The two lessons use different clocks. Locate the same muscle contraction
+// by the bite's height, then turn the arrows across the projected tube.
+export function foodSqueeze(bite,xy,scale){
+  const {point,opacity}=squeezeAtHeight(bite[1])
+  if(!opacity)return null
+  const [x,y]=xy(point),[a,b]=xy(bite)
+  const distance=Math.hypot(a-x,b-y)
+  if(distance<3)return null
+  const angle=Math.atan2(x-a,b-y)*180/Math.PI
+  const gap=Math.max(7,scale*.008+3)
+  return {x,y,angle,gap,opacity}
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -129,6 +141,13 @@ function foodGuide(viewer){
   transfer.setAttribute('stroke','#092036')
   transfer.setAttribute('stroke-width','1.5')
   svg.insertBefore(transfer,callout)
+  const squeeze=document.createElementNS(svg.namespaceURI,'g')
+  squeeze.setAttribute('class','squeeze')
+  squeeze.setAttribute('stroke','#0b2036')
+  squeeze.setAttribute('stroke-width','1.5')
+  squeeze.setAttribute('fill','#67f4ef')
+  squeeze.innerHTML='<path d="M0 0L8 -6V-2H16V2H8V6Z"/>'.repeat(2)
+  svg.insertBefore(squeeze,callout)
   let last,width
   return {remove:()=>svg.remove(),draw(project,scale,layout){
     const {progress}=layout
@@ -145,6 +164,15 @@ function foodGuide(viewer){
     const tail=segment(start,progress)
     trail.setAttribute('d','M'+tail.map(xy).join('L'))
     const [x,y]=xy(tail.at(-1))
+    const pinch=stage.key==='esophagus'&&foodSqueeze(tail.at(-1),xy,scale)
+    squeeze.setAttribute('display',pinch?'inline':'none')
+    if(pinch){
+      const {x,y,angle,gap,opacity}=pinch
+      squeeze.setAttribute('opacity',opacity)
+      squeeze.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+')')
+      squeeze.firstChild.setAttribute('transform','translate('+gap+' 0)')
+      squeeze.lastChild.setAttribute('transform','scale(-1 1) translate('+gap+' 0)')
+    }
     if(last!==stage){
       last=stage
       transfer.replaceChildren()
@@ -180,7 +208,7 @@ function foodGuide(viewer){
       }
     }
     const count=label.children.length
-    const pos=foodLabel(x,y,width,count,layout)
+    const pos=foodLabel(x,y,width,count,layout,stage.key==='esophagus')
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     const {tx,ty,side}=pos
