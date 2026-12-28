@@ -496,6 +496,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
   .anatomy-motion>div:last-child button:first-child{flex:1.6}
 }
+/* Keep the pacing controls still as the blood cell changes chambers.
+   Let longer captions grow when the reader enlarges the text. */
+#stage:has(.blood-cell) #article .anatomy-motion p{min-height:3lh}
 /* Keep the joint close-up clear of the controls in narrow viewers. */
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
   .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
