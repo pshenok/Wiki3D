@@ -44,6 +44,11 @@ h1{max-width:6.4em;text-wrap:balance}
   #article .latin{font-size:14px}
   .bone-guide span{display:block;font-size:14px;line-height:1.35}
 }
+.node-study{margin-top:10px;color:#ffdf87;font-size:15px;line-height:1.4}
+.node-study>div{display:flex;gap:5px;margin-bottom:6px}
+.node-study button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
+.node-study button[aria-pressed=true]{background:#ffda60;color:#041424}
+.node-study span{display:block;min-height:2.8em}
 .scene #viewer{mask-image:none}
 .scene:not(.reading){--cx:58%}
 .scene:not(.reading) #space{top:3%;bottom:calc(68px + var(--floor));left:24%;right:8%}

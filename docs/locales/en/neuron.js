@@ -13,12 +13,12 @@ export const articles={
   },
   axon:{
     name:'Axon',subtitle:'A traveling change in voltage',
-    body:'Follow the glow from the cell body toward the branching tips. The glow marks the progress of an electrical signal called an action potential. No glowing particle travels through the axon.\n\nAn action potential involves a brief change in voltage across the cell membrane. The animation slows the signal and shortens the axon to show its path.',
+    body:'Follow the arrows from the cell body toward the branching tips. Each yellow ring marks a spot where the axon renews an electrical signal called an action potential. No glowing particle travels through the axon.\n\nAn action potential involves a brief change in voltage across the cell membrane. The animation slows the signal and shortens the axon to show its path.',
     ...signaling,related:['myelin','terminals']
   },
   myelin:{
     name:'Myelin',subtitle:'An insulating sheath with gaps',
-    body:'Blue segments wrap the axon. Each small gap exposes a stretch of its membrane called a node of Ranvier.\n\nMyelin reduces current leakage. Current spreads under the insulation, and the action potential is regenerated at successive nodes. This speeds up transmission along the axon.',
+    body:'Press Step to follow the signal from one gap to the next. Blue segments of myelin wrap the axon. Each small gap exposes a stretch of its membrane called a node of Ranvier.\n\nMyelin reduces current leakage. Current spreads under the insulation, and the action potential is regenerated at successive nodes. This speeds up transmission along the axon.',
     ...signaling,related:['axon','soma']
   },
   terminals:{

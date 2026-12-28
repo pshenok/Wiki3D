@@ -552,7 +552,7 @@ export const newTopics = {
   globe: {"title":"Mapping Earth","field":"Geography","note":"A spherical Earth with a coordinate grid. The white ring is a great circle.","keywords":"earth globe geography navigation coordinates gps"},
   waves: {"title":"Traveling waves","field":"Physics","note":"A transverse wave on a string. Pause to compare the red bead with the moving crests.","keywords":"oscillations vibration frequency motion physics"},
   motor: {"title":"Electric motor","field":"Electromagnetism","note":"A simplified brushed DC motor. Watch the armature turn between the magnets.","keywords":"current electricity dc magnetic"},
-  neuron: {"title":"Neuron","field":"Neuroscience","note":"The moving glow traces a signal along a myelinated nerve cell in slow motion.","keywords":"brain nervous system nerve impulse"},
+  neuron: {"title":"Neuron","field":"Neuroscience","note":"Follow the yellow rings and arrows to trace a nerve signal in slow motion.","keywords":"brain nervous system nerve impulse"},
   pythagoras: {"title":"Pythagoras","field":"Geometry","note":"One square on each side of a right triangle. Count the tiles in each square.","keywords":"math theorem triangle area right angle geometry"},
   subduction: {"title":"Subduction zone","field":"Geology","note":"Markers show a sinking plate and rising fluids. Depth and speed are schematic.","keywords":"plate tectonics earthquakes volcanism"},
   bearing: {"title":"Ball bearing","field":"Mechanics","note":"An open radial bearing. The outer ring stays fixed and the balls roll without slip.","keywords":"mechanical wheel rotation axle"},

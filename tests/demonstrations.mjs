@@ -350,3 +350,41 @@ console.log('Kepler areas, transit timing, spring energy, Rule 90 and binary sea
   assert.ok(heights[2]>heights[1]&&heights[2]>heights[3])
 }
 console.log('Solar eclipse shadow tangents and stepped sweep OK')
+
+// Myelin insulates the axon. Only the four exposed gaps regenerate
+// the signal, with an arrow over the insulated stretch between them.
+{
+  const {create}=await import('../docs/neuron/index.js')
+  const w=create(),{axon,myelin,terminals}=w.targets
+  const nodes=axon.getObjectsByProperty('name','node')
+  const ring=axon.getObjectByName('active node')
+  const arrow=axon.getObjectByName('current direction')
+  assert.equal(nodes.length,4)
+  let t=0
+  for(let i=0;i<7;i++){
+    w.update(t,'myelin')
+    assert.ok(myelin.visible&&axon.visible)
+    assert.equal(ring.visible,i%2===0)
+    assert.equal(arrow.visible,!ring.visible)
+    for(const m of myelin.children)assert.equal(m.material.emissive.getHex(),0)
+    if(ring.visible){
+      const node=nodes[i/2]
+      near(ring.position.x,node.position.x,'Gap x')
+      near(ring.position.y,node.position.y,'Gap y')
+      assert.deepEqual(nodes.filter(n=>n.material.emissiveIntensity>1),[node])
+    }else{
+      const from=nodes[(i-1)/2].position,to=nodes[(i+1)/2].position
+      const direction=new Vector3(0,1,0).applyQuaternion(arrow.quaternion)
+      assert.ok(direction.dot(to.clone().sub(from).normalize())>.95)
+      assert.ok(arrow.position.x>from.x&&arrow.position.x<to.x)
+    }
+    t=w.nextStep(t,'myelin')
+  }
+  assert.equal(t,0)
+  for(let i=0;i<8;i++)t=w.nextStep(t,'')
+  w.update(t)
+  assert.ok(!ring.visible&&!arrow.visible)
+  assert.ok(terminals.children.some(m=>m.material.emissiveIntensity>1))
+  w.update(0,'axon')
+  assert.ok(ring.visible&&axon.visible&&!myelin.visible)
+}
