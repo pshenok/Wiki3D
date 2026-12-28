@@ -477,8 +477,16 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const context=sceneParts('organs','brain',true)
   const body=detailView(context,'brain','skull',true)
   assert.equal(body.selection,'')
-  assert.equal(structureContext(body.parts,'brain','skull'),null)
+  assert.equal(structureContext(body.parts,'brain',''),null)
   const original=body.parts.map(d=>d.style.slice())
+  const enclosed=structureContext(body.parts,'brain','skull').parts
+  assert.deepEqual(enclosed.slice(0,3).map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  assert.ok(enclosed.slice(0,3).every(d=>d.style[2]===1))
+  assert.deepEqual(enclosed.filter(d=>d.cutaway).map(d=>d.name).sort(),['mandible','skull','teeth'])
+  assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
+  assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
+  assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
+  assert.deepEqual(body.parts.map(d=>d.style),original)
   for(const name of ['brainstem','cerebellum']){
     const {selected,parts}=structureContext(body.parts,'brain',name)
     assert.equal(parts.length,body.parts.length)

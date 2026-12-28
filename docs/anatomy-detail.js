@@ -259,6 +259,17 @@ function vesselContext(items,key,selection){
 // Draw the selected structure first so the surrounding brain can
 // remain visible as a translucent reference from any viewing angle.
 function brainContext(items,selection){
+  if(selection==='skull'){
+    // Keep the brain opaque inside one translucent skull. Remove the
+    // overlapping face surface so the eye sockets and jaw stay readable.
+    const brain=[],bones=[],background=[]
+    for(const d of items){
+      if(d.key==='brain'||d.key==='cerebellum')brain.push({...d,style:[1,d.style[1],1,0]})
+      else if(d.key==='skull'||d.key==='mandible')bones.push({...d,cutaway:true,style:[1,'94c6e0',.36,1]})
+      else if(d.name!=='head')background.push(d)
+    }
+    return {parts:[...brain,...bones,...background]}
+  }
   if(selection!=='brainstem'&&selection!=='cerebellum')return null
   const target=items.find(d=>d.name===selection)
   if(!target)return null

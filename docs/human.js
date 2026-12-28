@@ -225,7 +225,12 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
-     if(inBody&&(regions||spine||skull)){
+     if(inBody&&focus==='brain'&&[selection,value].every(part=>!part||part==='skull')){
+       selection=value
+       sync()
+       return
+     }
+     if(inBody&&(regions||spine||skull||focus==='brain')){
        spin(false)
        if(selection===value)return
        // Reapply magnification from the fitted view so the next landmark
@@ -748,7 +753,7 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull')){
+ if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
    const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
    const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
    if(target){
