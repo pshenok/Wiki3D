@@ -261,6 +261,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 #article .fact{padding:0 0 0 18px;border-left:2px solid #50dce2;margin:24px 0 30px}
 /* Change exposure only on the eye model, keeping controls and captions legible. */
 #stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
+.pupil-study button{gap:6px}
+.pupil-study svg{flex:none;max-width:21%;height:auto}
 .pupil-study>div{display:flex;gap:6px;margin-top:14px}
 .grip-stages{display:flex;gap:6px;margin-bottom:6px}
 .grip-stages+span{display:block;min-height:2.7em}

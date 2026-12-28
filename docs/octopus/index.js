@@ -91,6 +91,17 @@ export function pupilFrame(t){
   const change=u*u*(3-2*u)
   return {dim:step%2===1,openness:step%2===1?change:1-change}
 }
+// Use the same front-facing aperture for the mesh and both reference
+// pictures so the two endpoints can be compared even while paused.
+export function aperture(openness){
+  return {width:.168-.044*openness,height:.033+.080*openness}
+}
+function pupilIcon(t){
+  const {width,height}=aperture(pupilFrame(t).openness)
+  return '<svg aria-hidden="true" width="32" height="28" viewBox="-250 -220 500 440">'+
+    '<ellipse rx="237" ry="208" fill="#f4bb59" stroke="#482b20" stroke-width="22"/>'+
+    '<ellipse rx="'+Math.round(width*1000)+'" ry="'+Math.round(height*1000)+'" fill="#170f20"/></svg>'
+}
 const status=t=>pumpFrame(t).rate>0?0:1
 
 // Captions change before the representative pose. If playback has already
@@ -201,7 +212,7 @@ export function create(){
     pupils.push(openness=>{
       if(last===openness)return
       last=openness
-      const width=.168-.044*openness,height=.033+.080*openness
+      const {width,height}=aperture(openness)
       iris(width,height)
       pupil(width,height)
     })
@@ -353,7 +364,7 @@ export function create(){
       const panel=document.createElement('div')
       panel.className='pupil-study'
       panel.innerHTML='<div role="group" aria-label="Choose a light level and pause">'+
-        '<button>Bright light</button><button>Dim light</button></div><p class="pupil-phase"></p>'
+        '<button>'+pupilIcon(0)+'Bright light</button><button>'+pupilIcon(interval)+'Dim light</button></div><p class="pupil-phase"></p>'
       article.querySelector('.latin').after(panel)
       const [bright,dim]=panel.querySelectorAll('button')
       bright.onclick=()=>refresh(true,0)
@@ -368,7 +379,7 @@ export function create(){
         panel.classList.toggle('dim',low)
         bright.setAttribute('aria-pressed',String(!low))
         dim.setAttribute('aria-pressed',String(low))
-        note.textContent=low?'The pupil widens to let more light in.':'The pupil narrows to let less light in.'
+        note.textContent=low?'A rounder pupil lets more light in.':'A narrow slit lets less light in.'
       }
     }
     if(id==='arms'){

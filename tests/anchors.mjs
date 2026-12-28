@@ -86,7 +86,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex,pupilFrame}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,pupilFrame,aperture}=await import('../docs/octopus/index.js')
   const octopus=create()
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
@@ -260,6 +260,9 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const [a,b]=heights()
     assert.equal(a,b)
     assert.ok(Math.abs(a-(.066+.16*pupilFrame(t).openness))<1e-6)
+    const reference=aperture(pupilFrame(t).openness)
+    assert.ok(Math.abs(a-2*reference.height)<1e-6)
+    assert.ok(Math.abs(pupils[0].geometry.boundingBox.getSize(new T.Vector3()).x-2*reference.width)<1e-6)
     if(i===30)assert.ok(a>3*narrow[0])
     // The colored surface meets the aperture at every light level.
     // Its outer rim stays fixed and the pigment returns without drift.
