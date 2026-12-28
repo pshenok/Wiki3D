@@ -1,3 +1,4 @@
+import {patch,relief,skinControl} from './skin.js'
 import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
 import {Color,ConeGeometry} from '../lib/three.module.min.js'
@@ -11,11 +12,13 @@ const profile=[[0,.085],[.14,.112],[.21,.205],[.28,.17],[.30,-.04]]
 
 // Mottling follows local coordinates so the pigment moves with the skin.
 function mantleSkin(x,y,z){
-  const patches=sin(8*x+3*z+sin(y*9))*cos(7*y-4*z)+.45*sin(17*z+12*y-9*x)
-  const fine=sin(39*x-15*y)*cos(31*y+19*z)*sin(23*z+13*x)
-  const spots=cos(21*x+5*z+sin(7*y))*sin(16*y+8*z+3*x)
-  const base=blend(wine,rust,.61+.31*patches+.14*fine)
-  return blend(base,sand,.055+.22*Math.max(0,patches-.66)+.09*fine+.52*Math.max(0,spots-.72)*3)
+  x+=.071*sin(5*y+4*z)
+  y+=.053*cos(7*z-3*x)
+  z+=.065*sin(6*x+2*y)
+  const fields=patch(x,y,z,3.5),flecks=patch(x,y,z,12)
+  const rosettes=patch(x,y,z,7.5)
+  const base=blend(wine,rust,.05+.93*fields+.31*(flecks-.5))
+  return blend(base,sand,.012+.105*flecks**3+3.8*Math.max(0,rosettes-.6)**2)
 }
 
 // Move tube rings and paired cups along one centreline. Turn each short
@@ -123,16 +126,19 @@ function armHighlight(limb){
 }
 
 export function create(){
-  const {root,targets,part,group,paint,add,oval,tube,rim,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,add,oval,tube,sheet,batch,show,camera}=scene()
   const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
   const arms=part('arms',[-2.37,-.793,.25]),suckers=part('suckers',[1.59,-1.91,1.65])
   const siphon=part('siphon',[.972,.241,.901])
   const bulb=group(mantle,[0,.61,0])
-  tint(sheet(bulb,100,66,(u,v)=>{
+  const dome=tint(sheet(bulb,112,74,(u,v)=>{
     const a=TAU*u,h=sin(v*PI),k=cos(v*PI)
-    const r=h*(1-.13*k+.017*sin(9*a+v*17)*h+.012*cos(17*a-31*v)*h)
-    return [r*sin(a)+.09*v*v,.99-1.19*k,.93*r*cos(a)-.66*v*v]
+    const r=h*(1+.09*k+.08*Math.max(0,k)**2+.017*sin(9*a+v*17)*h+.012*cos(17*a-31*v)*h)
+    return [r*sin(a)+.09*v*v,.99-1.19*k,.96*r*cos(a)-.92*v*v]
   },skin,true),mantleSkin,.57)
+
+  const raise=relief(dome.geometry)
+  let texture=.35
 
   // One continuous collar flares between the eight arm roots.
   const head=group(eyes)
@@ -164,8 +170,9 @@ export function create(){
     tint(iris,(x,y,z)=>{
       const a=Math.atan2(y,x)
       const depth=(z-.155)/.157
-      const streaks=.14*sin(31*a)+.11*cos(51*a)+.08*sin(18*a+depth*6)
-      return blend(bronze,gold,.05+.62*depth+streaks-1.1*y)
+      const streaks=.17*sin(31*a+2*depth)+.13*cos(51*a)+.11*sin(18*a+depth*6)
+      const edge=Math.hypot(x/.19,y/.14)
+      return blend(bronze,gold,.1+.63*depth+streaks-1.48*y-.44*edge**5)
     },.29)
     // Follow the curved iris instead of projecting a flat slit past the lids.
     const pupil=sheet(g,48,7,(u,v)=>[v*cos(TAU*u),-v*sin(TAU*u),0],paint(ink,{roughness:.3}),true)
@@ -187,8 +194,20 @@ export function create(){
       pupil.geometry.boundingSphere=null
     })
     oval(g,[-.064,.027,.311],.014,0xfffcea,12)
-    const lid=rim(g,a=>[.211*cos(a),.145*sin(a),.238-.016*sin(a)],.056,skin,44,9)
-    tint(lid,mantleSkin,.54)
+    // Roll the skin around the opening and taper the outer fold into
+    // the socket. Leave the full pupil clear at both light levels.
+    const lid=sheet(g,80,12,(u,v)=>{
+      const a=TAU*u,c=cos(a),h=-sin(a)
+      const brow=Math.max(0,h)*sin(PI*v)
+      const edge=.008*sin(5*a+2*v)+.005*cos(9*a-v)
+      return [(.188+.143*v)*c,(.127+.172*v+edge*v)*h+.045*brow,
+        .248+.058*Math.exp(-((v-.18)**2)/.016)-.205*v*v+.042*brow+edge*v]
+    },skin,true)
+    tint(lid,(x,y,z,i)=>{
+      const v=(i%13)/12
+      const pigment=mantleSkin(x+.31,y,z)
+      return blend(blend(wine,pigment,Math.min(1,4*v)),sand,.23*Math.exp(-((v-.21)**2)/.009))
+    },.49)
     tint(socket,mantleSkin,.63)
   }
 
@@ -264,6 +283,7 @@ export function create(){
   }
   let counting=false
   function update(t=0,id=''){
+    raise(id==='mantle'?texture:.35)
     const pump=id==='mantle'||id==='siphon'
     show(id,pump?['eyes','mantle','arms','siphon']:id==='suckers'||id==='arms'?['arms','suckers']:[])
     bridge.visible=id==='eyes'
@@ -361,7 +381,19 @@ export function create(){
     }
     if(id==='mantle'||id==='siphon'){
       const draw=jetDiagram(article,out=>refresh(true,out?0:interval))
-      return t=>draw(pumpFrame(t))
+      let time=0,panel
+      if(id==='mantle'){
+        texture=.35
+        panel=skinControl(article,amount=>{
+          texture=amount
+          refresh(true,time)
+        })
+      }
+      return (t,shown)=>{
+        time=t
+        if(panel)panel.hidden=shown!=='mantle'
+        draw(pumpFrame(t))
+      }
     }
     if(id!=='suckers')return
     const draw=gripDiagram(article,index=>refresh(true,index*interval))

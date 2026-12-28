@@ -142,6 +142,30 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   camera.lookAt(target)
   camera.updateMatrixWorld()
   const bulb=octopus.targets.mantle.children[0]
+  // The same pattern must return after scrubbing. Pigment stays attached
+  // to the vertices, and only the skin moves, not the water markers.
+  const {relief}=await import('../docs/octopus/skin.js')
+  const surface=bulb.children[0].geometry.clone()
+  const {position,normal,color}=surface.attributes
+  const smooth=position.array.slice(),pigment=color.array.slice()
+  const setHeight=relief(surface)
+  setHeight(1)
+  const rough=position.array.slice()
+  assert.ok(normal.array.every(Number.isFinite))
+  let raised=0
+  for(let i=0;i<rough.length;i+=3){
+    const d=Math.hypot(rough[i]-smooth[i],rough[i+1]-smooth[i+1],rough[i+2]-smooth[i+2])
+    assert.ok(d<=.126)
+    if(d>.02)raised++
+  }
+  assert.ok(raised>position.count*.05)
+  setHeight(.5)
+  assert.ok(position.array.every((x,i)=>Math.abs(x-(smooth[i]+rough[i])/2)<1e-6))
+  setHeight(0)
+  assert.deepEqual(position.array,smooth)
+  setHeight(1)
+  assert.deepEqual(position.array,rough)
+  assert.deepEqual(color.array,pigment)
   // The cutaway and the moving mantle must always agree on the stroke.
   for(let i=0;i<120;i++){
     const t=octopus.interval*i/60
