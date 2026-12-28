@@ -1,0 +1,78 @@
+// One schematic circuit through the right hand and one lung. Coordinates
+// are in the reference body's frame. Timing is for reading, not blood speed.
+// https://www.nhlbi.nih.gov/health/heart/blood-flow
+const hand=[-.267,.819,.053],lung=[.092,1.348,.012]
+const path=[
+ [0,hand],[.03,[-.247,.91,.02]],[.08,[-.205,1.119,.01]],
+ [.14,[-.151,1.364,.012]],[.16,[-.097,1.397,.016]],
+ [.18,[-.016,1.378,.015]],[.20,[-.018,1.32,.024]],
+ [.24,[.005,1.285,.053]],[.29,[.018,1.359,.043]],
+ [.33,[.064,1.36,.009]],[.38,lung],[.44,lung],
+ [.49,[.067,1.321,.008]],[.55,[.035,1.321,.005]],
+ [.60,[.047,1.275,.046]],[.65,[.013,1.342,.03]],
+ [.70,[.004,1.391,.014]],[.74,[-.083,1.413,.002]],
+ [.78,[-.164,1.388,-.004]],[.86,[-.22,1.112,-.009]],
+ [.94,[-.262,.908,.015]],[.98,hand],[1,hand]
+]
+export function bloodPoint(t){
+ const i=path.findIndex(([end])=>end>=t)
+ if(i<=0)return hand
+ const [start,a]=path[i-1],[end,b]=path[i]
+ return a.map((v,k)=>v+(b[k]-v)*(t-start)/(end-start))
+}
+export const oxygenated=t=>t>=.40&&t<.99
+const mid=[0,1.14,0]
+export const circulation={
+ name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
+ yaw:0,mid,scale:(w,h,mobile)=>Math.min(w/.86,h*(mobile?.98:1.16)),
+ target:(point,zoom)=>!point||zoom<=1?mid:point.map((v,i)=>v+(mid[i]-v)/(zoom*zoom)),
+ guide:routeGuide,
+ steps:[
+  {from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
+  {from:.20,at:.20,text:'Blood enters the right atrium. The right ventricle pumps it to the lungs.'},
+  {from:.38,at:.40,text:'In the lung, blood releases carbon dioxide, picks up oxygen and turns brighter red.'},
+  {from:.53,at:.55,text:'Blood flows through pulmonary veins to the left atrium, then into the left ventricle.'},
+  {from:.64,at:.70,text:'The left ventricle pumps blood into the aorta. A branch leads down the arm.'},
+  {from:.98,at:1,text:'Oxygen moves from tiny vessels in the hand to nearby cells. Blood turns darker red.'}
+ ]
+}
+
+export function circulationScene(viewer,sceneParts){
+ const items=sceneParts('vessels').filter(d=>d.group!=='skeleton').map(d=>{
+   if(d.group!=='vessels'||d.key==='heart')return d
+   return {...d,style:[3,'83aabe',.43,1]}
+ })
+ for(const d of sceneParts('organs','lungs')){
+   if(d.name.startsWith('lobe'))items.push({...d,cutaway:true,style:[1,'ed9a91',.43,2]})
+ }
+ items.sort((a,b)=>a.style[3]-b.style[3])
+ const marker=document.createElement('i')
+ marker.className='blood-cell'
+ marker.setAttribute('aria-hidden','true')
+ viewer.append(marker)
+ return {items,marker,move(t){
+   marker.classList.toggle('oxygenated',oxygenated(t))
+   return bloodPoint(t)
+ }}
+}
+
+function routeGuide(viewer){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('aria-hidden','true')
+ svg.classList.add('blood-route')
+ svg.innerHTML='<path stroke="#071524" stroke-width="5"/><path stroke="#ffd581" stroke-width="2" stroke-dasharray="4 4"/><path stroke="#fff" stroke-width="3"/>'
+ viewer.insertBefore(svg,viewer.querySelector('.blood-cell'))
+ const [outline,route,trail]=svg.children
+ return {remove:()=>svg.remove(),draw(project,scale,{progress}){
+   const xy=p=>project(p).slice(0,2)
+   // Only show the current leg of the journey. At phone scale the two
+   // arm vessels would otherwise overlap and hide the direction.
+   const [from,to]=progress<.2?[0,.2]:progress<.4?[.2,.4]:progress<.55?[.4,.55]:progress<.7?[.55,.7]:[.7,1]
+   const line='M'+path.filter(([t])=>t>=from&&t<=to).map(([,p])=>xy(p)).join('L')
+   outline.setAttribute('d',line)
+   route.setAttribute('d',line)
+   const start=Math.max(from,progress-.055)
+   const points=[bloodPoint(start),...path.filter(([t])=>t>start&&t<progress).map(([,p])=>p),bloodPoint(progress)]
+   trail.setAttribute('d','M'+points.map(xy).join('L'))
+ }}
+}

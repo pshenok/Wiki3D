@@ -1,3 +1,4 @@
+import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
@@ -46,6 +47,7 @@ const cameraKeys=model.getAttribute('aria-keyshortcuts')
 let lessonStep,lessonBack
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
+  {...circulation,articles:['aorta'],scene:()=>circulationScene($('#viewer'),sceneParts)},
   {...eggMotion,articles:['tubes','ovaries','uterus'],scene:()=>{
     const marker=document.createElement('i')
     marker.className='egg-marker'

@@ -1,3 +1,4 @@
+import {circulation,bloodPoint,oxygenated} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -460,7 +461,20 @@ for(let i=11;i<=100;i++){
 assert.deepEqual(eggPoint(0),eggPoint(.1))
 assert.deepEqual(eggPoint(.9),eggPoint(1))
 for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)
-for(const {steps} of [eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
+// The same cell leaves and returns to the hand. Oxygen changes at
+// the lung and tissue stops, independently of the direction of seeking.
+assert.deepEqual(bloodPoint(0),bloodPoint(1))
+assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,true,true,true,false])
+assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
+assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
+assert.deepEqual(bloodPoint(.98),bloodPoint(1))
+for(let i=1;i<=1000;i++){
+  const p=bloodPoint(i/1000)
+  assert.ok(distance(p,bloodPoint((i-1)/1000))<.005)
+  assert.deepEqual(circulation.target(p,1),circulation.mid)
+  assert.ok(distance(circulation.target(p,4),p)<.03)
+}
+for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
