@@ -108,8 +108,9 @@ const status=t=>pumpFrame(t).rate>0?0:1
 // reached that caption, advance to the following pose on the first press.
 function nextStep(time,id,article=id){
   const next=(Math.floor(time/interval)+1)*interval
-  if(id==='arms')return next
-  if(article==='eyes')return pupilFrame(time).dim===pupilFrame(next).dim?next+interval:next
+  // The light changes before the pupil finishes moving. Step completes
+  // that response first, then switches light at the next press.
+  if(id==='arms'||article==='eyes')return next
   // The sucker diagram stays visible while viewing the whole animal.
   const stage=article==='suckers'?t=>grip(t/interval).index:status
   return stage(time)===stage(next)?next+interval:next

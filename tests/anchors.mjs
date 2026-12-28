@@ -88,14 +88,26 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   ])
   const {create,pumpFrame,armIndex,pupilFrame,aperture}=await import('../docs/octopus/index.js')
   const octopus=create()
+  // During a light change, Step should reach the shape described by
+  // the current caption before switching the light back.
+  for(let tick=0;tick<2400;tick++){
+    const t=tick/100,frame=pupilFrame(t)
+    const moving=frame.openness!==Number(frame.dim)
+    const next=octopus.nextStep(t,'eyes')
+    assert.equal(next,octopus.nextStep(t,'','eyes'))
+    assert.ok(next>t&&next<=t+octopus.interval)
+    const dim=moving?frame.dim:!frame.dim
+    assert.deepEqual(pupilFrame(next),{dim,openness:Number(dim)})
+    assert.equal(octopus.nextStep(next,'eyes'),next+octopus.interval)
+  }
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
-  for(const id of ['','siphon','mantle','suckers','arms','eyes']){
-    const stage=id==='eyes'?t=>Number(pupilFrame(t).dim):id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+  for(const id of ['','siphon','mantle','suckers','arms']){
+    const stage=id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
     const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
-      if(id==='suckers'||id==='eyes')assert.equal(octopus.nextStep(t,'',id),next)
+      if(id==='suckers')assert.equal(octopus.nextStep(t,'',id),next)
       assert.ok(next>t&&next<=t+2*octopus.interval)
       assert.equal(next%octopus.interval,0)
       assert.equal(stage(next),(stage(t)+1)%count)
