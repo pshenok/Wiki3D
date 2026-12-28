@@ -298,6 +298,17 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
     t=pulley.nextStep(t)
     assert.ok(Math.abs(pullAt(t)-expected)<tolerance)
   }
+  // Reverse at every slider tick. The same rope length must give the
+  // same crate height, then Step should continue toward the floor.
+  for(let tick=1;tick<=20;tick++){
+    const units=tick/5
+    pulley.update(pullTime(units))
+    const height=load.position.y
+    const returning=pullTime(units,true)
+    pulley.update(returning)
+    assert.ok(Math.abs(load.position.y-height)<tolerance)
+    assert.ok(Math.abs(pullAt(pulley.nextStep(returning))-(Math.ceil(units)-1))<tolerance)
+  }
   // Step past the currently displayed reading even between slider ticks.
   for(const [position,expected] of [[1.8,2],[1.95,3],[3.99,3]]){
     assert.ok(Math.abs(pullAt(pulley.nextStep(pullTime(position)))-expected)<tolerance)

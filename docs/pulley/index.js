@@ -54,7 +54,12 @@ function cargo(g){
 // moving wheel's full travel. The grip travels four of these units.
 const rate=.973,unit=.762
 export const pullAt=t=>2*(1-Math.cos(rate*t))
-export const pullTime=units=>Math.acos(1-units/2)/rate
+// Each height occurs twice. Resume on the side of the cycle chosen
+// by the most recent slider movement, including after a direction change.
+export function pullTime(units,returning=false){
+  const angle=Math.acos(1-units/2)
+  return (returning?tau-angle:angle)/rate
+}
 
 const measuredPull=t=>Math.round(pullAt(t)*5)/5
 
@@ -63,7 +68,7 @@ function nextStep(t){
   const pull=measuredPull(t)
   const rising=t%(tau/rate)<Math.PI/rate
   if(pull===0||(rising&&pull<4))return pullTime(Math.floor(pull)+1)
-  return tau/rate-pullTime(Math.ceil(pull)-1)
+  return pullTime(Math.ceil(pull)-1,true)
 }
 
 function articleDiagram(article,id,refresh){
@@ -76,16 +81,26 @@ function articleDiagram(article,id,refresh){
   article.querySelector('.latin').after(panel)
   const slider=panel.querySelector('input'),hint=panel.lastElementChild
   const values=panel.querySelectorAll('b'),bars=panel.querySelectorAll('i')
-  // An endpoint tap may not fire input. Pause even when the value stays put.
-  slider.onpointerdown=()=>refresh(true,pullTime(slider.valueAsNumber))
+  // Pause at the actual frame on contact. Snapping to the rounded
+  // reading here would move the crate even before the thumb moves.
+  let time=0,last,wasReturning
+  const pause=()=>refresh(true,time)
+  slider.onpointerdown=pause
   slider.onkeydown=e=>{
-    if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))refresh(true,pullTime(slider.valueAsNumber))
+    if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))pause()
   }
-  slider.oninput=()=>refresh(true,pullTime(slider.valueAsNumber))
-  let last
+  slider.oninput=()=>{
+    const value=slider.valueAsNumber
+    const previous=measuredPull(time)
+    if(value!==previous)time=pullTime(value,value<previous)
+    pause()
+  }
   return t=>{
+    time=t
     const pull=measuredPull(t)
-    if(last===pull)return
+    const returning=t%(tau/rate)>Math.PI/rate
+    if(last===pull&&wasReturning===returning)return
+    wasReturning=returning
     last=pull
     slider.value=pull
     const lift=pull/2
@@ -97,6 +112,7 @@ function articleDiagram(article,id,refresh){
     slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift))
     hint.textContent=pull===0?'Pull down 4 units. How far will the crate rise?':
       pull===4?'Crate up 2 units. Each strand shortened by 2.':
+      returning?'Let the grip rise. The crate falls half as far.':
       'Each supporting strand shortens by half the pull.'
   }
 }
