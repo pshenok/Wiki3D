@@ -163,6 +163,40 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
       near(peak,Math.abs(sign)*.046)
     }
   }
+  // Use one clock for both lengths. The twelfth fret halves the moving
+  // span and doubles the number of cycles, without moving the saddle.
+  const open=strings.getObjectByName('openString')
+  const stopped=strings.getObjectByName('twelfthFret')
+  for(const pressed of [true,false]){
+    guitar.setFretted(pressed)
+    const active=pressed?stopped:open
+    const wire=active.getObjectByName('vibration')
+    const dot=active.getObjectByName('midpoint')
+    const length=wire.geometry.parameters.height
+    near(length,pressed?3.24:6.48)
+    near(dot.position.y,wire.position.y)
+    near(wire.position.y-length/2,-3.34)
+    near(wire.position.y+length/2,pressed?-.1:3.14)
+    const points=wire.geometry.attributes.position
+    let rest,t=0
+    for(let i=0;i<=8;i++){
+      guitar.update(t,'strings')
+      assert.equal(stopped.visible,pressed)
+      assert.equal(open.visible,!pressed)
+      const phase=Math.sin(Math.PI*i/(pressed?2:4))
+      near(dot.position.x,.54*phase)
+      if(!i)rest=points.array.slice()
+      for(let j=0;j<points.count;j++){
+        const u=points.getY(j)/length+.5
+        near(points.getX(j)-rest[j*3],.046*phase*Math.sin(Math.PI*u))
+      }
+      t=guitar.nextStep(t,'strings')
+      near(t,(i+1)/3)
+    }
+    guitar.update(0,'pickups')
+    assert.ok(open.visible&&!stopped.visible)
+    assert.equal(guitar.nextStep(t,'controls'),undefined)
+  }
   guitar.update(2,'controls')
   near(guitar.interval,2)
   assert.equal(guitar.status(2),1)
