@@ -56,19 +56,51 @@ export function circulationScene(viewer,sceneParts){
  }}
 }
 
+// Space the arrowheads in screen pixels so rotation and zoom preserve their
+// direction and size. Skip folded projections and keep the cell unobstructed.
+export function flowArrows(points,cell){
+ const lengths=[0]
+ for(let i=1;i<points.length;i++){
+   const [x,y]=points[i],[a,b]=points[i-1]
+   lengths.push(lengths[i-1]+Math.hypot(x-a,y-b))
+ }
+ const length=lengths.at(-1)
+ if(length<28)return []
+ const at=d=>{
+   const i=lengths.findIndex(n=>n>=d)
+   const u=(d-lengths[i-1])/(lengths[i]-lengths[i-1])
+   return points[i].map((v,k)=>points[i-1][k]+u*(v-points[i-1][k]))
+ }
+ const arrows=[],count=Math.max(1,Math.round(length/96))
+ for(let i=0;i<count;i++){
+   // On the short heart and lung paths the cell starts near the middle
+   // of the projected bend. Leave room for it by marking the last third.
+   const d=count===1?length*.74:length*(i+.5)/count
+   const [x,y]=at(d),[x0,y0]=at(d-6),[x1,y1]=at(d+6)
+   const span=Math.hypot(x1-x0,y1-y0)
+   if(span<10||Math.hypot(x-cell[0],y-cell[1])<20)continue
+   const dx=(x1-x0)/span,dy=(y1-y0)/span
+   arrows.push([[x+7*dx,y+7*dy],[x-5*dx+6*dy,y-5*dy-6*dx],[x-5*dx-6*dy,y-5*dy+6*dx]])
+ }
+ return arrows
+}
+
 function routeGuide(viewer){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('aria-hidden','true')
  svg.classList.add('blood-route')
- svg.innerHTML='<path stroke="#071524" stroke-width="5"/><path stroke="#ffd581" stroke-width="2" stroke-dasharray="4 4"/><path stroke="#fff" stroke-width="3"/>'
+ svg.innerHTML='<path stroke="#071524" stroke-width="5"/><path stroke="#ffd581" stroke-width="2" stroke-dasharray="4 4"/><path stroke="#fff" stroke-width="3"/><path fill="#ffdf83" stroke="#071524" stroke-width="1.8"/>'
  viewer.insertBefore(svg,viewer.querySelector('.blood-cell'))
- const [outline,route,trail]=svg.children
+ const [outline,route,trail,heads]=svg.children
  return {remove:()=>svg.remove(),draw(project,scale,{progress}){
    const xy=p=>project(p).slice(0,2)
    // Only show the current leg of the journey. At phone scale the two
    // arm vessels would otherwise overlap and hide the direction.
    const [from,to]=progress<.2?[0,.2]:progress<.4?[.2,.4]:progress<.55?[.4,.55]:progress<.7?[.55,.7]:[.7,1]
-   const line='M'+path.filter(([t])=>t>=from&&t<=to).map(([,p])=>xy(p)).join('L')
+   const leg=path.filter(([t])=>t>=from&&t<=to).map(([,p])=>xy(p))
+   const line='M'+leg.join('L')
+   const arrows=flowArrows(leg,xy(bloodPoint(progress)))
+   heads.setAttribute('d',arrows.map(triangle=>'M'+triangle.join('L')+'Z').join(''))
    outline.setAttribute('d',line)
    route.setAttribute('d',line)
    const start=Math.max(from,progress-.055)

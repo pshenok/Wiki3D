@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated} from '../docs/circulation.js'
+import {circulation,bloodPoint,oxygenated,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -461,6 +461,21 @@ for(let i=11;i<=100;i++){
 assert.deepEqual(eggPoint(0),eggPoint(.1))
 assert.deepEqual(eggPoint(.9),eggPoint(1))
 for(let i=1;i<=1000;i++)assert.ok(distance(eggPoint(i/1000),eggPoint((i-1)/1000))<.0001)
+// The hand and heart are connected twice. The same line must read in
+// opposite directions on the return, including after zoom and rotation.
+for(const [x,y] of [[0,-210],[0,210],[-70,-70],[40,0],[320,240]]){
+  const arrows=flowArrows([[0,0],[0,0],[x,y],[x,y]],[0,0])
+  assert.ok(arrows.length)
+  for(const [tip,left,right] of arrows){
+    const dx=tip[0]-(left[0]+right[0])/2,dy=tip[1]-(left[1]+right[1])/2
+    assert.ok(Math.abs(Math.hypot(dx,dy)-12)<1e-6)
+    assert.ok(dx*x+dy*y>0)
+    assert.ok(Math.abs(dx*y-dy*x)<1e-6)
+  }
+}
+assert.deepEqual(flowArrows([[0,0],[100,0]],[74,0]),[])
+assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
+assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
