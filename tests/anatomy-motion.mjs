@@ -856,7 +856,25 @@ for(const stage of digestion.steps){
   assert.deepEqual(absorption(stage,end),[])
   const paused=absorption(stage,at)
   if(active){
-    assert.ok(paused.length>=2)
+    // In Step mode both symbols must clear the bite and each other
+    // in the initial front view, even on a short landscape screen.
+    const [x,y]=foodPoint(at)
+    const profile=absorption(stage,at,0),back=absorption(stage,at,-1)
+    paused.forEach(({dx,dy},i)=>{
+      assert.equal(back[i].dx,-dx)
+      assert.ok(Math.abs(Math.abs(profile[i].dy)-Math.hypot(dx,dy))<1e-6)
+    })
+    for(const [w,h] of [[295,272],[320,260],[390,362],[860,740]]){
+      const scale=digestion.scale(w,h)
+      const visible=paused.filter(p=>p.opacity>=.9).map(({point,dx,dy})=>
+        [(point[0]-x)*scale+dx,(y-point[1])*scale+dy])
+      assert.ok(visible.length>=2)
+      for(const [i,[u,v]] of visible.entries()){
+        assert.ok(Math.hypot(u,v)>=16)
+        assert.ok(Math.abs(x+u/scale)<.14)
+        for(const [a,b] of visible.slice(i+1))assert.ok(Math.hypot(u-a,v-b)>=13)
+      }
+    }
     assert.match(motionCaption(stage,true,true),key==='small'?/Gold dots/:/Blue drops/)
     assert.doesNotMatch(motionCaption(stage,false,true),/dots|drops/)
   }else assert.deepEqual(paused,[])
@@ -864,7 +882,7 @@ for(const stage of digestion.steps){
     const particles=absorption(stage,from+(end-from)*i/100)
     assert.ok(particles.length<=3)
     for(const {opacity,dx,dy,point} of particles){
-      assert.ok(opacity>0&&opacity<=1&&dx<0&&dy<0)
+      assert.ok(opacity>0&&opacity<=1&&Number.isFinite(dx)&&Math.abs(dy)>0)
       assert.ok(point.every(Number.isFinite))
     }
   }

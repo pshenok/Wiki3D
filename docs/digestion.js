@@ -15,7 +15,7 @@ const stages=[
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
-  {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'Blue drops show more water leaving the large intestine. Waste becomes firmer.',
+  {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'Blue drops show water absorbed by the large intestine. Waste gets firmer.',
     plain:'The large intestine absorbs more water. The remaining waste becomes firmer.',
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
@@ -132,8 +132,16 @@ function segment(start,end){
 // Start each symbol at the bite's earlier position. A fixed release point
 // lets it leave the route even as the bite rounds another bend. Use the
 // lesson clock for both travel and fading so seeking restores the same frame.
-const releases=[.01,.16,.31,.46,.61]
-export function absorption(stage,progress){
+// At the two teaching stops, show two distinct symbols in flight.
+// Let each clear the bite before fading it out or starting the next pair.
+const releases=[.065,.245,.425,.605]
+// Screen offsets for the front view. Aim inward at the outer bends so
+// the water stays in the body. Mirror the spread as the viewer turns.
+const drift={
+  small:[[-14,-38],[-46,-7],[-38,-26],[-12,-25]],
+  colon:[[32,24],[-5,-50],[-22,-28],[-30,-31]]
+}
+export function absorption(stage,progress,facing=1){
   if(stage.key!=='small'&&stage.key!=='colon')return []
   const span=stage.end-stage.from
   const particles=[]
@@ -141,9 +149,12 @@ export function absorption(stage,progress){
     const time=stage.from+start*span
     const age=(progress-time)/(.38*span)
     if(age<=0||age>=1)continue
+    const [dx,dy]=drift[stage.key][i]
+    // Keep the same travel distance when a side view foreshortens dx.
+    const travel=age*Math.hypot(dx,dy)/Math.hypot(dx*facing,dy)
     particles.push({
-      point:foodPoint(time),dx:-38*age,dy:-(i%2?7:26)*age,
-      opacity:Math.min(1,age*6,(1-age)*4)
+      point:foodPoint(time),dx:dx*facing*travel,dy:dy*travel,
+      opacity:Math.min(1,age*6,(1-age)*5)
     })
   }
   return particles
@@ -261,7 +272,7 @@ function foodGuide(viewer){
       width=Math.ceil(Math.max(...Array.from(label.children,row=>row.getComputedTextLength())))+4
     }
     if(transfer.childElementCount){
-      const particles=absorption(stage,progress)
+      const particles=absorption(stage,progress,layout.rot[0])
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
         node.setAttribute('opacity',particle?.opacity??0)
