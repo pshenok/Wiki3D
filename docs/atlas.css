@@ -29,10 +29,10 @@ h1{max-width:6.4em;text-wrap:balance}
 #results .badge{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:#75e6fa0c}
 #results .badge svg{margin:0;width:22px;height:22px}
 .links svg{width:16px;height:16px}
-:is(.coil-pitch,.bone-guide)>div{display:flex;gap:6px;margin:10px 0 6px}
-:is(.coil-pitch,.bone-guide) button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
-:is(.coil-pitch,.bone-guide) button[aria-pressed=true]{background:#ffda60;color:#041424}
-:is(.coil-pitch,.bone-guide) span{color:#ffdf87;font-size:15px}
+:is(.coil-pitch,.bone-guide,.ureter-stages)>div{display:flex;gap:6px;margin:10px 0 6px}
+:is(.coil-pitch,.bone-guide,.ureter-stages) button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+:is(.coil-pitch,.bone-guide,.ureter-stages) button[aria-pressed=true]{background:#ffda60;color:#041424}
+:is(.coil-pitch,.bone-guide,.ureter-stages) span{color:#ffdf87;font-size:15px}
 .bone-guide button{padding-inline:3px;font-size:13px}
 .bone-guide button[aria-pressed=true]:first-child{background:#ffc4ac}
 .bone-guide button[aria-pressed=true]:last-child{background:#c6bcff}
