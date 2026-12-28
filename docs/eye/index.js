@@ -44,7 +44,7 @@ const nerveStage=t=>Math.floor(progress(t))%3
 
 // The isolated nerve repeats only the last three stops. Preserve the
 // fraction between stops when switching views during playback.
-function timeForView(t,from,to){
+function signalTime(t,from,to){
   if(from==='nerve'&&to==='nerve')return t
   const fraction=Math.max(0,t/interval-Math.floor(progress(t)))
   if(from==='nerve')return (4+nerveStage(t)+fraction)*interval
@@ -148,6 +148,20 @@ function articleDiagram(article,id,refresh){
 }
 
 export function create(){
+  // The iris and lens each have a separate experiment. Changing light
+  // or focus should not rewind a signal already on its way to the brain.
+  const comparisonTimes=new Map()
+  let pathTime=0
+  function timeForView(t,from,to){
+    if(comparisons[from]){
+      comparisonTimes.set(from,t)
+      t=pathTime
+    }
+    t=signalTime(t,from,to)
+    if(!comparisons[to])return t
+    pathTime=t
+    return comparisonTimes.get(to)??t
+  }
   const root=new T.Group(),targets={}
   function part(name,anchor){
     const g=targets[name]=new T.Group()

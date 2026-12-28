@@ -180,6 +180,18 @@ for(const s of [-1,1]){
   }
   close(model.timeForView(2*model.interval,'','nerve'),0)
   close(model.timeForView(2*model.interval,'','lens'),2*model.interval)
+  // A comparison can be paused halfway through its response. Keep the
+  // two settings independent of each other and of the optic nerve clock.
+  const savedSignal=5.75*model.interval
+  const rounding=1.5*model.interval
+  close(model.timeForView(rounding,'lens',''),2*model.interval)
+  model.timeForView(savedSignal,'','iris')
+  close(model.timeForView(dim,'iris','lens'),rounding)
+  close(model.timeForView(rounding,'lens','nerve'),1.75*model.interval)
+  close(model.timeForView(1.75*model.interval,'nerve','iris'),dim)
+  close(model.timeForView(0,'iris',''),savedSignal)
+  close(model.timeForView(3*model.interval,'','iris'),0)
+  close(model.timeForView(0,'iris',''),3*model.interval)
   model.update(5*model.interval,'retina')
   assert.ok(!signal.visible&&!beam.visible)
   model.update(7*model.interval)
