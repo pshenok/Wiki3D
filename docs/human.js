@@ -363,12 +363,17 @@ function detailControls(){
      // have dedicated viewing angles that reveal otherwise hidden details.
      const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
      const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides)
+     // Apply the comparison angle only from the untouched article angle.
+     // A reader who rotated the organ can keep inspecting that same side.
+     const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
+       cam.pitch===(selection?digestive.pitch:0)
      selection=value
      inBody=false
      // Fit the new extent without losing the viewing angle.
      if(!keepPose&&keepAngle){
        spin(false)
        cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+       if(preset)cam.pitch=selection?digestive.pitch:0
      }else if(!keepPose)reset()
      sync()
    }
@@ -1064,6 +1069,7 @@ function articlePose(){
  // Restore the individual lung angle only when leaving the lesson.
  if(breath?.active)return
  cam.yaw=angles(focus)
+ if(selection&&!inBody&&digestivePairs.has(focus))cam.pitch=digestivePairs.get(focus).pitch??0
  if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
  if(selection==='urinary')cam.yaw=Math.PI-.15
  // Leave the rib cage in view without losing the fine coronary branches.

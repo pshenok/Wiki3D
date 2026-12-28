@@ -82,7 +82,8 @@ const studyViews={
 for(const [key,regions] of Object.entries(vesselRegions))studyViews[key]=namedViews(...Object.keys(regions))
 for(const key of eggPathOrgans)studyViews[key]=namedViews('together')
 const bowel={inner:'small',outer:'colon',surface:'intestines',colors:['ffba75','59cdd0'],opacity:.28}
-const biliary={inner:'gallbladder',outer:'liver',surface:'biliary',colors:['68e3a4','ab3734'],opacity:.23}
+// Look up at the underside so the solid liver does not hide the gallbladder.
+const biliary={pitch:-.88,inner:'gallbladder',outer:'liver',surface:'biliary',colors:['68e3a4','ab3734'],opacity:.23}
 export const digestivePairs=new Map()
 for(const pair of [bowel,biliary])for(const key of [pair.inner,pair.outer]){
   digestivePairs.set(key,pair)

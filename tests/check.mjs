@@ -1505,6 +1505,17 @@ const movingBones=new Map([
 ])
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
+  // The default paired view should reveal the sac even with an opaque liver.
+  const {pick,transform}=await import('../docs/renderer.js')
+  const {digestivePairs}=await import('../docs/anatomy-detail.js')
+  const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
+  decodeParts(pair,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
+  for(const center of [[-.05,1.14,.063],[-.044,1.15,.055],[-.04,1.155,.05]]){
+    const visible=pitch=>pick(pair,{rot:transform(-.27,pitch),center},0,0,'organs')
+    assert.equal(visible(0),'liver')
+    assert.equal(visible(digestivePairs.get('liver').pitch),'gallbladder')
+  }
   for(const [name,part] of Object.entries(meshes)){
     const [start,v,i,n,m]=part[field]
     assert.ok(start+v+i<=buffer.length,name)
