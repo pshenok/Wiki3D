@@ -229,7 +229,10 @@ function gateChallenge(panel,controls,caption,refresh){
     group.hidden=false
     time=gateQuestions[index]
     refresh(true,time)
-    choices[0].focus()
+    // The start button can be scrolled to the top of a short article.
+    // Reveal the entire question below the sticky toolbar.
+    choices[0].focus({preventScroll:true})
+    quiz.scrollIntoView({block:'nearest'})
   }
   start.onclick=()=>show(0)
   back.onclick=()=>{show(-1);refresh(true,time);start.focus()}
