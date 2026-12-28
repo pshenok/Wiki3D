@@ -477,6 +477,21 @@ for(const [x,y] of [[0,-210],[0,210],[-70,-70],[40,0],[320,240]]){
 assert.deepEqual(flowArrows([[0,0],[100,0]],[74,0]),[])
 assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
 assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
+// The hand stays above Guides even when the arm tilts toward the viewer.
+for(const [w,h,bar] of [[320,267,211],[390,350,294],[296,272,232]]){
+  const scale=circulation.scale(w,h,true),cy=h*.437
+  const hand=bloodPoint(1)
+  for(const yaw of [0,1.3,Math.PI/2,Math.PI,-1.3])for(const pitch of [-.7,0,.33,.66,1]){
+    const rot=transform(yaw,pitch)
+    for(const zoom of [.5,1,1.5,4]){
+      const target=p=>circulation.target(p,zoom,rot,(bar-cy-18)/scale)
+      const center=target(hand)
+      const [,y]=project(hand,{rot,center},scale*zoom,w/2,cy)
+      assert.ok(y<=bar-18+1e-6)
+      if(zoom===1)assert.deepEqual(center,target(bloodPoint(.4)))
+    }
+  }
+}
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),

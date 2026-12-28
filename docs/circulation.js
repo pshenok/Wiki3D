@@ -40,7 +40,17 @@ const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
  yaw:0,mid,scale:(w,h,mobile)=>Math.min(w/.86,h*(mobile?.98:1.16)),
- target:(point,zoom)=>!point||zoom<=1?mid:point.map((v,i)=>v+(mid[i]-v)/(zoom*zoom)),
+ target(point,zoom,rot,room=Infinity){
+   // Tilting the body can project the hand behind the playback controls.
+   // Shift the whole route together so the view stays still between stops.
+   let center=mid
+   if(rot){
+     const down=(mid[0]-hand[0])*rot[3]+(mid[1]-hand[1])*rot[4]+(mid[2]-hand[2])*rot[5]
+     const excess=down-room/Math.min(1,zoom)
+     if(excess>0)center=mid.map((v,i)=>v-excess*rot[i+3])
+   }
+   return !point||zoom<=1?center:point.map((v,i)=>v+(center[i]-v)/(zoom*zoom))
+ },
  guide:routeGuide,
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
