@@ -152,7 +152,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     const enable=button.getAttribute('aria-pressed')!=='true'
     for(const mode of [autoPause,loop])mode.setAttribute('aria-pressed',String(enable&&button===mode))
     updateStop()
-    if(held!==null){held=null;set(true,false)}
+    if(held!==null){held=null;stopPlayback()}
   }
   slow.onclick=()=>{
     speed=speed===1 ? .5 : 1
@@ -178,7 +178,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(note.textContent!==text)note.textContent=text
     // The caption may have appeared earlier with live updates off.
     // Announce the actual stop once, even if the words stayed the same.
-    if(announce)status.textContent='Paused. '+description
+    if(announce)status.textContent=(progress===1&&held===null?'Finished. ':'Paused. ')+description
     else if(status.textContent)status.textContent=''
   }
   function set(on,run,announce=false){
@@ -199,7 +199,14 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(announce)note.setAttribute('aria-live','polite')
     change(reframe)
   }
-  play.onclick=()=>{if(progress===1&&held===null)progress=0;set(true,!playing)}
+  // Slider input already announces its value. Reserve the status message
+  // for playback stops, including a pause during the last frame of a loop.
+  function stopPlayback(){set(true,false,true)}
+  play.onclick=()=>{
+    if(playing)return stopPlayback()
+    if(progress===1&&held===null)progress=0
+    set(true,true)
+  }
   slider.onpointerdown=()=>{if(playing)set(true,false)}
   slider.oninput=()=>{
     held=null
@@ -217,7 +224,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   set(active,false)
   return {
     motion,
-    pause(){if(playing)set(true,false)},
+    pause(){if(playing)stopPlayback()},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
     get position(){
       const mode=autoPause.getAttribute('aria-pressed')==='true'?'steps':
@@ -234,7 +241,7 @@ export function motionControls(article,icon,motion,change,initial=null){
         const frame=cycleFrame(motion.steps,progress,held,Math.min(160,time-previous),stop,speed,loop.getAttribute('aria-pressed')==='true')
         progress=frame.progress
         held=frame.held
-        if(progress===stop&&held===null)set(true,false,autoPause.getAttribute('aria-pressed')==='true')
+        if(progress===stop&&held===null)stopPlayback()
         else paint()
       }
       previous=running&&playing?time:undefined
