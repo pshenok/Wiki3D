@@ -512,6 +512,18 @@ for(const key of ['small','colon']){
   assert.ok(cut[1].style[2]>0&&cut[1].style[2]<.5)
   assert.deepEqual(bounds(key,pair),bounds(key,cut))
   assert.equal(detailView(context,key,'inside',true).parts,context)
+  const original=context.map(d=>d.style.slice())
+  assert.equal(structureContext(context,key,''),null)
+  for(const [mode,close] of [['together',pair],['inside',cut]]){
+    const body=structureContext(context,key,mode)
+    assert.deepEqual(body.frameParts.map(d=>d.style),close.map(d=>d.style))
+    assert.deepEqual(body.parts.slice(0,2),body.frameParts)
+    assert.deepEqual(body.parts.slice(2),context.filter(d=>d.key!=='small'&&d.key!=='colon'))
+    assert.equal(body.parts.length,context.length)
+    assert.deepEqual(bounds(key,body.frameParts),bounds(key,close))
+    assert.ok(body.frameParts.every(d=>!d.surfaceKey))
+    assert.deepEqual(context.map(d=>d.style),original)
+  }
   assert.deepEqual(source.map(d=>d.style),styles)
 }
 // Keep the current organ name away from the zoom controls on either side.

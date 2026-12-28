@@ -35,12 +35,7 @@ export const vesselRegions={
 
 export function detailView(items,key,selection,inBody){
   if(!inBody&&(key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
-    // Render the opaque coils first. Only the outer frame becomes translucent.
-    const parts=sceneParts('organs','small').map(d=>({...d,style:[1,'ffba75',1,0]}))
-    const seeThrough=selection==='inside'
-    for(const d of sceneParts('organs','colon')){
-      parts.push({...d,cutaway:seeThrough,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
-    }
+    const parts=intestineLayers(sceneParts('organs','small'),sceneParts('organs','colon'),selection)
     // Reuse both smooth surfaces when switching the outer wall on and off.
     for(const part of parts)part.surfaceKey='intestines'
     return {selection,parts}
@@ -168,6 +163,11 @@ export function structureContext(items,key,selection){
   if(Object.hasOwn(vesselRegions,key))return vesselContext(items,key,selection)
   if(key==='trachea'||key==='bronchi')return airwayContext(items,selection)
   if(selection==='urinary'&&(key==='kidneys'||key==='bladder'))return urinaryContext(items)
+  if((key==='small'||key==='colon')&&(selection==='together'||selection==='inside')){
+    const frameParts=intestineLayers(items.filter(d=>d.key==='small'),items.filter(d=>d.key==='colon'),selection)
+    const background=items.filter(d=>d.key!=='small'&&d.key!=='colon')
+    return {parts:[...frameParts,...background],frameParts}
+  }
   if(key==='brain')return brainContext(items,selection)
   if(key!=='heart')return boneContext(items,key,selection)
   if(selection!=='trace'&&selection!=='isolated')return null
@@ -180,6 +180,16 @@ export function structureContext(items,key,selection){
   const {parts}=detailView([...selected,...heart],key,selection,false)
   parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
   return {parts,selected}
+}
+
+// Render the opaque coils first. Only the outer frame becomes translucent.
+function intestineLayers(small,colon,selection){
+  const parts=small.map(d=>({...d,style:[1,'ffba75',1,0]}))
+  const seeThrough=selection==='inside'
+  for(const d of colon){
+    parts.push({...d,cutaway:seeThrough,style:[1,'59cdd0',seeThrough?.28:1,seeThrough?1:0]})
+  }
+  return parts
 }
 
 // Keep the entire route visible while the flow lesson is paused. Use the

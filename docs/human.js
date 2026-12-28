@@ -215,6 +215,14 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
+     // Compare the two layers without leaving the body or moving the camera.
+     if(inBody&&intestine){
+       const refit=!!value!==!!selection
+       selection=value
+       if(refit)cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+       sync()
+       return
+     }
      // Keep the same close-up while switching layers of the same model.
      const samePair=intestine&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
@@ -340,6 +348,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
+   if(note&&(focus==='small'||focus==='colon'))note.hidden=false
  }
  if(region?.selected){
    const {mid,size}=bounds(focus,region.selected)
