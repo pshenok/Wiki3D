@@ -380,6 +380,27 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(pad.every(v=>v.y>=0))
     assert.equal(pad.filter(v=>points.has(v.toArray().join())).length,28)
   }
+  // The dashed comparison belongs to the second counting stop only.
+  const guide=rex.root.getObjectByName('toe reach')
+  assert.equal(guide.children.length,1)
+  for(const step of [0,1,1.95,2,2.9,3,4,6]){
+    rex.update(step*rex.interval,'legs')
+    assert.equal(guide.visible,Math.floor(step)%4===2)
+  }
+  for(const id of ['','jaws','arms']){
+    rex.update(2*rex.interval,id)
+    assert.equal(guide.visible,false)
+  }
+  const marks=vertices(guide.children[0])
+  for(const side of [-1,1]){
+    const ends=claws.filter(v=>v.z*side>0&&v.y<.023)
+    const [a,b,c]=[...new Map(ends.map(v=>[v.z,v])).values()].sort((u,v)=>u.z-v.z)
+    for(const tip of [a,b,c])assert.ok(marks.some(v=>v.distanceTo(tip)<.018))
+    const line=marks.filter(v=>v.z*side>0&&[a,b,c].every(tip=>v.distanceTo(tip)>.018))
+    assert.ok(line.length>0&&line.every(v=>Math.abs(v.x-a.x)<.007&&Math.abs(v.y-a.y)<.007))
+    assert.equal(a.x,c.x)
+    assert.ok(b.x<a.x)
+  }
   const tips=claws.filter(v=>v.z<0&&v.y<.023).map(v=>v.project(camera))
   assert.ok(tips.every(p=>Math.abs(p.x)<.8&&Math.abs(p.y)<.8))
   const distinct=[...new Map(tips.map(v=>[v.x,v])).values()].sort((a,b)=>a.x-b.x)

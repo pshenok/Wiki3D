@@ -141,6 +141,11 @@ export function create(){
   // Four premaxillary positions per side. Tooth counts farther back vary.
   // Smith (2005), Heterodonty in Tyrannosaurus rex, JVP 25, 865–887.
   const frontUpper=[],frontLower=[]
+  // Line up the side claws on the ground plane. The middle claw
+  // extends past the dashed line, even when the foot is turned.
+  const reach=group(root)
+  reach.name='toe reach'
+  const gold=new T.MeshBasicMaterial({color:0xffd36b})
   for(const s of [-1,1]){
     const append=(row,p)=>s<0?row.unshift(p):row.push(p)
     for(let i=0;i<4;i++){
@@ -182,6 +187,7 @@ export function create(){
       [.026+dx*.6,1.368,.355,.266,k],[.294+dx*.61,1.128,.336,.236,k],
       [.773+dx*.66,.82,.223,.174,k],[.835+dx*.76,.682,.161,.151,k],
       [.676+dx,.317,.137,.135,k],[.586+dx,.156,.199,.173,k],[.55+dx,.072,.066,.091,k]],'hind limb',true)
+    const tips=[]
     for(let i=-1;i<=1;i++){
       const x=dx-.066+.136*i*i,z=k+i*.284
       const skin=digits.legs[1+i*s]
@@ -197,10 +203,18 @@ export function create(){
           k+(z-k)*spread-sin(TAU*u)*radius*taper]
       },skin,true)
       // Match the last pad ring exactly, then curve down to the claw tip.
-      sheet(legs,toeSides,clawSteps,(u,v)=>{
+      const clawPoint=(u,v)=>{
         const r=.081*.66*(1-v)**.72
         return [x-.036-.138*v,.096-.074*v*v+r*cos(TAU*u),z+i*.036*v-r*sin(TAU*u)]
-      },footClaw,true)
+      }
+      sheet(legs,toeSides,clawSteps,clawPoint,footClaw,true)
+      tips.push(clawPoint(0,1))
+    }
+    for(const tip of tips)oval(reach,tip,.017,gold,8)
+    const [first,,last]=tips
+    const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
+    for(let j=0;j<8;j++){
+      tube(reach,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
     }
     const z=.736*s
     tube(arms,[[-.965,2.394,z*.68],[-1.024,2.148,z*.91],[-1.031,1.88,z],[-1.346,1.754,z]],u=>.19-.11*u,hide,22,14)
@@ -215,6 +229,7 @@ export function create(){
   }
   tube(jaws,frontUpper,.041,0x803c34,36,10)
   tube(lower,frontLower,.038,0x9a4940,36,10)
+  batch(reach)
   for(const node of [jaws,lower,arms,legs]){
     const surfaces=node.children.filter(o=>decorated.has(o))
     for(const surface of surfaces)node.remove(surface)
@@ -252,10 +267,11 @@ export function create(){
   const interval=1.8
   // Center each Step pose in its caption. Hold the open and narrow
   // poses while the reader compares the gap between the tooth rows.
+  const digitStep=t=>Math.floor(t/interval+1e-6)
   const stage=t=>Math.floor(t/interval+.5)
   const status=t=>stage(t)%4
   function nextStep(t,id){
-    return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
+    return ((digits[id]?digitStep(t):stage(t))+1)*interval
   }
   function articleDiagram(article,id,refresh,lookAt){
     if(id==='legs'){
@@ -269,12 +285,12 @@ export function create(){
       note.setAttribute('aria-live','polite')
       const captions=['Which toe reaches farthest? Press Step to compare.',
         '1 of 3 · Start with the inner toe.',
-        '2 of 3 · The middle toe reaches farthest.',
+        '2 of 3 · The middle toe reaches past the gold line.',
         '3 of 3 · The outer toe completes the fan.']
       article.querySelector('.latin').after(views,note)
       return (t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
-        const text=captions[Math.floor(t/interval+1e-6)%captions.length]
+        const text=captions[digitStep(t)%captions.length]
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         if(note.textContent!==text)note.textContent=text
@@ -312,6 +328,7 @@ export function create(){
     }
   }
   function update(t=0,id=''){
+    reach.visible=id==='legs'&&digitStep(t)%4===2
     jaws.visible=id!=='legs'
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
