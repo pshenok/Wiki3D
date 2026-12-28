@@ -247,6 +247,9 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     mesh.geometry.computeBoundingBox()
     return mesh.geometry.boundingBox.getSize(new T.Vector3()).y
   })
+  const irises=eyes.getObjectsByProperty('name','iris')
+  assert.equal(irises.length,2)
+  const initial=irises.map(m=>m.geometry.attributes.position.array.slice())
   const narrow=heights()
   assert.equal(pupilFrame(0).dim,false)
   for(let i=0;i<=60;i++){
@@ -256,6 +259,18 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.equal(a,b)
     assert.ok(Math.abs(a-(.066+.16*pupilFrame(t).openness))<1e-6)
     if(i===30)assert.ok(a>3*narrow[0])
+    // The colored surface meets the aperture at every light level.
+    // Its outer rim stays fixed and the pigment returns without drift.
+    for(const [eye,iris] of irises.entries()){
+      const pos=iris.geometry.attributes.position
+      const width=.168-.044*pupilFrame(t).openness
+      for(let j=0;j<pos.count;j+=15){
+        const edge=Math.hypot(pos.getX(j)/(width-.003),pos.getY(j)/(a/2-.002))
+        assert.ok(Math.abs(edge-1)<1e-5)
+        for(let k=0;k<3;k++)assert.equal(pos.array[3*(j+14)+k],initial[eye][3*(j+14)+k])
+      }
+      if(i===60)assert.deepEqual(pos.array,initial[eye])
+    }
   }
   octopus.update(octopus.interval,'eyes')
   octopus.update(octopus.interval,'')

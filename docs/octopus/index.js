@@ -162,37 +162,47 @@ export function create(){
     g.rotation.y=s*.68
     const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,30)
     socket.rotation.z=-s*.26
-    // Radial rings keep the amber streaks aligned with the pupil.
-    const iris=sheet(g,128,14,(u,v)=>{
-      const r=sin(v*PI/2)
-      return [.237*r*cos(u*TAU),-.208*r*sin(u*TAU),.155+.157*cos(v*PI/2)]
-    },skin,true)
-    const gold=new Color(0xffcc61),bronze=new Color(0x642611)
-    tint(iris,(x,y,z)=>{
-      const a=Math.atan2(y,x)
-      const depth=(z-.155)/.157
-      const streaks=.17*sin(31*a+2*depth)+.13*cos(51*a)+.11*sin(18*a+depth*6)
-      const edge=Math.hypot(x/.19,y/.14)
-      return blend(bronze,gold,.1+.63*depth+streaks-1.48*y-.44*edge**5)
-    },.29)
-    // Follow the curved iris instead of projecting a flat slit past the lids.
-    const pupil=sheet(g,48,7,(u,v)=>[v*cos(TAU*u),-v*sin(TAU*u),0],paint(ink,{roughness:.3}),true)
-    pupil.name='pupil'
-    const {position,normal}=pupil.geometry.attributes
-    const disk=position.array.slice()
+    // Both surfaces use the same aperture. The iris stretches between
+    // its moving inner edge and a fixed outer rim hidden under the lids.
+    function eyeSurface(isIris,spokes,rings,material){
+      const mesh=sheet(g,spokes,rings,(u,v)=>[cos(TAU*u),-sin(TAU*u),v],material,true)
+      mesh.name=isIris?'iris':'pupil'
+      const {position,normal}=mesh.geometry.attributes
+      const rest=position.array.slice()
+      if(isIris){
+        const gold=new Color(0xffc658),bronze=new Color(0x492013)
+        tint(mesh,(x,y,v)=>{
+          const a=Math.atan2(-y,x)
+          const streaks=.23*sin(31*a+3*v)+.17*cos(51*a)+.16*sin(18*a-5*v)
+          const flecks=patch(x,y,v,14)-.5
+          const shade=.13+.52*sin(PI*v**.62)-.09*y
+          return blend(bronze,gold,shade+streaks+.44*flecks-.23*Math.exp(-v*12))
+        },.36)
+      }
+      return (width,height)=>{
+        for(let i=0;i<position.count;i++){
+          const j=3*i,v=rest[j+2]
+          // A small overlap prevents gaps between the two tessellations.
+          const x=rest[j]*(isIris?(width-.003)*(1-v)+.237*v:width*v)
+          const y=rest[j+1]*(isIris?(height-.002)*(1-v)+.208*v:height*v)
+          const z=.157*Math.sqrt(Math.max(0,1-(x/.237)**2-(y/.208)**2))
+          position.setXYZ(i,x,y,(isIris?.155:.159)+z)
+          normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
+        }
+        mesh.geometry.normalizeNormals()
+        position.needsUpdate=normal.needsUpdate=true
+        mesh.geometry.boundingSphere=null
+      }
+    }
+    const iris=eyeSurface(true,128,14,skin)
+    const pupil=eyeSurface(false,48,7,paint(ink,{roughness:.3}))
     let last
     pupils.push(openness=>{
       if(last===openness)return
       last=openness
-      for(let i=0;i<position.count;i++){
-        const x=disk[3*i]*(.168-.044*openness),y=disk[3*i+1]*(.033+.080*openness)
-        const z=.157*Math.sqrt(1-(x/.237)**2-(y/.208)**2)
-        position.setXYZ(i,x,y,.159+z)
-        normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
-      }
-      pupil.geometry.normalizeNormals()
-      position.needsUpdate=normal.needsUpdate=true
-      pupil.geometry.boundingSphere=null
+      const width=.168-.044*openness,height=.033+.080*openness
+      iris(width,height)
+      pupil(width,height)
     })
     oval(g,[-.064,.027,.311],.014,0xfffcea,12)
     // Roll the skin around the opening and taper the outer fold into
@@ -206,7 +216,7 @@ export function create(){
     },skin,true)
     tint(lid,(x,y,z,i)=>{
       const v=(i%13)/12
-      const pigment=mantleSkin(x+.31,y,z)
+      const pigment=blend(mantleSkin(x+.31,y,z),wine,.56*patch(x,y,z,39))
       return blend(blend(wine,pigment,Math.min(1,4*v)),sand,.23*Math.exp(-((v-.21)**2)/.009))
     },.49)
     tint(socket,mantleSkin,.63)
@@ -323,7 +333,7 @@ export function create(){
     })
     root.rotation.y=id==='eyes'?0:.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.70,.64,.64,1.19,.66,.075],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.74,.646,.69,.82,.68,.025],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
