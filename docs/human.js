@@ -283,6 +283,9 @@ function showsHeartbeat(){
 }
 function lungStudy(panel,side,initial){
  panel.hidden=side!=='l'&&side!=='r'
+ // Breathing and In body temporarily hide the isolated lung. Keep the
+ // selection for the return trip, but never apply it to the wider view.
+ if(panel.hidden&&panel.dataset.side===selection)return
  if(panel.hidden)side=''
  if(panel.dataset.side!==side){
    panel.dataset.side=side
