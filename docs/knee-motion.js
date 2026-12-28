@@ -1,5 +1,4 @@
-import {subdivide} from './anatomy-surface.js'
-import {bendDegrees,hingeScene,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
+import {bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -23,8 +22,7 @@ export function kneeScene(parts,thigh=[]){
     [.03,-.02,-.50],[.18,.58,.14])
   // Round the gold kneecap once in the rest pose. The hinge then
   // carries the same surface through every step and reverse seek.
-  const caps=parts.filter(d=>d.key==='patella').map(d=>
-    d.indices?{...d,...subdivide(d,.00025)}:d)
+  const caps=parts.filter(d=>d.key==='patella').map(jointSurface)
   const cap=hingeScene(caps,'femur',knee,glide,
     [.06,.41,-.03],[.11,.49,.03])
   for(const part of cap.items)part.style[1]='ffb34d'

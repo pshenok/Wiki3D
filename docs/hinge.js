@@ -1,3 +1,11 @@
+import {subdivide} from './anatomy-surface.js'
+
+// Refine only the small bones featured in a close-up. Build the surface
+// once so every pose, including reverse playback, uses the same edges.
+export function jointSurface(part){
+  return part.indices?{...part,...subdivide(part,.00025)}:part
+}
+
 // Rotate positions and normals from the original pose on each frame.
 export function hingeScene(parts,fixed,pivot,rotation,min,max){
   const groups=[]

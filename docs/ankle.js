@@ -1,4 +1,4 @@
-import {sweepScale,bendDegrees,poseName,hingeScene,jointTarget,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,drawTrail,heel,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Approximate the ankle as a hinge through the talus. This isolates
 // up/down motion and holds the foot bones together for comparison.
@@ -12,7 +12,7 @@ export function tilt(t){
 // https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs
 export function ankleScene(parts,lowerLeg=[]){
   // Keep the knee in view so the calf has a visible upper attachment.
-  const foot=hingeScene(parts.filter(d=>d.key==='feet'),'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
+  const foot=hingeScene(parts.filter(d=>d.key==='feet').map(jointSurface),'shin',ankle,tilt,[.04,-.07,-.11],[.18,.12,.16])
   const bones=[...parts.filter(d=>d.key!=='feet'),...foot.items]
   const muscles=lowerLeg.filter(d=>['shin_muscles_l','calf_l'].includes(d.name)).map(part=>
     muscleLayer(part,ankle,tilt,{

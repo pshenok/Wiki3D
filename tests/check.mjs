@@ -1,3 +1,6 @@
+import {ankleScene,ankle} from '../docs/ankle.js'
+import {wristScene} from '../docs/wrist.js'
+import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
@@ -1285,27 +1288,33 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       if(name==='esophagus')checkSwallowMesh(vertices,new Uint16Array(indices.buffer))
       if(name==='arch')smoothArch(vertices)
       let mesh={key:part.key,name,vertices,indices:new Uint16Array(indices.buffer)}
-      if(name==='patella_l'){
-        const scene=kneeScene([mesh])
-        const [cap]=scene.items
-        const rest=cap.vertices.slice()
+      if(['patella_l','hand_l','foot_l'].includes(name)){
+        const [create,pivot]=name==='hand_l'?[wristScene,wrist]:name==='foot_l'?[ankleScene,ankle]:[kneeScene,knee]
+        const scene=create([mesh])
+        const [bone]=scene.items
+        const rest=bone.vertices.slice()
         assert.deepEqual(rest.subarray(0,vertices.length),vertices)
-        assert.equal(cap.indices.length,mesh.indices.length*4)
+        assert.equal(bone.indices.length,mesh.indices.length*4)
+        let degenerate=0
         for(let j=0;j<mesh.indices.length;j+=3){
           const normal=faceNormal(mesh,j)
+          if(normal.every(x=>x===0)){degenerate++;continue}
           for(let k=0;k<12;k+=3){
-            const child=faceNormal(cap,j*4+k)
-            assert.ok(normal.reduce((sum,x,i)=>sum+x*child[i],0)>0,'patella face winding')
+            const child=faceNormal(bone,j*4+k)
+            assert.ok(normal.reduce((sum,x,i)=>sum+x*child[i],0)>0,name+' face winding')
           }
         }
+        // Six source triangles in the left foot have no orientation.
+        assert.equal(degenerate,name==='foot_l'?6:0,name)
         for(const t of [.25,.5,.75,0]){
           scene.move(t)
           for(let j=vertices.length;j<rest.length;j+=7){
-            const radius=v=>Math.hypot(v[j+1]-knee[1],v[j+2]-knee[2])
-            assert.ok(Math.abs(radius(cap.vertices)-radius(rest))<1e-6)
+            const radius=v=>Math.hypot(v[j+1]-pivot[1],v[j+2]-pivot[2])
+            assert.ok(Math.abs(radius(bone.vertices)-radius(rest))<1e-6)
           }
         }
-        assert.deepEqual(cap.vertices,rest)
+        assert.deepEqual(bone.vertices,rest)
+        assert.deepEqual(bone.rest,rest)
       }
       for(let level=0;level<levels;level++){
         const original=mesh.vertices.slice()

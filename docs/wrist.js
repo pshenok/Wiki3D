@@ -1,4 +1,4 @@
-import {sweepScale,bendDegrees,poseName,hingeScene,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -11,7 +11,7 @@ export function bend(t){
 // visible without attributing the entire forearm to a single action.
 // https://my.clevelandclinic.org/health/body/25060-anatomy-of-the-hand-and-wrist
 export function wristScene(parts,softTissue=[]){
-  const hand=hingeScene(parts.filter(d=>d.key==='hands'),'forearm',wrist,bend,[.21,.69,-.1],[.34,.93,.2])
+  const hand=hingeScene(parts.filter(d=>d.key==='hands').map(jointSurface),'forearm',wrist,bend,[.21,.69,-.1],[.34,.93,.2])
   const bones=[...parts.filter(d=>d.key!=='hands'),...hand.items]
   const layers=softTissue.filter(d=>['forearm_muscles_l','hand_muscles_l'].includes(d.name)).map(part=>{
     const layer=muscleLayer(part,wrist,bend,{
