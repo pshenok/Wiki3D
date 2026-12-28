@@ -401,6 +401,14 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       assert.equal(ring.visible,step%4!==0)
       if(!ring.visible)continue
       const tip=ring.position
+      // Leave the whole ring in frame, including the two side claws.
+      if(tip.z<0){
+        ring.updateWorldMatrix(true,false)
+        for(const v of vertices(ring)){
+          const p=v.applyMatrix4(ring.matrixWorld).project(camera)
+          assert.ok(Math.abs(p.x)<.9&&Math.abs(p.y)<.9)
+        }
+      }
       assert.ok(claws.some(v=>v.distanceTo(tip)<1e-6))
       const toes=claws.filter(v=>v.z*tip.z>0&&v.y<.023)
       const offsets=[...new Set(toes.map(v=>Math.abs(v.z)))].sort((a,b)=>a-b)

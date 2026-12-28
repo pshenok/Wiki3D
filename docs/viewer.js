@@ -299,7 +299,7 @@ export async function mount({$,openPart,icon,setPressed}){
       playing=false
       last=0
       buttons()
-    }):null
+    },()=>cam.center):null
     hovering=false
     focus=next
     wholeModel=!!focus&&$('#article').classList.contains('guided')&&

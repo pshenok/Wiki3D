@@ -45,7 +45,7 @@ function shadeFoot(mesh,pad){
 }
 
 // Orbit the forward foot itself so its claws stay in view when turned.
-export const footView={center:[-.22,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.05}
+export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
 export const jawViews={
   side:{yaw:0,pitch:0,zoom:1.08},
@@ -282,7 +282,7 @@ export function create(){
   function nextStep(t,id){
     return ((digits[id]?digitStep(t):stage(t))+1)*interval
   }
-  function articleDiagram(article,id,refresh,lookAt){
+  function articleDiagram(article,id,refresh,lookAt,orbitCenter){
     if(id==='legs'){
       const views=document.createElement('div')
       views.className='bite-views'
@@ -297,8 +297,15 @@ export function create(){
         '2 of 3 · The middle toe reaches past the gold line.',
         '3 of 3 · The ring now marks the outer toe.']
       article.querySelector('.latin').after(views,note)
+      let close
       return (t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
+        const focused=orbitCenter()===footView.center
+        if(close!==focused){
+          close=focused
+          views.firstChild.setAttribute('aria-pressed',String(!close))
+          views.lastChild.setAttribute('aria-pressed',String(close))
+        }
         const text=captions[digitStep(t)%captions.length]
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
