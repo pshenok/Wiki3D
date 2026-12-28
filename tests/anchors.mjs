@@ -266,7 +266,8 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // The T. rex mandible carries the lower crowns while both edges of
 // each mouth fold stay attached through the swing and after a reset.
 {
-  const rex=(await import('../docs/trex/index.js')).create()
+  const {create,biteTime,jawViews}=await import('../docs/trex/index.js')
+  const rex=create()
   const head=rex.targets.jaws,jaw=head.getObjectByName('mandible')
   const folds=head.children.filter(m=>m.name==='jaw fold')
   const crowns=[]
@@ -275,6 +276,37 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.equal(folds.length,2)
   const lower=jaw.getObjectByName('crowns'),upper=crowns.find(m=>m!==lower)
   const point=(m,i)=>new T.Vector3().fromBufferAttribute(m.geometry.attributes.position,i).applyMatrix4(m.matrixWorld)
+  rex.root.updateMatrixWorld(true)
+  // The two rows wrap around the snout. Sample the first four tips
+  // on either side and check symmetry and the gap at the narrow pose.
+  const stride=14*11
+  for(const [row,perSide] of [[upper,16],[lower,14]]){
+    assert.equal(row.geometry.attributes.position.count,2*perSide*stride)
+    for(let i=0;i<4;i++){
+      const a=point(row,i*stride+10),b=point(row,(i+perSide)*stride+10)
+      assert.ok(Math.abs(a.z+b.z)<1e-6&&Math.abs(a.x-b.x)<1e-6)
+      assert.ok(Math.abs(a.z)<.04+.06*i)
+    }
+  }
+  // Frame both rows throughout the bite, including on a square canvas.
+  const {center,span}=rex.view('jaws')
+  const origin=new T.Vector3().fromArray(center)
+  for(let percent=0;percent<=100;percent++){
+    rex.update(biteTime(percent,rex.interval),'jaws')
+    rex.root.updateMatrixWorld(true)
+    for(const {yaw,pitch,zoom} of Object.values(jawViews)){
+      for(const row of crowns){
+        for(let i=10;i<row.geometry.attributes.position.count;i+=stride){
+          const p=point(row,i).sub(origin).applyAxisAngle(new T.Vector3(0,1,0),-yaw)
+          p.applyAxisAngle(new T.Vector3(1,0,0),pitch)
+          assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))*zoom<span*.45)
+        }
+      }
+    }
+    assert.ok(Math.abs(jaw.rotation.z-(.498-.288*percent/100))<1e-8)
+    for(let i=0;i<4;i++)assert.ok(point(upper,i*stride+10).y>point(lower,i*stride+10).y)
+  }
+  rex.update(0)
   rex.root.updateMatrixWorld(true)
   const tooth=point(lower,10),fixed=point(upper,10)
   const local=jaw.worldToLocal(tooth.clone())

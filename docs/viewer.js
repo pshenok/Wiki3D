@@ -292,6 +292,13 @@ export async function mount({$,openPart,icon,setPressed}){
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
       if(restart){playing=false;last=0;time=position}
       buttons()
+    },({yaw,pitch,zoom=1})=>{
+      // Compare the same instant from a different angle, even mid-step.
+      const pose=world.view(next,aspect)
+      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom}
+      playing=false
+      last=0
+      buttons()
     }):null
     hovering=false
     focus=next
