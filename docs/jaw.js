@@ -39,6 +39,7 @@ export function jawScene(parts){
     let mask=jawMask(d)
     const moved={...d,dynamic:true,min:[-.055,1.46,-.05],max:[.055,1.59,.09]}
     if(d.name==='mandible'){
+      moved.paintedBone=true
       moved.style=[1,'5dd6ce',1,0]
       // Exclude the separate hyoid before refining the moving surface.
       // Subdivision appends vertices only on the retained jaw faces.

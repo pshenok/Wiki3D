@@ -13,7 +13,7 @@ export function hingeScene(parts,fixed,pivot,rotation,min,max){
     if(part.key===fixed)return part
     const vertices=part.vertices.slice()
     groups.push({vertices,source:part.vertices})
-    return {...part,vertices,rest:part.vertices,dynamic:true,style:[1,'65d8d4',1,0],min,max}
+    return {...part,vertices,rest:part.vertices,dynamic:true,paintedBone:true,style:[1,'65d8d4',1,0],min,max}
   })
   return {
     items,

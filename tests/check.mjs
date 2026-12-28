@@ -433,12 +433,17 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
   assert.ok(!whole.parts.some(rounds))
+  const overview=detailView(context,'spine','',true).parts
+  assert.deepEqual(overview.filter(d=>d.paintedBone).map(d=>d.style),whole.parts.map(d=>d.style))
+  assert.ok(overview.every((d,i)=>d.key==='spine'?!d.surfaceKey:d===context[i]))
+  assert.ok(!context.some(d=>d.paintedBone))
   assert.ok(!context.some(d=>d.surfaceKey==='spine'))
   let previous=Infinity
   for(const region of ['cervical','thoracic','lumbar']){
     const {parts}=detailView(source,'spine',region,false)
     assert.deepEqual(parts.map(d=>d.name),['spine_'+region])
     assert.equal(parts[0].style[1],spineRegions[region])
+    assert.ok(parts[0].paintedBone)
     assert.equal(rounds(parts[0]),1)
     assert.deepEqual(parts[0].style,whole.parts.find(d=>d.name===parts[0].name).style)
     const frame=bounds('spine',parts)
@@ -448,6 +453,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.deepEqual(located.selected.map(d=>d.name),[parts[0].name])
     assert.equal(located.parts.length,context.length)
     assert.deepEqual(located.parts.filter(d=>d.style[1]===spineRegions[region]).map(d=>d.name),[parts[0].name])
+    assert.deepEqual(located.parts.filter(d=>d.paintedBone).map(d=>d.name),[parts[0].name])
     assert.deepEqual(bounds('spine',located.selected).mid,frame.mid)
     assert.deepEqual(context.map(d=>d.style),styles)
     const body=detailView(context,'spine',region,true)
@@ -1298,6 +1304,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
       for(const [create,pivot] of movingBones.get(name)??[]){
         const scene=create([mesh])
         const [bone]=scene.items
+        assert.ok(bone.paintedBone)
         const rest=bone.vertices.slice()
         assert.deepEqual(rest.subarray(0,vertices.length),vertices)
         assert.equal(bone.indices.length,mesh.indices.length*4)

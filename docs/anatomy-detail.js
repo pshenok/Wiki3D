@@ -113,13 +113,16 @@ export function detailView(items,key,selection,inBody){
     }
     return {selection,parts}
   }
-  if(key==='spine'&&!inBody){
+  if(key==='spine'&&(!inBody||!selection)){
     const region=Object.hasOwn(spineRegions,selection)?selection:''
     const parts=region?items.filter(d=>d.name==='spine_'+region):items
     return {selection:region,parts:parts.map(d=>{
+      if(d.key!=='spine')return d
       const style=d.style.slice()
       style[1]=spineRegions[d.name.slice(6)]??style[1]
-      return region?{...d,style,surfaceKey:'spine'}:{...d,style}
+      const bone={...d,style,paintedBone:true}
+      if(region)bone.surfaceKey='spine'
+      return bone
     })}
   }
   const side=pairedArticles.has(key)&&!inBody?selection:''
@@ -301,7 +304,7 @@ function boneContext(items,key,selection){
     if(!bones.includes(d))return d
     const style=d.style.slice()
     style[1]=colours.get(d.name)??'738595'
-    return {...d,style}
+    return {...d,style,paintedBone:key==='spine'&&colours.has(d.name)}
   })
   return {parts,selected:detail.parts}
 }

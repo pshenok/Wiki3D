@@ -105,8 +105,7 @@ function webgl(canvas, gl) {
         gl.depthMask(!order)
         gl.uniform1i(u.tissue,tissue(d))
         if(!depthOnly){
-          // Both tooth rows share a dynamic mesh but keep their natural colour.
-          if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.dynamic&&d.name!=='teeth'?1:0)
+          if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.paintedBone?1:0)
           gl.uniform1i(u.style,id)
           gl.uniform1f(u.alpha,alpha)
           gl.uniform3fv(u.color,rgb(col))
