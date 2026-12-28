@@ -249,7 +249,7 @@ function setLayer(id){
 }
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
-let beatRate=quiet?0:1,pausedByUser=false
+let beatRate=quiet?0:1,pausedByUser=false,resumeRate=1
 function showBeatCaption(speed,phase){
  const slider=speed.querySelector('input')
  slider.hidden=beatRate===1
@@ -262,6 +262,7 @@ function showBeatCaption(speed,phase){
  article.querySelector('.detail-note').textContent=caption?.note??ui.heartNotch
 }
 function setRate(rate,seek){
+ if(rate===1||rate===.25)resumeRate=rate
  beatRate=rate
  const phase=phaseAt(0,0,seek)
  const speed=article.querySelector('.lung-speed')
@@ -726,8 +727,8 @@ function syncLessonKeys(){
  lessonStep=candidates.find(button=>!button.closest('[hidden]'))
  const back=lessonStep?.parentElement.querySelector('[data-lesson-back]')
  lessonBack=back&&!back.hidden?back:null
- model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' .':'')+(lessonBack?' ,':''))
- if(lessonStep)model.setAttribute('aria-description',lessonBack?ui.stepKey+' '+ui.backKey:ui.stepKey)
+ model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' Shift+Space .':'')+(lessonBack?' ,':''))
+ if(lessonStep)model.setAttribute('aria-description',ui.lessonPlayKey+' '+ui.stepKey+(lessonBack?' '+ui.backKey:''))
  else model.removeAttribute('aria-description')
 }
 let articleSize,airflowBottom,toolEdge
@@ -1363,6 +1364,16 @@ function pan(dx,dy){
  limit()
 }
 function keyboard(e){
+ if(e.target===model&&lessonStep&&e.shiftKey&&e.key===' '){
+   e.preventDefault()
+   if(e.repeat)return
+   const controls=lessonStep.parentElement
+   // The heart between the lungs has separate speed and pause buttons.
+   const play=controls.querySelector('[data-lesson-play]')??
+     controls.querySelector('[data-rate="'+(beatRate?0:resumeRate)+'"]')
+   play?.click()
+   return
+ }
  const step=e.key==='.'?lessonStep:e.key===','?lessonBack:null
  if(step&&!e.shiftKey&&e.target===model){
    e.preventDefault()

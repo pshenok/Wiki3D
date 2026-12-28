@@ -104,7 +104,7 @@ export function motionCaption(step,guided,muscles){
 export function motionControls(article,icon,motion,change,initial=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
-  box.innerHTML='<div><button></button>'+
+  box.innerHTML='<div><button data-lesson-play></button>'+
     '<button hidden data-lesson-back aria-label="Previous '+motion.name+' step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
     '<button data-lesson-step aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" list="motionSteps" aria-label="'+motion.label+' progress">'+

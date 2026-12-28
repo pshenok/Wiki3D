@@ -188,7 +188,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   box.className='urine-flow'
   // Add playback controls to the left so Step stays under the finger.
   box.innerHTML='<div><button aria-label="End urine flow demonstration">'+icon('X')+'</button>'+
-    '<button class="urine-play"></button>'+
+    '<button data-lesson-play class="urine-play"></button>'+
     '<button data-lesson-back aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
     '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
     '</div>'+

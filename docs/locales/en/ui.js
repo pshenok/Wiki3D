@@ -40,6 +40,7 @@ export const ui = {
   rotateKey:'Press Space to start or stop rotation.',
   playKey:'Press Space to play or pause.',
   backKey:'When the previous step button is visible, press the comma key (,) to go back one step.',
+  lessonPlayKey:'Press Shift and Space together to play or pause the lesson.',
   stepKey:'Press the period key to advance one step.',
   layers:'Model layers', articles:'Articles', all:'All articles', zoomIn:'Zoom in', zoomOut:'Zoom out',
   full:'Full body', torso:'Upper body', reset:'Reset view', fullScreen:'Full screen', exit:'Exit full screen',
