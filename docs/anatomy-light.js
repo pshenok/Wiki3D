@@ -53,6 +53,15 @@ export function texture(gl){
   gl.activeTexture(gl.TEXTURE0)
 }
 
+// Use the same surface grain strength in the shader and the software
+// close-up. Fine noise can obscure the contours of tightly folded tissue.
+export function grainStrength(type){
+  if(type===1)return .64
+  if(type===10)return .56
+  if(type===11)return .38
+  return 1
+}
+
 export function tissue(d){
   if(d.group==='skeleton')return 1
   if(d.group==='muscles'||d.key==='diaphragm')return 2

@@ -1,3 +1,5 @@
+import {grainStrength} from './anatomy-light.js'
+
 export const fragment=`
 in vec3 N;
 in vec3 p;
@@ -103,7 +105,7 @@ void main(){
      // Keep the lesson's turquoise and gold distinct from ivory even
      // on thin bones. Retain the same grain, highlights and shadows.
      if(!paintedBone)c=mix(c,vec3(.94,.88,.75),.42);
-     variation*=.64;
+     variation*=${grainStrength(1)};
      gloss=.21;
    }else if(muscle){
      vec3 axis=vec3(p.x*19.,p.y*1.55,p.z*18.);
@@ -114,11 +116,11 @@ void main(){
      variation+=.29*strands;
      gloss=.71;
    }else if(intestine){
-     variation*=.38;
+     variation*=${grainStrength(11)};
      c*=vec3(.93,.86,.94);
      gloss=.42;
    }else if(stomach){
-     variation*=.56;
+     variation*=${grainStrength(10)};
      c*=vec3(.95,.84,.87);
      gloss=.48;
    }else if(tissue==3){

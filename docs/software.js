@@ -1,4 +1,4 @@
-import {tissue,grainVolume} from './anatomy-light.js'
+import {tissue,grainVolume,grainStrength} from './anatomy-light.js'
 // Orthographic software fallback for devices where WebGL is unavailable.
 // Project into a reusable buffer, then interpolate premultiplied vertex colours.
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
@@ -384,6 +384,7 @@ function textureSurface(image,depth,view,item,region){
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
   const capsule=type===8||type===9
+  const strength=grainStrength(type)
   const coarse=(capsule?.105:.14)*step(300,700,scale)
   const fine=(type===3?.25:capsule?.048:.11)*step(900,1900,scale)
   // Use the WebGL muscle pattern only when the strands are large enough
@@ -411,7 +412,7 @@ function textureSurface(image,depth,view,item,region){
         const z=chest?c*9:c*18
         variation+=strands*sample(64*(x+.53*Math.sin(b*37))-.5,64*y-.5,64*(z+.43*Math.cos(b*29))-.5)
       }
-      const light=1+variation*(type===1?.64:type===10?.56:1)
+      const light=1+variation*strength
       pixels[i]*=light
       pixels[i+1]*=light
       pixels[i+2]*=light

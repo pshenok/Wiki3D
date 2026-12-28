@@ -975,7 +975,7 @@ for(const [key,initial] of pairedArticles){
   }
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
-const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
+const {tissue,grainStrength,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
 const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,previousBeatStop,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   // Both views show the same contraction through dropped frames and wraps.
@@ -1233,6 +1233,8 @@ assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 for(const key of ['small','colon']){
   const wall=sceneParts('organs',key).find(d=>d.key===key)
   assert.equal(tissue(wall),11)
+  assert.ok(grainStrength(tissue(wall))>0)
+  assert.ok(grainStrength(tissue(wall))<grainStrength(tissue(gastricWall)))
   assert.equal(tissue({...wall,style:[1,'63758a',1,0]}),0)
   assert.equal(tissue({...wall,style:[1,wall.style[1],.28,1]}),0)
   for(const selection of ['inside','together']){
