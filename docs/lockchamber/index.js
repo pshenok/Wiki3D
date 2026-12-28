@@ -106,18 +106,28 @@ export function gateResultTime(round,percent){
   const [a,b]=matchingGate(t)==='Neither'?[t,end-fillStart]:[end-closed,end-hold]
   return a+(b-a)*percent/100
 }
+// Describe the paused scene without requiring the blue and yellow markers.
+export function gateClue(time){
+  const {phase}=cycle(time)
+  return [
+    'The water is at its lowest point.',
+    'The water is rising between the two canal levels.',
+    'The water is at its highest point.',
+    'The water is falling between the two canal levels.'
+  ][phase]
+}
 function gateChallenge(panel,controls,caption,refresh){
   const start=document.createElement('button')
   start.textContent='Try the gate challenge'
   const quiz=document.createElement('section')
   quiz.className='lock-quiz'
   quiz.hidden=true
-  quiz.innerHTML=`<strong>Which gates can open now?</strong>
-    <div role="group" aria-label="Which gates can open now?">
+  quiz.innerHTML=`<strong id="lock-question">Which gates can open now?</strong>
+    <div role="group" aria-labelledby="lock-question" aria-describedby="lock-clue">
       <button>Upper</button><button>Lower</button><button>Neither</button>
     </div>
     <input type="range" min="0" max="100" value="0" hidden>
-    <output></output>
+    <output id="lock-clue"></output>
     <div><button>Back to stages</button><button>Next level</button></div>`
   panel.append(start,quiz)
   const choices=quiz.querySelectorAll('[role=group] button')
@@ -141,6 +151,7 @@ function gateChallenge(panel,controls,caption,refresh){
       text=percent===100?'The '+match.toLowerCase()+' gates are open. The boat can pass.':
         'Right! The levels match. The boat stays at the same height.'
     }
+    slider.setAttribute('aria-valuetext',percent+'% complete. '+(percent===100?text:gateClue(time)))
     if(note.textContent!==text)note.textContent=text
   }
   slider.oninput=seek
@@ -149,7 +160,7 @@ function gateChallenge(panel,controls,caption,refresh){
     controls.hidden=caption.hidden=start.hidden=index>=0
     quiz.hidden=index<0
     if(index<0)return
-    note.textContent='Compare the blue lines on each side of each gate.'
+    note.textContent=gateClue(gateQuestions[index])
     prompt.textContent='Which gates can open now?'
     next.textContent=index===gateQuestions.length-1?'Try again':'Next level'
     slider.hidden=next.hidden=true
@@ -174,8 +185,9 @@ function gateChallenge(panel,controls,caption,refresh){
       seek()
       slider.focus()
     }else{
-      note.textContent=button.textContent==='Neither'?'Look again. Two water lines match.':
-        'Try again. The yellow bar shows a difference at the '+button.textContent.toLowerCase()+' gates.'
+      note.textContent=button.textContent==='Neither'?'Try again. One canal matches the chamber level.':
+        button.textContent==='Upper'?'Try again. The upper canal is still higher.':
+        'Try again. The chamber is above the lower canal.'
     }
   }
   // Playback, stepping and reset all return to the live stage captions.

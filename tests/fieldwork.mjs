@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateClue,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -394,7 +394,10 @@ assert.deepEqual(gateQuestions.map(matchingGate),['Neither','Upper','Neither','L
 for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 // Scrubbing the result can change the water level or swing the gate,
 // never both. The boat follows the water throughout.
+assert.deepEqual(gateQuestions.map(t=>gateClue(t).match(/rising|highest|falling|lowest/)[0]),
+  ['rising','highest','falling','lowest'])
 for(const [round,t] of gateQuestions.entries()){
+  assert.equal(gateClue(gateResultTime(round,100)),gateClue(round<2?6:0))
   const lift=matchingGate(t)==='Neither'
   let previous
   for(let percent=0;percent<=100;percent++){
