@@ -13,12 +13,14 @@ function section(rows,v){
   return b.map((x,k)=>x+.5*t*((c[k]-a[k])+t*((2*a[k]-5*x+4*c[k]-d[k])+t*(3*(x-c[k])+d[k]-a[k]))))
 }
 
-// The slider follows the closing half of the cycle without its end holds.
+// Each intermediate gap occurs twice. Mirror the closing time about
+// the narrow pose when the reader moves the slider toward Open.
 // The displayed opening is relative to this reconstruction, not a fossil angle.
-export function biteTime(percent,interval){
+export function biteTime(percent,interval,opening=false){
   if(percent===0)return 0
   if(percent===100)return 2*interval
-  return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
+  const closing=1+Math.asin(2*percent/100-1)/Math.PI
+  return interval*(opening?4-closing:closing)
 }
 
 export const jawViews={
@@ -222,12 +224,17 @@ export function create(){
     control.innerHTML='Open<input type="range" min="0" max="100" value="0" aria-label="Move the lower jaw from open to a narrow gap">Narrow'
     const slider=control.querySelector('input')
     // A range input emits no input event at an already selected endpoint.
-    let time=0
+    let time=0,previous=0
     slider.onpointerdown=()=>refresh(true,time)
     slider.onkeydown=e=>{
       if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))refresh(true,time)
     }
-    slider.oninput=()=>refresh(true,biteTime(slider.valueAsNumber,interval))
+    slider.oninput=()=>{
+      const percent=slider.valueAsNumber
+      if(percent!==previous)time=biteTime(percent,interval,percent<previous)
+      previous=percent
+      refresh(true,time)
+    }
     const views=document.createElement('div')
     views.className='bite-views'
     views.innerHTML='<button>Side view</button><button>Front view</button>'
@@ -236,12 +243,16 @@ export function create(){
     article.querySelector('.latin').after(views,control,note)
     const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Watch the tip travel farther than the hinge.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
+    const phases=captions.map(text=>text.split(' · ')[0])
     return (t,shown)=>{
       time=t
       views.hidden=note.hidden=control.hidden=!shown
       const percent=Math.round(100*(.498-lower.rotation.z)/.288)
+      const phase=status(t),text=captions[phase]
+      previous=percent
       if(slider.valueAsNumber!==percent)slider.value=percent
-      const text=captions[status(t)]
+      const value=phases[phase]+', '+percent+'% toward the narrow gap'
+      if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
       if(note.textContent!==text)note.textContent=text
     }
   }

@@ -288,6 +288,19 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       assert.ok(Math.abs(a.z)<.04+.06*i)
     }
   }
+  // Scrubbing back opens the jaw at the same gap. Step must then
+  // finish opening instead of snapping the teeth back together.
+  for(let percent=1;percent<100;percent++){
+    const closing=biteTime(percent,rex.interval)
+    const opening=biteTime(percent,rex.interval,true)
+    rex.update(closing,'jaws')
+    const angle=jaw.rotation.z
+    rex.update(opening,'jaws')
+    assert.ok(Math.abs(jaw.rotation.z-angle)<1e-10)
+    assert.equal(rex.status(opening),3)
+    assert.equal(rex.status(rex.nextStep(opening,'jaws')),0)
+    assert.equal(rex.status(rex.nextStep(closing,'jaws')),2)
+  }
   // Frame both rows throughout the bite, including on a square canvas.
   const {center,span}=rex.view('jaws')
   const origin=new T.Vector3().fromArray(center)
