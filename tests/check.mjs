@@ -855,7 +855,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
-const {advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
+const {syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   // Both views show the same contraction through dropped frames and wraps.
   const lungs=heartbeat()
@@ -934,6 +934,18 @@ for(const phase of [0,.2,squeezed,.7,1]){
   else assert.equal(paused.note,flowNote('',beatFrame(phase).out,false))
   const out=phase===0||phase===.2||phase===1
   assert.deepEqual(lungBeatCaption(phase,.25),{action:out?'Squeezing':'Filling',note:flowNote('',out,false)})
+}
+{
+  const slider={getAttribute(){return this.text},setAttribute(key,value){assert.equal(key,'aria-valuetext');this.text=value}}
+  const clock=heartbeat()
+  for(const percent of [0,39,40,41,100,72,40,0]){
+    const phase=clock(0,0,percent/100)
+    const action=syncBeatSlider(slider,phase)
+    assert.equal(action,lungBeatCaption(phase,0).action)
+    assert.equal(slider.valueAsNumber,percent)
+    assert.equal(slider.text,action+', '+percent+'% of one beat')
+    assert.equal(clock(5000,0),phase)
+  }
 }
 assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){

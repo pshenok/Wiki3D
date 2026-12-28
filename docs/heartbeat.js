@@ -27,6 +27,20 @@ export function lungBeatCaption(phase,rate){
   if(action==='Filled')return {action,note:'The heart is larger. Both ventricles have filled with blood.'}
   return {action,note:flowNote('',out,false)}
 }
+// The heart and lung articles share the same two stops and percentage scale.
+export const beatSliderMarkup=
+    '<input type="range" min="0" max="100" step="1" value="0" aria-label="One heartbeat" list="beatStops">'+
+    '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist>'
+
+export function syncBeatSlider(slider,phase){
+  const percent=beatPercent(phase)
+  const action=beatAction(phase)
+  const description=action+', '+percent+'% of one beat'
+  if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+  if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
+  return action
+}
+
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
@@ -192,8 +206,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
-    '<input type="range" min="0" max="100" step="1" aria-label="One heartbeat" list="beatStops">'+
-    '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist></div>'
+    beatSliderMarkup+'</div>'
   article.querySelector('.latin').after(panel)
   const [play,speed,step,single]=panel.querySelectorAll('button')
   const note=panel.querySelector('.beat-note')
@@ -296,12 +309,8 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       const frame=beatFrame(phase)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
-        const percent=beatPercent(phase)
-        const action=beatAction(phase)
-        const description=action+', '+percent+'% of one beat'
+        const action=syncBeatSlider(slider,phase)
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
-        if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-        if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       }
       const fast=playing&&!slow
       // Phase zero is also the last filled pose. Avoid flashing the vein

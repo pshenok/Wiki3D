@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {structureContext,veinZoomOrigin} from './anatomy-detail.js'
-import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop} from './heartbeat.js'
+import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -126,6 +126,9 @@ let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
 function showBeatCaption(speed,phase){
+ const slider=speed.querySelector('input')
+ slider.hidden=beatRate===1
+ if(!slider.hidden)syncBeatSlider(slider,phase??0)
  const caption=lungBeatCaption(phase,beatRate)
  const label=speed.querySelector('span')
  const action=caption?.action??ui.heartbeat
@@ -265,6 +268,11 @@ function detailControls(){
    step.ariaLabel='Next heartbeat step'
    step.onclick=()=>{pausedByUser=true;setRate(0,nextBeatStop(phaseAt()))}
    speed.append(step)
+   speed.insertAdjacentHTML('beforeend',beatSliderMarkup)
+   const slider=speed.querySelector('input')
+   slider.hidden=beatRate===1
+   slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
+   slider.oninput=()=>{pausedByUser=true;setRate(0,slider.valueAsNumber/100)}
    group.after(speed)
  }
  if(heart||regions||intestine||lungs){
