@@ -250,3 +250,10 @@ h1{max-width:6.4em;text-wrap:balance}
   #article:has(.pulley-travel) h2[tabindex]{font-size:24px;margin:3px 0}
   .pulley-travel{margin:4px 0;font-size:14px}
 }
+@media(max-height:640px) and (orientation:portrait){
+  #article:has(.pulley-travel) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .pulley-travel){display:none}
+  #article:has(.pulley-travel) h2[tabindex]{display:inline-block;font-size:21px;line-height:24px;margin:0 7px 0 0}
+  #article .latin:has(+ .pulley-travel){display:inline;font-size:13px}
+  .pulley-travel{margin:4px 0;font-size:14px}
+}
