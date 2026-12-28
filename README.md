@@ -4,18 +4,15 @@
 
 [**Open Wiki3D**](https://wiki3d.online/) · [Follow sound from a record to your ear](https://wiki3d.online/?section=gramophone&journey=needletoear#platter) · [Follow water from root to leaf](https://wiki3d.online/?section=roottip&journey=leafwater#hairs)
 
-[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](https://raw.githubusercontent.com/pshenok/Wiki3D/main/demo.gif)](https://wiki3d.online/?section=lockchamber#water)
+[![A canal lock raises and lowers a boat. Each pair of gates opens when the water levels on both sides match.](.github/readme/canal-lock.gif)](https://wiki3d.online/?section=lockchamber#water)
 
 **When will the gates open?** Watch the water on either side of each gate. [Try the interactive model](https://wiki3d.online/?section=lockchamber#water) to pause the cycle and rotate the lock.
 
 ## Explore the collection
 
-<p>
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/ear.webp" width="29%" alt="Ear cutaway">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jellyfish.webp" width="14%" alt="Jellyfish">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/jet.webp" width="24%" alt="Turbofan cutaway">
-  <img src="https://raw.githubusercontent.com/pshenok/Wiki3D/main/docs/covers/saturn.webp" width="28%" alt="Saturn and its rings">
-</p>
+![A cutaway of the human ear, a jellyfish, a turbofan engine and Saturn with its rings](.github/readme/collection.jpg)
+
+[Human ear](https://wiki3d.online/?section=ear) · [Jellyfish](https://wiki3d.online/?section=jellyfish) · [Turbofan engine](https://wiki3d.online/?section=jet) · [Saturn](https://wiki3d.online/?section=saturn)
 
 <!-- catalog:start -->
 Version 0.10.0 includes **622 interactive models, 2155 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
