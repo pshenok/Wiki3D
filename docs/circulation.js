@@ -54,6 +54,34 @@ export const circulation={
  ]
 }
 
+// Fade only the layers crossing the heart during a guided close-up.
+// Work from the original opacities on every seek, including reverse playback.
+export function chamberFocus(items){
+ const layers=[]
+ for(const item of items){
+   let fade
+   if(item.key==='lungs')fade=.82
+   else if(item.group==='skin')fade=.67
+   else if(item.name==='arteries_thorax'||item.name==='veins_thorax')fade=.91
+   else continue
+   layers.push({item,fade,original:item.style,muted:item.style.slice()})
+ }
+ let previous=0
+ const ramp=t=>Math.max(0,Math.min(1,t))
+ return (t,guided,zoom=1)=>{
+   const weight=t<.4?Math.min((t-.16)/.04,(.34-t)/.08):
+     Math.min((t-.46)/.07,(.70-t)/.08)
+   const strength=guided?ramp((zoom-1.5)/2)*ramp(weight):0
+   if(previous===strength)return false
+   previous=strength
+   for(const {item,fade,original,muted} of layers){
+     muted[2]=original[2]*(1-strength*fade)
+     item.style=strength?muted:original
+   }
+   return true
+ }
+}
+
 export function circulationScene(viewer,sceneParts){
  const items=sceneParts('vessels').filter(d=>d.group!=='skeleton').map(d=>{
    if(d.group!=='vessels'||d.key==='heart')return d
@@ -67,7 +95,7 @@ export function circulationScene(viewer,sceneParts){
  marker.className='blood-cell'
  marker.setAttribute('aria-hidden','true')
  viewer.append(marker)
- return {items,marker,move(t){
+ return {items,marker,updateFocus:chamberFocus(items),move(t){
    marker.classList.toggle('oxygenated',oxygenated(t))
    return bloodPoint(t)
  }}

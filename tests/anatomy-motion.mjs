@@ -1,4 +1,4 @@
-import {circulation,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -513,6 +513,33 @@ const chambers=circulation.steps.filter(s=>s.chamber)
 assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
   [.20,'Right atrium'],[.24,'Right ventricle'],[.55,'Left atrium'],[.60,'Left ventricle']
 ])
+// Keep the source palette intact while zooming, rewinding or hiding Guides.
+{
+  const items=[{key:'lungs'},{name:'arteries_thorax'},{name:'veins_thorax'},{group:'skin'},
+    {key:'heart'},{name:'coronary_arteries'},{name:'aorta'}]
+  const original=Object.freeze([1,'ed9a91',.43,2])
+  for(const d of items)d.style=original
+  const focus=chamberFocus(items)
+  for(const {at} of chambers){
+    assert.equal(focus(at,true,1),false)
+    assert.equal(focus(at,true,2),true)
+    const partial=items.map(d=>d.style[2])
+    assert.equal(focus(at,true,5),true)
+    assert.equal(focus(at,true,5),false)
+    for(const [i,d] of items.entries()){
+      if(i>=4)assert.equal(d.style,original)
+      else{
+        assert.ok(0<d.style[2]&&d.style[2]<partial[i]&&partial[i]<original[2])
+        assert.deepEqual([d.style[0],d.style[1],d.style[3]],[1,'ed9a91',2])
+      }
+    }
+    for(const args of [[.4,true,5],[.7,true,5],[at,false,5],[at,true,1]]){
+      focus(at,true,5)
+      assert.equal(focus(...args),true)
+      assert.ok(items.every(d=>d.style===original))
+    }
+  }
+}
 for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,true],[800,730,false,false]]){
   for(const yaw of [0,Math.PI]){
     const rot=transform(yaw,0),layout={w,h,mobile,compactLandscape,rot}

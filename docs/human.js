@@ -874,7 +874,7 @@ function draw(t){
  if(motionScene){
    const running=!document.hidden&&!pop.open
    const progress=demo.tick(t,running)
-   if(motionScene.updateFocus?.(progress,demo.guided))lastDraw=''
+   if(motionScene.updateFocus?.(progress,demo.guided,cam.zoom))lastDraw=''
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
      const previousPoint=motionScene.point
