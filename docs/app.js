@@ -152,18 +152,25 @@ function openPart(key,push=true,state={}){
   if(lesson)lesson.onclick=event=>{
     if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
     const hash='#'+encodeURIComponent(key)+currentStudy().extra
-    // Keyboard and assistive activation have no pointer click count.
-    // Keep the return target in this history entry, outside shared URLs.
-    const returnLesson=event.detail===0?lesson.href:null
-    if(location.hash!==hash||returnLesson||history.state?.returnLesson){
-      history.replaceState({...history.state,returnLesson},'',hash)
-    }
+    // Remember where a tapped link sat in the article. The controls
+    // above it can change height when the lesson restores a paused view.
+    // Keyboard and assistive activation return focus to the link instead.
+    const lessonOffset=event.detail===0?null:lesson.offsetTop-article.scrollTop
+    history.replaceState({...history.state,returnLesson:lesson.href,lessonOffset},'',hash)
   }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.
   const organ=key==='pelvis'&&history.state?.pelvicView?.returnOrgan
   const restoreLink=lesson&&lesson.href===state.previousURL&&history.state?.returnLesson===lesson.href
-  const button=restoreLink?lesson:organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
+  const offset=history.state?.lessonOffset
+  if(restoreLink&&Number.isFinite(offset)){
+    article.scrollTop=lesson.offsetTop-offset
+    // The phone may have rotated while the animation was open.
+    const rect=lesson.getBoundingClientRect()
+    if(rect.top<article.querySelector('.article-controls').getBoundingClientRect().bottom||
+       rect.bottom>article.getBoundingClientRect().bottom)lesson.scrollIntoView({block:'center'})
+  }
+  const button=restoreLink&&offset==null?lesson:organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
   if(button&&button.getClientRects().length){
     button.focus({preventScroll:true})
     button.scrollIntoView({block:'nearest'})
