@@ -151,6 +151,14 @@ export function flowArrows(points,cell){
  return arrows
 }
 
+// Flip the whole exchange below the cell when panning a lung under Overview.
+export function carbonDirection([x,y],{w,mobile,compactLandscape,overview}){
+ const tools=mobile&&!compactLandscape&&y<210?56:0
+ const dx=x+67>w-tools?-1:1
+ const underHome=overview&&x+dx*46-21<overview.right&&y-49<overview.bottom
+ return [dx,y<49||underHome?1:-1]
+}
+
 function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
@@ -158,13 +166,12 @@ function carbonGuide(svg){
  group.innerHTML='<path stroke="#94f7ee" stroke-width="2"/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
  svg.append(group)
  const [arrow,dot,label]=group.children
- return (progress,[x,y],{w,mobile,compactLandscape})=>{
+ return (progress,[x,y],layout)=>{
    const exchange=carbonExchange(progress)
    group.setAttribute('display',exchange?'inline':'none')
    if(!exchange)return
    // Leave the horizontal path clear for oxygen and avoid the zoom buttons.
-   const tools=mobile&&!compactLandscape&&y<210?56:0
-   const dx=x+67>w-tools?-1:1,dy=y<49?1:-1
+   const [dx,dy]=carbonDirection([x,y],layout)
    const {outward,phase}=exchange
    group.setAttribute('transform','translate('+x+' '+y+')')
    label.setAttribute('x',dx*46)

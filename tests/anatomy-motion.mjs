@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,carbonDirection,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -521,6 +521,13 @@ for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
   assert.equal(carbonExchange(end).phase,1)
   assert.deepEqual(carbonExchange(mid),paused)
   assert.deepEqual(bloodPoint(start),bloodPoint(end))
+}
+{
+  const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
+  assert.deepEqual(carbonDirection([45,66],layout),[1,1])
+  assert.deepEqual(carbonDirection([45,100],layout),[1,-1])
+  assert.deepEqual(carbonDirection([180,66],layout),[1,-1])
+  assert.deepEqual(carbonDirection([320,66],layout),[-1,-1])
 }
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
