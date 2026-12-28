@@ -477,6 +477,25 @@ for(const [x,y] of [[0,-210],[0,210],[-70,-70],[40,0],[320,240]]){
 assert.deepEqual(flowArrows([[0,0],[100,0]],[74,0]),[])
 assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
 assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
+// The hand stays above Guides even when the arm tilts toward the viewer.
+for(const [w,h,bar] of [[320,234,178],[320,267,211],[390,350,294],[296,272,232]]){
+  const scale=circulation.scale(w,h,true,bar),cy=h*.437
+  const hand=bloodPoint(1)
+  for(const yaw of [0,1.3,Math.PI/2,Math.PI,-1.3])for(const pitch of [-.7,0,.33,.66,1]){
+    const rot=transform(yaw,pitch)
+    for(const zoom of [.5,1,1.5,4]){
+      const target=p=>circulation.target(p,zoom,rot,(bar-cy-18)/scale)
+      const center=target(hand)
+      const [,y]=project(hand,{rot,center},scale*zoom,w/2,cy)
+      assert.ok(y<=bar-18+1e-6)
+      if(zoom===1){
+        assert.deepEqual(center,target(bloodPoint(.4)))
+        // Both labels must fit at once when turning the upright body.
+        if(!pitch)assert.ok(project(bloodPoint(.4),{rot,center},scale,w/2,cy)[1]>=54-1e-6)
+      }
+    }
+  }
+}
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
@@ -495,18 +514,6 @@ for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
 }
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
-// The hand crosses the Guides bar in profile. Use the mobile camera
-// origin and the larger oxygen marker at the final stop.
-for(const [w,h] of [[320,234],[320,267],[390,362],[295,272]]){
-  const scale=circulation.scale(w,h,true)
-  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
-    const view={rot:transform(yaw,0),center:circulation.mid}
-    const [,handY]=project(bloodPoint(1),view,scale,w/2,.437*h)
-    const [,lungY]=project(bloodPoint(.4),view,scale,w/2,.437*h)
-    assert.ok(handY+14<=h-56)
-    assert.ok(lungY>=49)
-  }
-}
 assert.equal(circulation.scale(390,362,true),.98*362)
 assert.equal(circulation.scale(860,740,false),1.16*740)
 {
