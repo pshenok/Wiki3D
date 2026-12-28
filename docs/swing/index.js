@@ -5,7 +5,7 @@ const period=length=>2*Math.sqrt(length)
 // Step visits every second of the first shared cycle. Later cycles have
 // higher counts, so keep the first-trip prompts out of those pauses.
 const checkpoints=[
-  'One long trip takes 4 s. How many short trips fit?',
+  'Each bar fills in one round trip. Which fills first?',
   'Short is halfway. Why is its count still zero?',
   'Short is back. Only a full round trip counts.',
   'Middle is back. Who is still on the first trip?',
@@ -46,19 +46,26 @@ export function create(){
   function trips(t){
     return bobs.map(({seconds})=>Math.floor(t/seconds))
   }
+  // A pause exactly at the starting side shows the trip just completed.
+  // The next tenth of a second starts filling the bar again.
+  function tripProgress(t){
+    return bobs.map(({seconds})=>t===0?0:(t%seconds||seconds)/seconds)
+  }
   function articleDiagram(article,id,refresh){
     if(article.classList.contains('guided'))return
     const panel=document.createElement('section')
     panel.className='swing-trips'
     const stops=[0,4,6,12]
     panel.innerHTML=`<b>Round trips · <strong></strong></b>
-      <div class="swing-counts"><span>Short <b></b></span><span>Middle <b></b></span><span>Long <b></b></span></div>
+      <div class="swing-counts">${['Short','Middle','Long'].map(name=>
+        '<span>'+name+' <b></b><progress aria-label="'+name+' pendulum round trip" value="0"></progress></span>').join('')}</div>
       <div role="group" aria-label="Pause at a model time">
         ${stops.map(t=>'<button>'+t+' s</button>').join('')}
       </div><span aria-live="polite"></span>`
     article.querySelector('.latin').after(panel)
     const clock=panel.querySelector('strong'),hint=panel.lastElementChild
     const counts=panel.querySelectorAll('.swing-counts b')
+    const bars=panel.querySelectorAll('progress')
     const buttons=panel.querySelectorAll('button')
     buttons.forEach((button,i)=>button.onclick=()=>refresh(true,stops[i]))
     let last,previousStop,previousView
@@ -67,7 +74,8 @@ export function create(){
       if(tenth!==last){
         last=tenth
         clock.textContent=(tenth/10).toFixed(1)+' s'
-        const values=trips(t)
+        const values=trips(t),fractions=tripProgress(tenth/10)
+        bars.forEach((bar,i)=>bar.value=fractions[i])
         counts.forEach((node,i)=>{
           const value=String(values[i])
           if(node.textContent!==value)node.textContent=value
@@ -83,5 +91,5 @@ export function create(){
         'Watch the shorter pendulums return more often.')
     }
   }
-  return {root,targets,update,view,trips,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
+  return {root,targets,update,view,trips,tripProgress,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
 }

@@ -330,6 +330,19 @@ console.log('Lunar phase order, Earth-facing camera and sunlight OK')
   const angles=()=>[short,middle,long].map(bob=>bob.rotation.z)
   experiment.update(0)
   const start=angles()
+  // Progress tracks the fraction of a period, including the return leg.
+  for(let tick=0;tick<=240;tick++){
+    const t=tick/10
+    experiment.update(t)
+    const bars=experiment.tripProgress(t)
+    for(const [i,value] of bars.entries()){
+      assert.ok(value>=0&&value<=1)
+      assert.equal(value===1,tick>0&&tick%((i+2)*10)===0)
+      assert.ok(Math.abs(Math.cos(value*2*Math.PI)*start[i]-angles()[i])<1e-10)
+    }
+  }
+  assert.deepEqual(experiment.tripProgress(0),[0,0,0])
+  assert.deepEqual(experiment.tripProgress(6),[1,1,.5])
   // Each Step prompt depends on which bobs just reached the starting side.
   const returns=['','S','M','SL','','SM','','SL','M','S','','SML']
   let timeAtStep=0
