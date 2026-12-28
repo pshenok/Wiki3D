@@ -134,6 +134,22 @@ for(const s of [-1,1]){
     for(let frame=0;frame<300;frame++){
       const t=((id?0:4)+frame/100)*model.interval
       model.update(t,id)
+      // Keep the close-up legible and leave room to rotate the bundle.
+      if(id && frame%25===0){
+        const {center,span}=model.view(id)
+        const target=new Vector3(...center)
+        model.root.updateMatrixWorld(true)
+        let radius=0
+        model.targets.nerve.traverseVisible(mesh=>{
+          if(!mesh.isMesh)return
+          const {position}=mesh.geometry.attributes
+          for(let i=0;i<position.count;i++){
+            vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+            radius=Math.max(radius,vertex.distanceTo(target))
+          }
+        })
+        assert.ok(radius>span*.44&&radius<span*.47)
+      }
       assert.equal(signal.visible,!!id||frame>=45)
       assert.equal(beam.visible,!id&&frame<100)
       if(!signal.visible)continue
