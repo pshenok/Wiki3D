@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
-import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
+import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -136,12 +136,6 @@ function showBeatCaption(speed,phase){
  label.textContent=action
  article.querySelector('.detail-note').textContent=caption?.note??ui.heartNotch
 }
-function updateSingleBeat(button){
- const resume=singleBeatStart(phaseAt(),beatRate)>0
- button.textContent=resume?'Finish beat':'One beat'
- button.ariaLabel=resume?'Finish beat in slow motion':'One beat in slow motion'
- button.title=resume?'Continue from this position and stop when filled':'Watch one slow heartbeat and stop'
-}
 function setRate(rate,seek){
  beatRate=rate
  const phase=phaseAt(0,0,seek)
@@ -149,7 +143,7 @@ function setRate(rate,seek){
  if(speed){
    for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,button.dataset.rate===String(rate))
    article.querySelector('.detail-note').setAttribute('aria-live',rate?'off':'polite')
-   updateSingleBeat(speed.querySelector('[data-rate=once]'))
+   updateSingleBeat(speed.querySelector('[data-rate=once]'),phase,beatRate)
    showBeatCaption(speed,phase)
  }
  lastDraw=''
@@ -301,7 +295,7 @@ function detailControls(){
    const cycle=document.createElement('div')
    cycle.innerHTML=beatSliderMarkup
    const single=document.createElement('button')
-   updateSingleBeat(single)
+   updateSingleBeat(single,phaseAt(),beatRate)
    single.dataset.rate='once'
    setPressed(single,beatRate==='once')
    single.onclick=()=>{pausedByUser=false;setRate('once',singleBeatStart(phaseAt(),beatRate))}
