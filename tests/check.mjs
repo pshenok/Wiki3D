@@ -182,6 +182,14 @@ for(const key of breathingParts)for(const branches of [false,true]){
     assert.ok(Math.abs(expansion(restored)-expansion(phase))<.011)
   }
 }
+for(const starting of [true,false]){
+  const rest=starting?previousStep(.25):nextStep(.75)
+  const elapsed=timeAt(rest,{once:true,starting})
+  assert.equal(elapsed,starting?0:breathEnd)
+  assert.equal(breathPosition(rest,false,true,true,elapsed).suffix,starting?'-in-once':'-out-once')
+  assert.equal(timeAt(rest,{once:false,starting}),0)
+  assert.equal(timeAt(.75,{once:true,starting}),7500)
+}
 assert.equal(breathPosition(0,false,true,true,0).suffix,'-in-once')
 assert.equal(breathPosition(0,false,true,true,breathEnd).suffix,'-out-once')
 for(const key of ['kidneys','bladder']){

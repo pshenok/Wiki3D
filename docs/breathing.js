@@ -62,7 +62,11 @@ export function phaseAt(ms){
  if(t<breathEnd)return .5+(t-halfCycle)/(2*travel)
  return 0
 }
-export function timeAt(phase){
+// At rest the model looks identical before and after a single breath.
+// Back from inhalation returns to the start. Forward from exhalation
+// reaches the completed breath and offers Replay.
+export function timeAt(phase,{once=false,starting=false}={}){
+ if(phase===0&&once&&!starting)return breathEnd
  return phase*(2*travel)+(phase>=.5?hold:0)
 }
 export function breathStage(phase){
@@ -177,10 +181,10 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  // Preserve the clock on pause. Many elapsed times map to the
  // same pose during a hold, so rebuilding time on resume skips it.
- function seek(next,on=true,starting=false){
+ function seek(next,{on=true,starting=false}={}){
    if(!on)once=false
    phase=next
-   elapsed=once&&next===0&&!starting?breathEnd:timeAt(next)
+   elapsed=timeAt(next,{once,starting})
    playing=false
    setActive(on)
  }
@@ -191,7 +195,7 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  bar.onpointerdown=pause
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
- back.onclick=()=>seek(previousStep(phase))
+ back.onclick=()=>seek(previousStep(phase),{starting:true})
  step.onclick=()=>seek(active?nextStep(phase):.25)
  guides.onclick=()=>{
    guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))
@@ -200,7 +204,7 @@ export function breathingControls(article,icon,initialBranches,change){
  end.onclick=()=>{
    showBranches=initialBranches
    guides.setAttribute('aria-pressed','true')
-   seek(0,false)
+   seek(0,{on:false})
    play.focus()
  }
  update()
@@ -211,7 +215,7 @@ export function breathingControls(article,icon,initialBranches,change){
      once=singleBreath
      guides.setAttribute('aria-pressed',String(guided))
      showBranches=branches
-     seek(phaseForExpansion(percent,exhaling ? .5 : 0),true,!exhaling)
+     seek(phaseForExpansion(percent,exhaling ? .5 : 0),{starting:!exhaling})
    },
    get branches(){return showBranches},
    toggleBranches(){
