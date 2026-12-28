@@ -158,7 +158,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     speed=speed===1 ? .5 : 1
     slow.setAttribute('aria-pressed',String(speed===.5))
   }
-  function paint(announce=false){
+  function paint(announce=''){
     const percent=motionPercent(progress)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
     const index=stepIndex(motion.steps,progress)
@@ -175,13 +175,17 @@ export function motionControls(article,icon,motion,change,initial=null){
     }
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
-    if(note.textContent!==text)note.textContent=text
-    // The caption may have appeared earlier with live updates off.
-    // Announce the actual stop once, even if the words stayed the same.
-    if(announce)status.textContent=(progress===1&&held===null?'Finished. ':'Paused. ')+description
-    else if(status.textContent)status.textContent=''
+    const changed=note.textContent!==text
+    if(changed)note.textContent=text
+    // Use one live region. Step can reveal an unchanged caption, while
+    // scrubbing already announces the full description via aria-valuetext.
+    let message=''
+    if(announce==='stop')message=(progress===1&&held===null?'Finished. ':'Paused. ')+description
+    if(announce==='step')message=description
+    if(announce==='layer'&&changed&&!playing)message=text
+    if(status.textContent!==message)status.textContent=message
   }
-  function set(on,run,announce=false){
+  function set(on,run,announce=''){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
@@ -194,14 +198,10 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')
     back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
-    if(!announce)note.setAttribute('aria-live',run?'off':'polite')
     paint(announce)
-    if(announce)note.setAttribute('aria-live','polite')
     change(reframe)
   }
-  // Slider input already announces its value. Reserve the status message
-  // for playback stops, including a pause during the last frame of a loop.
-  function stopPlayback(){set(true,false,true)}
+  function stopPlayback(){set(true,false,'stop')}
   play.onclick=()=>{
     if(playing)return stopPlayback()
     if(progress===1&&held===null)progress=0
@@ -216,7 +216,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   function jump(direction){
     held=null
     progress=active?stepTarget(motion.steps,progress,direction):0
-    set(true,false)
+    set(true,false,'step')
   }
   back.onclick=()=>jump(-1)
   step.onclick=()=>jump(1)
@@ -225,16 +225,16 @@ export function motionControls(article,icon,motion,change,initial=null){
   return {
     motion,
     pause(){if(playing)stopPlayback()},
-    start(paused){set(true,!paused);play.focus({preventScroll:true})},
+    start(paused){set(true,!paused,paused?'step':'');play.focus({preventScroll:true})},
     get position(){
       const mode=autoPause.getAttribute('aria-pressed')==='true'?'steps':
         loop.getAttribute('aria-pressed')==='true'?'loop':''
       return motionPosition(motionPercent(progress),guided,muscles,mode,speed===.5)
     },
     get muscles(){return muscles},
-    showMuscles(show){muscles=show;paint()},
+    showMuscles(show){muscles=show;paint('layer')},
     get guided(){return guided},
-    showGuides(show){guided=show;paint()},
+    showGuides(show){guided=show;paint('layer')},
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){
