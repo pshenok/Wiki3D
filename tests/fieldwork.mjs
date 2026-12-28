@@ -10,7 +10,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -259,6 +259,17 @@ for(const t of [3,9]){
     assert.ok(!passage.visible)
   }
 }
+// Direct comparisons preserve both open-gate poses and reverse flow
+// at exactly the same water and vessel heights.
+const poses=waterStages.map(([,t])=>{
+  canal.update(t,'water')
+  return [canal.status(t),middle.position.y,canal.targets.vessel.userData.anchor[1]]
+})
+assert.deepEqual(poses.map(p=>p[0]),[4,1,7,3])
+for(const i of [1,2]){
+  close(poses[1][i],poses[3][i])
+  assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
+}
 const stripe=canal.targets.vessel.getObjectByName('waterline')
 assert.equal(gates.length,4)
 // The five horizontal braces swing with each leaf as one rigid frame.
@@ -278,6 +289,21 @@ for(const gate of gates){
     const ray=new Raycaster(origin,new Vector3(0,0,-1).transformDirection(frame.matrixWorld))
     assert.equal(ray.intersectObject(frame).length>0,j%2===0)
   }
+}
+// The gate comparison shows the same water level and the same opening
+// angle in both swing directions, with the arrows reversed.
+const angles=gateStages.map(([,time],i)=>{
+  canal.update(time,'gates')
+  assert.equal(upperStage(time),i)
+  assert.equal(canal.status(time),[2,8,7,9][i])
+  return gates.map(g=>g.rotation.y)
+})
+assert.notDeepEqual(angles[0],angles[1])
+assert.notDeepEqual(angles[1],angles[2])
+angles[1].forEach((a,i)=>close(a,angles[3][i]))
+for(let i=0;i<=2400;i++){
+  const time=i/100
+  assert.equal(upperStage(time),({7:2,8:1,9:3})[canal.status(time)]??0)
 }
 // In close-up, each arrow must point along the actual path of its leaf.
 for(const id of ['','water'])assert.equal(canal.nextStep(3,id),undefined)
@@ -454,6 +480,10 @@ for(let step=0;step<=8;step++){
   const bottom=new Box3().setFromObject(hull).min.y
   close(h-bottom,draft)
   const line=new Box3().setFromObject(white),gap=new Box3().setFromObject(yellow)
+  const fraction=(h-waterline(lower))/(waterline(upper)-waterline(lower))
+  const lengths=canal.vesselMeasurements(fraction)
+  close(lengths.draft,line.max.y-line.min.y)
+  close(lengths.gap,gap.max.y-gap.min.y)
   close(line.max.y,h)
   close(line.min.y,bottom)
   close(gap.max.y,bottom)
