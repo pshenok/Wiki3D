@@ -9,6 +9,7 @@ import {state} from '../docs/gaslaws/index.js'
 import {interval} from '../docs/effusion/index.js'
 import {bounce} from '../docs/gasbox/index.js'
 import {level} from '../docs/capillary/index.js'
+import {create as water,depth,deepest,needle,push,surface} from '../docs/waterpressure/index.js'
 import {sequence} from '../docs/depthwalk/index.js'
 import {order} from '../docs/traversals/index.js'
 import {steps} from '../docs/selection/index.js'
@@ -316,3 +317,32 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   assert.ok(!section.visible && bronchiole.visible)
   close(cut.position.z, 0)
 }
+
+{
+  const tank=water(),{depth:rim,directions:probe,vessels}=tank.targets
+  const hands=g=>{const all=[];g.traverse(o=>{if(o.name==='needle')all.push(o.rotation.z)});return all}
+  close(needle(0)-needle(deepest),2*(needle(0)-needle(deepest/2)))
+  let shallow=deepest,low=0
+  for(let i=0;i<=200;i++){
+    const t=i/8,d=depth(t)
+    tank.update(t)
+    shallow=Math.min(shallow,d);low=Math.max(low,d)
+    // Needle travel and arrow length are both proportional to depth.
+    close(surface-probe.position.y,d)
+    const [turn]=hands(rim)
+    close((needle(0)-turn)*deepest,(needle(0)-needle(deepest))*d)
+    const arrows=probe.children.filter(o=>o.isGroup)
+    assert.equal(arrows.length,4)
+    for(const a of arrows){
+      close(a.scale.y,push(d))
+      close(push(d)*deepest,push(deepest)*d)
+      // The tip touches the probe and points toward its center.
+      close(a.position.x-a.scale.y*Math.sin(a.rotation.z),.15*Math.sin(a.rotation.z))
+      close(a.position.y+a.scale.y*Math.cos(a.rotation.z),-.15*Math.cos(a.rotation.z))
+    }
+  }
+  assert.ok(shallow<.01&&low>deepest-.01)
+  assert.equal(hands(vessels).length,3)
+  for(const a of hands(vessels))close(a,needle(deepest))
+}
+console.log('Pressure, depth and equal dial readings OK')

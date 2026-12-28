@@ -18,7 +18,7 @@
 </p>
 
 <!-- catalog:start -->
-Version 0.10.0 includes **622 interactive models, 2148 articles, 2030 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **623 interactive models, 2151 articles, 2033 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
@@ -26,7 +26,7 @@ Version 0.10.0 includes **622 interactive models, 2148 articles, 2030 two-way co
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
 | Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
-| Physics | 33 | 111 | Ball in flight, Uniform circular motion, Balancing torques |
+| Physics | 34 | 114 | Ball in flight, Uniform circular motion, Balancing torques |
 | Chemistry | 26 | 86 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
 | Mathematics | 37 | 124 | Helicoid, Hyperbolic paraboloid, Napkin ring paradox |
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |

@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-622 models · 2148 articles · 2030 cross-topic connections · 69 journeys
+623 models · 2151 articles · 2033 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -376,6 +376,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/pinhole.webp"> | [Pinhole camera](docs/pinhole/index.js) | Geometric optics | [3](docs/locales/en/pinhole.js) |
 | <img width="84" alt="" src="docs/covers/mirror.webp"> | [Plane mirror](docs/mirror/index.js) | Optics | [4](docs/locales/en/mirror.js) |
 | <img width="84" alt="" src="docs/covers/polarizer.webp"> | [Polarized light](docs/polarizer/index.js) | Wave optics | [4](docs/locales/en/polarizer.js) |
+| <img width="84" alt="" src="docs/covers/waterpressure.webp"> | [Pressure and depth](docs/waterpressure/index.js) | Fluid mechanics | [3](docs/locales/en/waterpressure.js) |
 | <img width="84" alt="" src="docs/covers/swing.webp"> | [Simple pendulums](docs/swing/index.js) | Mechanics | [3](docs/locales/en/swing.js) |
 | <img width="84" alt="" src="docs/covers/diffraction.webp"> | [Single-slit diffraction](docs/diffraction/index.js) | Wave optics | [4](docs/locales/en/diffraction.js) |
 | <img width="84" alt="" src="docs/covers/solenoid.webp"> | [Solenoid](docs/solenoid/index.js) | Magnetism | [3](docs/locales/en/solenoid.js) |
