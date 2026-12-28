@@ -116,7 +116,19 @@ export function gateClue(time){
     'The water is falling between the two canal levels.'
   ][phase]
 }
+const r=1.254,back=.412
 const gateOpening=delta=>1-ease(progress(delta,hold,closed))
+// The side view makes a gate look almost edge-on. Project the same
+// hinges and leaves from above so the widening passage stays visible.
+function gateAngle(delta){
+  return PI-(1-gateOpening(delta))*Math.atan2(r,back)
+}
+export function gatePlan(time){
+  const {distance,phase}=cycle(time)
+  const angle=gateAngle(phase===2?6-distance:distance)
+  const length=15*Math.hypot(r,back)/r
+  return {x:36+length*cos(angle),dy:length*Math.sin(angle)}
+}
 // Slider travel measures time. Report the eased motion of the model and
 // reserve the endpoint messages for a true level match or open gate.
 export function gateResultText(time){
@@ -142,7 +154,16 @@ function gateChallenge(panel,controls,caption,refresh){
     <div role="group" aria-labelledby="lock-question" aria-describedby="lock-clue">
       <button>Upper</button><button>Lower</button><button>Neither</button>
     </div>
-    <input type="range" min="0" max="100" value="0" hidden>
+    <div class="gate-scrub" hidden>
+      <input type="range" min="0" max="100" value="0">
+      <svg viewBox="0 0 64 44" aria-hidden="true">
+        <title>Gate leaves seen from above</title>
+        <rect x="0" y="2" width="64" height="38" rx="5" fill="#104563"/>
+        <path d="M2 5H62M2 37H62" stroke="#7a9bb1" stroke-width="3"/>
+        <path class="leaves" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
+        <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
+      </svg>
+    </div>
     <output id="lock-clue"></output>
     <div><button>Back to stages</button><button>Next level</button></div>`
   panel.append(start,quiz)
@@ -152,11 +173,18 @@ function gateChallenge(panel,controls,caption,refresh){
   const prompt=quiz.querySelector('strong')
   const group=quiz.querySelector('[role=group]')
   const slider=quiz.querySelector('input')
+  const scrub=slider.parentElement
+  const plan=scrub.querySelector('svg')
+  const leaves=plan.querySelector('.leaves')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
   let round=-1,time
   function seek(){
     const percent=slider.valueAsNumber
     time=gateResultTime(round,percent)
+    if(!plan.hasAttribute('hidden')){
+      const {x,dy}=gatePlan(time)
+      leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
+    }
     refresh(true,time)
     const text=(percent===0?'Right! ':'')+gateResultText(time)
     slider.setAttribute('aria-valuetext',text)
@@ -172,7 +200,7 @@ function gateChallenge(panel,controls,caption,refresh){
     note.textContent=gateClue(gateQuestions[index])
     prompt.textContent='Which gates can open now?'
     next.textContent=index===gateQuestions.length-1?'Try again':'Next level'
-    slider.hidden=next.hidden=true
+    scrub.hidden=next.hidden=true
     group.hidden=false
     time=gateQuestions[index]
     refresh(true,time)
@@ -190,7 +218,8 @@ function gateChallenge(panel,controls,caption,refresh){
       prompt.textContent='Slide to '+actions[round].toLowerCase()
       slider.ariaLabel=actions[round]
       slider.value=0
-      slider.hidden=false
+      plan.toggleAttribute('hidden',answer==='Neither')
+      scrub.hidden=false
       // The focused slider already announces each measurement.
       note.setAttribute('aria-live','off')
       seek()
@@ -336,7 +365,7 @@ export function create(){
   const nearWall=group(a)
   nearWall.name='nearWall'
   quay(a,-1)
-  const span=2.068,r=1.254,back=.412
+  const span=2.068
   const highLevel=.763,lowLevel=-.721
   const gauges=windowWall(nearWall,span,highLevel,lowLevel)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
@@ -436,8 +465,7 @@ export function create(){
       }
       w.motion.push(()=>{
         const delta=high?6-state.distance:state.distance
-        const open=gateOpening(delta)
-        g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
+        g.rotation.y=s*gateAngle(delta)
         if(s<0)axis.set(cos(g.rotation.y),-Math.sin(g.rotation.y))
       })
     }

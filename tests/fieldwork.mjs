@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateResultText,gateClue,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,gateResultText,gatePlan,gateClue,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -426,6 +426,15 @@ for(const [round,t] of gateQuestions.entries()){
       for(const [i,gate] of gates.entries()){
         const moving=(gate.position.x<0)===(round===1)
         if(moving){
+          // The top view uses 15 pixels for half the channel width.
+          // Compare its endpoints with the actual rotating gate leaves.
+          const {x,dy}=gatePlan(time)
+          const scale=15/Math.abs(gate.position.z)
+          const length=gate.getObjectByName('leaf').geometry.parameters.width*scale
+          close(x-36,length*Math.cos(gate.rotation.y))
+          close(dy,length*Math.abs(Math.sin(gate.rotation.y)))
+          if(percent===0)close(dy,15)
+          if(percent===100)close(dy,0)
           const shut=Math.abs(closedPose[round][i])
           const swing=(Math.abs(gate.rotation.y)-shut)/(Math.PI-shut)
           if(percent===0)assert.match(text,/levels match/)
