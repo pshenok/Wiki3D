@@ -74,17 +74,23 @@ function hipGuide(viewer){
       <circle r="43" fill="#102338" stroke="#ffda87" stroke-opacity=".6"/>
       <path d="M-28 1A28 28 0 0 1 28 1" fill="none" stroke="#eedec6" stroke-width="10" stroke-linecap="round"/>
       <path d="M-22 1A22 22 0 0 1 22 1" fill="none" stroke="#b0c3cc" stroke-width="2"/>
-      <path d="M0 20V40" stroke="#ffda87" stroke-width="2" stroke-dasharray="3 3"/>
       <g>
         <path d="M-12 12Q-7 22 -8 39H8Q7 22 12 12Z" fill="url(#hipShaft)"/>
         <circle r="18" fill="url(#hipBall)"/>
         <path d="M0 -13V0" stroke="#15435a" stroke-width="3" stroke-linecap="round"/>
         <circle r="3" fill="#ffda87" stroke="#15435a"/>
       </g>
+      <g fill="none" stroke-linecap="round">
+        <path stroke="#0a2132" stroke-width="5"/>
+        <path stroke="#ffda87" stroke-width="2"/>
+        <circle r="3.4" fill="#83fff5" stroke="#0a2132" stroke-width="1.6"/>
+      </g>
       <text y="-51" text-anchor="middle" fill="#ffda87">Hip socket</text>
     </g>`
   const [,leader,dial]=detail.children
   const shaft=dial.querySelector('g'),title=dial.lastElementChild
+  const sweep=shaft.nextElementSibling
+  const [outline,arc,tip]=sweep.children
   guide.svg.append(detail)
   return {
     remove:guide.remove,
@@ -99,6 +105,16 @@ function hipGuide(viewer){
       dial.setAttribute('transform',`translate(${cx} ${cy}) scale(${size})`)
       title.setAttribute('font-size',Math.max(14,13/size))
       shaft.setAttribute('transform',`rotate(${angle})`)
+      // Keep the neutral tick above the moving bone. Even a small
+      // extension hides a reference drawn behind the shaft.
+      const radians=angle*Math.PI/180
+      const dx=-36*Math.sin(radians),dy=36*Math.cos(radians)
+      sweep.setAttribute('opacity',Math.min(1,Math.abs(angle)/8))
+      const path=`M0 25V40M0 36A36 36 0 0 ${angle>0?1:0} ${dx} ${dy}`
+      outline.setAttribute('d',path)
+      arc.setAttribute('d',path)
+      tip.setAttribute('cx',dx)
+      tip.setAttribute('cy',dy)
     }
   }
 }
