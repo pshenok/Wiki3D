@@ -516,13 +516,14 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   const femaleHead=structureContext(sceneParts('organs','brain',true,'female'),'brain','skull').parts
   for(const study of [skull,enclosed,femaleHead]){
     const original=study.map(d=>d.style.slice())
-    for(const percent of [0,24,36,83,99,100,99,0]){
+    for(const percent of [0,1,24,36,83,99,100,99,0,100]){
       const layer=skullLayer(study,percent)
       const target=skullTarget(layer)
       assert.equal(target,percent===100?'skull':'brain')
       assert.ok(layer.some(d=>d.key===target&&d.style[2]===1))
       assert.equal(layer.some(d=>d.key==='brain'),percent<100)
-      assert.equal(layer.filter(d=>d.cutaway).length,3)
+      assert.equal(layer.filter(d=>d.cutaway).length,percent===0?0:3)
+      if(percent===0)assert.deepEqual(layer,study.filter(d=>!d.cutaway))
       layer.forEach(d=>{
         const source=study.find(part=>part.name===d.name)
         if(!d.cutaway)return assert.equal(d,source)

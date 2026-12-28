@@ -368,14 +368,18 @@ function vesselContext(items,key,selection){
 // Keep the current framing at both ends of the slider. At full opacity
 // the bones must write depth so rear surfaces cannot cover nearer ones.
 export function skullLayer(parts,percent){
+  // At zero opacity skip the skull, jaw and teeth entirely. The slider
+  // rebuilds each frame from the original parts when they reappear.
+  const bone=d=>d.cutaway&&(d.key==='skull'||d.key==='mandible')
+  if(percent===0)return parts.filter(d=>!bone(d))
   // The reference surfaces intersect in places. At the solid endpoint
   // show the skull alone so brain tissue never pokes through the bone.
   // In the female reference the forehead and temples cross the brain
   // surface slightly. Give only the translucent cranium a small depth
   // allowance in model metres. Keep the jaw and both endpoints exact.
-  const bias=percent>0&&percent<100?.004:0
+  const bias=percent<100?.004:0
   const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
-  return visible.map(d=>d.cutaway&&(d.key==='skull'||d.key==='mandible')
+  return visible.map(d=>bone(d)
     ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1],
       depthBias:d.name==='skull'&&d.referenceGeo?bias:0}
     :d)
