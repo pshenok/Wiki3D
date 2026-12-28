@@ -39,7 +39,15 @@ export function carbonExchange(t){
 const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
- yaw:0,mid,scale:(w,h,mobile)=>Math.min(w/.86,h*(mobile?.98:1.16)),
+ yaw:0,mid,
+ scale(w,h,mobile){
+   // The mobile camera centers the lesson at 43.7% of the viewport.
+   // Leave 56 px for Guides plus the cell radius and a small gap when
+   // rotation brings the hand directly above the playback controls.
+   const room=h*(1-.437)-74
+   const fit=Math.max(.6*h,room/(mid[1]-hand[1]))
+   return Math.min(w/.86,mobile?Math.min(.98*h,fit):1.16*h)
+ },
  target:(point,zoom)=>!point||zoom<=1?mid:point.map((v,i)=>v+(mid[i]-v)/(zoom*zoom)),
  guide:routeGuide,
  steps:[

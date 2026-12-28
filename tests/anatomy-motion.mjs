@@ -495,6 +495,20 @@ for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
 }
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
+// The hand crosses the Guides bar in profile. Use the mobile camera
+// origin and the larger oxygen marker at the final stop.
+for(const [w,h] of [[320,234],[320,267],[390,362],[295,272]]){
+  const scale=circulation.scale(w,h,true)
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+    const view={rot:transform(yaw,0),center:circulation.mid}
+    const [,handY]=project(bloodPoint(1),view,scale,w/2,.437*h)
+    const [,lungY]=project(bloodPoint(.4),view,scale,w/2,.437*h)
+    assert.ok(handY+14<=h-56)
+    assert.ok(lungY>=49)
+  }
+}
+assert.equal(circulation.scale(390,362,true),.98*362)
+assert.equal(circulation.scale(860,740,false),1.16*740)
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
   assert.equal(links.size,6)
