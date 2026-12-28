@@ -8,6 +8,10 @@ header{gap:clamp(16px,2.5vw,56px);padding-inline:3%}
 #search .icon{flex:none}
 #rail{max-width:min(27vw,470px)}
 h1{max-width:6.4em;text-wrap:balance}
+.eye-comparison>div{display:flex;gap:7px;margin:12px 0 6px}
+.eye-comparison button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+.eye-comparison button[aria-pressed=true]{background:#66ebee;color:#041424}
+.eye-comparison span{font-size:15px;color:#bceef2}
 #article .detail{margin-top:14px}
 .src a{display:inline;line-height:1.65;overflow-wrap:anywhere}
 .src svg{display:inline;margin-left:5px;vertical-align:middle}
@@ -135,13 +139,13 @@ h1{max-width:6.4em;text-wrap:balance}
 
 /* The phase fits opposite the Articles button even when the sidebar does not. */
 @media(max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
- [data-section=moon] .scene #info{display:block;position:static;margin:0;max-width:none}
- [data-section=moon] .heading,[data-section=moon] #note,[data-section=moon] #status::before{display:none}
- [data-section=moon] #status:not(:empty){font-size:14px;margin:0}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{display:block;position:absolute;inset:12px auto auto 12px;max-width:22vw}
+ :is([data-section=moon],[data-section=eye]) .scene #info{display:block;position:static;margin:0;max-width:none}
+ :is([data-section=moon],[data-section=eye]) .heading,:is([data-section=moon],[data-section=eye]) #note,:is([data-section=moon],[data-section=eye]) #status::before{display:none}
+ :is([data-section=moon],[data-section=eye]) #status:not(:empty){font-size:14px;margin:0}
 }
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
- [data-section=moon] .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
+ :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }
 
 .lock-levels{margin-top:12px;font-size:15px;line-height:1.4;color:#d7e9fa}

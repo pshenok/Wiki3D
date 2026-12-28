@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {create as humanEye} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -21,6 +22,116 @@ for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
   close(Math.hypot(x-3,y,z),3)
+}
+// Follow the actual light markers through the aperture and both faces
+// of the lens. No ray may finish beyond the inner retinal surface.
+{
+  const model=humanEye()
+  const retina=model.targets.retina
+  const disc=retina.getObjectByName('optic disc')
+  const vessels=retina.children.filter(m=>m.name==='retinal vessel')
+  assert.ok(disc&&vessels.length)
+  // Keep the entire branching network inside the lining and away from
+  // the light path in the exposed plane, including after tapering.
+  const vertex=new Vector3()
+  for(const mesh of [disc,...vessels]){
+    const {position}=mesh.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i)
+      assert.ok(vertex.length()>2.08&&vertex.length()<2.16&&vertex.z<0)
+    }
+  }
+  for(const mesh of vessels){
+    const {position}=mesh.geometry.attributes
+    const stride=mesh.geometry.parameters.radialSegments+1
+    const width=i=>vertex.fromBufferAttribute(position,i).distanceTo(
+      new Vector3().fromBufferAttribute(position,i+Math.floor(stride/2)))
+    assert.ok(width(position.count-stride)<width(0))
+  }
+  const beam=model.root.getObjectByName('light path')
+  const markers=beam.children.filter(m=>m.name==='light marker')
+  assert.equal(markers.length,3)
+  for(let frame=0;frame<500;frame++){
+    const t=frame*model.interval/100
+    model.update(t)
+    const phase=model.status(t)
+    assert.equal(phase,Math.floor(frame/100))
+    for(const {position:{x,y,z}} of markers){
+      close(z,0)
+      assert.ok(x<=2.16+1e-7)
+      if(frame%100<45){
+        if(phase===0)close(x,-3.48)
+        if(phase===1)close(x,-2.86+.84*(y/1.465)**2)
+        if(phase===2){close(x,-2.06);assert.ok(Math.abs(y)<.4)}
+        if(phase===3)close(x,-1.07)
+        if(phase===4){close(x,2.16);close(y,0)}
+      }
+    }
+  }
+  // Only the pupil changes size. The outer rim stays anchored and
+  // switching back to the light path restores the original geometry.
+  const iris=model.targets.iris
+  const edge=name=>iris.getObjectByName(name).geometry.attributes.position
+  const outer=edge('iris edge').array.slice()
+  const inner=edge('pupil edge'),original=inner.array.slice()
+  const radius=()=>Math.hypot(inner.getY(0),inner.getZ(0))
+  const resting=radius()
+  model.update(0,'iris')
+  const narrow=radius()
+  assert.ok(narrow<resting)
+  assert.equal(beam.visible,false)
+  const dim=model.nextStep(0,'iris')
+  const bright=model.nextStep(dim,'iris')
+  let previous=narrow
+  for(let i=1;i<=200;i++){
+    const t=bright*i/200
+    model.update(t,'iris')
+    const r=radius()
+    assert.ok(t<=dim?r>=previous:r<=previous)
+    if(t===dim)assert.ok(r>resting)
+    previous=r
+    assert.deepEqual(edge('iris edge').array,outer)
+  }
+  close(radius(),narrow)
+  model.update(dim,'iris')
+  model.update(dim)
+  assert.deepEqual(inner.array,original)
+  assert.equal(model.nextStep(dim,''),undefined)
+  // Both ends of each zonule remain embedded as the lens thickens.
+  const lens=model.targets.lens
+  const crystal=lens.getObjectByName('crystalline lens')
+  const muscle=lens.getObjectByName('ciliary body')
+  const fibers=lens.children.filter(o=>o.name==='zonule')
+  const near=model.nextStep(0,'lens')
+  const far=model.nextStep(near,'lens')
+  const originalScale=crystal.scale.clone()
+  const lengths=fibers.map(f=>f.scale.y)
+  assert.ok(fibers.length>0)
+  for(let i=0;i<=100;i++){
+    const t=far*i/100
+    model.update(t,'lens')
+    const {x,y,z}=crystal.scale
+    close(x*y*z,originalScale.x*originalScale.y*originalScale.z)
+    if(i===50){
+      assert.ok(x>originalScale.x&&y<originalScale.y&&muscle.scale.y<1)
+      assert.ok(fibers.every((f,j)=>f.scale.y<lengths[j]))
+    }
+    for(const f of fibers){
+      const start=f.position.clone().divide(muscle.scale)
+      assert.ok(Math.hypot(start.x+1.65,Math.hypot(start.y,start.z)-1.39)<.184)
+      const end=new Vector3(0,f.scale.y,0).applyQuaternion(f.quaternion).add(f.position)
+      const r=end.sub(crystal.position).divide(crystal.scale).length()
+      assert.ok(r>.98&&r<=1)
+    }
+  }
+  assert.deepEqual(crystal.scale,originalScale)
+  model.update(near,'lens')
+  assert.ok(fibers.some(f=>!f.visible))
+  model.update(5*model.interval)
+  assert.deepEqual(crystal.scale,originalScale)
+  assert.ok(fibers.every(f=>f.visible))
+  assert.equal(beam.visible,true)
+  assert.equal(model.status(5*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {

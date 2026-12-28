@@ -2,17 +2,17 @@ const vision={source:'National Eye Institute · How the Eyes Work',url:'https://
 export const articles={
   cornea:{
     name:'Cornea',subtitle:'The first bend in the light path',
-    body:'Follow the three yellow rays from the left. They change direction as they enter the clear dome at the front of the eye. That dome is the cornea.\n\nThe light continues through the pupil to the lens. Both the cornea and the lens help bring the rays together on the retina. The drawing exaggerates their bends so you can follow the path.',
+    body:'Choose Whole model and press Step to follow the three yellow rays from the left. They change direction as they enter the clear dome at the front of the eye. That dome is the cornea.\n\nThe light continues through the pupil to the lens. Both the cornea and the lens help bring the rays together on the retina. The drawing exaggerates their bends so you can follow the path.',
     ...vision,related:['iris','lens']
   },
   iris:{
     name:'Iris',subtitle:'A ring around an opening',
-    body:'Look straight at the blue ring. The hole in the middle is the pupil. Light passes through that opening to reach the lens.\n\nThe iris changes the size of the pupil to regulate how much light enters the eye. This model holds the opening at one size.',
-    ...vision,related:['cornea','lens']
+    body:'Switch between bright and dim light. Watch the hole in the middle of the blue ring. Which part of the ring stays in place?\n\nThe blue ring is the iris. Its muscles change the size of the opening, called the pupil. Light passes through the pupil to reach the lens. The whole-eye view keeps the opening fixed so you can follow the rays.',
+    source:'Cleveland Clinic · Iris',url:'https://my.clevelandclinic.org/health/body/22502-iris',related:['cornea','lens']
   },
   lens:{
     name:'Lens',subtitle:'Fine focus for near and far',
-    body:'Turn the lens edge-on to see its two curved faces. The small strands around its rim are fibers called zonules. They suspend it from the ciliary body.\n\nTo focus on something nearby, the ciliary muscle contracts and the fibers slacken. The lens becomes rounder, bending the light more strongly.',
+    body:'Switch between Far away and Up close. Watch the two curved faces of the lens. The small strands around its rim are fibers called zonules. They suspend it from the ciliary body.\n\nTo focus on something nearby, the ciliary muscle contracts and the fibers slacken. The lens becomes rounder, bending the light more strongly. The model exaggerates the change so you can see it.',
     source:'Cleveland Clinic · Eye Lens',url:'https://my.clevelandclinic.org/health/body/eye-lens-crystalline-lens',related:['iris','retina']
   },
   retina:{
