@@ -21,6 +21,11 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+export const jawViews={
+  side:{yaw:0,pitch:0,zoom:1.08},
+  front:{yaw:-Math.PI/2,pitch:0,zoom:1.28}
+}
+
 export function create(){
   const {root,targets,part,camera,batch,paint,oval,tube,sheet,group}=scene()
   const jaws=part('jaws',[-3.04,3.39,.33])
@@ -208,7 +213,7 @@ export function create(){
   function nextStep(t,id){
     return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
   }
-  function articleDiagram(article,id,refresh){
+  function articleDiagram(article,id,refresh,lookAt){
     if(id!=='jaws')return
     const note=document.createElement('div')
     note.className='bite-stage'
@@ -216,12 +221,24 @@ export function create(){
     control.className='bite-control'
     control.innerHTML='Open<input type="range" min="0" max="100" value="0" aria-label="Move the lower jaw from open to a narrow gap">Narrow'
     const slider=control.querySelector('input')
+    // A range input emits no input event at an already selected endpoint.
+    let time=0
+    slider.onpointerdown=()=>refresh(true,time)
+    slider.onkeydown=e=>{
+      if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))refresh(true,time)
+    }
     slider.oninput=()=>refresh(true,biteTime(slider.valueAsNumber,interval))
-    article.querySelector('.latin').after(control,note)
-    const captions=['Open · Turn the snout toward you to see the smaller front teeth.','Closing · Watch the tip travel farther than the hinge.',
+    const views=document.createElement('div')
+    views.className='bite-views'
+    views.innerHTML='<button>Side view</button><button>Front view</button>'
+    views.firstChild.onclick=()=>lookAt(jawViews.side)
+    views.lastChild.onclick=()=>lookAt(jawViews.front)
+    article.querySelector('.latin').after(views,control,note)
+    const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Watch the tip travel farther than the hinge.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
     return (t,shown)=>{
-      note.hidden=control.hidden=!shown
+      time=t
+      views.hidden=note.hidden=control.hidden=!shown
       const percent=Math.round(100*(.498-lower.rotation.z)/.288)
       if(slider.valueAsNumber!==percent)slider.value=percent
       const text=captions[status(t)]
