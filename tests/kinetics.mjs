@@ -320,3 +320,45 @@ import {create as lunarCycle} from '../docs/moon/index.js'
   assert.deepEqual(color.array,newMoon)
 }
 console.log('Lunar phase order, Earth-facing camera and sunlight OK')
+
+// Two equal balls released together must leave as a pair at the other end.
+// Check the real support groups as well as the balls throughout both swings.
+{
+  const {create,potentialShare}=await import('../docs/pendulum/index.js')
+  const cradle=create()
+  const {balls,strings}=cradle.targets
+  const pose=step=>{
+    cradle.update(step*cradle.interval)
+    return balls.children.map((ball,i)=>{
+      near(strings.children[i].rotation.z,ball.rotation.z)
+      return ball.rotation.z
+    })
+  }
+  const angle=-pose(0)[0]
+  assert.ok(angle>0)
+  near(potentialShare(angle),1)
+  near(potentialShare(0),0)
+  near(potentialShare(-angle),1)
+  for(const n of [1,2,1]){
+    cradle.release(n)
+    for(let i=0;i<5;i++){
+      near(pose(0)[i],i<n?-angle:0)
+      near(pose(2)[i],0)
+      near(pose(4)[i],i>=5-n?angle:0)
+      near(pose(6)[i],0)
+      near(pose(8)[i],pose(0)[i])
+    }
+    for(let j=0;j<80;j++){
+      const a=pose(j/10)
+      // Compare the displayed share against all five actual ball heights.
+      const rise=a.reduce((sum,r)=>sum+1-Math.cos(r),0)
+      const share=potentialShare(a[0]+a[4])
+      near(share,rise/(n*(1-Math.cos(angle))))
+      assert.ok(share>=0&&share<=1)
+      near(a[2],0)
+      near(a[1],n===2?a[0]:0)
+      near(a[3],n===2?a[4]:0)
+      near(a[0]*a[4],0)
+    }
+  }
+}
