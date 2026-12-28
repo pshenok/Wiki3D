@@ -223,6 +223,19 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .beat-note{font-size:13px;line-height:1.3}
  }
 }
+/* Keep the jaw's direction visible while stepping through a bite. */
+#article:has(.bite-control:not([hidden])){container:jaw-article / size}
+@container jaw-article (max-height:310px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{display:none}
+  #article h2[tabindex]{font-size:23px;margin:3px 0}
+  #article .latin{font-size:14px}
+  #article .bite-views,#article .bite-control{margin-top:5px}
+  #article .bite-stage{font-size:15px;line-height:1.3;min-height:2.6em}
+}
+@container jaw-article (max-height:205px){
+  #article .latin{display:none}
+}
 .bite-views{display:flex;gap:6px;margin-top:10px}
 .bite-views button{flex:1;min-height:44px;background:#182f43;border-radius:12px;font-size:14px;font-weight:600}
 .bite-control{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:600}
