@@ -274,6 +274,36 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
   return lift
 })
 
+// Check the experiment against the actual grip and crate, in both
+// directions. The close-up camera must stay still to show displacement.
+{
+  const {create,pullAt,pullTime}=await import('../docs/pulley/index.js')
+  const pulley=create()
+  const {rope,load}=pulley.targets
+  const start=load.position.y,grip=rope.userData.anchor[1]
+  const views=['load','moving','rope'].map(id=>pulley.view(id))
+  pulley.update(pullTime(4))
+  const unit=(grip-rope.userData.anchor[1])/4
+  assert.ok(unit>0)
+  for(let i=0;i<=20;i++){
+    const pull=i/5,t=pullTime(pull)
+    pulley.update(t)
+    assert.ok(Math.abs(pullAt(t)-pull)<tolerance)
+    assert.ok(Math.abs(grip-rope.userData.anchor[1]-unit*pull)<tolerance)
+    assert.ok(Math.abs(load.position.y-start-unit*pull/2)<tolerance)
+    assert.deepEqual(['load','moving','rope'].map(id=>pulley.view(id)),views)
+  }
+  let t=0
+  for(const expected of [1,2,3,4,3,2,1,0,1]){
+    t=pulley.nextStep(t)
+    assert.ok(Math.abs(pullAt(t)-expected)<tolerance)
+  }
+  // Step past the currently displayed reading even between slider ticks.
+  for(const [position,expected] of [[1.8,2],[1.95,3],[3.99,3]]){
+    assert.ok(Math.abs(pullAt(pulley.nextStep(pullTime(position)))-expected)<tolerance)
+  }
+}
+
 await check('liftspan', ({ lift, weights }, close, delta) => {
   const span = lift.getObjectByName('roadway')
   const ferry = lift.getObjectByName('ferry')

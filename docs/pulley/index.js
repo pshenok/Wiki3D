@@ -50,6 +50,57 @@ function cargo(g){
   }
 }
 
+// Measure from the lowest crate position. One model unit is half the
+// moving wheel's full travel. The grip travels four of these units.
+const rate=.973,unit=.762
+export const pullAt=t=>2*(1-Math.cos(rate*t))
+export const pullTime=units=>Math.acos(1-units/2)/rate
+
+const measuredPull=t=>Math.round(pullAt(t)*5)/5
+
+// Visit whole units in both directions, including after a manual seek.
+function nextStep(t){
+  const pull=measuredPull(t)
+  const rising=t%(tau/rate)<Math.PI/rate
+  if(pull===0||(rising&&pull<4))return pullTime(Math.floor(pull)+1)
+  return tau/rate-pullTime(Math.ceil(pull)-1)
+}
+
+function articleDiagram(article,id,refresh){
+  if(id==='fixed'||article.classList.contains('guided'))return
+  const panel=document.createElement('section')
+  panel.className='pulley-travel'
+  panel.innerHTML=`<div>Grip ↓<i></i><b></b></div><div>Crate ↑<i></i><b></b></div>
+    <input type="range" min="0" max="4" step="0.2" aria-label="Pull the grip down in model units">
+    <span></span>`
+  article.querySelector('.latin').after(panel)
+  const slider=panel.querySelector('input'),hint=panel.lastElementChild
+  const values=panel.querySelectorAll('b'),bars=panel.querySelectorAll('i')
+  // An endpoint tap may not fire input. Pause even when the value stays put.
+  slider.onpointerdown=()=>refresh(true,pullTime(slider.valueAsNumber))
+  slider.onkeydown=e=>{
+    if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))refresh(true,pullTime(slider.valueAsNumber))
+  }
+  slider.oninput=()=>refresh(true,pullTime(slider.valueAsNumber))
+  let last
+  return t=>{
+    const pull=measuredPull(t)
+    if(last===pull)return
+    last=pull
+    slider.value=pull
+    const lift=pull/2
+    for(const [i,n] of [pull,lift].entries()){
+      values[i].textContent=n.toFixed(1)
+      bars[i].style.transform='scaleX('+n/4+')'
+    }
+    const units=n=>n+(n===1?' unit':' units')
+    slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift))
+    hint.textContent=pull===0?'Pull down 4 units. How far will the crate rise?':
+      pull===4?'Crate up 2 units. Each strand shortened by 2.':
+      'Each supporting strand shortens by half the pull.'
+  }
+}
+
 export function create(){
   const root=new T.Group()
   const fixed=group(root,[.439,.674,.196],R,Y)
@@ -72,11 +123,13 @@ export function create(){
   const handle=group(rope,null,2*R,0,0)
   cyl(handle,red,.113,.711,0,.13,0,12,'y')
   for(const s of [-1,1])cyl(handle,dark,.158,.107,0,.137+s*.367,0,16,'y')
-  const L=top-2*bottom+2*arc+2*Y-.311
+  // Leave room for the top of the grip below the fixed wheel.
+  const gripOrigin=-.52
+  const L=top-2*bottom+2*arc+2*Y-gripOrigin
   const stripes=Array.from({length:17},(_,i)=>cyl(rope,i===8?red:ink,.077,.068,0,0,0,12,'y'))
   function update(t=0){
-    const shift=.077+.762*Math.sin(.973*t+.14)
-    const y=bottom+shift,end=.311-2*shift
+    const shift=.077+unit*(pullAt(t)/2-1)
+    const y=bottom+shift,end=gripOrigin-2*shift
     moving.position.y=load.position.y=bend.position.y=y
     handle.position.y=end
     b.rotation.z=shift/R
@@ -106,13 +159,13 @@ export function create(){
     })
   }
   function view(id,aspect=1){
-    const y=moving.position.y
+    const y=bottom+.077
     if(id==='fixed')return {center:[R,Y+.313,0],span:3.84,yaw:.34,pitch:.235}
-    if(id==='moving')return {center:[-R,y-.179,0],span:3.19,yaw:-.291,pitch:.103}
-    if(id==='rope')return {center:[.047,.984,0],span:5.96,yaw:.09,pitch:.127}
-    if(id==='load')return {center:[-R,y-2.463,0],span:3.29,yaw:.51,pitch:.35}
+    if(id==='moving')return {center:[-R,y-.179,0],span:4.7,yaw:-.291,pitch:.103}
+    if(id==='rope')return {center:[.047,.75,0],span:7.15,yaw:.09,pitch:.127}
+    if(id==='load')return {center:[-R,y-2.463,0],span:4.54,yaw:.51,pitch:.35}
     return {center:[0,-.241,0],span:Math.max(5.975,10.625*Math.min(1,aspect)),yaw:.297,pitch:.136}
   }
   update()
-  return {root,targets:{fixed,moving,rope,load},update,view}
+  return {root,targets:{fixed,moving,rope,load},update,view,interval:Math.PI/(4*rate),nextStep,articleDiagram}
 }
