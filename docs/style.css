@@ -592,6 +592,14 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @container breath-article (max-height:300px){
   #article .eyebrow:has(~ .lung-lobes){display:none}
 }
+/* Keep the lobe buttons in reach without scrolling the lung title
+   under the sticky toolbar. The group retains its accessible name. */
+@container breath-article (max-height:214px){
+  #article .article-controls:has(~ .lung-lobes){padding-block:0}
+  .paired-context:has(+ .lung-speed){padding:1px;margin-block:2px}
+  .lung-lobes:not([hidden]){margin-block:2px}
+  .lung-lobes span{display:none}
+}
 /* Keep the heart, its step button and the explanation together on short phones. */
 @container breath-article (max-height:355px){
   #article h2:has(~ .lung-speed:not([hidden])){display:inline-block;margin-right:8px}
