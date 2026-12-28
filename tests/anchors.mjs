@@ -356,10 +356,27 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const p=m.geometry.attributes.position
     return Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
   }
-  const claws=vertices(parts.find(m=>m.material.color.getHex()===0x342b24))
+  const clawMesh=parts.find(m=>m.material.color.getHex()===0x342b24)
+  const claws=vertices(clawMesh)
+  const shade=clawMesh.geometry.attributes.color
+  assert.equal(shade.count,claws.length)
+  for(let j=0;j<shade.count;j+=9)assert.ok(shade.getX(j+8)>shade.getX(j))
+  assert.ok(!rex.targets.arms.children.some(m=>m.material===clawMesh.material))
   const points=new Set(claws.map(v=>v.toArray().join()))
   for(const mesh of parts.filter(m=>m.material.name.startsWith('legs digit'))){
     const pad=vertices(mesh)
+    const color=mesh.geometry.attributes.color
+    assert.equal(color.count,pad.length)
+    assert.ok(mesh.material.vertexColors&&mesh.material.userData.literalRGB)
+    assert.ok(color.array.every(x=>Number.isFinite(x)&&x>0&&x<=1))
+    // The same fold shading follows each matching toe through Step.
+    const half=color.array.length/2
+    assert.deepEqual(color.array.slice(0,half),color.array.slice(half))
+    assert.ok(color.getX(15)<color.getX(13))
+    const rest=color.array.slice()
+    rex.update(3*rex.interval,'legs')
+    assert.deepEqual(color.array,rest)
+    rex.update(0,'legs')
     assert.ok(pad.every(v=>v.y>=0))
     assert.equal(pad.filter(v=>points.has(v.toArray().join())).length,28)
   }

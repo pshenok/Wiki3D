@@ -21,6 +21,29 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+const toeSides=14,padSteps=30,clawSteps=8
+const padFold=(top,v)=>Math.max(0,top)*sin(9*Math.PI*v)**4
+
+// The batch retains the ring order of each pad and claw. Store relief
+// as a neutral multiplier so the counting colors keep the same folds.
+function shadeFoot(mesh,pad){
+  const {geometry,material}=mesh
+  const steps=pad?padSteps:clawSteps
+  const color=new T.BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3)
+  for(let i=0;i<color.count;i++){
+    const v=(i%(steps+1))/steps
+    const angle=TAU*(Math.floor(i/(steps+1))%toeSides)/toeSides
+    const top=cos(angle)
+    const value=pad
+      ?(1-.35*padFold(top,v))*(.68+.32*Math.min(1,3*v))*(1-.38*v**12)
+      :(.42+1.52*v**.7)*(1+.18*sin(5*angle)*(1-v))
+    color.setXYZ(i,value,value,value)
+  }
+  geometry.setAttribute('color',color)
+  material.vertexColors=true
+  material.userData.literalRGB=true
+}
+
 // Orbit the forward foot itself so its claws stay in view when turned.
 export const footView={center:[-.22,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.05}
 
@@ -35,6 +58,7 @@ export function create(){
   const arms=part('arms',[-1.45,1.87,.79])
   const legs=part('legs',[.38,1.06,.73])
   // Pair matching digits across the two limbs so each step counts once.
+  const footClaw=paint(claw)
   const digits={arms:[],legs:[]}
   for(const id of Object.keys(digits)){
     for(let i=0;i<(id==='arms'?2:3);i++){
@@ -163,20 +187,20 @@ export function create(){
       const skin=digits.legs[1+i*s]
       // A continuous pad fans out from the foot. Keep the underside
       // smooth and shape the folds on the upper surface only.
-      sheet(legs,14,30,(u,v)=>{
+      sheet(legs,toeSides,padSteps,(u,v)=>{
         const top=cos(TAU*u),spread=1-(1-v)**1.55
         const radius=.122-.041*v+.008*sin(5*Math.PI*v)
-        const fold=.011*Math.max(0,top)*sin(9*Math.PI*v)**4
+        const fold=.011*padFold(top,v)
         const taper=(1-.34*Math.max(0,(v-.86)/.14)**2)*Math.min(1,v*10)
         return [.626+dx+(x-.036-.626-dx)*v,
           .096+.062*(1-v)**2+top*(radius*taper-fold),
           k+(z-k)*spread-sin(TAU*u)*radius*taper]
       },skin,true)
       // Match the last pad ring exactly, then curve down to the claw tip.
-      sheet(legs,14,8,(u,v)=>{
+      sheet(legs,toeSides,clawSteps,(u,v)=>{
         const r=.081*.66*(1-v)**.72
         return [x-.036-.138*v,.096-.074*v*v+r*cos(TAU*u),z+i*.036*v-r*sin(TAU*u)]
-      },claw,true)
+      },footClaw,true)
     }
     const z=.736*s
     tube(arms,[[-.965,2.394,z*.68],[-1.024,2.148,z*.91],[-1.031,1.88,z],[-1.346,1.754,z]],u=>.19-.11*u,hide,22,14)
@@ -196,6 +220,10 @@ export function create(){
     for(const surface of surfaces)node.remove(surface)
     batch(node)
     for(const surface of surfaces)node.add(surface)
+  }
+  for(const mesh of legs.children){
+    if(digits.legs.includes(mesh.material))shadeFoot(mesh,true)
+    else if(mesh.material===footClaw)shadeFoot(mesh,false)
   }
   const rootShade=new T.Color(0xa66b3b),enamel=new T.Color(ivory)
   for(const row of [top,bottom]){
