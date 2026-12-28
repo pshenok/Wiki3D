@@ -161,7 +161,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
 .beat-play{color:var(--cyan)}
 .beat-once.active{box-shadow:inset 0 0 0 1px var(--cyan)}
-@container heart-article (max-width:360px){
+@container heart-article (max-width:410px){
   .beat-controls button{padding-inline:6px}
   .beat-controls .icon{display:none}
 }
@@ -207,10 +207,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 /* Leave enough space for the flow arrows and both circuit names when
    the article shares a landscape phone screen with the model. */
-@container heart-article (max-width:268px){
+@container heart-article (max-width:320px){
   .beat-controls{gap:4px}
   .beat-controls button{min-width:44px;flex:1 1 44px;font-size:13px;padding-inline:2px}
-  .beat-controls .beat-once{flex-basis:55px}
+  .beat-controls .beat-once{flex-basis:65px}
+}
+@container heart-article (max-width:268px){
   .beat-route{font-size:12px;grid-template-columns:38px 1fr 70px 1fr 38px;gap:4px}
 }
 @media (orientation:landscape){
@@ -507,9 +509,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing>div{gap:4px}
 }
 /* Keep Step in place as the heartbeat phase name changes. */
-@container breath-article (max-width:280px){
+@container breath-article (max-width:340px){
   .lung-speed{gap:1px;font-size:12px}
   .lung-speed button{padding-inline:1px;font-size:13px}
+}
+@container breath-article (max-width:290px){
+  .lung-speed>button{flex:1 0 18%}
+  .lung-speed span{order:1;flex:0 0 68px}
+  .lung-speed>div{order:2;flex:1 0 60%;gap:4px}
+  .lung-speed input:not([hidden])~button{flex-basis:5.4em}
 }
 /* Keep the heart, its step button and the explanation together on short phones. */
 @container breath-article (max-height:355px){

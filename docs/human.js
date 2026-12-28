@@ -12,7 +12,7 @@ import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
 import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
-import {beatPercent,beatFrame,lungBeatCaption,nextBeatStop,singleBeatStart,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
+import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
@@ -290,12 +290,14 @@ function detailControls(){
      button.onclick=()=>{pausedByUser=rate===0;setRate(rate)}
      speed.append(button)
    }
-   const step=document.createElement('button')
-   step.textContent=ui.discover.step
-   step.dataset.lessonStep=''
-   step.ariaLabel='Next heartbeat step'
-   step.onclick=()=>{pausedByUser=true;setRate(0,nextBeatStop(phaseAt()))}
-   speed.append(step)
+   for(const [direction,stop] of [['Back',previousBeatStop],['Step',nextBeatStop]]){
+     const button=document.createElement('button')
+     button.textContent=direction==='Back'?'Back':ui.discover.step
+     button.dataset['lesson'+direction]=''
+     button.ariaLabel=(direction==='Back'?'Previous':'Next')+' heartbeat step'
+     button.onclick=()=>{pausedByUser=true;setRate(0,stop(phaseAt()))}
+     speed.append(button)
+   }
    const cycle=document.createElement('div')
    cycle.innerHTML=beatSliderMarkup
    const single=document.createElement('button')

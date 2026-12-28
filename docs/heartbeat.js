@@ -46,6 +46,11 @@ export function syncBeatSlider(slider,phase){
 export function singleBeatStart(phase,rate){
   return rate===0&&phase>0&&phase<1?phase:0
 }
+// The two filled endpoints show the same pose. Wrap past the duplicate
+// so each tap moves to a visibly different stage in either direction.
+export function previousBeatStop(phase){
+  return phase>0&&phase<=squeezed?0:squeezed
+}
 export function nextBeatStop(phase){
   return phase<squeezed||phase===1?squeezed:1
 }
@@ -208,12 +213,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     const label=[start,side.toLowerCase()+' heart',end.toLowerCase()].join(' to ')+'. Show the '+vessel+'.'
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
-  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
+  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button data-lesson-back aria-label="Previous heartbeat step">Back</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once" aria-label="One beat in slow motion" title="Watch one slow heartbeat and stop">One beat</button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
     beatSliderMarkup+'</div>'
   article.querySelector('.latin').after(panel)
-  const [play,speed,step,single]=panel.querySelectorAll('button')
+  const [play,speed,back,step,single]=panel.querySelectorAll('button')
   const note=panel.querySelector('.beat-note')
   const scrub=panel.lastElementChild,slider=scrub.querySelector('input')
   let phase=0,playing=!quiet,slow=false,once=false,previous,selected=''
@@ -274,6 +279,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     phase=next
     update()
   }
+  back.onclick=()=>seek(previousBeatStop(phase))
   step.onclick=()=>seek(nextBeatStop(phase))
   function pause(){
     if(playing){playing=false;update()}

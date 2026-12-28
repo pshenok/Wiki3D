@@ -878,7 +878,7 @@ for(const [key,initial] of pairedArticles){
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
 const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
-const {singleBeatStart,syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,nextBeatStop}=await import('../docs/heartbeat.js')
+const {singleBeatStart,syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,previousBeatStop,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   // Both views show the same contraction through dropped frames and wraps.
   const lungs=heartbeat()
@@ -964,6 +964,7 @@ for(let i=0;i<=1000;i++){
   const phase=i/1000,shown=beatPercent(phase)/100
   assert.equal(beatAction(shown),beatAction(phase))
   assert.equal(beatFrame(shown).out,beatFrame(phase).out)
+  assert.equal(previousBeatStop(shown),previousBeatStop(phase))
   assert.equal(nextBeatStop(shown),nextBeatStop(phase))
   assert.ok(Math.abs(phase-shown)<.01)
 }
@@ -991,6 +992,7 @@ for(const phase of [0,.2,squeezed,.7,1]){
     assert.equal(clock(5000,0),phase)
   }
 }
+assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(previousBeatStop),[.4,0,0,0,.4,.4,.4])
 assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){
   const phase=percent/100
