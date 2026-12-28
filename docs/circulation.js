@@ -160,16 +160,31 @@ function carbonGuide(svg){
 
 // Keep the label anchored to the chamber as the cell leaves for the
 // next stop. Body right appears on screen left from the front.
-export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape}){
+export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape},[cellX,cellY]=[x,y]){
  if(!step.chamber||x<0||x>w||y<0||y>h)return null
  const preferred=(step.chamber.startsWith('Right')?-1:1)*(rot[0]<0?-1:1)
- const ty=Math.max(71,Math.min(y+16,h-(compactLandscape?69:84)))
+ const bottom=h-(compactLandscape?69:84)
+ const ty=Math.max(71,Math.min(y+16,bottom))
  const left=compactLandscape?57:10
  const right=w-(mobile&&!compactLandscape&&ty<157?56:10)
  for(const side of [preferred,-preferred]){
    const space=side===1?right-x:x-left
    const offset=Math.min(space-61,Math.max(52,w*.18))
-   if(offset>=23)return {side,tx:x+side*offset,ty}
+   if(offset<23)continue
+   const tx=x+side*offset
+   // A tilted view can put the departing cell over the chamber name.
+   // Keep the leader anchored while moving the two lines clear of the cell.
+   const along=side*(cellX-tx)
+   if(along>=-17&&along<=78&&Math.abs(ty-cellY)<34){
+     const dy=ty>=cellY?34:-34
+     for(const row of [cellY+dy,cellY-dy]){
+       if(row<71||row>bottom)continue
+       if(side===1&&mobile&&!compactLandscape&&row<157&&tx+61>w-56)continue
+       return {side,tx,ty:row}
+     }
+     continue
+   }
+   return {side,tx,ty}
  }
  return null
 }
@@ -183,7 +198,7 @@ function chamberGuide(svg){
  return (point,layout,xy)=>{
    const step=circulation.steps.findLast(s=>layout.progress>=s.from)
    const anchor=step.chamber?xy(bloodPoint(step.at)):point
-   const pos=chamberLabel(step,anchor,layout)
+   const pos=chamberLabel(step,anchor,layout,point)
    group.setAttribute('display',pos?'inline':'none')
    if(!pos)return
    const {tx,ty,side}=pos

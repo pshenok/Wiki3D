@@ -555,6 +555,24 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
     }
   }
 }
+// Follow the departing cell at maximum zoom from tilted views.
+for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
+  const rot=transform(yaw,pitch)
+  const layout={w:320,h:267,mobile:true,compactLandscape:false,rot}
+  for(const percent of [22,24,29,32,35,37,53,57,60,63]){
+    const t=percent/100,step=circulation.steps.findLast(s=>s.from<=t)
+    const center=circulation.target(bloodPoint(t),6)
+    const xy=at=>project(bloodPoint(at),{rot,center},6*circulation.scale(320,267,true),160,133.5)
+    const cell=xy(t),anchor=xy(step.at),label=chamberLabel(step,anchor,layout,cell)
+    if(anchor[1]>layout.h){
+      assert.equal(label,null)
+      continue
+    }
+    assert.ok(label)
+    const along=(cell[0]-label.tx)*label.side
+    assert.ok(along < -17||along>78||Math.abs(cell[1]-label.ty)>=33.99)
+  }
+}
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
