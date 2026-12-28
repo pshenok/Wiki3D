@@ -156,6 +156,7 @@ export function create(){
   },skin,true),mantleSkin)
   const bridge=oval(head,[0,.565,0],[.87,.565,.866],skin,38)
   tint(bridge,mantleSkin,.61)
+  const eyeDepth=(x,y)=>.157*Math.sqrt(Math.max(0,1-(x/.237)**2-(y/.208)**2))
   const pupils=[]
   for(const s of [-1,1]){
     const g=group(head,[s*.57,.646,.47])
@@ -185,7 +186,7 @@ export function create(){
           // A small overlap prevents gaps between the two tessellations.
           const x=rest[j]*(isIris?(width-.003)*(1-v)+.237*v:width*v)
           const y=rest[j+1]*(isIris?(height-.002)*(1-v)+.208*v:height*v)
-          const z=.157*Math.sqrt(Math.max(0,1-(x/.237)**2-(y/.208)**2))
+          const z=eyeDepth(x,y)
           position.setXYZ(i,x,y,(isIris?.155:.159)+z)
           normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
         }
@@ -204,7 +205,16 @@ export function create(){
       iris(width,height)
       pupil(width,height)
     })
-    oval(g,[-.064,.027,.311],.014,0xfffcea,12)
+    // A soft reflection on the pupil dome. Keep its footprint inside
+    // the narrow daylight opening so it never obscures the iris edge.
+    const glint=sheet(g,16,6,(u,v)=>{
+      const dx=.029*v*cos(TAU*u),dy=-.009*v*sin(TAU*u)
+      const x=-.06+dx,y=.013+dy+.22*dx
+      return [x,y,.1595+eyeDepth(x,y)]
+    },ink,true)
+    glint.name='eye reflection'
+    const dark=new Color(ink),light=new Color(0xd6f4ff)
+    tint(glint,(x,y,z,i)=>blend(dark,light,(1-((i%7)/6)**2)**3),.3)
     // Roll the skin around the opening and taper the outer fold into
     // the socket. Leave the full pupil clear at both light levels.
     const lid=sheet(g,80,12,(u,v)=>{

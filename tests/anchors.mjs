@@ -247,6 +247,8 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     mesh.geometry.computeBoundingBox()
     return mesh.geometry.boundingBox.getSize(new T.Vector3()).y
   })
+  const highlights=eyes.getObjectsByProperty('name','eye reflection')
+  assert.equal(highlights.length,2)
   const irises=eyes.getObjectsByProperty('name','iris')
   assert.equal(irises.length,2)
   const initial=irises.map(m=>m.geometry.attributes.position.array.slice())
@@ -264,6 +266,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     for(const [eye,iris] of irises.entries()){
       const pos=iris.geometry.attributes.position
       const width=.168-.044*pupilFrame(t).openness
+      // The soft reflection stays on the pupil dome through dilation.
+      const glint=highlights[eye].geometry.attributes.position
+      for(let j=0;j<glint.count;j++){
+        const x=glint.getX(j),y=glint.getY(j)
+        assert.ok(Math.hypot(x/width,y/(a/2))<1)
+        const surface=.159+.157*Math.sqrt(1-(x/.237)**2-(y/.208)**2)
+        const offset=glint.getZ(j)-surface
+        assert.ok(offset>0&&offset<.001)
+      }
       for(let j=0;j<pos.count;j+=15){
         const edge=Math.hypot(pos.getX(j)/(width-.003),pos.getY(j)/(a/2-.002))
         assert.ok(Math.abs(edge-1)<1e-5)
