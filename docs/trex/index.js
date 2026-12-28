@@ -244,9 +244,19 @@ export function create(){
     const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Watch the tip travel farther than the hinge.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
     const phases=captions.map(text=>text.split(' · ')[0])
-    return (t,shown)=>{
+    // Step changes the caption while focus stays on the toolbar. During
+    // scrubbing the slider already announces the phase and gap itself.
+    let announce=false
+    function syncLive(){
+      const live=announce&&document.activeElement!==slider?'polite':'off'
+      if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+    }
+    slider.onfocus=slider.onblur=syncLive
+    return (t,shown,playing)=>{
       time=t
       views.hidden=note.hidden=control.hidden=!shown
+      announce=!!shown&&!playing
+      syncLive()
       const percent=Math.round(100*(.498-lower.rotation.z)/.288)
       const phase=status(t),text=captions[phase]
       previous=percent
