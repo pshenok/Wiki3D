@@ -179,7 +179,9 @@ export function create(){
     if(id==='fixed')return {center:[R,Y+.313,0],span:3.84,yaw:.34,pitch:.235}
     if(id==='moving')return {center:[-R,y-.179,0],span:4.7,yaw:-.291,pitch:.103}
     if(id==='rope')return {center:[.047,.75,0],span:7.15,yaw:.09,pitch:.127}
-    if(id==='load')return {center:[-R,y-2.463,0],span:4.54,yaw:.51,pitch:.35}
+    // Keep both ends of the experiment in frame, from the highest
+    // grip to the lowest crate, so their opposite motion is visible.
+    if(id==='load')return {center:[0,-1.82,0],span:6.85,yaw:.36,pitch:.18}
     return {center:[0,-.241,0],span:Math.max(5.975,10.625*Math.min(1,aspect)),yaw:.297,pitch:.136}
   }
   update()
