@@ -208,6 +208,18 @@ export function motionControls(article,icon,motion,change,initial=null){
     set(true,true)
   }
   slider.onpointerdown=()=>{if(playing)set(true,false)}
+  // A range emits no input event when the key leaves its value unchanged.
+  // Let readers stop on the last frame of a loop or the first fraction of a step.
+  slider.onkeydown=e=>{
+    if(!playing||e.altKey||e.ctrlKey||e.metaKey)return
+    const value=slider.valueAsNumber
+    if(value===0&&['Home','ArrowLeft','ArrowDown','PageDown'].includes(e.key)||
+       value===100&&['End','ArrowRight','ArrowUp','PageUp'].includes(e.key)){
+      held=null
+      progress=value/100
+      stopPlayback()
+    }
+  }
   slider.oninput=()=>{
     held=null
     progress=slider.valueAsNumber/100
