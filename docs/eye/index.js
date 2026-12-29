@@ -267,25 +267,63 @@ export function create(){
   }
   // Close each cut with the tube's own rim so that rotating the nerve
   // reveals solid bundles even at the steeper, brain-facing end.
-  function bundle(path,radius,color,sides,cutColor){
+  const centers=series(18,i=>{
+    const angle=2.4*i*18,r=.86*Math.sqrt(i)
+    return [r*cos(angle),r*sin(angle)]
+  })
+  function nerveCap(body,center,rim,offset,sides,cutColor,core){
+    const rings=core?26:2,segments=core?sides*3:sides
+    const points=[center],indices=[],colors=[]
+    const tint=new T.Color(cutColor)
+    // Schematic bundles separated by fine partitions, not an axon count.
+    // https://morancore.utah.edu/section-04-ophthalmic-pathology/optic-nerve/
+    function pigment(x,y){
+      if(!core)return 1-.55*Math.pow(x*x+y*y,3)
+      let first=Infinity,second=Infinity
+      for(const [a,b] of centers){
+        const d=(x-a)**2+(y-b)**2
+        if(d<first){second=first;first=d}
+        else if(d<second)second=d
+      }
+      const inside=T.MathUtils.smoothstep(Math.sqrt(second)-Math.sqrt(first),0,.095)
+      return .55+.45*inside
+    }
+    function shade(x,y){
+      const weight=pigment(x,y)
+      colors.push(tint.r*weight,tint.g*weight,tint.b*weight)
+    }
+    shade(0,0)
+    // Interpolate along each straight rim edge to keep the cut sealed.
+    for(let row=1;row<=rings;row++)for(let i=0;i<=segments;i++){
+      const u=row/rings,v=i*sides/segments,k=Math.min(sides-1,Math.floor(v))
+      const edge=new T.Vector3().fromBufferAttribute(rim,offset+k)
+      edge.lerp(new T.Vector3().fromBufferAttribute(rim,offset+k+1),v-k)
+      const j=points.length,prev=j-segments-1
+      points.push(center.clone().lerp(edge,u))
+      shade(u*cos(2*PI*i/segments),u*sin(2*PI*i/segments))
+      if(i===segments)continue
+      if(row===1)indices.push(0,j,j+1)
+      else indices.push(prev,j,j+1,prev,j+1,prev+1)
+    }
+    const face=new T.BufferGeometry().setFromPoints(points)
+    face.setIndex(indices)
+    face.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    face.computeVertexNormals()
+    const cap=add(body,face,0xffffff,{roughness:.7,vertexColors:true})
+    cap.material.userData.literalRGB=true
+  }
+  function bundle(path,radius,color,sides,cutColor,core=false){
     const curve=new T.CatmullRomCurve3(path.map(pt))
     const geometry=new T.TubeGeometry(curve,20,radius,sides)
     const body=add(nerve,geometry,color,{roughness:.66})
     for(const end of [0,1]){
       const offset=end*geometry.parameters.tubularSegments*(sides+1)
       const rim=geometry.attributes.position
-      const points=[curve.getPoint(end)],indices=[]
-      for(let i=0;i<=sides;i++){
-        points.push(new T.Vector3().fromBufferAttribute(rim,offset+i))
-        if(i<sides)indices.push(0,i+1,i+2)
-      }
-      const face=new T.BufferGeometry().setFromPoints(points)
-      face.setIndex(indices)
-      face.computeVertexNormals()
-      add(body,face,cutColor,{roughness:.7})
+      const center=curve.getPoint(end)
+      nerveCap(body,center,rim,offset,sides,cutColor,core)
     }
   }
-  bundle(series(16,cord),.308,0xb07845,32,0xeec788)
+  bundle(series(16,cord),.308,0xb07845,32,0xeec788,true)
   for(let j=0;j<13;j++){
     const a=j*2*PI/13
     const path=series(16,t=>{

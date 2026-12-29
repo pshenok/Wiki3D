@@ -134,10 +134,18 @@ for(const s of [-1,1]){
     const {radialSegments:n,tubularSegments:length}=bundle.geometry.parameters
     assert.equal(bundle.children.length,2)
     bundle.children.forEach(({geometry},end)=>{
-      assert.equal(geometry.index.count,3*n)
+      const {color,position}=geometry.attributes
+      assert.equal(color.count,position.count)
+      assert.ok(color.array.every(v=>v>0&&v<=1))
+      assert.ok(Math.max(...color.array)-Math.min(...color.array)>.2)
+      const segments=bundle===bundles[0]?n*3:n
+      const rings=(position.count-1)/(segments+1)
+      assert.ok(Number.isInteger(rings)&&rings>=2)
+      assert.equal(geometry.index.count,3*segments*(2*rings-1))
+      const rim=position.count-segments-1
       for(let i=0;i<=n;i++){
         const edge=new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i)
-        assert.deepEqual(vertex.fromBufferAttribute(geometry.attributes.position,i+1),edge)
+        assert.deepEqual(vertex.fromBufferAttribute(position,rim+i*segments/n),edge)
       }
     })
   }
