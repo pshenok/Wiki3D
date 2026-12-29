@@ -147,6 +147,14 @@ h1{max-width:6.4em;text-wrap:balance}
 .gas-study span{display:block;min-height:3em}
 .signal-control{display:flex;align-items:center;gap:8px;font-size:14px;color:#bceef2;margin-top:6px}
 .signal-control input{appearance:auto;flex:1;min-width:0;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+/* Put the endpoints above the track when the article sits beside the eye.
+   Keep the track in place as the signal caption changes. */
+#article:has(.signal-control:not([hidden])){container:signal-article / inline-size}
+@container signal-article (max-width:260px){
+  #article .latin:has(+ .signal-control){font-size:14px}
+  .signal-control{display:grid;grid-template-columns:1fr auto;gap:0}
+  .signal-control input{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+}
 /* Keep the explanation in view when comparing two eye settings. */
 @media(orientation:portrait) and (max-height:600px){
   #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}
