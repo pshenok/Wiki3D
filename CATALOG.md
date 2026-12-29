@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+628 models · 2173 articles · 2045 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -273,6 +273,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | Preview | Model source | Field | English articles |
 | --- | --- | --- | ---: |
 | <img width="84" alt="" src="docs/covers/stirling.webp"> | [Alpha Stirling engine](docs/stirling/index.js) | Heat engines | [3](docs/locales/en/stirling.js) |
+| <img width="84" alt="" src="docs/covers/amine.webp"> | [Amine gas sweetening](docs/amine/index.js) | Gas processing | [3](docs/locales/en/amine.js) |
 | <img width="84" alt="" src="docs/covers/screwpump.webp"> | [Archimedes’ screw](docs/screwpump/index.js) | Water lifting | [3](docs/locales/en/screwpump.js) |
 | <img width="84" alt="" src="docs/covers/bearing.webp"> | [Ball bearing](docs/bearing/index.js) | Mechanics | [4](docs/locales/en/bearing.js) |
 | <img width="84" alt="" src="docs/covers/ballvalve.webp"> | [Ball valve](docs/ballvalve/index.js) | Flow control | [3](docs/locales/en/ballvalve.js) |
@@ -301,6 +302,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/linkage.webp"> | [Four-bar linkage](docs/linkage/index.js) | Kinematics | [3](docs/locales/en/linkage.js) |
 | <img width="84" alt="" src="docs/covers/engine.webp"> | [Four-stroke engine](docs/engine/index.js) | Engineering | [8](docs/locales/en/engine.js) |
 | <img width="84" alt="" src="docs/covers/clutch.webp"> | [Friction clutch](docs/clutch/index.js) | Vehicle engineering | [4](docs/locales/en/clutch.js) |
+| <img width="84" alt="" src="docs/covers/glycol.webp"> | [Gas dehydration with glycol](docs/glycol/index.js) | Gas processing | [3](docs/locales/en/glycol.js) |
 | <img width="84" alt="" src="docs/covers/geneva.webp"> | [Geneva drive](docs/geneva/index.js) | Mechanisms | [3](docs/locales/en/geneva.js) |
 | <img width="84" alt="" src="docs/covers/helicopter.webp"> | [Helicopter](docs/helicopter/index.js) | Aviation | [3](docs/locales/en/helicopter.js) |
 | <img width="84" alt="" src="docs/covers/excavator.webp"> | [Hydraulic excavator](docs/excavator/index.js) | Construction | [4](docs/locales/en/excavator.js) |
@@ -403,7 +405,9 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/torsion.webp"> | [Ethane rotation](docs/torsion/index.js) | Conformations | [3](docs/locales/en/torsion.js) |
 | <img width="84" alt="" src="docs/covers/carbon.webp"> | [Forms of carbon](docs/carbon/index.js) | Chemistry | [3](docs/locales/en/carbon.js) |
 | <img width="84" alt="" src="docs/covers/effusion.webp"> | [Gas effusion](docs/effusion/index.js) | Molecular transport | [3](docs/locales/en/effusion.js) |
+| <img width="84" alt="" src="docs/covers/gashydrate.webp"> | [Gas hydrates](docs/gashydrate/index.js) | Gas processing | [3](docs/locales/en/gashydrate.js) |
 | <img width="84" alt="" src="docs/covers/gasbox.webp"> | [Gas particle motion](docs/gasbox/index.js) | Kinetic theory | [3](docs/locales/en/gasbox.js) |
+| <img width="84" alt="" src="docs/covers/dewpoint.webp"> | [Hydrocarbon dew point](docs/dewpoint/index.js) | Gas processing | [3](docs/locales/en/dewpoint.js) |
 | <img width="84" alt="" src="docs/covers/isotopes.webp"> | [Hydrogen isotopes](docs/isotopes/index.js) | Atomic structure | [3](docs/locales/en/isotopes.js) |
 | <img width="84" alt="" src="docs/covers/gaslaws.webp"> | [Ideal gas laws](docs/gaslaws/index.js) | Gas behavior | [3](docs/locales/en/gaslaws.js) |
 | <img width="84" alt="" src="docs/covers/attraction.webp"> | [Intermolecular forces](docs/attraction/index.js) | Molecular interactions | [3](docs/locales/en/attraction.js) |
@@ -412,6 +416,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/alloys.webp"> | [Metal alloys](docs/alloys/index.js) | Materials chemistry | [3](docs/locales/en/alloys.js) |
 | <img width="84" alt="" src="docs/covers/handed.webp"> | [Molecular handedness](docs/handed/index.js) | Stereochemistry | [3](docs/locales/en/handed.js) |
 | <img width="84" alt="" src="docs/covers/shapes.webp"> | [Molecular shapes](docs/shapes/index.js) | Chemistry | [5](docs/locales/en/shapes.js) |
+| <img width="84" alt="" src="docs/covers/molsieve.webp"> | [Molecular sieves](docs/molsieve/index.js) | Gas separation | [3](docs/locales/en/molsieve.js) |
 | <img width="84" alt="" src="docs/covers/vibrations.webp"> | [Molecular vibrations](docs/vibrations/index.js) | Molecular spectroscopy | [3](docs/locales/en/vibrations.js) |
 | <img width="84" alt="" src="docs/covers/molecules.webp"> | [Molecules](docs/molecules/index.js) | Chemistry | [6](docs/locales/en/molecules.js) |
 | <img width="84" alt="" src="docs/covers/polymer.webp"> | [Polymer chains](docs/polymer/index.js) | Materials chemistry | [3](docs/locales/en/polymer.js) |

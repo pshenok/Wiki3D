@@ -6,6 +6,11 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  dewpoint:[1.49,2.5],
+  gashydrate:[1.19,1.26],
+  amine:[1.48,3.62],
+  molsieve:[1.51,5.442],
+  glycol:[1.48,2.24],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

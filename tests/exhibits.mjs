@@ -400,3 +400,195 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/glycol/index.js')
+  const w=create()
+  for(let i=0;i<=600;i++){
+    const t=i*w.interval/100,s=state(t)
+    w.update(t)
+    const ring=w.root.getObjectByName('solvent'),water=w.root.getObjectByName('water')
+    close(ring.position.x,s.p[0])
+    close(water.position.x,s.water[0])
+    close(water.position.y,s.water[1])
+    assert.equal(water.visible,s.visible)
+    close(ring.position.y,s.p[1])
+    if(s.captured){
+      close(ring.position.x,water.position.x)
+      close(ring.position.y,water.position.y)
+    }
+    if(i<600&&i>0){
+      const [x,y]=state((i-1)*w.interval/100).p
+      assert.ok(Math.hypot(x-s.p[0],y-s.p[1])<.066)
+    }
+  }
+  assert.ok(state(2*w.interval).captured)
+  assert.ok(state(4*w.interval).water[1]>1)
+  assert.ok(!state(5*w.interval).visible)
+  assert.deepEqual(state(6*w.interval),state(0))
+}
+console.log("Gas dehydration with glycol OK")
+
+{
+  const {create,state}=await import('../docs/molsieve/index.js')
+  const w=create()
+  for(let i=0;i<600;i++){
+    const t=w.interval*i/100,s=state(t)
+    if(i%10===0)w.update(t)
+    for(const [j,p] of s.sites.entries()){
+      if(p.visible&&p.y<.82)close(p.x,1.854*(j-1))
+      if(i%10===0){
+        const marker=w.root.getObjectByName('water'+j)
+        close(marker.position.y,p.y)
+        close(marker.position.x,p.x)
+        assert.equal(marker.visible,p.visible)
+        for(let k=0;k<5;k++){
+          const gas=w.root.getObjectByName('carrier'+k)
+          assert.ok(gas.position.distanceTo(marker.position)>.141+.266)
+          assert.ok(gas.position.y>.458+.146+.266)
+        }
+      }
+    }
+  }
+  for(const [i,k] of [0,1,2,3,3,0].entries()){
+    const s=state(i*w.interval)
+    assert.equal(s.sites.filter(p=>p.held).length,k)
+    w.update(i*w.interval)
+    const outlet=w.root.getObjectByName('outlet')
+    if(i===4)assert.ok(outlet.visible&&outlet.position.x>3)
+    if(i===5)assert.ok(s.sites.every(a=>a.y>1.5)&&!outlet.visible)
+  }
+  assert.ok(.141<.296-.146&&.266>.296-.119)
+}
+console.log("Molecular sieves OK")
+
+{
+  const {create,state}=await import('../docs/amine/index.js')
+  const w=create()
+  for(let i=0;i<500;i++){
+    const t=i*w.interval/100,s=state(t)
+    w.update(t)
+    const methane=w.root.getObjectByName('methane')
+    close(methane.position.x,s.methane[0])
+    close(methane.position.y,s.methane[1])
+    if(i>=300)assert.ok(methane.position.x>2.47)
+    for(const [j,{ring,gas}] of s.pairs.entries()){
+      const a=w.root.getObjectByName('acid'+j),p=w.root.getObjectByName('solution'+j)
+      close(a.position.x,gas[0])
+      close(a.position.y,gas[1])
+      close(p.position.x,ring[0])
+      close(p.position.y,ring[1])
+      if(i>=100&&i<=200){
+        close(a.position.x,p.position.x)
+        close(a.position.y,p.position.y)
+      }
+      if(i>=300){
+        assert.ok(a.position.x>2.47&&p.position.y<-1.15)
+        assert.ok(s.methane[1]>gas[1]+1)
+      }
+    }
+    assert.ok(s.pairs[0].ring[1]-s.pairs[1].ring[1]>.78 && s.pairs[1].ring[1]>-2)
+    assert.ok(s.pairs[0].gas[1]-s.pairs[1].gas[1]>.85)
+  }
+  assert.deepEqual(state(5*w.interval),state(0))
+}
+console.log("Amine gas sweetening OK")
+
+{
+  const {create,state}=await import('../docs/gashydrate/index.js')
+  const w=create()
+  const waters=[],edges=[],atoms=[]
+  w.root.traverse(o=>{
+    if(o.name.startsWith('water'))waters.push(o)
+    if(o.name.startsWith('link'))edges.push(o)
+    if(o.name==='hydrogen')atoms.push(o)
+  })
+  assert.equal(waters.length,20)
+  assert.equal(edges.length,30)
+  assert.equal(atoms.length,4)
+  const adjacent=Array.from({length:20},()=>[])
+  for(const edge of edges){
+    const [i,j]=edge.name.slice(4).split('-').map(Number)
+    adjacent[i].push(j)
+    adjacent[j].push(i)
+    const a=w.root.getObjectByName('water'+i).position,b=w.root.getObjectByName('water'+j).position
+    close(a.distanceTo(b),2*1.116/((1+Math.sqrt(5))/2))
+    close(a.clone().lerp(b,.5).distanceTo(edge.position),0)
+  }
+  assert.ok(adjacent.every(n=>n.length===3))
+  function around(path){
+    const n=adjacent[path.at(-1)]
+    if(path.length===5)return Number(n.includes(path[0]))
+    return n.reduce((sum,b)=>sum+(path.includes(b)?0:around([...path,b])),0)
+  }
+  assert.equal(adjacent.reduce((sum,_,i)=>sum+around([i]),0)/10,12)
+  for(const a of atoms)for(const b of atoms)if(a!==b){
+    close(a.position.clone().normalize().dot(b.position.clone().normalize()),-1/3)
+  }
+  for(let i=0;i<=4;i++){
+    const t=i*w.interval,s=state(t)
+    w.update(t)
+    assert.equal(edges.filter(e=>e.visible).length,i<2||i===4?30:0)
+    assert.equal(w.targets.guest.scale.x,i===1?1.32:1)
+    for(const [j,pos] of s.water.entries())assert.deepEqual(w.root.getObjectByName('water'+j).position.toArray(),pos)
+    assert.deepEqual(w.targets.guest.position.toArray(),s.guest)
+    if(i===3){
+      assert.ok(s.water.every(([x])=>x<.2))
+      assert.ok(s.guest[0]>1.8)
+    }
+  }
+  // Each pair of water markers and the intact guest keep their clearance.
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+  for(let k=0;k<400;k++){
+    const {guest,water,scale}=state(w.interval*k/100)
+    for(const [i,p] of water.entries()){
+      assert.ok(distance(p,guest)>.173+(.37*Math.sqrt(3)+.187)*scale)
+      for(let j=0;j<i;j++)assert.ok(distance(p,water[j])>.346)
+    }
+  }
+  assert.deepEqual(state(w.interval*4),state(0))
+}
+console.log("Gas hydrates OK")
+
+{
+  const {create,state}=await import('../docs/dewpoint/index.js')
+  const w=create()
+  const unit=i=>w.root.getObjectByName('unit'+i)
+  const gold=unit(3).material
+  const parts=Array.from({length:16},(_,i)=>unit(i))
+  assert.equal(parts.filter(b=>b.material===gold).length,4)
+  for(let j=0;j<300;j++){
+    const t=j*w.interval/100,s=state(t)
+    w.update(t)
+    close(w.root.getObjectByName('needle').position.y,s.pointer)
+    close(w.root.getObjectByName('lid').position.y,s.top)
+    const pool=w.root.getObjectByName('pool')
+    close(pool.position.y+pool.scale.y/2,s.level)
+    for(const [i,b] of parts.entries()){
+      assert.equal(b.material===gold,s.sample[i].heavy)
+      assert.ok(b.position.y<s.top-.26&&b.position.y>-2.055+.188)
+      assert.ok(Math.abs(b.position.x+.462)<1.793)
+      for(let k=0;k<i;k++)assert.ok(b.position.distanceTo(parts[k].position)>.376)
+    }
+  }
+  for(const i of [0,1,2,3]){
+    const k=i%3,t=i*w.interval,s=state(t)
+    w.update(t)
+    const lens=Array.from({length:4},(_,j)=>w.root.getObjectByName('lens'+j)).filter(o=>o.visible)
+    const liquid=parts.filter(b=>b.position.y<s.level)
+    assert.equal(w.root.getObjectByName('trace').visible,k===1)
+    assert.equal(lens.length,k?4:0)
+    assert.equal(lens.filter(b=>b.material===gold).length,[0,3,2][k])
+    close(s.pointer,[1.532,0,-1.532][k])
+    assert.equal(liquid.length,k===2?6:0)
+    assert.equal(liquid.filter(b=>b.material===gold).length,k===2?3:0)
+    if(k===2){
+      const vapor=parts.filter(b=>b.position.y>s.level)
+      const y=vapor.filter(b=>b.material===gold).length/vapor.length
+      close(y/.5,.2)
+      close((1-y)/.5,1.8)
+    }
+  }
+  assert.deepEqual(state(w.interval*3),state(0))
+}
+console.log("Hydrocarbon dew point OK")

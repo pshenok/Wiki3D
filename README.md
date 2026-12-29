@@ -15,16 +15,16 @@
 [Human ear](https://wiki3d.online/?section=ear) · [Jellyfish](https://wiki3d.online/?section=jellyfish) · [Turbofan engine](https://wiki3d.online/?section=jet) · [Saturn](https://wiki3d.online/?section=saturn)
 
 <!-- catalog:start -->
-Version 0.10.0 includes **623 interactive models, 2158 articles, 2033 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **628 interactive models, 2173 articles, 2045 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
 | Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
-| Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
+| Engineering | 78 | 269 | Turbofan engine, Robotic arm, Suspension bridge |
 | Physics | 34 | 114 | Ball in flight, Uniform circular motion, Balancing torques |
-| Chemistry | 26 | 86 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
+| Chemistry | 29 | 95 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
 | Mathematics | 37 | 124 | Helicoid, Hyperbolic paraboloid, Napkin ring paradox |
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |
 | Computing | 27 | 87 | RGB pixels, Rule 90, Binary search |
