@@ -509,12 +509,23 @@ function detailControls(){
      const slider=panel.querySelector('input')
      const initial=Math.round(digestive.opacity*100)
      slider.value=bowel?.opacity??initial
-     slider.oninput=()=>{
+     // Hold the angle for layer comparisons. Keep single key steps sharp
+     // and reserve the software preview for drags and held arrow keys.
+     const holdAngle=()=>{if(autoplay)spin(false)}
+     slider.onpointerdown=holdAngle
+     slider.onkeydown=event=>{
+       if(event.repeat&&event.key.startsWith('Arrow')&&engine&&!engine.gpu)previewMotion()
+     }
+     const applyOpacity=()=>{
+       holdAngle()
        updateBowel(panel)
-       if(engine&&!engine.gpu)previewMotion()
        request()
      }
-     panel.lastElementChild.onclick=()=>{slider.value=initial;slider.oninput()}
+     slider.oninput=()=>{
+       if(engine&&!engine.gpu&&slider.matches(':active'))previewMotion()
+       applyOpacity()
+     }
+     panel.lastElementChild.onclick=()=>{slider.value=initial;applyOpacity()}
      group.after(panel)
    }
    if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
