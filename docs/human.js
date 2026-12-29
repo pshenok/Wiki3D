@@ -281,14 +281,20 @@ reducedMotion.addEventListener('change',event=>{
 function showsHeartbeat(){
  return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
-function tapLobe([x,y]){
+function lobeName(name){
+ const [side,,position]=lobes[name]
+ return ui.lobeNames[position]+' '+ui.lobeLocation[side]
+}
+function lobeAt([x,y]){
  if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
- const panel=article.querySelector('.lung-lobes')
- if(!panel)return
  // The complete shell shares the article key and can intercept taps
  // along the fissures. Pick the nearest lobe on either side instead.
- const name=pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
- if(!name)return
+ return pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
+}
+function tapLobe(pt){
+ const name=lobeAt(pt)
+ const panel=article.querySelector('.lung-lobes')
+ if(!name||!panel)return
  if(!panel.hidden)return panel.querySelector('[data-lobe="'+name+'"]')?.click()
  // From Both, use the same anatomical side and pose as a shared link.
  selection=lobes[name][0]
@@ -318,7 +324,7 @@ function lungStudy(panel,side,initial){
      const button=document.createElement('button')
      button.textContent=ui.lobeNames[label]
      // The short layout hides the heading. Keep the side in each button's name.
-     button.ariaLabel=button.textContent+' '+ui.lobeLocation[lung]
+     button.ariaLabel=lobeName(name)
      button.style.setProperty('--lobe','#'+color)
      button.dataset.lobe=name
      setPressed(button,name===initial)
@@ -598,6 +604,7 @@ function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
 function sync(){
+ if(lobes[hov])highlight('')
  if(focus==='pelvis'){
    highlight('')
    // Swing leg teaches hip mechanics in the Bones view.
@@ -1015,7 +1022,7 @@ function renderFrame(t,autoplay){
    const highlightMode=comparingPelvis()?2:1
    for(const d of items){
      if(breath?.active)d.stretch=breathTransform(d.key,amount)
-     d.hover=hov&&d.key===hov?highlightMode:0
+     d.hover=hov&&(d.key===hov||lobes[hov]&&d.name===hov)?highlightMode:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    view.beating=running
@@ -1287,12 +1294,12 @@ function sampleHover(time){
  hoverAt(hoverPoint)
 }
 function hoverAt(pt){
- const key=hit(pt)
+ const key=focus==='lungs'?lobeAt(pt)||'':hit(pt)
  highlight(key)
  const tip=$('#hover')
  if(!key||[...labels.children].some(el=>!labels.hidden&&el.dataset.key===key&&el.style.display!== 'none')){tip.hidden=true;return}
  tip.hidden=false
- tip.textContent=A[key].name
+ tip.textContent=lobes[key]?lobeName(key):A[key].name
  tip.style.left=clamp(pt[0]+17,5,W-tip.offsetWidth-5)+'px'
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
 }
@@ -1312,7 +1319,7 @@ space.addEventListener('pointerdown',e=>{
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
  if(!points.has(e.pointerId)){
-   if(e.pointerType==='mouse'&&!autoplay&&(!focus||comparingPelvis())&&!e.target.closest('.call')){
+   if(e.pointerType==='mouse'&&!autoplay&&(!focus||focus==='lungs'||comparingPelvis())&&!e.target.closest('.call')){
      hoverPoint=pt
      if(!moveRAF)moveRAF=requestAnimationFrame(sampleHover)
    }
