@@ -390,11 +390,18 @@ export function skullLayer(parts,percent){
 export function skullTarget(parts){
   return parts.some(d=>d.key==='brain')?'brain':'skull'
 }
-export function sharedBrainCloseup(hash){
-  const match=/^#brain@female(?:-(brainstem|cerebellum|skull(?:-(100|[1-9]?\d))?))?$/.exec(hash)
-  if(!match)return
-  if(match[2]!==undefined)return {sex:'female',selection:'skull',opacity:Number(match[2])}
-  return {sex:'female',selection:match[1]??''}
+export const headArticles=new Set(['brain','skull','mandible','cerebellum'])
+export function sharedHeadCloseup(hash,key){
+  if(!headArticles.has(key))return
+  const prefix='#'+key+'@female'
+  if(hash===prefix)return {sex:'female',selection:''}
+  if(!hash.startsWith(prefix+'-'))return
+  const selection=hash.slice(prefix.length+1)
+  if(headLandmark(key,selection)&&selection)return {sex:'female',selection}
+  if(key!=='brain')return
+  if(selection==='skull')return {sex:'female',selection}
+  const overlay=sharedSkull('#brain@'+selection)
+  if(overlay&&!overlay.sex)return {...overlay,sex:'female'}
 }
 export function sharedSkull(hash){
   const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)
