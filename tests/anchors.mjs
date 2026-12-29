@@ -444,6 +444,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     rex.update(2*rex.interval,id)
     assert.ok(rings.every(r=>!r.visible))
   }
+  // Both legs must show the same forward reach on each foot even
+  // before zooming. A sideways view can make one side claw look longer.
+  const both=rex.view('legs')
+  const span=both.span/2
+  const pair=new T.OrthographicCamera(-span,span,span,-span,.01,300)
+  const pivot=new T.Vector3(...both.center)
+  pair.position.setFromSphericalCoords(100,Math.PI/2-both.pitch,both.yaw).add(pivot)
+  pair.lookAt(pivot)
+  pair.updateMatrixWorld()
   const marks=vertices(guide.children[0])
   for(const side of [-1,1]){
     const ends=claws.filter(v=>v.z*side>0&&v.y<.023)
@@ -453,6 +462,9 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(line.length>0&&line.every(v=>Math.abs(v.x-a.x)<.007&&Math.abs(v.y-a.y)<.007))
     assert.equal(a.x,c.x)
     assert.ok(b.x<a.x)
+    const [left,mid,right]=[a,b,c].map(tip=>tip.clone().project(pair))
+    assert.ok(Math.abs(left.y-right.y)<1e-6)
+    assert.ok(left.y-mid.y>.035&&mid.y>-.9)
   }
   const tips=claws.filter(v=>v.z<0&&v.y<.023).map(v=>v.project(camera))
   assert.ok(tips.every(p=>Math.abs(p.x)<.8&&Math.abs(p.y)<.8))

@@ -270,7 +270,7 @@ export function create(){
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
     arms:[-1.32,1.795,.736,1.08,-.55,-.28],
-    legs:[.25,1.27,0,3.78,-1.48,.36]
+    legs:[.25,1.27,0,3.78,-Math.PI/2,.55]
   }
   // The overview shows the bite. Counting fingers or toes should neither
   // advance the jaw nor skip the first digit when the article opens.
@@ -311,10 +311,16 @@ export function create(){
         const focused=orbitCenter()===footView.center
         if(close!==focused){
           close=focused
+          // The full legs shrink each toe to a few pixels on a phone.
+          // Enlarge only the markers, keeping them clear of adjacent toes.
+          for(const {pointer} of pointers)pointer.scale.setScalar(focused?1:1.5)
           views.firstChild.setAttribute('aria-pressed',String(!close))
           views.lastChild.setAttribute('aria-pressed',String(close))
         }
-        const text=captions[digitStep(t)%captions.length]
+        const step=digitStep(t)%captions.length
+        const text=step===2&&!focused
+          ?'2 of 3 · Try Foot close-up to compare the claw tips.'
+          :captions[step]
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         if(note.textContent!==text)note.textContent=text
