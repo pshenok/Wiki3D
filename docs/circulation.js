@@ -36,6 +36,19 @@ export function carbonExchange(t){
  if(t>=.98&&t<=1)return {outward:false,phase:(t-.98)/(1-.98)}
  return null
 }
+// Leave a white arrow behind the O₂ label so the direction is still
+// clear when paused. Reserve 12 pixels for the moving label and 15 for
+// the outlined cell. A shorter segment cannot fit the arrowhead.
+export function oxygenArrow(t){
+ const exchange=carbonExchange(t)
+ if(!exchange)return null
+ const offset=oxygenOffset(t)
+ if(exchange.outward){
+   const tip=Math.max(15,offset+12)
+   return tip<=30?[36,tip]:null
+ }
+ return offset>=33?[15,offset-12]:null
+}
 const mid=[0,1.14,0]
 export const circulation={
  name:'circulation',label:'Follow blood',keywords:'blood circulation red cell oxygen heart veins pulmonary lungs arteries hand',
@@ -274,6 +287,10 @@ function routeGuide(viewer){
  cell.append(oxygen)
  viewer.insertBefore(svg,cell)
  const [outline,route,trail,heads]=svg.children
+ const arrow=document.createElementNS(svg.namespaceURI,'path')
+ arrow.setAttribute('stroke','white')
+ arrow.setAttribute('stroke-width','2')
+ svg.append(arrow)
  const exchange=carbonGuide(svg)
  const chamber=chamberGuide(svg)
  let dock
@@ -294,8 +311,16 @@ function routeGuide(viewer){
    chamber(point,layout,xy)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
+   const transfer=oxygenArrow(progress)
+   arrow.setAttribute('display',transfer?'inline':'none')
    if(offset!==null){
      const [dx,dy]=oxygenDirection(point,layout,dock)
+     if(transfer){
+       const [from,tip]=transfer
+       const wing=tip+4*Math.sign(from-tip)
+       arrow.setAttribute('transform','translate('+point+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')')
+       arrow.setAttribute('d','M'+from+' 0H'+tip+'M'+wing+' -4L'+tip+' 0L'+wing+' 4')
+     }
      oxygen.style.transform='translate('+dx*offset+'px,'+dy*offset+'px)'
    }
    heads.setAttribute('d',arrows.map(triangle=>'M'+triangle.join('L')+'Z').join(''))

@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -510,6 +510,17 @@ assert.equal(circulation.scale(296,272,true,232,45),circulation.scale(296,272,tr
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
   [null,36,18,0,0,0,18,36])
+// The oxygen trail points into the cell at the lung and away at the hand.
+assert.deepEqual(oxygenArrow(.4),[36,15])
+assert.deepEqual(oxygenArrow(1).map(Math.round),[15,24])
+for(let i=0;i<=1000;i++){
+  const t=i/1000,arrow=oxygenArrow(t)
+  if(!arrow)continue
+  const [from,tip]=arrow
+  assert.equal(tip<from,carbonExchange(t).outward)
+  assert.ok(Math.abs(tip-from)>=6&&Math.min(from,tip)>=15)
+  assert.ok(Math.abs(tip-oxygenOffset(t))>=12-1e-8)
+}
 // CO₂ moves out of blood at the lung and into blood at the hand.
 // Rewinding either stop must restore the same phase.
 for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
