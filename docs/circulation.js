@@ -221,12 +221,16 @@ function carbonGuide(svg){
 
 // Keep the label anchored to the chamber as the cell leaves for the
 // next stop. Body right appears on screen left from the front.
-export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape},[cellX,cellY]=[x,y]){
+export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overview,controlTop=h,toolEdge=0},[cellX,cellY]=[x,y]){
  if(!step.chamber||x<0||x>w||y<0||y>h)return null
  const preferred=(step.chamber.startsWith('Right')?-1:1)*(rot[0]<0?-1:1)
- const bottom=h-(compactLandscape?69:84)
- const ty=Math.max(71,Math.min(y+16,bottom))
- const left=compactLandscape?57:10
+ // A zoomed chamber can move behind the controls as the camera follows
+ // the cell. Allow room for both lines and their outline above Guides.
+ const top=Math.max(71,(overview?.bottom??0)+20)
+ const bottom=Math.min(h-(compactLandscape?69:84),controlTop-22)
+ if(bottom<top)return null
+ const ty=Math.max(top,Math.min(y+16,bottom))
+ const left=compactLandscape?57:Math.max(10,toolEdge+4)
  const right=w-(mobile&&!compactLandscape&&ty<157?56:10)
  for(const side of [preferred,-preferred]){
    const space=side===1?right-x:x-left
@@ -239,7 +243,7 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape},[cellX
    if(along>=-17&&along<=78&&Math.abs(ty-cellY)<34){
      const dy=ty>=cellY?34:-34
      for(const row of [cellY+dy,cellY-dy]){
-       if(row<71||row>bottom)continue
+       if(row<top||row>bottom)continue
        if(side===1&&mobile&&!compactLandscape&&row<157&&tx+61>w-56)continue
        return {side,tx,ty:row}
      }
@@ -293,8 +297,9 @@ function routeGuide(viewer){
  svg.append(arrow)
  const exchange=carbonGuide(svg)
  const chamber=chamberGuide(svg)
- let dock
- return {resize(area,tools){
+ let dock,controls
+ return {resize(area,tools,limits){
+   controls=limits
    dock={left:tools.left-area.left,right:tools.right-area.left,
          top:tools.top-area.top,bottom:tools.bottom-area.top}
  },remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
@@ -308,7 +313,7 @@ function routeGuide(viewer){
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    exchange(progress,point,layout,dock)
-   chamber(point,layout,xy)
+   chamber(point,{...layout,...controls},xy)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    const transfer=oxygenArrow(progress)

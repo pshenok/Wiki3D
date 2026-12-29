@@ -98,7 +98,7 @@ muscles.onclick=()=>{
  request()
 }
 function sizeGuide(){
- motionScene?.guide?.resize?.(space.getBoundingClientRect(),$('.tools').getBoundingClientRect())
+ motionScene?.guide?.resize?.(space.getBoundingClientRect(),$('.tools').getBoundingClientRect(),{controlTop,toolEdge})
 }
 guides.onclick=()=>{
  if(!motionScene)return

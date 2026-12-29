@@ -620,6 +620,17 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
     }
   }
 }
+// At 765 × 580 the right ventricle passes behind Guides on the way
+// to the lung. Its caption must clear both the bar and the zoom buttons.
+{
+  const layout={w:396,h:518,rot:transform(0,0),controlTop:443,toolEdge:68,overview:{bottom:74}}
+  const step=circulation.steps.find(s=>s.chamber==='Right ventricle')
+  for(const anchor of [[70,490],[145,420],[200,25]]){
+    const {tx,ty,side}=chamberLabel(step,anchor,layout,[201,222])
+    assert.ok(ty+20<layout.controlTop&&ty-18>layout.overview.bottom)
+    assert.ok(Math.min(tx,tx+61*side)>layout.toolEdge)
+  }
+}
 // Follow the departing cell at maximum zoom from tilted views.
 for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
   const rot=transform(yaw,pitch)
