@@ -334,16 +334,18 @@ export function create(){
       nerveCap(body,center,rim,offset,sides,cutColor,core)
     }
   }
-  bundle(series(16,cord),.308,0xb07845,32,0xeec788,true)
+  // Recess the core slightly at both ends. Coplanar caps otherwise
+  // obscure half of the outer bundles as the view rotates.
+  bundle(series(16,t=>cord(.005+.99*t)),.308,0xb07845,32,0xeec788,true)
   for(let j=0;j<13;j++){
     const a=j*2*PI/13
     const path=series(16,t=>{
       const axis=cordAxis(t)
       const up=new T.Vector3().crossVectors(new T.Vector3(0,0,1),axis).normalize()
       const across=new T.Vector3().crossVectors(axis,up)
-      return pt(cord(t)).addScaledVector(up,.264*cos(a)).addScaledVector(across,.264*sin(a)).toArray()
+      return pt(cord(t)).addScaledVector(up,.273*cos(a)).addScaledVector(across,.273*sin(a)).toArray()
     })
-    bundle(path,.075,j%2?0xe7b86d:0xcd904c,10,0xffdfaa)
+    bundle(path,.064,j%2?0xe7b86d:0xcd904c,10,0xffdfaa)
   }
 
   // A ring marks the signal's position across the bundle. Its plane

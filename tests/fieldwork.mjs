@@ -142,6 +142,12 @@ for(const s of [-1,1]){
       const points=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i))
       const rim=Array.from({length:n},(_,i)=>new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i))
       for(const edge of rim)assert.ok(points.some(point=>point.equals(edge)))
+      // Every peripheral cut must clear the core, even on the inside of the bend.
+      if(bundle!==bundles[0]){
+        const core=bundles[0].geometry.parameters.path
+        const center=core.getPoint(end),outward=core.getTangent(end).multiplyScalar(end?1:-1)
+        for(const point of rim)assert.ok(point.clone().sub(center).dot(outward)>.001)
+      }
       const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()/2
       const expected=rim.slice(2).reduce((area,p,i)=>area+triangleArea(rim[0],rim[i+1],p),0)
       const index=geometry.index.array
