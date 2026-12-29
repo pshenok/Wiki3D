@@ -1,6 +1,7 @@
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
+import {onSeekLimit} from './lesson-slider.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
@@ -476,6 +477,7 @@ function detailControls(){
    const slider=speed.querySelector('input')
    slider.hidden=beatRate===1
    slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
+   onSeekLimit(slider,slider.onpointerdown)
    slider.oninput=()=>{pausedByUser=true;setRate(0,slider.valueAsNumber/100)}
    group.after(speed)
  }

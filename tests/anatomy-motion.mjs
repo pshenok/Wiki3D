@@ -1,5 +1,6 @@
 import {circulation,bloodPoint,oxygenated,oxygenOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
+import {onSeekLimit} from '../docs/lesson-slider.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
@@ -43,6 +44,23 @@ for(const {steps} of [ankleMotion,wristMotion,kneeMotion]){
       assert.doesNotMatch(bones,/muscles|hamstrings|quadriceps|calf|tendons/i)
     }
   }
+}
+// A native range cannot emit input when a key points past either end.
+{
+  const slider={},pauses=[]
+  let key
+  onSeekLimit(slider,value=>pauses.push([key,value]))
+  for(const value of [0,50,100]){
+    slider.valueAsNumber=value
+    for(key of ['Home','End','PageUp','PageDown','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab']){
+      slider.onkeydown({key,ctrlKey:true})
+      slider.onkeydown({key})
+    }
+  }
+  assert.deepEqual(pauses,[
+    ['Home',0],['PageDown',0],['ArrowLeft',0],['ArrowDown',0],
+    ['End',100],['PageUp',100],['ArrowRight',100],['ArrowUp',100]
+  ])
 }
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)

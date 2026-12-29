@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 // A slow illustrative cycle. Keep the lung apices and the lower muscle
 // attachments fixed while the dome flattens and the lung bases descend.
 export function expansion(phase){
@@ -194,6 +196,7 @@ export function breathingControls(article,icon,initialBranches,change){
    setActive(true)
  }
  bar.onpointerdown=pause
+ onSeekLimit(bar,bar.onpointerdown)
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
  back.onclick=()=>seek(previousStep(phase),{starting:true})
  step.onclick=()=>seek(active?nextStep(phase):.25)

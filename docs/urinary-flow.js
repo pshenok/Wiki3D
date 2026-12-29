@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 // Illustrative paths sampled from the two ureter meshes, in model mm.
 // Markers show direction only. The two sides share a teaching clock.
 // Follow the center of the connected tube at successive heights, starting
@@ -237,6 +239,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   slider.onpointerdown=()=>{
     if(playing){playing=false;controls()}
   }
+  onSeekLimit(slider,slider.onpointerdown)
   slider.oninput=()=>{
     elapsed=urineTime(slider.valueAsNumber)
     playing=false
