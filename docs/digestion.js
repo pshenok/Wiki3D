@@ -23,7 +23,8 @@ const stages=[
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
       [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
-  {organ:'Rectum',from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
+  // The rectum shares the colon mesh, but has no water release animation.
+  {organ:'Rectum',focusKey:'colon',from:.9,at:1,text:'The rectum holds stool until it leaves the body through the anus.',
     points:[[0,.916,-.043],[0,.894,-.064],[0,.872,-.071],[0,.848,-.063]]}
 ]
 // Round the schematic bends before measuring distance. Keep the same
@@ -101,7 +102,8 @@ export function foodFocus(items){
   })
   let current
   return (progress,guided)=>{
-    const key=guided?stages.findLast(s=>progress>=s.from).key:undefined
+    const stage=guided?stages.findLast(s=>progress>=s.from):undefined
+    const key=stage?.focusKey??stage?.key
     if(key===current)return false
     current=key
     for(const {item,original,muted} of parts)item.style=key&&item.key!==key?muted:original

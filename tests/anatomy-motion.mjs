@@ -938,7 +938,15 @@ for(const [w,h,mobile,compactLandscape] of [
   assert.ok(focus(.51,false))
   assert.deepEqual(organs.map(d=>d.style),original)
   assert.ok(focus(.74,true))
+  const large=organs.map(d=>d.style)
+  // The last stop stays on the same mesh, including a direct seek.
+  assert.equal(focus(.90,true),false)
+  assert.equal(focus(1,true),false)
+  assert.deepEqual(organs.map(d=>d.style),large)
+  assert.ok(focus(0,true))
   assert.ok(focus(1,true))
+  assert.deepEqual(organs.map(d=>d.style),large)
+  assert.ok(focus(1,false))
   assert.deepEqual(organs.map(d=>d.style),original)
 }
 for(const stage of digestion.steps){
