@@ -132,7 +132,10 @@ export function motionControls(article,icon,motion,change,initial=null){
   // Keep the article name with its own text, below the active lesson.
   const title=article.querySelector('h2')
   const lessonTitle=['digestion','circulation'].includes(motion.name)?document.createElement('h2'):null
+  const related=lessonTitle&&document.createElement('div')
   if(lessonTitle){
+    related.className='source-article'
+    related.innerHTML=icon('BookOpen')+'Related article'
     lessonTitle.tabIndex=-1
     if(motion.name==='circulation'){
       const prefix=document.createElement('span')
@@ -189,12 +192,14 @@ export function motionControls(article,icon,motion,change,initial=null){
       slow.setAttribute('aria-pressed','false')
     }
     if(lessonTitle&&active!==lessonTitle.isConnected){
+      latin.hidden=active&&latin.textContent===title.textContent
       // Move only headings so the slider and buttons retain keyboard focus.
       if(active){
         box.before(lessonTitle)
-        box.after(title,latin)
+        box.after(related,title,latin)
       }else{
         lessonTitle.remove()
+        related.remove()
         box.before(title,latin)
       }
     }

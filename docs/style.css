@@ -245,6 +245,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .food-marker.mixed{background:radial-gradient(circle,#fff6b2 1px,transparent 2px) 0 0/6px 6px,#da7509}
 .food-marker:has(.churn[display="block"]){width:max-content;height:max-content;background:#ffb52e;overflow:hidden}
 .food-marker.waste{background:#78472a}
+.source-article{display:flex;align-items:center;gap:7px;margin:16px 0 6px;color:var(--muted);font-size:13px;font-weight:600}
+.source-article .icon{width:16px;height:16px}
 .anatomy-motion{margin:14px 0}
 .anatomy-motion:has(~ h2){padding-bottom:14px;border-bottom:1px solid #284055}
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
