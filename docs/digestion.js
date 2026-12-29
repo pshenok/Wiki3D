@@ -153,6 +153,7 @@ function segment(start,end){
 // lesson clock for both travel and fading so seeking restores the same frame.
 // At the two teaching stops, show two distinct symbols in flight.
 // Let each clear the bite before fading it out or starting the next pair.
+const releaseSpan=.38
 const releases=[.065,.245,.425,.605]
 // Screen offsets for the front view. Aim inward at the outer bends so
 // the water stays in the body. Mirror the spread as the viewer turns.
@@ -166,7 +167,7 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
   const particles=[]
   for(const [i,start] of releases.entries()){
     const time=stage.from+start*span
-    const age=(progress-time)/(.38*span)
+    const age=(progress-time)/(releaseSpan*span)
     if(age<=0||age>=1)continue
     const [dx,dy]=drift[stage.key][i]
     // Keep the same travel distance when a side view foreshortens dx.
@@ -211,6 +212,20 @@ export function stomachMix(progress){
   return {angle:360*u,offset:3*Math.sqrt(split),radius:4-2.5*split,
     size:16+6*Math.sin(Math.PI*t)**2,contrast:Math.min(1,6*t)}
 }
+// Each departing drop contributes a quarter of the change. Derive the
+// texture from the same clock as the drops, including when seeking back.
+export function colonMix(progress){
+  const {from,end}=stages[4]
+  if(progress<from||progress>=end)return null
+  const t=(progress-from)/(end-from)
+  let firm=0
+  for(const start of releases){
+    const u=Math.max(0,Math.min(1,(t-start)/releaseSpan))
+    firm+=u*u*(3-2*u)/releases.length
+  }
+  const fill=`rgb(${218-98*firm},${117-46*firm},${9+33*firm})`
+  return {angle:0,offset:3*(1-firm),radius:1.5*(1-firm),size:16,contrast:1,fill}
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -242,10 +257,11 @@ function foodGuide(viewer){
   let last,width
   return {remove(){svg.remove();churn.remove()},draw(project,scale,layout){
     const {progress}=layout
-    const mix=stomachMix(progress)
+    const mix=stomachMix(progress)??colonMix(progress)
     churn.setAttribute('display',mix?'block':'none')
     if(mix){
       const {angle,offset,radius,size,contrast}=mix
+      churn.firstElementChild.setAttribute('fill',mix.fill??'#da7509')
       churn.setAttribute('width',size-4)
       churn.setAttribute('height',size-4)
       churn.setAttribute('opacity',contrast)

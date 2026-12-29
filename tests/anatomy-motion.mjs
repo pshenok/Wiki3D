@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorption,stomachMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorption,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -772,6 +772,23 @@ export function checkSwallowMesh(vertices,indices){
 }
 
 // The marker changes only inside the stomach and rewinds with the bite.
+for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
+{
+  const paused=colonMix(.74)
+  let previous=colonMix(.65)
+  assert.equal(previous.fill,'rgb(218,117,9)')
+  assert.equal(previous.radius,1.5)
+  assert.deepEqual(colonMix(.66),previous)
+  assert.ok(paused.radius>0&&paused.radius<previous.radius)
+  for(let i=651;i<900;i++){
+    const mix=colonMix(i/1000)
+    assert.ok(mix.radius<=previous.radius&&mix.offset<=previous.offset)
+    previous=mix
+  }
+  assert.equal(previous.radius,0)
+  assert.equal(previous.fill,'rgb(120,71,42)')
+  assert.deepEqual(colonMix(.74),paused)
+}
 for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
 {
   const paused=stomachMix(.34)
