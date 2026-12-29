@@ -67,7 +67,7 @@ export function create(){
       digits[id].push(material)
     }
   }
-  const natural=new T.Color(hide),lit=new T.Color(0x299d99)
+  const natural=new T.Color(hide),lit=new T.Color(0x299d99),counted=new T.Color(0x23595e)
   const decorated=new Set()
   function loft(parent,rows,name,vertical=false,e=.88){
     const sides=name==='skull'?76:32,steps=(name==='skull'?14:6)*(rows.length-1)
@@ -362,13 +362,16 @@ export function create(){
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
 
-    for(const [part,materials] of Object.entries(digits)){
-      materials.forEach((material,i)=>{
-        const cycle=materials.length+1,step=id===part?t/interval%cycle:0
-        const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
-        material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
-      })
-    }
+    // Change the bright pad on the same frame as the ring and caption.
+    // The darker pads show how many toes have already been counted.
+    digits.legs.forEach((material,i)=>{
+      material.color.copy(i===toe-1?lit:i<toe?counted:natural)
+    })
+    digits.arms.forEach((material,i)=>{
+      const cycle=digits.arms.length+1,step=id==='arms'?t/interval%cycle:0
+      const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
+      material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
+    })
     if(id==='arms'||id==='legs')t=0
     const phase=status(t)
     const swing=phase===0?1:phase===2?-1:

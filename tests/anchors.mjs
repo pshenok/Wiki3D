@@ -390,6 +390,20 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(pad.every(v=>v.y>=0))
     assert.equal(pad.filter(v=>points.has(v.toArray().join())).length,28)
   }
+  // Pausing just before a step must never highlight the next toe.
+  // Keep earlier toes distinguishable from the one under the ring.
+  const pads=[1,2,3].map(i=>parts.find(m=>m.material.name==='legs digit '+i).material)
+  const resting=pads[0].color.clone()
+  rex.update(rex.interval,'legs')
+  const current=pads[0].color.clone()
+  for(const step of [0,.98,1,1.98,2,2.98,3,3.98,4]){
+    rex.update(step*rex.interval,'legs')
+    const count=Math.floor(step)%4
+    pads.forEach(({color},i)=>{
+      assert.equal(color.equals(resting),i>=count)
+      assert.equal(color.equals(current),i===count-1)
+    })
+  }
   // The dashed comparison belongs to the second counting stop only.
   const guide=rex.root.getObjectByName('toe reach')
   assert.equal(guide.children.length,1)
