@@ -348,6 +348,12 @@ export function create(){
     tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
     swivel.push({a,arm,cups,highlight:armHighlight(limb),...flexArm(line,limb,cups,rows,j*2.22)})
   }
+  // Pick the closest surface, including the cups on the underside.
+  // A hit on the shared collar must not select an arm behind it.
+  function pickArm(ray){
+    const parent=ray.intersectObjects([arms,suckers],true)[0]?.object.parent
+    return swivel.findIndex(({arm,cups})=>parent===arm||parent===cups)
+  }
   let counting=false,lightTime=0,bodyTime=0
   function update(t=0,id='',aspect=1,article=id){
     raise(id==='mantle'?texture:.35)
@@ -491,7 +497,7 @@ export function create(){
         choices.hidden=!counting
         refresh(true,counting?0:bodyTime)
       }
-      return (t,shown)=>{
+      const draw=(t,shown)=>{
         row.hidden=shown!=='arms'&&!counting
         const current=counting?armIndex(t):-1
         if(previous===current)return
@@ -499,6 +505,8 @@ export function create(){
         number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
+      draw.pickButton=ray=>counting?buttons[pickArm(ray)]:undefined
+      return draw
     }
     if(id==='mantle'||id==='siphon'){
       const draw=jetDiagram(article,out=>refresh(true,out?0:interval))
@@ -522,6 +530,6 @@ export function create(){
     const draw=gripDiagram(article,index=>refresh(true,index*interval))
     return t=>draw(t/interval)
   }
-  return {root,targets,update,view,interval,status,articleDiagram,timeForArticle,
+  return {root,targets,update,view,interval,status,articleDiagram,timeForArticle,pickArm,
     nextStep:(t,id,article)=>nextStep(t,counting?'arms':id,article)}
 }

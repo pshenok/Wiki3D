@@ -141,6 +141,26 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   // Compare local coordinates so rotating a rigid arm cannot pass.
   const point=(mesh,i)=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
   const tip=limb=>point(limb.children[0],limb.children[0].geometry.attributes.position.count-1)
+  // A tap on either surface should resolve to the same numbered arm.
+  // Aim through a ring near the middle of each curved limb.
+  for(const t of [0,3,5.4]){
+    octopus.update(t,'arms')
+    octopus.root.updateMatrixWorld(true)
+    for(const sign of [-1,1]){
+      const hit=p=>octopus.pickArm(new T.Raycaster(
+        p.clone().add(new T.Vector3(0,10*sign,0)),new T.Vector3(0,-sign,0)))
+      assert.equal(hit(new T.Vector3()),-1)
+      assert.equal(hit(new T.Vector3(8,0,8)),-1)
+      limbs.forEach((limb,index)=>{
+        const mesh=limb.children[0],{radialSegments,tubularSegments}=mesh.geometry.parameters
+        const start=Math.floor(.48*tubularSegments)*(radialSegments+1)
+        const center=new T.Vector3()
+        for(let i=0;i<radialSegments;i++)center.add(point(mesh,start+i))
+        assert.equal(hit(center.divideScalar(radialSegments).applyMatrix4(mesh.matrixWorld)),index)
+      })
+    }
+  }
+  octopus.update(0,'')
   const rest=limbs.map(tip),travel=limbs.map(()=>0)
   const pairWidth=cups=>{
     const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20
