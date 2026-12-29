@@ -381,7 +381,7 @@ function detailControls(){
    }
    button.onclick=()=>{
      const brainOverlay=focus==='brain'&&[selection,value].every(part=>!part||part==='skull')
-     if(brainOverlay&&selection===value)return
+     if((brainOverlay||skull&&!inBody)&&selection===value)return
      if(inBody&&brainOverlay){
        spin(false)
        selection=value
@@ -448,7 +448,7 @@ function detailControls(){
      const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
      // The skull adds the jaw below the brain. Refit the larger bounds
      // without losing the side the reader rotated into view.
-     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides||brainOverlay)
+     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides||brainOverlay||turnedSkull())
      // Apply the comparison angle only from the untouched article angle.
      // A reader who rotated the organ can keep inspecting that same side.
      const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
@@ -851,6 +851,11 @@ function size(){
      cy=demo.motion.fitChin(cy,W,H,barTop)
    }
    let room=H*(mobile.matches?.59:.655)
+   // Keep the chin clear of Rotate in a short portrait profile.
+   if(mobile.matches&&focus==='skull'&&!inBody&&!demo?.active){
+     const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     cy=Math.min(cy,barTop-room/2-6)
+   }
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
@@ -1249,6 +1254,14 @@ function limit(){
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
+// The default dental view tilts up to expose the teeth. Once a reader
+// rotates the skull, compare the jaw and teeth from that same direction.
+function skullPitch(){
+ return selection&&!inBody ? .18 : 0
+}
+function turnedSkull(){
+ return focus==='skull'&&(cam.yaw!==angles(focus)||cam.pitch!==skullPitch())
+}
 function articlePose(){
  // The breathing lesson starts in the default pose with both lungs visible.
  // Restore the individual lung angle only when leaving the lesson.
@@ -1262,7 +1275,7 @@ function articlePose(){
  if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){
    cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
  }
- if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
+ if(focus==='skull')cam.pitch=skullPitch()
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){
@@ -1281,8 +1294,9 @@ $('#fit').onclick=()=>{full=!full;cam={...pose(),yaw:cam.yaw};spin(false);sync()
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{
+ const holdAngle=turnedSkull()||focus==='brain'&&selection==='skull'
  inBody=!inBody
- if(focus==='brain'&&selection==='skull'){
+ if(holdAngle){
    // Refit the head without turning the skull
    // from a profile into a front view. Reset still restores the preset.
    spin(false)
