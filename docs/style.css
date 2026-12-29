@@ -58,6 +58,7 @@ canvas{position:absolute;top:0;left:0;display:block;outline:none}
 .call:hover,.call.lit,.call:focus-visible{color:var(--cyan)}
 .call:hover .orb::before,.call.lit .orb::before,.call:focus-visible .orb::before{background:#19d5dc66;transform:scale(1.3);border-color:#65f4ff;box-shadow:0 0 14px #24f8ff}
 .call:hover svg,.call.lit svg,.call:focus-visible svg{color:var(--cyan)}
+#hover.lobe-side{width:86px;padding:3px;white-space:pre-line;font-size:13px;line-height:1.2;text-align:center}
 #hover,#message{position:absolute;z-index:8;pointer-events:none;padding:9px 15px;font-size:14px;border-radius:11px;background:#09131ef5;border:1px solid #5e92ad77;color:#eafcff;box-shadow:0 7px 20px #03071145}
 #message{left:50%;bottom:10%;transform:translateX(-50%);width:max-content;max-width:90%}
 #rail{position:absolute;left:var(--g);top:clamp(28px,7.4vh,126px);pointer-events:none}

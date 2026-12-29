@@ -1300,12 +1300,31 @@ function hoverAt(pt,touch=false){
  const tip=$('#hover')
  if(!key||[...labels.children].some(el=>!labels.hidden&&el.dataset.key===key&&el.style.display!== 'none')){tip.hidden=true;return}
  tip.hidden=false
+ tip.classList.remove('lobe-side')
  tip.textContent=lobes[key]?lobeName(key):A[key].name
  if(touch){
    // Keep the name clear of the finger and the bottom toolbar.
    const origin=space.getBoundingClientRect().top
    const top=$('#home').getBoundingClientRect().bottom-origin+5
-   const bottom=$('#bar').getBoundingClientRect().top-origin-tip.offsetHeight-5
+   const floor=$('#bar').getBoundingClientRect().top-origin-5
+   // A full-width tooltip can cover the other lobes on short phones.
+   // Use the opposite margin when the name fits below the controls.
+   if(W>=300&&W<=440&&H<=380){
+     const right=pt[0]<W/2
+     const ceiling=right?$('#reset').getBoundingClientRect().bottom-origin+6:top
+     const [side,,position]=lobes[key]
+     tip.textContent=ui.lungSide[side]+'\n'+ui.lobeNames[position]+' '+ui.lobe
+     tip.classList.add('lobe-side')
+     const last=floor-tip.offsetHeight
+     if(last>=ceiling){
+       tip.style.left=(right?W-tip.offsetWidth-5:5)+'px'
+       tip.style.top=clamp(pt[1]-tip.offsetHeight/2,ceiling,last)+'px'
+       return
+     }
+     tip.classList.remove('lobe-side')
+     tip.textContent=lobeName(key)
+   }
+   const bottom=floor-tip.offsetHeight
    const above=Math.max(top,pt[1]-95)
    const below=pt[1]+56
    const row=above+tip.offsetHeight+20<=pt[1]?above:Math.min(bottom,below)
