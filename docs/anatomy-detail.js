@@ -15,6 +15,13 @@ export const lobes={
   lobe88:['l','f59884','upper'],lobe89:['l','ab5069','lower']
 }
 
+// Match by anatomical position. The middle lobe has no left counterpart.
+export function matchingLobe(name,side){
+  const position=lobes[name]?.[2]
+  if(!position)return
+  return Object.keys(lobes).find(key=>lobes[key][0]===side&&lobes[key][2]===position)
+}
+
 // The full lung surface would obscure the highlighted lobe from behind.
 export function highlightLobe(parts,name){
   if(!lobes[name]||!parts.some(d=>d.name===name))return parts

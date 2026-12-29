@@ -6,7 +6,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {digestivePairs,lobes,highlightLobe,lobeCenter} from './anatomy-detail.js'
+import {digestivePairs,lobes,matchingLobe,highlightLobe,lobeCenter} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
@@ -288,6 +288,10 @@ function lungStudy(panel,side,initial){
  if(panel.hidden&&panel.dataset.side===selection)return
  if(panel.hidden)side=''
  if(panel.dataset.side!==side){
+   // Keep the same highlight on a direct switch between lungs. Both
+   // and With heart clear it when they remove the single-lung controls.
+   const previous=panel.querySelector('[aria-pressed=true]')?.dataset.lobe
+   initial??=matchingLobe(previous,side)
    panel.dataset.side=side
    panel.replaceChildren()
    if(!side)return
