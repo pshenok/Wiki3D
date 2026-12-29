@@ -232,15 +232,41 @@ export function create(){
   // Reserve space around the pin for the ring at the far end of the
   // bundle. A constant screen margin covers only the center of the nerve.
   nerve.userData.labelClearance=.86
-  const cap=ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
   const cord=t=>[2.08+1.70*t,-.47-.62*t+.106*sin(PI*t),-.39-.21*t]
-  tube(nerve,series(16,cord),.324,0xb07845,28,{roughness:.68})
+  function cordAxis(t){
+    return new T.Vector3(1.70,-.62+.106*PI*cos(PI*t),-.21).normalize()
+  }
+  // Close each cut with the tube's own rim so that rotating the nerve
+  // reveals solid bundles even at the steeper, brain-facing end.
+  function bundle(path,radius,color,sides,cutColor){
+    const curve=new T.CatmullRomCurve3(path.map(pt))
+    const geometry=new T.TubeGeometry(curve,20,radius,sides)
+    const body=add(nerve,geometry,color,{roughness:.66})
+    for(const end of [0,1]){
+      const offset=end*geometry.parameters.tubularSegments*(sides+1)
+      const rim=geometry.attributes.position
+      const points=[curve.getPoint(end)],indices=[]
+      for(let i=0;i<=sides;i++){
+        points.push(new T.Vector3().fromBufferAttribute(rim,offset+i))
+        if(i<sides)indices.push(0,i+1,i+2)
+      }
+      const face=new T.BufferGeometry().setFromPoints(points)
+      face.setIndex(indices)
+      face.computeVertexNormals()
+      add(body,face,cutColor,{roughness:.7})
+    }
+  }
+  bundle(series(16,cord),.308,0xb07845,32,0xeec788)
   for(let j=0;j<13;j++){
     const a=j*2*PI/13
-    tube(nerve,series(13,t=>{const [x,y,z]=cord(t);return [x,y+.264*cos(a),z+.264*sin(a)]}),.075,j%2?0xe7b86d:0xcd904c,16,{roughness:.65})
+    const path=series(16,t=>{
+      const axis=cordAxis(t)
+      const up=new T.Vector3().crossVectors(new T.Vector3(0,0,1),axis).normalize()
+      const across=new T.Vector3().crossVectors(axis,up)
+      return pt(cord(t)).addScaledVector(up,.264*cos(a)).addScaledVector(across,.264*sin(a)).toArray()
+    })
+    bundle(path,.075,j%2?0xe7b86d:0xcd904c,10,0xffdfaa)
   }
-  const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xeec788,{roughness:.62})
-  tip.rotation.z=-.48
 
   // A ring marks the signal's position across the bundle. Its plane
   // follows the local direction of the cord, even when viewed from behind.
@@ -399,7 +425,7 @@ export function create(){
   }
   const frame={
     lens:[-1.52,0,0,3.85,-.2],cornea:[-2.39,0,0,3.85,-.85],
-    iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.32,-.14],
+    iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.28,-.14],
     retina:[.18,0,-.64,5.5,-.38],sclera:[.22,0,-.45,6.3,-.32]
   }
   function update(t=0,id=''){
@@ -407,7 +433,6 @@ export function create(){
     const amount=comparisons[id]?comparisonPhase(t).amount:0
     resizePupil(id==='iris'?-.14+.53*amount:0)
     accommodate(id==='lens'?amount:0,id==='lens')
-    cap.visible=id==='nerve'
     traceSignal(t,id)
     beams.visible=!id&&status(t)<=4
     for(const mesh of fullIris)mesh.visible=!!id

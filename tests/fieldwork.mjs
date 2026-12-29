@@ -127,6 +127,20 @@ for(const s of [-1,1]){
   assert.deepEqual(crystal.scale,originalScale)
   model.update(near,'lens')
   assert.ok(fibers.some(f=>!f.visible))
+  // Both exposed cuts must meet each bundle all the way around its rim.
+  const bundles=model.targets.nerve.children.filter(m=>m.geometry?.type==='TubeGeometry')
+  assert.ok(bundles.length>1)
+  for(const bundle of bundles){
+    const {radialSegments:n,tubularSegments:length}=bundle.geometry.parameters
+    assert.equal(bundle.children.length,2)
+    bundle.children.forEach(({geometry},end)=>{
+      assert.equal(geometry.index.count,3*n)
+      for(let i=0;i<=n;i++){
+        const edge=new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i)
+        assert.deepEqual(vertex.fromBufferAttribute(geometry.attributes.position,i+1),edge)
+      }
+    })
+  }
   const signal=model.targets.nerve.getObjectByName('optic signal')
   assert.ok(model.stepInArticle('nerve')&&!model.stepInArticle('retina'))
   for(const id of ['','nerve']){
