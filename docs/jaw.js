@@ -95,6 +95,11 @@ export const jawMotion={
     return target.call(this,point,zoom)
   },
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
+  // Leave room below the open chin for the guide bar. Use a single
+  // framing for both references so the skull stays still during a bite.
+  fitChin(y,w,h,barTop){
+    return Math.min(y,barTop-5-.118*this.scale(w,h,true))
+  },
   keywords:'opening closing mouth chewing',
   steps:[
     {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, gold marks the jaw joint.'},

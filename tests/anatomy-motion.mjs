@@ -259,6 +259,12 @@ for(const sex of ['male','female']){
     }
   }
 }
+// On a 320 × 480 phone the open chin used to touch the Guides bar.
+for(const h of [194,203,235,267,361]){
+  const y=jawMotion.fitChin(.437*h,320,h,h-57)
+  if(h>=235)assert.equal(y,.437*h)
+  assert.ok(y-.12*jawMotion.scale(320,h,true)>0)
+}
 // At the same jaw position the glide cue reverses on closing.
 for(const t of [0,.5,1])assert.ok(glideArrow(t).opacity<1e-10)
 for(const t of [.25,.75])assert.equal(glideArrow(t).opacity,1)
@@ -559,6 +565,10 @@ export function checkJawMesh(name,raw,indices){
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
     const faces=scene.items[0].indices
+    scene.move(.5)
+    const y=jawMotion.fitChin(.437*194,320,194,137)
+    const scale=jawMotion.scale(320,194,true)
+    assert.ok(faces.every(i=>y+(jawMotion.mid[1]-moved[7*i+1])*scale<=132))
     const isolated=jawSurface(part)
     assert.deepEqual(isolated.indices,faces)
     assert.deepEqual(isolated.vertices,rest)

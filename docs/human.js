@@ -846,6 +846,10 @@ function size(){
    const span=Math.max(sx,sz)
    const height=focus==='feet'&&!inBody?sz:sy
    cy=H*(mobile.matches?.437:.46)
+   if(mobile.matches&&demo?.active&&demo.motion.fitChin){
+     const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     cy=demo.motion.fitChin(cy,W,H,barTop)
+   }
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
