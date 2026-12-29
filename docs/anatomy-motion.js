@@ -101,6 +101,32 @@ export function motionCaption(step,guided,muscles){
   return guided?step.text:step.plain??step.text
 }
 
+// In guided articles the pinned navigation takes space below the lesson.
+// A shared position can open directly into playback without a button click.
+function fitGuidedLesson(box,slider){
+  const text=box.closest('.guideScroll')
+  if(!text)return
+  function fit(){
+    if(slider.parentElement.hidden||!text.clientHeight)return
+    const panel=text.getBoundingClientRect(),lesson=box.getBoundingClientRect()
+    // Leave the reader's position alone once they scroll past the lesson.
+    if(lesson.bottom<=panel.top)return
+    const overflow=lesson.bottom+3-panel.bottom
+    if(overflow>0){
+      const toolbar=text.querySelector('.article-controls')
+      const clear=getComputedStyle(toolbar).position==='static'?toolbar.offsetHeight:0
+      text.scrollTop=Math.max(clear,text.scrollTop+Math.ceil(overflow))
+    }
+  }
+  box.addEventListener('click',()=>{
+    if(slider.parentElement.hidden)text.scrollTop=0
+    else fit()
+  })
+  const observer=new ResizeObserver(fit)
+  observer.observe(box)
+  observer.observe(text)
+}
+
 export function motionControls(article,icon,motion,change,initial=null){
   const box=document.createElement('section')
   box.className='anatomy-motion'
@@ -118,6 +144,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
+  fitGuidedLesson(box,slider)
   // Keep the angle readable when the camera crops or hides the 3D guide.
   // The slider already announces the same measurement to screen readers.
   const angle=motion.measure?document.createElement('span'):null
