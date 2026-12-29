@@ -164,6 +164,12 @@ function placePicker(){
 compactLandscape.addEventListener('change',placePicker)
 placePicker()
 for(const button of picker.children)button.onclick=()=>{
+  // Freeze the jaw at the same point in its glide for comparison,
+  // even when the other mesh still needs to load.
+  if(demo?.active&&demo.motion.name==='jaw'){
+    if(sex===button.dataset.reference)return
+    demo.pause()
+  }
   sex=button.dataset.reference
   spin(false)
   highlight('')
@@ -608,7 +614,8 @@ function sync(){
  }
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
  placePicker()
- picker.hidden=!!focus&&(!headArticles.has(focus)||!!demo?.active)
+ const compareHead=headArticles.has(focus)&&(!demo?.active||demo.motion.name==='jaw')
+ picker.hidden=!!focus&&!compareHead
  compare.hidden=!!focus
  split.hidden=!!focus||(layer!=='muscles'&&layer!=='skeleton')
  setPressed(split,comparingLayers)
