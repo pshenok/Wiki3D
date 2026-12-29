@@ -158,7 +158,10 @@ function jawGuide(viewer,sex){
   svg.style.position='absolute'
   svg.innerHTML=`
     <g fill="none" stroke-linecap="round">
-      <circle stroke="#132738" stroke-width="2.5" stroke-dasharray="2 4"/>
+      <g stroke-dasharray="1 5">
+        <circle stroke="#132738" stroke-width="4"/>
+        <circle stroke="#ffda87" stroke-width="2"/>
+      </g>
       <circle stroke="#182633" stroke-width="4"/>
       <circle stroke="#ffda87" stroke-width="2"/>
       <g stroke="#83fff5" stroke-linejoin="round">
@@ -242,8 +245,8 @@ function jawGuide(viewer,sex){
       // At either reversal the chin is stationary.
       arrow.setAttribute('opacity',Math.min(1,Math.abs(Math.sin(progress*2*Math.PI))*4))
       arrow.setAttribute('transform',`translate(${cx} ${cy}) rotate(${angle})`)
-      for(const circle of [rest,edge,ring]){
-        const [cx,cy]=circle===rest?start:now
+      for(const circle of [...rest.children,edge,ring]){
+        const [cx,cy]=circle.parentNode===rest?start:now
         circle.setAttribute('cx',cx)
         circle.setAttribute('cy',cy)
         circle.setAttribute('r',radius)
