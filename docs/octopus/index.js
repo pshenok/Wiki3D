@@ -360,19 +360,22 @@ export function create(){
     for(const pupil of pupils)pupil(openness)
     // Freeze the mantle and arms at the pose the reader was studying.
     // Only the pupils follow the light clock, even in Whole model.
-    if(article==='eyes')t=bodyTime
+    // Use the count clock only for the highlight. Holding the pose makes
+    // it possible to follow a single arm through a cluster of tips.
+    const selected=counting&&article==='arms'?swivel[armIndex(t)]:null
+    if(article==='eyes'||selected)t=bodyTime
+    else if(article==='arms')bodyTime=t
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
-    const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
     for(const limb of swivel){
       const {a,arm,cups,bend}=limb
       limb.highlight(limb===selected)
       if(arms.visible)bend(t)
       for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
-    const front=swivel[0].cups,left=swivel[6]
+    const front=swivel[0].cups,marked=!id&&selected?selected:swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
-    arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
+    arms.userData.anchor=marked.anchor.clone().applyQuaternion(marked.arm.quaternion).toArray()
     const jet=Math.max(0,rate)
     water.visible=id==='mantle'
     if(water.visible){
@@ -395,11 +398,16 @@ export function create(){
   }
   const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[...eyes.userData.anchor,.82,.68,.025],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
-  const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
+  // A front view hides the far arms behind the head during counting.
+  const view=(id,aspect=1)=>camera((!id&&counting?frames.arms:frames[id])||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   // The light comparison has its own clock, including in Whole model.
   // Changing the light must not advance the jet or the sucker sequence.
   function timeForArticle(time,from,to){
+    if(from==='arms'&&counting){
+      time=bodyTime
+      counting=false
+    }
     if(from==='eyes'){
       lightTime=time
       return bodyTime
@@ -481,10 +489,10 @@ export function create(){
         counting=!counting
         toggle.setAttribute('aria-pressed',String(counting))
         choices.hidden=!counting
-        refresh(counting)
+        refresh(true,counting?0:bodyTime)
       }
       return (t,shown)=>{
-        row.hidden=shown!=='arms'
+        row.hidden=shown!=='arms'&&!counting
         const current=counting?armIndex(t):-1
         if(previous===current)return
         previous=current
@@ -514,5 +522,6 @@ export function create(){
     const draw=gripDiagram(article,index=>refresh(true,index*interval))
     return t=>draw(t/interval)
   }
-  return {root,targets,update,view,interval,status,nextStep,articleDiagram,timeForArticle}
+  return {root,targets,update,view,interval,status,articleDiagram,timeForArticle,
+    nextStep:(t,id,article)=>nextStep(t,counting?'arms':id,article)}
 }
