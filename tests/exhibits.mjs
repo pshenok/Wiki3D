@@ -400,3 +400,110 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/coaster/index.js')
+  const w=create()
+  const start=state(0),delta=1e-5
+  for(let i=0;i<=400;i++){
+    const t=i*.031,a=state(t-delta),b=state(t+delta),s=state(t)
+    close(s.potential+s.kinetic,start.potential)
+    close(Math.hypot(b.x-a.x,b.h-a.h)/(2*delta),Math.abs(s.speed))
+    w.update(t)
+    const get=n=>w.root.getObjectByName(n)
+    close(get('axle').position.x,s.x)
+    close(get('axle').position.y,s.h-.128)
+    const len=k=>get(k).visible?get(k).scale.x:0
+    close(len('height')+len('motion'),5.06)
+    close(len('motion')/5.06,s.kinetic/start.potential)
+  }
+  close(state(w.interval).speed,state(3*w.interval).speed)
+  close(state(w.interval).h,state(3*w.interval).h)
+  close(state(2*w.interval).h,0)
+  close(state(4*w.interval).speed,0)
+  close(state(4*w.interval).h,start.h)
+}
+console.log("Roller coaster energy OK")
+
+{
+  const {create,state}=await import('../docs/carnot/index.js')
+  const w=create()
+  const d=w.interval,V=[1,1.5,1.5*Math.sqrt(8),Math.sqrt(8),1]
+  V.forEach((v,i)=>close(state(i*d).volume,v))
+  let work=0
+  for(let i=0;i<=4000;i++){
+    const t=i*d/1000,s=state(t),a=state(Math.max(0,i-1)*d/1000)
+    work+=(s.pressure+a.pressure)/2*(s.volume-a.volume)
+    close(s.pressure*s.volume,s.temperature)
+    if(s.stroke%2)close(s.temperature*s.volume**(2/3),600*V[s.stroke===1?1:0]**(2/3))
+    else close(s.temperature,s.stroke===0?600:300)
+    if(i%37===0){
+      w.update(t)
+      close(w.root.getObjectByName('plunger').position.y,-1.81+.758*s.volume)
+      assert.equal(w.targets.hot.getObjectByName('transfer').visible,s.stroke===0)
+      assert.equal(w.targets.cold.getObjectByName('transfer').visible,s.stroke===2)
+    }
+  }
+  const input=600*Math.log(1.5)
+  assert.ok(Math.abs(work/input-.5)<1e-5)
+  for(const [name,n] of [['hot',6],['cold',3]])assert.equal(w.targets[name].children.filter(o=>o.name==='unit').length,n)
+}
+console.log("Carnot heat engine OK")
+
+{
+  const {create,state}=await import('../docs/fission/index.js')
+  const w=create()
+  for(let k=0;k<=300;k++){
+    const t=w.interval*k/100,s=state(t)
+    close(s.released+s.available,1)
+    assert.ok(s.gap>=state(Math.max(0,t-.01)).gap)
+    w.update(t)
+    const obj=name=>w.root.getObjectByName(name)
+    close(obj('left').position.x+obj('right').position.x,0)
+    close(obj('left').position.y+obj('right').position.y,.82)
+    const length=['released','available'].reduce((n,key)=>n+(obj(key).visible?obj(key).scale.x:0),0)
+    close(length,5.11)
+    const free=w.targets.free.children.filter(p=>p.name==='neutron'&&p.visible)
+    assert.equal(free.length,2)
+    for(const [i,key] of ['left','right'].entries()){
+      const d=free[i].position.distanceTo(obj(key).position)
+      if(k<=150)assert.ok(d<.9)
+      if(k===300)assert.ok(d>1.45)
+    }
+    if(k===0)assert.ok(obj('neck').visible)
+    if(k===300)assert.ok(!obj('neck').visible&&s.gap>2&&s.released===1)
+  }
+  w.update(2*w.interval,'energy')
+  assert.ok(w.targets.split.visible&&w.targets.free.visible&&w.targets.energy.visible)
+  assert.deepEqual(state(4*w.interval),state(0))
+}
+console.log("Nuclear fission OK")
+
+{
+  const {create,state}=await import('../docs/threephase/index.js')
+  const w=create()
+  for(let k=0;k<=720;k++){
+    const t=w.interval*k/90,s=state(t)
+    close(s.volts.reduce((a,b)=>a+b),0)
+    close(s.power.reduce((a,b)=>a+b),1.5)
+    if(k%3)continue
+    w.update(t)
+    w.root.updateMatrixWorld(true)
+    let edge=-3.096
+    for(let i=0;i<3;i++){
+      const tip=w.root.getObjectByName('tip'+i).matrixWorld.elements[13]
+      const bar=w.root.getObjectByName('bar'+i)
+      const part=w.root.getObjectByName('watts'+i)
+      close(tip-.624,2*(bar.position.y-.624))
+      close(tip-.624,s.volts[i]*1.459)
+      close(part.position.x,edge+2.064*s.volts[i]**2)
+      edge+=4.128*s.volts[i]**2
+      assert.equal(part.visible,Math.abs(s.volts[i])>1e-6)
+    }
+    close(edge,3.096)
+  }
+  close(state(0).volts[0],1)
+  close(state(2*w.interval).power[0],0)
+  close(state(4*w.interval).volts[0],-1)
+}
+console.log("Three-phase power OK")

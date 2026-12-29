@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  threephase:[1.48,1.315],
+  fission:[1.45,5.56],
+  carnot:[1.36,3.85],
+  coaster:[1.35,1.8],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

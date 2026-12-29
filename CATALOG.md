@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+627 models · 2170 articles · 2043 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -356,6 +356,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/atwood.webp"> | [Atwood machine](docs/atwood/index.js) | Connected masses | [3](docs/locales/en/atwood.js) |
 | <img width="84" alt="" src="docs/covers/torque.webp"> | [Balancing torques](docs/torque/index.js) | Statics | [3](docs/locales/en/torque.js) |
 | <img width="84" alt="" src="docs/covers/ballarc.webp"> | [Ball in flight](docs/ballarc/index.js) | Projectile motion | [3](docs/locales/en/ballarc.js) |
+| <img width="84" alt="" src="docs/covers/carnot.webp"> | [Carnot heat engine](docs/carnot/index.js) | Heat engines | [3](docs/locales/en/carnot.js) |
 | <img width="84" alt="" src="docs/covers/collision.webp"> | [Cart collisions](docs/collision/index.js) | Momentum | [3](docs/locales/en/collision.js) |
 | <img width="84" alt="" src="docs/covers/inertia.webp"> | [Changing a spin](docs/inertia/index.js) | Angular momentum | [3](docs/locales/en/inertia.js) |
 | <img width="84" alt="" src="docs/covers/chladni.webp"> | [Chladni plate](docs/chladni/index.js) | Acoustics | [3](docs/locales/en/chladni.js) |
@@ -372,11 +373,13 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/field.webp"> | [Magnetic field](docs/field/index.js) | Electromagnetism | [4](docs/locales/en/field.js) |
 | <img width="84" alt="" src="docs/covers/periscope.webp"> | [Mirror periscope](docs/periscope/index.js) | Geometric optics | [3](docs/locales/en/periscope.js) |
 | <img width="84" alt="" src="docs/covers/pendulum.webp"> | [Newton’s cradle](docs/pendulum/index.js) | Mechanics | [3](docs/locales/en/pendulum.js) |
+| <img width="84" alt="" src="docs/covers/fission.webp"> | [Nuclear fission](docs/fission/index.js) | Nuclear physics | [3](docs/locales/en/fission.js) |
 | <img width="84" alt="" src="docs/covers/fiber.webp"> | [Optical fiber](docs/fiber/index.js) | Optics | [4](docs/locales/en/fiber.js) |
 | <img width="84" alt="" src="docs/covers/pinhole.webp"> | [Pinhole camera](docs/pinhole/index.js) | Geometric optics | [3](docs/locales/en/pinhole.js) |
 | <img width="84" alt="" src="docs/covers/mirror.webp"> | [Plane mirror](docs/mirror/index.js) | Optics | [4](docs/locales/en/mirror.js) |
 | <img width="84" alt="" src="docs/covers/polarizer.webp"> | [Polarized light](docs/polarizer/index.js) | Wave optics | [4](docs/locales/en/polarizer.js) |
 | <img width="84" alt="" src="docs/covers/waterpressure.webp"> | [Pressure and depth](docs/waterpressure/index.js) | Fluid mechanics | [3](docs/locales/en/waterpressure.js) |
+| <img width="84" alt="" src="docs/covers/coaster.webp"> | [Roller coaster energy](docs/coaster/index.js) | Mechanical energy | [3](docs/locales/en/coaster.js) |
 | <img width="84" alt="" src="docs/covers/swing.webp"> | [Simple pendulums](docs/swing/index.js) | Mechanics | [3](docs/locales/en/swing.js) |
 | <img width="84" alt="" src="docs/covers/diffraction.webp"> | [Single-slit diffraction](docs/diffraction/index.js) | Wave optics | [4](docs/locales/en/diffraction.js) |
 | <img width="84" alt="" src="docs/covers/solenoid.webp"> | [Solenoid](docs/solenoid/index.js) | Magnetism | [3](docs/locales/en/solenoid.js) |
@@ -565,6 +568,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/networks.webp"> | [Series and parallel](docs/networks/index.js) | Circuit topology | [3](docs/locales/en/networks.js) |
 | <img width="84" alt="" src="docs/covers/photovoltaic.webp"> | [Solar cell](docs/photovoltaic/index.js) | Photovoltaics | [3](docs/locales/en/photovoltaic.js) |
 | <img width="84" alt="" src="docs/covers/transformer.webp"> | [Step-down transformer](docs/transformer/index.js) | Electromagnetic induction | [3](docs/locales/en/transformer.js) |
+| <img width="84" alt="" src="docs/covers/threephase.webp"> | [Three-phase power](docs/threephase/index.js) | Alternating current | [3](docs/locales/en/threephase.js) |
 | <img width="84" alt="" src="docs/covers/wheatstone.webp"> | [Wheatstone bridge](docs/wheatstone/index.js) | Resistance measurement | [3](docs/locales/en/wheatstone.js) |
 
 ## Musical instruments
