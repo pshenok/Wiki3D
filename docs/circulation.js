@@ -78,11 +78,11 @@ export const circulation={
  guide:routeGuide,
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
-  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
-  {from:.23,at:.24,chamber:'Right ventricle',text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
+  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',partner:.24,text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
+  {from:.23,at:.24,chamber:'Right ventricle',partner:.20,text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
   {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
-  {from:.53,at:.55,chamber:'Left atrium',text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
-  {from:.58,at:.60,chamber:'Left ventricle',text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
+  {from:.53,at:.55,chamber:'Left atrium',partner:.60,text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
+  {from:.58,at:.60,chamber:'Left ventricle',partner:.55,text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
   {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
@@ -221,7 +221,7 @@ function carbonGuide(svg){
 
 // Keep the label anchored to the chamber as the cell leaves for the
 // next stop. Body right appears on screen left from the front.
-export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overview,controlTop=h,toolEdge=0},[cellX,cellY]=[x,y]){
+export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overview,controlTop=h,toolEdge=0},[cellX,cellY]=[x,y],partner){
  if(!step.chamber||x<0||x>w||y<0||y>h)return null
  const preferred=(step.chamber.startsWith('Right')?-1:1)*(rot[0]<0?-1:1)
  // A zoomed chamber can move behind the controls as the camera follows
@@ -229,14 +229,24 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  const top=Math.max(71,(overview?.bottom??0)+20)
  const bottom=Math.min(h-(compactLandscape?69:84),controlTop-22)
  if(bottom<top)return null
+ // Place the key once for both rows so the dot crosses the valve
+ // without the diagram jumping underneath it. At high zoom keep
+ // distant chambers independent and follow the visible one.
+ const anchorX=x
+ if(partner){
+   const distance=Math.hypot(partner[0]-x,partner[1]-y)
+   const weight=Math.min(.5,Math.max(0,(112-distance)/112))
+   x=x*(1-weight)+partner[0]*weight
+   y=y*(1-weight)+partner[1]*weight
+ }
  const ty=Math.max(top,Math.min(y+16,bottom))
  const left=compactLandscape?57:Math.max(10,toolEdge+4)
  const right=w-(mobile&&!compactLandscape&&ty<157?56:10)
  for(const side of [preferred,-preferred]){
    const space=side===1?right-x:x-left
    const offset=Math.min(space-61,Math.max(52,w*.18))
-   if(offset<23)continue
    const tx=x+side*offset
+   if(offset<23||side*(tx-anchorX)<23)continue
    // A tilted view can put the departing cell over the chamber name.
    // Keep the leader anchored while moving the two lines clear of the cell.
    const along=side*(cellX-tx)
@@ -304,7 +314,8 @@ function chamberGuide(svg){
  return (point,layout,xy)=>{
    const step=circulation.steps.findLast(s=>layout.progress>=s.from)
    const anchor=step.chamber?xy(bloodPoint(step.at)):point
-   const pos=chamberLabel(step,anchor,layout,point)
+   const partner=step.chamber?xy(bloodPoint(step.partner)):null
+   const pos=chamberLabel(step,anchor,layout,point,partner)
    group.setAttribute('display',pos?'inline':'none')
    if(!pos)return
    const {tx,ty,side}=pos

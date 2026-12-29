@@ -626,6 +626,16 @@ for(const t of [.28,.62,.28])assert.deepEqual(chamberPulse(t),[1,.65])
 for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,true],[800,730,false,false]]){
   for(const yaw of [0,Math.PI]){
     const rot=transform(yaw,0),layout={w,h,mobile,compactLandscape,rot}
+    const xy=t=>project(bloodPoint(t),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
+    for(const step of chambers){
+      const other=chambers.find(s=>s.at===step.partner)
+      assert.equal(other.partner,step.at)
+      const position=s=>chamberLabel(s,xy(s.at),layout,xy(s.at),xy(s.partner))
+      assert.deepEqual(position(step),position(other))
+      const key=s=>chamberKey(s,position(s),layout,xy(s.at))
+      assert.equal(key(step).x,key(other).x)
+      assert.equal(key(step).y,key(other).y)
+    }
     for(const step of circulation.steps){
       const point=project(bloodPoint(step.at),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
       const label=chamberLabel(step,point,layout)
@@ -663,7 +673,7 @@ for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
     const t=percent/100,step=circulation.steps.findLast(s=>s.from<=t)
     const center=circulation.target(bloodPoint(t),6)
     const xy=at=>project(bloodPoint(at),{rot,center},6*circulation.scale(320,267,true),160,133.5)
-    const cell=xy(t),anchor=xy(step.at),label=chamberLabel(step,anchor,layout,cell)
+    const cell=xy(t),anchor=xy(step.at),label=chamberLabel(step,anchor,layout,cell,xy(step.partner))
     if(anchor[1]>layout.h){
       assert.equal(label,null)
       continue
