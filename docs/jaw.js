@@ -145,6 +145,12 @@ export function jawInset(w,h,scale,sign){
   return {factor,dx,dy:h-76*factor}
 }
 
+// The near joint stays visible after the front of the chin turns
+// behind the jaw. Fade the chin dot and its track together after profile.
+export function chinOpacity(forward){
+  return Math.max(0,Math.min(1,1+3*forward))
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex){
@@ -209,7 +215,8 @@ function jawGuide(viewer,sex){
       const [cx,cy]=project(chin(progress))
       marker.setAttribute('cx',cx)
       marker.setAttribute('cy',cy)
-      marker.setAttribute('opacity',Math.max(opacity,Math.min(1,rot[8]*2)))
+      const facing=chinOpacity(rot[8])
+      marker.setAttribute('opacity',facing*Math.max(opacity,Math.min(1,rot[8]*2)))
       if(!opacity)return
       const x=Math.sign(side)*.045,pose=jawPose(progress,pivot)
       const radius=Math.max(9,.012*scale)
@@ -242,7 +249,7 @@ function jawGuide(viewer,sex){
       connector.setAttribute('d',`M0 0H${-shift}`)
       // Fade the track as the moving arrow approaches the viewport edge.
       const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
-      guide.setAttribute('opacity',Math.max(0,Math.min(1,(margin-6)/12)))
+      guide.setAttribute('opacity',facing*Math.max(0,Math.min(1,(margin-6)/12)))
       const [ax,ay]=project(chin(progress-.015))
       const [bx,by]=project(chin(progress+.015))
       const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI

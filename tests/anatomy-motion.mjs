@@ -230,7 +230,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawInset,jawScene,jawSurface,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawMotion,jawInset,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -298,6 +298,15 @@ for(let i=0;i<=100;i++){
 }
 assert.ok(widePose.z>restPose.z&&widePose.y<restPose.y)
 assert.deepEqual(chinAt(0),chinAt(1))
+// A rear three-quarter view must not mark the near jaw as the chin.
+for(const sign of [-1,1]){
+  const opacity=yaw=>chinOpacity(transform(sign*yaw,0)[8])
+  assert.equal(opacity(0),1)
+  assert.equal(opacity(Math.PI/2),1)
+  assert.ok(opacity(1.75)>0&&opacity(1.75)<1)
+  assert.equal(opacity(2),0)
+  assert.equal(opacity(Math.PI),0)
+}
 assert.ok(chinAt(.5)[1]<chinAt(0)[1])
 const joints=jawScene([{
   name:'mandible',indices:new Uint16Array(),
