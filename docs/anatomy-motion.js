@@ -127,6 +127,15 @@ export function motionControls(article,icon,motion,change,initial=null){
     angle.setAttribute('aria-hidden','true')
     slider.after(angle)
   }
+  const latin=article.querySelector('.latin')
+  // A food journey can start in either bowel article and visit six organs.
+  // Keep the article name with its own text, below the active lesson.
+  const title=article.querySelector('h2')
+  const lessonTitle=motion.name==='digestion'?document.createElement('h2'):null
+  if(lessonTitle){
+    lessonTitle.tabIndex=-1
+    lessonTitle.textContent=motion.label
+  }
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
@@ -174,6 +183,16 @@ export function motionControls(article,icon,motion,change,initial=null){
       autoPause.setAttribute('aria-pressed','false')
       speed=1
       slow.setAttribute('aria-pressed','false')
+    }
+    if(lessonTitle&&active!==lessonTitle.isConnected){
+      // Move only headings so the slider and buttons retain keyboard focus.
+      if(active){
+        box.before(lessonTitle)
+        box.after(title,latin)
+      }else{
+        lessonTitle.remove()
+        box.before(title,latin)
+      }
     }
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')
