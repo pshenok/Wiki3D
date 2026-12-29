@@ -249,7 +249,7 @@ function setLayer(id){
 }
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
-let beatRate=quiet?0:1,pausedByUser=false,resumeRate=1
+let beatRate=quiet?0:1,pausedByUser=false,resumeRate=1,singleBeatPending=false
 function showBeatCaption(speed,phase){
  const slider=speed.querySelector('input')
  slider.hidden=beatRate===1
@@ -265,6 +265,9 @@ function setRate(rate,seek){
  if(rate===1||rate===.25)resumeRate=rate
  beatRate=rate
  const phase=phaseAt(0,0,seek)
+ // A pause keeps the single beat's stopping point. A seek or a completed
+ // beat returns the shortcut to the last continuous speed.
+ if(rate||seek!==undefined||phase===1)singleBeatPending=rate==='once'
  const speed=article.querySelector('.lung-speed')
  if(speed){
    for(const button of speed.querySelectorAll('[data-rate]'))setPressed(button,button.dataset.rate===String(rate))
@@ -1369,8 +1372,9 @@ function keyboard(e){
    if(e.repeat)return
    const controls=lessonStep.parentElement
    // The heart between the lungs has separate speed and pause buttons.
+   const nextRate=beatRate?0:singleBeatPending?'once':resumeRate
    const play=controls.querySelector('[data-lesson-play]')??
-     controls.querySelector('[data-rate="'+(beatRate?0:resumeRate)+'"]')
+     controls.querySelector('[data-rate="'+nextRate+'"]')
    play?.click()
    return
  }
