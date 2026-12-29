@@ -651,6 +651,16 @@ for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
 }
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
+// Allow time to see oxygen enter before the cell brightens at the lung.
+for(const speed of [1,.5]){
+  const advance=(start,ms,stop=1)=>advanceMotion(circulation.steps,start,ms/speed,stop,speed)
+  const halfway=advance(.38,750)
+  assert.ok(Math.abs(oxygenOffset(halfway)-18)<1e-8)
+  assert.equal(oxygenated(halfway),false)
+  assert.equal(advance(.38,1600,.4),.4)
+  assert.ok(Math.abs(advance(.38,1600)-advance(.4,100))<1e-10)
+  assert.ok(Math.abs(advance(halfway,850)-advance(.38,1600))<1e-10)
+}
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
 for(let i=1;i<=1000;i++){
   const p=bloodPoint(i/1000)
