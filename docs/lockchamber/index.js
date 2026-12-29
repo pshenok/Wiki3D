@@ -116,7 +116,8 @@ export function gateClue(time){
     'The water is falling between the two canal levels.'
   ][phase]
 }
-const r=1.254,back=.412
+const r=1.254,back=.412,span=2.068
+const hullLength=2.227,beam=1.113
 const gateOpening=delta=>1-ease(progress(delta,hold,closed))
 // The side view makes a gate look almost edge-on. Project the same
 // hinges and leaves from above so the widening passage stays visible.
@@ -182,8 +183,15 @@ function gateChallenge(panel,controls,caption,refresh){
         <title>Gate leaves seen from above</title>
         <rect x="0" y="2" width="64" height="38" rx="5" fill="#104563"/>
         <path d="M2 5H62M2 37H62" stroke="#7a9bb1" stroke-width="3"/>
-        <path class="leaves" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
-        <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
+        <g class="plan-gates">
+          <path class="leaves" stroke="#ffd166" stroke-width="3" stroke-linecap="butt"/>
+          <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
+        </g>
+        <g class="plan-boat">
+          <path d="M-1 -.57Q-1 -1 -.85 -1H.43C.7 -1 .84 -.91 1 0C.84 .91 .7 1 .43 1H-.85Q-1 1 -1 .57Z" fill="#ff714e"/>
+          <rect x="-.68" y="-.66" width=".84" height="1.32" rx=".13" fill="#ffe3ac"/>
+          <path d="M-.12 -.52V.52" stroke="#102b40" stroke-width=".14"/>
+        </g>
       </svg>
       <svg class="lock-height" viewBox="0 0 64 44" aria-hidden="true">
         <title>Chamber water between the upper and lower canals</title>
@@ -318,6 +326,15 @@ function gateChallenge(panel,controls,caption,refresh){
       scrub.append(elevation)
       slider.ariaLabel=actions[round]
       plan.toggleAttribute('hidden',answer==='Neither')
+      if(answer!=='Neither'){
+        // Keep the bow pointing downstream. Pan the same overhead view
+        // to the active gate, with the boat on the chamber side.
+        const upper=answer==='Upper',hinge=upper?20:48,scale=15/r
+        const center=hinge+(upper?span:-span)*scale
+        leaves.parentElement.setAttribute('transform','translate('+(hinge-36)+' 0)')
+        plan.querySelector('.plan-boat').setAttribute('transform',
+          'translate('+center+' 21) scale('+hullLength*scale/2+' '+beam*scale/2+')')
+      }
       elevation.toggleAttribute('hidden',answer!=='Neither')
       scrub.hidden=false
       // The focused slider already announces each measurement.
@@ -479,7 +496,6 @@ export function create(){
   const nearWall=group(a)
   nearWall.name='nearWall'
   quay(a,-1)
-  const span=2.068
   const highLevel=.763,lowLevel=-.721
   const gauges=windowWall(nearWall,span,highLevel,lowLevel)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
@@ -593,7 +609,7 @@ export function create(){
   const passage=passageGuide(b,span)
   const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
-  hull(boat,red,2.227,1.113)
+  hull(boat,red,hullLength,beam)
   const lift=.146
   boat.scale.y=.51
   // The lower edge of the stripe sits at the surface throughout the lift.
