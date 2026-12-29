@@ -788,6 +788,13 @@ for(const key of ['trachea','bronchi']){
   const styles=context.map(d=>d.style.slice())
   assert.equal(structureContext(context,key,''),null)
   for(const mode of ['airways','lungs']){
+    for(const sex of ['female','male']){
+      const link='#'+key+studySuffix(key,mode,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+mode)
+      assert.deepEqual(sharedBody(link,key),{sex,selection:mode})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-in',key),undefined)
+    }
     const {parts}=detailView(source,key,mode,false)
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
     assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))

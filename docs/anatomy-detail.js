@@ -113,7 +113,9 @@ for(const pair of [bowel,biliary])for(const key of [pair.inner,pair.outer]){
   studyViews[key]=namedViews('together','inside')
 }
 const comparing=(key,choice)=>digestivePairs.has(key)&&(choice==='together'||choice==='inside')
-for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
+const airwayViews=namedViews('airways','lungs')
+for(const key of ['bronchi','trachea'])studyViews[key]=airwayViews
+const airwayStudy=(key,choice)=>studyViews[key]===airwayViews&&Object.hasOwn(airwayViews,choice)
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
 const sides={l:'left',r:'right','':'both'}
@@ -133,6 +135,7 @@ export function sharedBody(hash,key){
   if(!hash.startsWith(prefix))return
   const [sex,word,...extra]=hash.slice(prefix.length).split('-')
   if(extra.length||!['male','female'].includes(sex))return
+  if(airwayStudy(key,word))return {sex,selection:word}
   if((referenceFor(key)??sex)!==sex)return
   if(!pairedArticles.has(key)){
     if(comparing(key,word))return {sex,selection:word}
@@ -144,6 +147,7 @@ export function sharedBody(hash,key){
   if(selection!==undefined)return {sex,selection}
 }
 export function studySuffix(key,selection,body){
+  if(body&&airwayStudy(key,selection))return '@body-'+body+'-'+selection
   if(body){
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'

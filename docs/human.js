@@ -667,7 +667,9 @@ function sync(){
  const panel=article.querySelector('.lung-lobes')
  const lobe=panel&&lungStudy(panel,inBody?'':visible.selection)
  const copy=article.querySelector('.copyLink')
- if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,inBody&&digestivePairs.has(focus)?selection:(lobe??visible.selection),inBody&&sex)
+ // The body overlay is added after the isolated article selection.
+ const overlay=inBody&&(digestivePairs.has(focus)||focus==='trachea'||focus==='bronchi')
+ if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,overlay?selection:(lobe??visible.selection),inBody&&sex)
  const eggContext=article.querySelector('.egg-context')
  if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')
