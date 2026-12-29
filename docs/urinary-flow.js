@@ -126,15 +126,16 @@ export function urineDirection(side,progress,project){
 // https://pmc.ncbi.nlm.nih.gov/articles/pmid/24742475/
 export function urineSqueeze(side,progress,project,scale){
   const distance=distances[side].at(-1)*scale/1000
-  let t=progress-18/distance
+  const spacing=18
+  let t=progress-spacing/distance
   if(t<=0||progress>=1)return null
   const [a,b]=project(urinePoint(side,progress))
   let [x,y]=project(urinePoint(side,t))
   // A bend into the screen foreshortens the gap. Follow the tube a
   // little farther back without crossing the start of the trail.
   const gap=Math.hypot(x-a,y-b)
-  if(gap<17){
-    t=Math.max(0,progress-Math.min(1.5,18/gap)*18/distance)
+  if(gap<spacing){
+    t=Math.max(0,progress-Math.min(1.5,spacing/gap)*spacing/distance)
     ;[x,y]=project(urinePoint(side,t))
   }
   const [u,v]=project(urinePoint(1-side,t))

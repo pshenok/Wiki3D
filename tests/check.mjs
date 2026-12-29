@@ -706,6 +706,18 @@ for(const [i,side] of ['l','r'].entries()){
     assert.ok(Math.hypot(x-pinch.x,y-pinch.y)>15)
     assert.ok(pinch.opacity>.7&&pinch.opacity<=1)
   }
+  // Crossing the foreshortening threshold should never jump a pixel
+  // or flash the chevrons on a slow scrub through a bend.
+  for(const scale of [340,1200]){
+    const xy=([x,y,z])=>[(-x*Math.cos(.15)+z*Math.sin(.15))*scale,-y*scale]
+    let prev
+    for(let tick=0;tick<=1000;tick++){
+      const next=urineSqueeze(i,tick/1000,xy,scale)
+      if(prev&&next)assert.ok(Math.hypot(prev.x-next.x,prev.y-next.y)<.5)
+      assert.ok(Math.abs((prev?.opacity??0)-(next?.opacity??0))<.08)
+      prev=next
+    }
+  }
   assert.equal(urineDirection(i,0,front),null)
   assert.equal(urineDirection(i,1,front),null)
   assert.equal(urineDirection(i,.5,()=>[20,20]),null)
