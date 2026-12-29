@@ -325,7 +325,7 @@ export function create(){
     tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
     swivel.push({a,arm,cups,highlight:armHighlight(limb),...flexArm(line,limb,cups,rows,j*2.22)})
   }
-  let counting=false
+  let counting=false,lightTime=0,bodyTime=0
   function update(t=0,id='',aspect=1,article=id){
     raise(id==='mantle'?texture:.35)
     shade(id==='mantle'?pigment:.5)
@@ -335,9 +335,9 @@ export function create(){
     // Keep both pupils in the chosen light while viewing the whole animal.
     const openness=article==='eyes'?pupilFrame(t).openness:0
     for(const pupil of pupils)pupil(openness)
-    // In the light comparison only the pupil should move. Keep the eye
-    // aligned with its marker and leave the jet for the swimming lesson.
-    if(article==='eyes')t=0
+    // Freeze the mantle and arms at the pose the reader was studying.
+    // Only the pupils follow the light clock, even in Whole model.
+    if(article==='eyes')t=bodyTime
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
@@ -376,7 +376,6 @@ export function create(){
   update()
   // The light comparison has its own clock, including in Whole model.
   // Changing the light must not advance the jet or the sucker sequence.
-  let lightTime=0,bodyTime=0
   function timeForArticle(time,from,to){
     if(from==='eyes'){
       lightTime=time

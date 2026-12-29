@@ -323,8 +323,13 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   // The whole-model toggle keeps the lighting experiment active.
   // Closing the article restores the normal overview at the same time.
   const pose=()=>[octopus.root.rotation.y,bulb.scale.x,...arms.userData.anchor,...suckers.userData.anchor]
-  octopus.update(0,'',1,'eyes')
+  // Opening the eye comparison mid-stroke must not reset the body
+  // to the first swimming frame, even when the light changes twice.
+  octopus.update(4.9,'')
   const still=pose()
+  const light=switchArticle(4.9,'','eyes')
+  octopus.update(light,'',1,'eyes')
+  assert.deepEqual(pose(),still)
   for(const t of [0,2.25,3,5.25]){
     octopus.update(t,'eyes')
     const expected=heights()
@@ -340,6 +345,8 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(pivot.distanceTo(center)<1e-6)
     assert.ok(!siphon.children.some(m=>m.geometry.type==='SphereGeometry'&&m.visible))
   }
+  octopus.update(switchArticle(5.25,'eyes',''),'')
+  assert.deepEqual(pose(),still)
   octopus.update(octopus.interval,'')
   assert.notDeepEqual(pose(),still)
   assert.deepEqual(heights(),narrow)
