@@ -150,7 +150,21 @@ function webgl(canvas, gl) {
         }
         const clip=v.split&&d.group==='muscles'
         if(clip)gl.enable(gl.SCISSOR_TEST)
-        gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
+        const type=geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
+        // A folded transparent cranium would otherwise blend its inner
+        // surfaces over the face. Find the nearest shell before tinting.
+        if(d.frontShell){
+          gl.depthMask(true)
+          gl.colorMask(false,false,false,false)
+          gl.uniform1i(u.pass,1)
+          gl.drawElements(gl.TRIANGLES,geo.indices.length,type,0)
+          gl.uniform1i(u.pass,ready?2:0)
+          gl.colorMask(true,true,true,true)
+          gl.depthMask(false)
+          gl.depthFunc(gl.EQUAL)
+        }
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,type,0)
+        if(d.frontShell)gl.depthFunc(gl.LESS)
         if(clip)gl.disable(gl.SCISSOR_TEST)
         if(d.depthBias)gl.uniform3fv(u.center,v.center)
       }

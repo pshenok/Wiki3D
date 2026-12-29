@@ -381,6 +381,7 @@ export function skullLayer(parts,percent){
   const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
   return visible.map(d=>bone(d)
     ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1],
+      frontShell:percent<100&&d.name==='skull',
       depthBias:d.name==='skull'&&d.referenceGeo?bias:0}
     :d)
 }

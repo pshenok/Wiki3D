@@ -528,6 +528,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
         const source=study.find(part=>part.name===d.name)
         if(!d.cutaway)return assert.equal(d,source)
         const biased=study===femaleHead&&d.name==='skull'&&percent>0&&percent<100
+        assert.equal(d.frontShell,d.name==='skull'&&percent<100)
         assert.equal(d.depthBias,biased?.004:0)
         assert.equal(d.style[2],percent/100)
         assert.equal(d.style[3],percent===100?0:1)
@@ -2014,6 +2015,15 @@ console.log('Subject and progress filters OK')
     const bare=frame
     const front=drawShell(.001,null,moving)
     assert.notDeepEqual(front,bare)
+    // Both folds are in front of the same brain pixel. Only the nearest
+    // should tint it, independent of the order of the triangles.
+    const near=plane.vertices.map((v,i)=>i%7===2?.001:v)
+    const far=plane.vertices.map((v,i)=>i%7===2?.0005:v)
+    for(const indices of [[0,1,2,3,4,5],[3,4,5,0,1,2]]){
+      const folded={...shell,name:'skull',indices,vertices:[...near,...far]}
+      engine.draw(skullLayer([brain,folded],36),headView,moving)
+      assert.deepEqual(frame,front)
+    }
     assert.deepEqual(drawShell(-.003,null,moving),bare)
     assert.deepEqual(drawShell(-.003,{},moving),front)
     assert.deepEqual(drawShell(-.005,{},moving),bare)
