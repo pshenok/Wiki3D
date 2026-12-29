@@ -102,7 +102,7 @@ export const jawMotion={
   },
   keywords:'opening closing mouth chewing',
   steps:[
-    {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, gold marks the jaw joint.'},
+    {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, the ring marks the jaw joint. The dot tracks the chin.'},
     {from:0.15,at:.25,text:'The chin drops as the jaw pivots and slides forward.'},
     {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'The joint slides forward from the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
@@ -163,6 +163,10 @@ function jawGuide(viewer,sex){
       <circle stroke="#ffda87" stroke-width="2"/>
       <g stroke="#83fff5" stroke-linejoin="round">
         <path stroke-width="1.5" stroke-dasharray="2 4" opacity=".6"/>
+        <g class="chin-link">
+          <path stroke-width="1.5"/>
+          <circle r="3.5" stroke="#102338" stroke-width="1.5" fill="#83fff5"/>
+        </g>
         <path d="M-5 -5L0 0L-5 5M-14 0H0" stroke-width="2.5"/>
       </g>
       <g>
@@ -188,7 +192,8 @@ function jawGuide(viewer,sex){
   const [rest,edge,ring,guide,detail]=group.children
   const [leader,dial]=detail.children
   const diagram=dial.children[1],lever=diagram.children[1],slide=diagram.lastElementChild
-  const [path,arrow]=guide.children
+  const [path,link,arrow]=guide.children
+  const [connector,marker]=link.children
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -223,6 +228,11 @@ function jawGuide(viewer,sex){
       guide.setAttribute('transform',`translate(${shift} 0)`)
       path.setAttribute('d','M'+chinPath.map(project).join('L'))
       const [cx,cy]=project(chin(progress))
+      // Link the offset track to the actual chin, including at both
+      // stationary endpoints where the direction arrow fades away.
+      link.setAttribute('transform',`translate(${cx} ${cy})`)
+      connector.setAttribute('d',`M0 0H${-shift}`)
+      marker.setAttribute('cx',-shift)
       // Fade the track as the moving arrow approaches the viewport edge.
       const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
       guide.setAttribute('opacity',Math.max(0,Math.min(1,(margin-6)/12)))
