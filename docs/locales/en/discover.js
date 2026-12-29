@@ -104,6 +104,9 @@ export const discover = {
 }
 
 export const newTopics = {
+  manometer: {"title":"U-tube manometer","field":"Pressure","note":"A U-shaped tube compares two pressures. The stronger push lowers the liquid on one side and raises it on the other. Measure the full height difference between the surfaces.","keywords":"U-tube manometer U tube manometer open gauge pressure below atmosphere water column pressure measurement relative height difference"},
+  gaugepressure: {"title":"Gauge and absolute pressure","field":"Pressure measurement","note":"A tire gauge compares the push inside with the air outside. The other dial measures from zero pressure. Watch what happens when the gas has more room to spread out.","keywords":"Gauge and absolute pressure tire tyre vacuum suction piston pressure difference gauge negative"},
+  barometer: {"title":"Mercury barometer","field":"Atmospheric pressure","note":"Air has weight. Higher up a mountain, less air presses on the dish, so it can hold up less liquid in the tube. Watch the silver column fall. Mercury is toxic. Use only the model.","keywords":"Mercury barometer air altitude barometric pressure mountain vacuum Torricelli mmHg weather"},
   ceres: {"title":"Ceres","field":"Dwarf planets","note":"A schematic globe based on Dawn observations. The two landmarks are enlarged and repositioned for comparison.","keywords":"asteroid belt dwarf planet dawn bright spots salt Occator Ahuna Mons"},
   titan: {"title":"Titan","field":"Saturn’s moons","note":"The amber atmospheric shell is open to expose the surface. Seas, dunes and haze are schematic.","keywords":"Saturn Titan Cassini Huygens atmosphere methane lakes hydrocarbon dunes"},
   ganymede: {"title":"Ganymede","field":"Jupiter’s moons","note":"Surface markings and field loops are illustrative. Jupiter’s surrounding magnetic field is omitted.","keywords":"Jupiter Ganymede magnetosphere icy moon grooves impact terrain"},

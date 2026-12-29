@@ -74,6 +74,9 @@ export const topics = {
   prism: ["physics","Prism","#26477a"],
   blackhole: ["space","Orbit","#512e40"],
   buoyancy: ["physics","Atom","#224b65"],
+  manometer: ["physics","Atom","#224b65"],
+  gaugepressure: ["physics","Atom","#224b65"],
+  barometer: ["physics","Atom","#224b65"],
   waterpressure: ["physics","Atom","#224b65"],
   barrierisland: ["earth","Globe","#265556"],
   capillary: ["chem","Atom","#24515f"],
@@ -629,6 +632,14 @@ export const featured = ["octopus","saturn","pantheon","jet","galaxy"]
 
 // Store each cross-topic article pair once. Readers can follow it both ways.
 export const bridges = [
+  ["manometer/gas","hydraulics/fluid"],
+  ["manometer/scale","submersible/sphere"],
+  ["gaugepressure/gauge","gasbox/walls"],
+  ["gaugepressure/absolute","gaslaws/boyle"],
+  ["gaugepressure/suction","pump/inlet"],
+  ["barometer/air","atmosphere/troposphere"],
+  ["barometer/air","radiosonde/envelope"],
+  ["barometer/column","submersible/sphere"],
   ["ceres/crust","bennu/shape"],
   ["ceres/occator","ganymede/dark"],
   ["ganymede/magnet","magnetotail/tail"],

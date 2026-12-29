@@ -6,6 +6,9 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  manometer:[1.35,2.1],
+  gaugepressure:[1.62,6.32],
+  barometer:[1.08,1.45],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

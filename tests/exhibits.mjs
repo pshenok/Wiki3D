@@ -400,3 +400,61 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/barometer/index.js')
+  const w=create()
+  const pool=w.root.getObjectByName('mercury')
+  close(state(0).mm,760)
+  close(state(5).altitude,5500)
+  assert.ok(Math.abs(state(5).pressure-.5)<.002)
+  for(let i=0;i<=100;i++){
+    const t=i/10,{pressure,altitude,mm}=state(t)
+    // Compare the fit to the standard lapse-rate equation.
+    assert.ok(Math.abs(pressure-(1-.0065*altitude/288.15)**5.25588)<.001)
+    w.update(t)
+    close(pool.position.y-pool.scale.y/2,-1.58)
+    close(pool.scale.y,3.04*mm/760)
+    for(const a of w.targets.air.children.filter(o=>o.isGroup))close(a.scale.y,mm/760)
+  }
+}
+console.log("Mercury barometer OK")
+
+{
+  const {create,state}=await import('../docs/gaugepressure/index.js')
+  const w=create()
+  assert.equal(w.interval,3)
+  for(const [i,p] of [1,2,.5].entries())close(state(i*w.interval).absolute,p)
+  for(let i=0;i<200;i++){
+    const t=i/13,{absolute,gauge,volume}=state(t)
+    w.update(t)
+    close(absolute*volume,1)
+    close(absolute-gauge,1)
+    close(w.root.getObjectByName('piston').position.y+1.4,1.28/absolute)
+    for(const [key,p] of [['absolute',absolute],['gauge',gauge]]){
+      close(w.targets[key].getObjectByName('hand').rotation.z,Math.PI*(1/3-p/2))
+    }
+  }
+}
+console.log("Gauge and absolute pressure OK")
+
+{
+  const {create,state}=await import('../docs/manometer/index.js')
+  const w=create()
+  for(let n=0;n<=192;n++){
+    const t=w.interval*n/48,s=state(t)
+    w.update(t)
+    const left=w.targets.gas,right=w.targets.open
+    const y=p=>p.getObjectByName('level').position.y
+    const h=p=>p.getObjectByName('column').scale.y
+    close(h(left)+h(right),2*(1.054+.175))
+    close((y(right)-y(left))/.33*9.80665*10,s.pressure)
+    close(y(left),.175+.33*s.left)
+    const bars=w.targets.scale.children.filter(o=>o.name==='reading'&&o.visible)
+    close(bars.reduce((n,o)=>n+o.scale.y,0),Math.abs(s.right-s.left))
+  }
+  close(state(0).pressure,0)
+  close(state(w.interval).pressure,392.266)
+  close(state(3*w.interval).pressure,-392.266)
+}
+console.log("U-tube manometer OK")
