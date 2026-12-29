@@ -331,6 +331,9 @@ export function create(){
     // Keep both pupils in the chosen light while viewing the whole animal.
     const openness=article==='eyes'?pupilFrame(t).openness:0
     for(const pupil of pupils)pupil(openness)
+    // In the light comparison only the pupil should move. Keep the eye
+    // aligned with its marker and leave the jet for the swimming lesson.
+    if(article==='eyes')t=0
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
     const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
@@ -356,7 +359,7 @@ export function create(){
     }
     flow.forEach((m,i)=>{
       const u=(t*.75+i/4)%1
-      m.visible=!water.visible&&jet>.01
+      m.visible=article!=='eyes'&&!water.visible&&jet>.01
       m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
       const width=(.049-.02*u)*jet
       m.scale.set(width,width,width*1.85)

@@ -313,14 +313,20 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   }
   // The whole-model toggle keeps the lighting experiment active.
   // Closing the article restores the normal overview at the same time.
+  const pose=()=>[octopus.root.rotation.y,bulb.scale.x,...arms.userData.anchor,...suckers.userData.anchor]
+  octopus.update(0,'',1,'eyes')
+  const still=pose()
   for(const t of [0,2.25,3,5.25]){
     octopus.update(t,'eyes')
     const expected=heights()
     octopus.update(t,'',1,'eyes')
     assert.ok(eyes.visible&&arms.visible&&suckers.visible)
     assert.deepEqual(heights(),expected)
+    assert.deepEqual(pose(),still)
+    assert.ok(!siphon.children.some(m=>m.geometry.type==='SphereGeometry'&&m.visible))
   }
   octopus.update(octopus.interval,'')
+  assert.notDeepEqual(pose(),still)
   assert.deepEqual(heights(),narrow)
   octopus.update(0,'suckers')
   assert.ok(arms.visible&&suckers.visible&&!eyes.visible)
