@@ -70,14 +70,20 @@ export function foodPoint(t){
 }
 const mid=[0,1.188,0]
 // Allow for tilt as well as the straight-on distance to the last stop.
+const mouthRadius=Math.hypot(...foodPoint(0).map((v,i)=>v-mid[i]))
 const endRadius=Math.hypot(...foodPoint(1).map((v,i)=>v-mid[i]))
 export const digestion={
   name:'digestion',label:'Follow food',keywords:'digestion digestive tract food mouth stomach intestine nutrients waste',
   yaw:0,mid,scale:(w,h)=>Math.min(w/.64,h,Math.max(.72*h,(.54*h-69)/.34)),
-  // Move the whole route up together on short phones. Keep the bite
-  // clear of Guides without shrinking the organs or panning at each stop.
   centerY(y,scale,barTop){
     return Math.min(y,barTop-14-endRadius*scale)
+  },
+  // The mouth swings under Overview in profile on narrow landscape
+  // phones. Fit both ends once so the camera stays still while eating.
+  fitLandscape(y,scale,barTop,overviewBottom){
+    const top=overviewBottom+13
+    scale=Math.min(scale,Math.max(1,barTop-14-top)/(mouthRadius+endRadius))
+    return {scale,y:Math.max(y,top+mouthRadius*scale)}
   },
   target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
   steps:stages,guide:foodGuide

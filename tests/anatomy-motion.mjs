@@ -798,6 +798,19 @@ for(const height of [194,203,234,267,362]){
     if(point[1]<=digestion.mid[1])assert.ok(y+radius+14<=barTop+1e-8)
   }
 }
+// The entire bite, including its halo, clears Overview and Guides in
+// landscape even when rotating from the front to either profile.
+for(const [w,h] of [[250,272],[295,272],[340,327],[410,380]]){
+  const barTop=h-41,homeBottom=43
+  const initial=digestion.scale(w,h)
+  const {y,scale}=digestion.fitLandscape(digestion.centerY(.437*h,initial,barTop),initial,barTop,homeBottom)
+  assert.ok(scale>=initial*.9&&scale<=initial)
+  for(let i=0;i<=100;i++){
+    const radius=Math.hypot(...foodPoint(i/100).map((v,j)=>v-digestion.mid[j]))*scale
+    assert.ok(y-radius>=homeBottom+12)
+    if(foodPoint(i/100)[1]<=digestion.mid[1])assert.ok(y+radius<=barTop-12)
+  }
+}
 // Follow the same esophagus as the detailed swallowing lesson, then
 // visit the digestive organs in order without jumping at stage joins.
 assert.deepEqual(digestion.steps.map(s=>s.organ),[

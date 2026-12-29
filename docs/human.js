@@ -794,6 +794,12 @@ function size(){
  }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
+ if(demo?.active&&compactLandscape.matches&&demo.motion.fitLandscape){
+   const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+   const fit=demo.motion.fitLandscape(cy,baseScale,barTop,overview.bottom)
+   baseScale=fit.scale
+   cy=fit.y
+ }
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
