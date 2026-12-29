@@ -400,3 +400,99 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/heattransfer/index.js')
+  const w=create()
+  for(let k=0;k<100;k++){
+    const t=k*.066
+    w.update(t)
+    for(let i=0;i<9;i++){
+      const s=state(i,t)
+      close(s.warmth,1-i/8)
+      close(w.root.getObjectByName('site'+i).position.y,s.y)
+      assert.ok(Math.abs(s.drift)<=.064)
+      const [x,y,z]=s.loop
+      const dy=state(i,t+.0001).loop[1]-y
+      if(Math.abs(x)>.01)assert.ok(dy*x<0)
+      close((x/.666)**2+(y/1.226)**2,1)
+      close(w.root.getObjectByName('parcel'+i).position.y,y)
+      close(w.root.getObjectByName('ray'+i).position.x,.52*(i%3-1))
+      close(s.ray[2],0)
+      if(s.ray[1]<1.1)close(state(i,t+.001).ray[1]-s.ray[1],.001*.89*2.246)
+    }
+  }
+}
+console.log("Conduction, convection and radiation OK")
+
+{
+  const {create,state}=await import('../docs/heatcapacity/index.js')
+  const w=create()
+  for(let i=0;i<10;i++){
+    const t=w.interval*i
+    w.update(t)
+    const [a,b,c]=[0,1,2].map(k=>state(k,t))
+    close(a.energy,b.energy)
+    close(b.energy,c.energy)
+    close(b.rise,2*c.rise)
+    for(const [k,p] of Object.values(w.targets).entries()){
+      const s=state(k,t)
+      close(s.mass*s.c*s.rise,5000*(i%5))
+      close(p.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.rise/50))
+      const lights=p.children[0].children.filter(m=>m.name.startsWith('energy'))
+      assert.equal(lights.filter(m=>m.material.color.getHex()===0xffad37).length,i%5)
+    }
+  }
+  close(w.targets.double.getObjectByName('water').geometry.parameters.height,
+    2*w.targets.water.getObjectByName('water').geometry.parameters.height)
+}
+console.log("Heat capacity OK")
+
+{
+  const {create,state}=await import('../docs/latentheat/index.js')
+  const w=create()
+  for(let i=0;i<360;i++){
+    const t=i/20,s=state(t)
+    close(s.q,3007.6*t/18)
+    close(s.ice+s.water+s.steam,1)
+    close(s.q,(1-s.ice)*333+s.degrees*4.186+s.steam*2256)
+    if(s.ice>0)close(s.degrees,0)
+    if(s.steam>0)close(s.degrees,100)
+    w.update(t)
+    close(w.root.getObjectByName('energy').position.x,-3.37+3.85*t/18)
+    close(w.root.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.degrees/100))
+    const liquid=w.root.getObjectByName('water')
+    if(s.water>0)close(liquid.scale.y,1.84*s.water)
+  }
+  assert.ok(state(1).ice>0&&state(1).water>0)
+  assert.ok(state(3).degrees>0&&state(3).degrees<100)
+  assert.ok(state(5).steam>0)
+  close(state(18).ice,1)
+  assert.ok(w.targets.melting.getObjectByName('ice'))
+  assert.ok(w.targets.warming.getObjectByName('needle'))
+}
+console.log("Latent heat OK")
+
+{
+  const {create,state}=await import('../docs/thermalexpansion/index.js')
+  const w=create()
+  for(let k=0;k<4;k++){
+    const t=k*w.interval,s=state(t)
+    w.update(t)
+    close(s.brass*1000,1.9*(k%2))
+    close(s.steel*1000,1.2*(k%2))
+    const bars=w.targets.strips.children.slice(-2)
+    close(bars[0].scale.x,2.96*(1+100*s.brass))
+    close(bars[1].scale.x,2.96*(1+100*s.steel))
+    for(const bar of bars)close(bar.position.x-bar.scale.x/2,-3.333)
+    const ring=w.targets.hole.getObjectByName('ring')
+    const {radius,tube}=ring.geometry.parameters
+    close((radius-tube)*ring.scale.x,.873*s.scale)
+    close((radius+tube)*ring.scale.y,1.321*s.scale)
+    assert.ok((radius-tube)*s.scale>.864)
+    const atoms=w.targets.spacing.children
+    for(const a of atoms)close(a.geometry.parameters.radius*a.scale.x,.168)
+    assert.ok(Math.abs(atoms[6].position.x-atoms[0].position.x-6*.479*s.scale)<.11)
+  }
+}
+console.log("Thermal expansion OK")

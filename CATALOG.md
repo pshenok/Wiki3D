@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+627 models · 2170 articles · 2045 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -359,6 +359,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/collision.webp"> | [Cart collisions](docs/collision/index.js) | Momentum | [3](docs/locales/en/collision.js) |
 | <img width="84" alt="" src="docs/covers/inertia.webp"> | [Changing a spin](docs/inertia/index.js) | Angular momentum | [3](docs/locales/en/inertia.js) |
 | <img width="84" alt="" src="docs/covers/chladni.webp"> | [Chladni plate](docs/chladni/index.js) | Acoustics | [3](docs/locales/en/chladni.js) |
+| <img width="84" alt="" src="docs/covers/heattransfer.webp"> | [Conduction, convection and radiation](docs/heattransfer/index.js) | Heat transfer | [3](docs/locales/en/heattransfer.js) |
 | <img width="84" alt="" src="docs/covers/optics.webp"> | [Converging lens](docs/optics/index.js) | Optics | [4](docs/locales/en/optics.js) |
 | <img width="84" alt="" src="docs/covers/doppler.webp"> | [Doppler effect](docs/doppler/index.js) | Waves | [3](docs/locales/en/doppler.js) |
 | <img width="84" alt="" src="docs/covers/circuit.webp"> | [Electric circuit](docs/circuit/index.js) | Electricity | [4](docs/locales/en/circuit.js) |
@@ -366,7 +367,9 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/buoyancy.webp"> | [Floating blocks](docs/buoyancy/index.js) | Fluid mechanics | [3](docs/locales/en/buoyancy.js) |
 | <img width="84" alt="" src="docs/covers/prism.webp"> | [Glass prism](docs/prism/index.js) | Optics | [3](docs/locales/en/prism.js) |
 | <img width="84" alt="" src="docs/covers/gyro.webp"> | [Gyroscope](docs/gyro/index.js) | Rotational dynamics | [3](docs/locales/en/gyro.js) |
+| <img width="84" alt="" src="docs/covers/heatcapacity.webp"> | [Heat capacity](docs/heatcapacity/index.js) | Thermodynamics | [3](docs/locales/en/heatcapacity.js) |
 | <img width="84" alt="" src="docs/covers/helmholtz.webp"> | [Helmholtz resonator](docs/helmholtz/index.js) | Acoustics | [3](docs/locales/en/helmholtz.js) |
+| <img width="84" alt="" src="docs/covers/latentheat.webp"> | [Latent heat](docs/latentheat/index.js) | Phase changes | [3](docs/locales/en/latentheat.js) |
 | <img width="84" alt="" src="docs/covers/refraction.webp"> | [Light entering water](docs/refraction/index.js) | Optics | [4](docs/locales/en/refraction.js) |
 | <img width="84" alt="" src="docs/covers/speaker.webp"> | [Loudspeaker](docs/speaker/index.js) | Acoustics | [5](docs/locales/en/speaker.js) |
 | <img width="84" alt="" src="docs/covers/field.webp"> | [Magnetic field](docs/field/index.js) | Electromagnetism | [4](docs/locales/en/field.js) |
@@ -383,6 +386,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/soundwave.webp"> | [Sound in air](docs/soundwave/index.js) | Acoustics | [3](docs/locales/en/soundwave.js) |
 | <img width="84" alt="" src="docs/covers/spring.webp"> | [Spring oscillator](docs/spring/index.js) | Energy and motion | [3](docs/locales/en/spring.js) |
 | <img width="84" alt="" src="docs/covers/strings.webp"> | [Standing waves](docs/strings/index.js) | Wave mechanics | [4](docs/locales/en/strings.js) |
+| <img width="84" alt="" src="docs/covers/thermalexpansion.webp"> | [Thermal expansion](docs/thermalexpansion/index.js) | Thermal physics | [3](docs/locales/en/thermalexpansion.js) |
 | <img width="84" alt="" src="docs/covers/waves.webp"> | [Traveling waves](docs/waves/index.js) | Physics | [4](docs/locales/en/waves.js) |
 | <img width="84" alt="" src="docs/covers/tuningfork.webp"> | [Tuning fork](docs/tuningfork/index.js) | Acoustics | [3](docs/locales/en/tuningfork.js) |
 | <img width="84" alt="" src="docs/covers/circular.webp"> | [Uniform circular motion](docs/circular/index.js) | Kinematics | [3](docs/locales/en/circular.js) |

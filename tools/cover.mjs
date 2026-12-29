@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  thermalexpansion:[1.65,2.78],
+  latentheat:[1.59,8],
+  heatcapacity:[1.56,8.2],
+  heattransfer:[1.63,1.02],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],
