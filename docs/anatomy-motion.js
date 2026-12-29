@@ -212,9 +212,15 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(progress===1&&held===null)progress=0
     set(true,true)
   }
-  slider.onpointerdown=()=>{if(playing)set(true,false)}
+  // Seeking to the final pose ends the loop's reading pause, even
+  // when the thumb is already at 100% and no input event will fire.
+  slider.onpointerdown=()=>{
+    if(!playing&&held===null)return
+    held=null
+    set(true,false)
+  }
   onSeekLimit(slider,value=>{
-    if(!playing)return
+    if(!playing&&held===null)return
     held=null
     progress=value/100
     stopPlayback()
