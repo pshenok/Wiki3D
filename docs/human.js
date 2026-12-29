@@ -769,6 +769,18 @@ function size(){
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
+   if(inBody&&focus==='spine'&&mobile.matches){
+     // Fit all three regions together. Leave the cervical marker below
+     // its label and the lumbar vertebrae above the rotation controls.
+     const top=space.getBoundingClientRect().top
+     const start=$('#home').getBoundingClientRect().bottom-top+5
+     const end=$('#bar').getBoundingClientRect().top-top-4
+     if(end>start){
+       baseScale=Math.min(baseScale,(end-start)/sy)
+       const half=baseScale*sy/2
+       cy=clamp(cy,start+half,end-half)
+     }
+   }
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
    cy=H*.449
