@@ -30,7 +30,8 @@ export function sharedMotion(hash,key,motion){
 // with an explicit mode so a plain article link always keeps its meaning.
 export function sharedLesson(hash,key){
   // Older lung links appended the still view to the heartbeat position.
-  if(key==='lungs'&&/^#lungs@[0-9]{1,3}-beat@heart$/.test(hash))hash=hash.slice(0,-6)
+  if(key==='lungs')hash=hash.replace(/^(#lungs@[0-9]{1,3}-beat)@heart$/,'$1')
+    .replace(/^(#lungs@[0-9]{1,3}-beat)@body-(male|female)-both$/,'$1-$2')
   // With ureters can be studied before starting the trace. At 0% the
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
@@ -41,8 +42,10 @@ export function sharedLesson(hash,key){
   const [position,mode,option,...extra]=(guided?hash:hash.slice(0,-6)).split('-')
   const percent=sharedPosition(position,key)
   if(percent===null||extra.length)return null
-  if(key==='lungs'&&mode==='beat'&&option===undefined&&guided&&!once){
-    return {percent,withHeart:true}
+  if(key==='lungs'&&mode==='beat'&&guided&&!once){
+    if(option===undefined)return {percent,withHeart:true}
+    if(option==='male'||option==='female')return {percent,withHeart:true,sex:option}
+    return null
   }
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
     return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}

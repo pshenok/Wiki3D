@@ -1351,6 +1351,7 @@ function select(key){
      article.querySelector('.lead').after(link)
    }
    if(lesson?.withHeart){
+     if(lesson.sex){sex=lesson.sex;inBody=true}
      selection='withHeart'
      pausedByUser=true
      setRate(0,lesson.percent/100)
@@ -1430,7 +1431,7 @@ for(const {article:key,label,terms} of organLessons){
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
  if(demo?.active)return demo.position
  if(breath?.active)return breath.position
- if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:'-beat'}
+ if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:inBody?'-beat-'+sex:'-beat'}
  if(heart&&showsHeartbeat())return heart.position
  return flow?.position
 }}
