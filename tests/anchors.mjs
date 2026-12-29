@@ -285,6 +285,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(band>2*inner)
     return color.array.slice()
   })
+  const pupilColors=pupils.map(mesh=>mesh.geometry.attributes.color.array.slice())
   const narrow=heights()
   assert.equal(pupilFrame(0).dim,false)
   for(let i=0;i<=60;i++){
@@ -302,6 +303,14 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     for(const [eye,iris] of irises.entries()){
       const pos=iris.geometry.attributes.position
       const width=.168-.044*pupilFrame(t).openness
+      // The soft sky reflection follows the eye surface. Keep enough
+      // contrast to read the opening and restore it exactly on replay.
+      const colors=pupils[eye].geometry.attributes.color.array
+      if(i===30){
+        assert.notDeepEqual(colors,pupilColors[eye])
+        assert.ok(Math.max(...colors)<.2&&Math.max(...colors)-Math.min(...colors)>.09)
+      }
+      if(i===60)assert.deepEqual(colors,pupilColors[eye])
       // The soft reflection stays on the pupil dome through dilation.
       const glint=highlights[eye].geometry.attributes.position
       for(let j=0;j<glint.count;j++){

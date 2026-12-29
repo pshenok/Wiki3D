@@ -138,7 +138,7 @@ function armHighlight(limb){
 }
 
 export function create(){
-  const {root,targets,part,group,paint,add,oval,tube,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,add,oval,tube,sheet,batch,show,camera}=scene()
   const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes')
   const arms=part('arms',[-2.37,-.793,.25]),suckers=part('suckers',[1.59,-1.91,1.65])
   const siphon=part('siphon',[.972,.241,.901])
@@ -170,6 +170,14 @@ export function create(){
   tint(bridge,mantleSkin,.61)
   const eyeDepth=(x,y)=>.157*Math.sqrt(Math.max(0,1-(x/.237)**2-(y/.208)**2))
   const pupilBase=.159
+  // Sample the reflection in eye coordinates so it stays under the
+  // glint while the pupil dilates. Reuse the color during animation.
+  const shadow=new Color(0x0c0813),sky=new Color(0x475974),sample=new Color()
+  function pupilTint(x,y){
+    const u=(x+.052)/.096,v=(y-.044-.18*x+.85*x*x)/.047
+    const glow=Math.exp(-u*u-v*v)
+    return sample.copy(shadow).lerp(sky,.78*glow)
+  }
   const pupils=[]
   for(const s of [-1,1]){
     const g=group(head,[s*.57,.646,.47])
@@ -202,7 +210,8 @@ export function create(){
           const shade=.17+.46*band-.07*y+.11*sin(17*a-4*v)
           return blend(bronze,gold,shade+band*(streaks+.53*flecks)-.13*Math.exp(-v*12))
         },eyeRoughness)
-      }
+      }else tint(mesh,()=>shadow,eyeRoughness)
+      const pigment=mesh.geometry.attributes.color
       return (width,height)=>{
         for(let i=0;i<position.count;i++){
           const j=3*i,v=rest[j+2]
@@ -210,16 +219,18 @@ export function create(){
           const x=rest[j]*(isIris?(width-.003)*(1-v)+.237*v:width*v)
           const y=rest[j+1]*(isIris?(height-.002)*(1-v)+.208*v:height*v)
           const z=eyeDepth(x,y)
+          if(!isIris)pupilTint(x,y).toArray(pigment.array,j)
           position.setXYZ(i,x,y,(isIris?.155:pupilBase)+z)
           normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
         }
+        if(!isIris)pigment.needsUpdate=true
         mesh.geometry.normalizeNormals()
         position.needsUpdate=normal.needsUpdate=true
         mesh.geometry.boundingSphere=null
       }
     }
     const iris=eyeSurface(true,192,14,skin)
-    const pupil=eyeSurface(false,48,7,paint(ink,{roughness:eyeRoughness}))
+    const pupil=eyeSurface(false,64,12,ink)
     let last
     pupils.push(openness=>{
       if(last===openness)return
@@ -236,8 +247,8 @@ export function create(){
       return [x,y,pupilBase+.0005+eyeDepth(x,y)]
     },ink,true)
     glint.name='eye reflection'
-    const dark=new Color(ink),light=new Color(0xd6f4ff)
-    tint(glint,(x,y,z,i)=>blend(dark,light,(1-((i%7)/6)**2)**3),eyeRoughness)
+    const light=new Color(0xd6f4ff)
+    tint(glint,(x,y,z,i)=>blend(pupilTint(x,y),light,(1-((i%7)/6)**2)**3),eyeRoughness)
     // Roll the skin around the opening and taper the outer fold into
     // the socket. Leave the full pupil clear at both light levels.
     const lidRings=16
