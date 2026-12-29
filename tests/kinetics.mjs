@@ -321,7 +321,6 @@ import {create as lunarCycle} from '../docs/moon/index.js'
 }
 console.log('Lunar phase order, Earth-facing camera and sunlight OK')
 
-// Two equal balls released together must leave as a pair at the other end.
 // Count only full pendulum trips and compare against the actual poses.
 {
   const {create}=await import('../docs/swing/index.js')
@@ -355,6 +354,19 @@ console.log('Lunar phase order, Earth-facing camera and sunlight OK')
     const after=experiment.trips(timeAtStep)
     assert.equal(names.filter((_,i)=>after[i]===before[i]+1).join(''),expected)
   }
+  // After the first cycle, predict the next shared return from each pause.
+  assert.equal(experiment.stepHint(-1),undefined)
+  assert.equal(experiment.stepHint(13.5),undefined)
+  for(let t=13;t<=36;t++){
+    experiment.update(t)
+    const hint=experiment.stepHint(t)
+    const back=['short','middle','long'].filter((_,i)=>angles()[i]===start[i])
+    if(back.length===3)assert.match(hint,/All three are back/)
+    else{
+      assert.equal(hint.split(/ (?:is|are) back\./)[0].toLowerCase(),back.join(' and ')||'none')
+      assert.ok(hint.endsWith('in '+(t<24?24-t:36-t)+' s.'))
+    }
+  }
   for(const [time,counts] of [[0,[0,0,0]],[1.999,[0,0,0]],[4,[2,1,1]],[6,[3,2,1]],[12,[6,4,3]],[2,[1,0,0]]]){
     experiment.update(time)
     assert.deepEqual(experiment.trips(time),counts)
@@ -367,6 +379,7 @@ console.log('Lunar phase order, Earth-facing camera and sunlight OK')
   }
 }
 
+// Two equal balls released together must leave as a pair at the other end.
 // Check the real support groups as well as the balls throughout both swings.
 {
   const {create,potentialShare}=await import('../docs/pendulum/index.js')

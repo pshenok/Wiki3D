@@ -51,6 +51,15 @@ export function create(){
   function tripProgress(t){
     return bobs.map(({seconds})=>t===0?0:(t%seconds||seconds)/seconds)
   }
+  function stepHint(t){
+    if(!Number.isInteger(t)||t<0)return
+    if(t<checkpoints.length)return checkpoints[t]
+    const returned=bobs.filter(b=>t%b.seconds===0).map(b=>b.id)
+    if(returned.length===bobs.length)return 'All three are back! They meet here every 12 s.'
+    const names=returned.join(' and ')
+    const who=names?names[0].toUpperCase()+names.slice(1):'None'
+    return who+(returned.length===1?' is':' are')+' back. All three in '+(12-t%12)+' s.'
+  }
   function articleDiagram(article,id,refresh){
     if(article.classList.contains('guided'))return
     const panel=document.createElement('section')
@@ -82,7 +91,7 @@ export function create(){
           if(node.textContent!==value)node.textContent=value
         })
       }
-      const stop=!playing&&Number.isInteger(t)&&checkpoints[t]?t:-1
+      const stop=!playing&&Number.isInteger(t)?t:-1
       // Read the clock and all three counts together on pause or Step.
       // The live region stays quiet while the clock advances.
       const pause=playing?null:tenth
@@ -94,10 +103,10 @@ export function create(){
       previousStop=stop
       previousView=shown
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
-      hint.textContent=checkpoints[stop]??(shown?
+      hint.textContent=stepHint(stop)??(shown?
         'Choose Whole model to watch all three together.':
         'Watch the shorter pendulums return more often.')
     }
   }
-  return {root,targets,update,view,trips,tripProgress,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
+  return {root,targets,update,view,trips,tripProgress,stepHint,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
 }
