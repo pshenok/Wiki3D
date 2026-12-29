@@ -1,5 +1,6 @@
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
+import {bowelStudy,bowelOpacity} from '../docs/anatomy-detail.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
@@ -565,6 +566,18 @@ for(const key of ['small','colon']){
   assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
   assert.notEqual(pair[0].style[1],pair[1].style[1])
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  for(const value of [0,61,100,28]){
+    bowelOpacity(cut,value)
+    assert.deepEqual(cut[1].style.slice(2),[value/100,value===100?0:1])
+    assert.deepEqual(cut[0].style,pair[0].style)
+    for(const sex of [undefined,'female','male']){
+      const link='#'+key+studySuffix(key,'inside',sex)+'-'+value
+      assert.deepEqual(bowelStudy(link,key),{sex,opacity:value})
+    }
+  }
+  for(const suffix of ['@inside-101','@inside--1','@inside-01','@together-12','@body-x-inside-41']){
+    assert.equal(bowelStudy('#'+key+suffix,key),undefined)
+  }
   assert.ok([...pair,...cut].every(d=>d.surfaceKey==='intestines'))
   assert.ok(pair.every(d=>!d.cutaway))
   assert.ok(!cut[0].cutaway&&cut[1].cutaway&&cut[1].style[3]===1)

@@ -289,6 +289,20 @@ export function structureContext(items,key,selection){
   return {parts,selected}
 }
 
+// Honor custom transparency only for the two intestinal cutaways.
+export function bowelStudy(hash,key){
+  const match=/^#(small|colon)@(body-(male|female)-)?inside-(100|[1-9]?\d)$/.exec(hash)
+  if(match&&match[1]===key)return {sex:match[3],opacity:Number(match[4])}
+}
+
+export function bowelOpacity(parts,value){
+  for(const part of parts){
+    if(part.key!=='colon'||!part.cutaway)continue
+    part.style[2]=value/100
+    part.style[3]=value===100?0:1
+  }
+}
+
 // Draw the smaller organ first so it stays visible through the larger one.
 function digestiveLayers({colors,opacity},inner,outer,selection){
   const parts=inner.map(d=>({...d,style:[1,colors[0],1,0]}))

@@ -9,6 +9,7 @@ import { ui } from './locale.js'
 import {digestivePairs} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
+import {bowelStudy,bowelOpacity} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -293,7 +294,13 @@ function detailControls(){
  const paired=pairedArticles.has(focus)
  const lungs=focus==='lungs'
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ article.querySelector('.bowel-opacity')?.remove()
  const digestive=digestivePairs.get(focus)
+ const bowel=bowelStudy(location.hash,focus)
+ if(bowel){
+   selection='inside'
+   if(bowel.sex){sex=bowel.sex;inBody=true}
+ }
  const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
  const group=document.createElement('div')
@@ -494,11 +501,47 @@ function detailControls(){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
-   if(digestive?.surface==='intestines')note.setAttribute('aria-live','polite')
+   if(digestive?.surface==='intestines'){
+     note.setAttribute('aria-live','polite')
+     const panel=document.createElement('div')
+     panel.className='bowel-opacity'
+     panel.innerHTML='<label>Colon opacity<input type="range" min="0" max="100"><span aria-hidden="true"></span></label><button aria-label="Reset colon opacity">Reset</button>'
+     const slider=panel.querySelector('input')
+     const initial=Math.round(digestive.opacity*100)
+     slider.value=bowel?.opacity??initial
+     slider.oninput=()=>{
+       updateBowel(panel)
+       if(engine&&!engine.gpu)previewMotion()
+       request()
+     }
+     panel.lastElementChild.onclick=()=>{slider.value=initial;slider.oninput()}
+     group.after(panel)
+   }
    if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
-   const lastControl=article.querySelector('.lung-speed')??group
+   const lastControl=article.querySelector('.lung-speed,.bowel-opacity')??group
    lastControl.after(note)
  }
+}
+function updateBowel(panel){
+ panel.hidden=selection!=='inside'||!!demo?.active
+ if(panel.hidden)return
+ const value=panel.querySelector('input').valueAsNumber
+ panel.querySelector('span').textContent=value+'%'
+ bowelOpacity(items,value)
+ const note=article.querySelector('.detail-note')
+ const caption=value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside
+ if(note.textContent!==caption)note.textContent=caption
+ if(inBody&&focus==='colon'){
+   if(value===0){anchor=null;locator.select('')}
+   else if(!anchor){
+     anchor=surfacePoint(items,focus,locatorHints[focus]||spots[focus])
+     locator.select(A[focus].name)
+   }
+ }
+ const copy=article.querySelector('.copyLink')
+ const base=studySuffix(focus,selection,inBody&&sex)
+ if(copy)copy.dataset.study=base+(value===Math.round(digestivePairs.get(focus).opacity*100)?'':'-'+value)
+ lastDraw=''
 }
 // Keep a comparison local to this history entry. A fresh organ link
 // should still open independently of the route used to explore it.
@@ -657,8 +700,8 @@ function sync(){
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
- if(note&&digestivePairs.get(focus)?.surface==='intestines'){
-   const caption=selection==='inside'?ui.intestineInside:ui.intestineNote
+ if(note&&selection==='together'&&digestivePairs.get(focus)?.surface==='intestines'){
+   const caption=ui.intestineNote
    if(note.textContent!==caption)note.textContent=caption
  }
  if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
@@ -721,6 +764,8 @@ function sync(){
      items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
+ const bowelPanel=article.querySelector('.bowel-opacity')
+ if(bowelPanel)updateBowel(bowelPanel)
  syncLessonKeys()
  size()
 }
