@@ -6,6 +6,11 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  crystals:[1.44,3.79],
+  distillation:[1.74,0.48],
+  phasediagram:[1.57,3.2],
+  raoult:[1.48,0],
+  vapourpressure:[1.68,1.33],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

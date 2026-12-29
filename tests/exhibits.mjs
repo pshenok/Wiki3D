@@ -400,3 +400,141 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/vapourpressure/index.js')
+  const w=create()
+  for(let j=0;j<4;j++){
+    const t=j*w.interval,s=state(t)
+    assert.equal(s.degrees,j%2?80:90)
+    assert.ok(Math.abs(s.pressure-(j%2?47.37:70.12))<.01)
+    assert.deepEqual(s.boiling,[false,j%2===0])
+    w.update(t)
+    for(const [i,k] of ['sea','mountain'].entries())
+      assert.equal(w.targets[k].getObjectByName('bubbles').visible,s.boiling[i])
+    const scale=w.targets.limit,column=scale.getObjectByName('pressure')
+    const level=column.position.y+column.scale.y/2
+    assert.ok(level<scale.getObjectByName('coast').position.y)
+    if(j%2===0)close(level,scale.getObjectByName('highland').position.y)
+    else assert.ok(level<scale.getObjectByName('highland').position.y)
+  }
+}
+console.log("Vapour pressure and boiling OK")
+
+{
+  const {create,state}=await import('../docs/raoult/index.js')
+  const w=create()
+  for(const [k,p] of Object.values(w.targets).entries()){
+    const s=state(k),m=p.getObjectByName('liquid').children,v=p.getObjectByName('vapor').children
+    close(s.pressure,[1,.75,.5][k])
+    close(s.solvent/8,s.pressure)
+    close(p.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.pressure))
+    assert.equal(m.length,8)
+    assert.equal(m.filter(a=>a.name==='solute').length,2*k)
+    assert.equal(v.length,4-k)
+    for(let i=0;i<50;i++){
+      w.update(i*.19)
+      assert.ok(v.every(a=>a.name==='solvent'&&a.position.y>.07&&a.position.y<1.09))
+      assert.ok(m.every(a=>a.position.y<-.26))
+    }
+  }
+}
+console.log("Raoult’s law OK")
+
+{
+  const {create,state}=await import('../docs/phasediagram/index.js')
+  const w=create()
+  const {boundary}=await import('../docs/phasediagram/index.js')
+  for(let d=0;d<2;d++){
+    close(boundary(0,1)[d],boundary(1,0)[d])
+    close(boundary(1,0)[d],boundary(2,0)[d])
+    assert.ok(state(2*w.interval).point[d]>boundary(2,1)[d])
+  }
+  for(let i=1;i<=20;i++)for(let k=0;k<3;k++){
+    const a=boundary(k,(i-1)/20),b=boundary(k,i/20)
+    assert.ok(a[1]<b[1]&&(k===1?a[0]>b[0]:a[0]<b[0]))
+  }
+  for(let i=0;i<6;i++){
+    const t=i*w.interval,s=state(t)
+    w.update(t)
+    close(w.root.getObjectByName('selected').position.x,s.point[0])
+    close(w.root.getObjectByName('selected').position.y,s.point[1])
+    assert.equal(w.root.getObjectByName('ice').visible,i%3!==2)
+    assert.equal(w.root.getObjectByName('liquid').visible,i%3===1)
+  }
+  assert.ok(state(0).point[1]<state(3).point[1])
+}
+console.log("Phase diagram OK")
+
+{
+  const {create,state}=await import('../docs/distillation/index.js')
+  const w=create()
+  const count=g=>g.children.filter(m=>m.name==='gold').length/g.children.length
+  for(let j=0;j<4;j++){
+    const t=j*w.interval,k=j%2,s=state(t)
+    close(s.x,k?.75:.5)
+    close(s.y,k?.9:.75)
+    close(s.y/(1-s.y),3*s.x/(1-s.x))
+    assert.ok(s.x<s.y&&s.y<1)
+    w.update(t)
+    const a=w.root.getObjectByName('feed'+k),b=w.root.getObjectByName('sample'+k)
+    assert.ok(a.visible&&b.visible&&!w.root.getObjectByName('sample'+(1-k)).visible)
+    close(count(a),s.x)
+    close(count(b),s.y)
+    const stream=w.targets.cooler.children.find(m=>m.visible&&m.isGroup)
+    assert.equal(stream.children.length,s.count)
+    close(stream.children.filter(m=>m.material===b.children.at(-1).material).length/s.count,s.y)
+  }
+  close(state(0).y,state(w.interval).x)
+}
+console.log("Distillation OK")
+
+{
+  const {create,state}=await import('../docs/crystals/index.js')
+  const w=create()
+  const step=w.interval,get=k=>w.root.getObjectByName(k)
+  for(const n of [0,1,2,3,4]){
+    const s=state(n*step)
+    const lattice=s.sites.filter(([x,y,z])=>Math.abs(x)<.571&&y<.102&&Math.abs(z-.102)<1e-6)
+    assert.equal(lattice.length,s.warm?8:20)
+    assert.equal(s.sites.length-lattice.length,s.warm?24:12)
+  }
+  for(const i of [0,2]){
+    const s=state((i+.5)*step)
+    close(s.exchange,1)
+    assert.ok(Math.abs(s.sites[s.index][0])>1.246)
+    close(s.sites[28][0],.546)
+  }
+  let angle
+  for(let j=0;j<=240;j++){
+    const t=j/20,s=state(t)
+    assert.equal(s.sites.length,32)
+    w.update(t)
+    angle??=get('needle').rotation.z
+    close(get('needle').rotation.z,angle)
+    close(get('temperature').scale.y,.361+s.warm*1.15)
+    s.sites.forEach(([x,y,z],i)=>{
+      assert.ok(Math.abs(x)<2.02&&y> -1.292&&y<1.872&&Math.abs(z)<.762)
+      for(let k=0;k<i;k++){
+        const [a,b,c]=s.sites[k]
+        assert.ok(Math.hypot(a-x,b-y,c-z)>.302)
+      }
+      assert.ok(get('portion'+i).visible)
+      close(get('portion'+i).position.x,x-1.157)
+    })
+  }
+  assert.ok(state(2*step).warm>state(0).warm)
+  const T=await import('../docs/lib/three.module.min.js')
+  const {picker}=await import('../docs/lib/picking.js')
+  const select=picker(w.targets)
+  for(const t of [0,6,12]){
+    w.update(t)
+    w.root.updateMatrixWorld(true)
+    for(const [i,k] of [[0,'crystal'],[12,t===6?'solution':'crystal'],[26,'solution']]){
+      const p=get('portion'+i).getWorldPosition(new T.Vector3())
+      p.z=4
+      assert.equal(select(new T.Raycaster(p,new T.Vector3(0,0,-1))),k)
+    }
+  }
+}
+console.log("Dissolving and crystals OK")
