@@ -34,7 +34,7 @@ export const ui = {
   spineRegion:'Spine region', allRegions:'All',
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   lobeLocation:{l:'lobe of the left lung',r:'lobe of the right lung'},
-  highlightLobe:'Highlight a lobe', lobeNames:{upper:'Upper',middle:'Middle',lower:'Lower'},
+  highlightLobe:'Tap a lobe or choose below', lobeNames:{upper:'Upper',middle:'Middle',lower:'Lower'},
   bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
   playing:'Playing', paused:'Paused', rotating:'Rotating', rotationPaused:'Rotation paused',

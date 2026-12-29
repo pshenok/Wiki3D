@@ -1329,6 +1329,17 @@ function release(e){
     space.classList.remove('drag');request()
     if(!dragged&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
+      // Pick only the lobe surfaces. The complete lung shell shares
+      // their article key and would intercept taps along the fissures.
+      if(focus==='lungs'&&engine&&view&&loadingReference.hidden){
+        const panel=article.querySelector('.lung-lobes:not([hidden])')
+        if(panel){
+          const [x,y]=local(e)
+          const name=pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
+          if(name)panel.querySelector('[data-lobe="'+name+'"]')?.click()
+          return
+        }
+      }
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)
