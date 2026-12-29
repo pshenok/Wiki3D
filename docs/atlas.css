@@ -145,6 +145,14 @@ h1{max-width:6.4em;text-wrap:balance}
 .gas-study button:first-child[aria-pressed=true]{background:#39d9e2}
 .gas-study button:nth-child(2)[aria-pressed=true]{background:#ffb94d}
 .gas-study span{display:block;min-height:3em}
+/* Keep the explanation in view when comparing two eye settings. */
+@media(orientation:portrait) and (max-height:600px){
+  #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .eye-comparison){display:none}
+  #article:has(.eye-comparison) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin:has(+ .eye-comparison){font-size:14px}
+  #article .eye-comparison>div{margin-top:6px}
+}
 @media(max-height:690px) and (max-width:760px){
  .scene #info{top:40px}
  header .brand{height:45px}

@@ -136,7 +136,9 @@ function articleDiagram(article,id,refresh){
   })
   article.querySelector('.latin').after(panel)
   let previous
-  return (time,shown)=>{
+  return (time,shown,playing)=>{
+    const live=playing?'off':'polite'
+    if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
     const hidden=!shown
     if(panel.hidden!==hidden)panel.hidden=hidden
     const {index}=comparisonPhase(time)
