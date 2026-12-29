@@ -1,4 +1,5 @@
 import * as T from '../lib/three.module.min.js'
+import {onSeekLimit} from '../lesson-slider.js'
 
 // Anatomical cutaway. The visual axis follows +X, with the front of the
 // eye on the left. The exposed meridian is a plane through z = 0.
@@ -131,7 +132,9 @@ function articleDiagram(article,id,refresh){
     let currentTime=0
     slider.onpointerdown=()=>refresh(true,currentTime)
     slider.oninput=()=>refresh(true,seekSignal(slider.valueAsNumber))
-    slider.onblur=()=>refresh(false)
+    onSeekLimit(slider,slider.onpointerdown)
+    // A blur refresh would replace the Play button contents between
+    // pointerdown and click. Restore live captions on the next draw.
     return (time,shown,playing)=>{
       currentTime=time
       if(panel.hidden!==!shown)panel.hidden=!shown
