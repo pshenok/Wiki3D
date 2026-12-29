@@ -357,7 +357,9 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
-     if(inBody&&focus==='brain'&&[selection,value].every(part=>!part||part==='skull')){
+     const brainOverlay=focus==='brain'&&[selection,value].every(part=>!part||part==='skull')
+     if(brainOverlay&&selection===value)return
+     if(inBody&&brainOverlay){
        selection=value
        sync()
        return
@@ -420,7 +422,9 @@ function detailControls(){
      // Compare sides from the same angle. Lung lobes and the urinary tract
      // have dedicated viewing angles that reveal otherwise hidden details.
      const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
-     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides)
+     // The skull adds the jaw below the brain. Refit the larger bounds
+     // without losing the side the reader rotated into view.
+     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides||brainOverlay)
      // Apply the comparison angle only from the untouched article angle.
      // A reader who rotated the organ can keep inspecting that same side.
      const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
