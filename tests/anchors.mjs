@@ -48,6 +48,9 @@ import assert from 'node:assert/strict'
   // Both surfaces must fit even when the shorter canvas dimension
   // constrains the camera. Check in tooth coordinates before the swing.
   const {center,span}=tooth.view('enamel')
+  const shallow=tooth.view('enamel',3.3)
+  assert.ok(shallow.span<span)
+  assert.equal(tooth.view('enamel',1.2).span,span)
   const origin=new T.Vector3(...center),point=new T.Vector3()
   for(const [i,{yaw,pitch,zoom}] of enamelViews.entries()){
     assert.equal(enamelViewAt(yaw,pitch,true),-1)
@@ -60,6 +63,7 @@ import assert from 'node:assert/strict'
       for(let i=0;i<position.count;i++){
         point.fromBufferAttribute(position,i).sub(origin).applyEuler(rotation)
         assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))*zoom<span*.47)
+        assert.ok(Math.abs(point.y)*zoom<shallow.span*.4)
       }
     }
   }

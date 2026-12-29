@@ -114,6 +114,13 @@ export function create(){
     root.rotation.y=.232*sin(t*.48)
   }
   function view(id,aspect=1){
+    // In a shallow phone viewport the cap has extra room on both sides.
+    // Limit the enlargement to keep the cusps clear of the playback controls.
+    if(id==='enamel'){
+      const pose=camera(frames.enamel)
+      pose.span/=Math.min(1.2,Math.max(1,aspect/2))
+      return pose
+    }
     return camera(frames[id]||[0,-.09,-.38,7.41/Math.min(1.35,Math.max(1,1/aspect)),-.28,.21])
   }
   function articleDiagram(article,id,refresh,lookAt){
