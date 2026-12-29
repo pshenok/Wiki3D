@@ -400,3 +400,114 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/heatpump/index.js')
+  const w=create()
+  const [qc,work,qh]=Object.values(w.targets).map(p=>p.getObjectByName('energy').children.length)
+  assert.deepEqual([qc,work,qh],[3,1,4])
+  close(qc+work,qh)
+  close(qh-qc,1)
+  assert.deepEqual([1,10,14,22].map(t=>state(t).vapor),[false,true,true,false])
+  assert.deepEqual([1,10,14,22].map(t=>state(t).high),[false,false,true,true])
+  for(let i=0;i<240;i++){
+    const t=i/10,s=state(t),next=state(t+.01)
+    close(s.position[0],state(t+24).position[0])
+    assert.ok(s.high?s.position[0]>=0:s.position[0]<=0)
+    assert.ok(s.high?next.position[1]<=s.position[1]:next.position[1]>=s.position[1])
+    assert.ok(Math.hypot(...s.position.map((v,k)=>v-next.position[k]))<.014)
+  }
+  close(state(12).position[1],1.76)
+  close(state(24).position[1],-1.76)
+  for(let i=0;i<47;i++){
+    assert.ok(state(11,i).vapor&&state(13,i).vapor)
+    assert.ok(!state(23,i).vapor)
+  }
+  assert.ok(state(.1,1).vapor&&!state(.1,0).vapor)
+}
+console.log("Fridge and heat pump OK")
+
+{
+  const {create,state}=await import('../docs/thermostat/index.js')
+  const w=create()
+  for(let k=0;k<2;k++){
+    let heat=0,lost=0
+    for(let j=0;j<180;j++){
+      const t=j/20,s=state(k,t),next=state(k,t+.05)
+      assert.ok(s.power===0||s.power===1)
+      close(next.temperature-s.temperature,.05*(s.power-s.loss))
+      heat+=s.power*.05
+      lost+=s.loss*.05
+      w.update(t)
+      close(w.root.getObjectByName('switch'+k).rotation.z,s.on?0:.327)
+      assert.equal(w.root.getObjectByName('heater'+k).material.color.getHex(),s.on?0xf25e36:0xb8d0e5)
+      const m=w.root.getObjectByName('column'+k)
+      close(m.position.y+m.scale.y/2,-.657+.763*s.temperature)
+    }
+    close(heat,lost)
+    close(heat/9,(k+1)/3)
+    assert.ok(state(k,0).on&&!state(k,k?6:3).on)
+    const up=state(k,k?3:1.5),down=state(k,k?7.5:6)
+    close(up.temperature,down.temperature)
+    assert.ok(up.on&&!down.on)
+  }
+}
+console.log("Thermostat OK")
+
+{
+  const {create,state}=await import('../docs/regulator/index.js')
+  const w=create()
+  const s=[0,3,6].map(state)
+  assert.ok(s[1].gap>s[0].gap&&s[1].pressure<s[0].pressure)
+  close(s[2].gap,0)
+  for(let i=0;i<150;i++){
+    const t=i/10,r=state(t)
+    w.update(t)
+    close(w.targets.plug.userData.anchor[1],-1.1335-r.gap)
+    close(w.targets.diaphragm.userData.anchor[1],.872-.54*r.gap)
+    close(1-r.gap/.68*.2,r.pressure)
+    close(w.root.getObjectByName('plate').position.y,.927-r.gap)
+    close(w.root.getObjectByName('stem').position.y,-r.gap)
+    close(w.root.getObjectByName('spring').position.y,1.017-r.gap)
+    close(w.root.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*(r.pressure-.8)/.25))
+    const flow=w.root.getObjectByName('stream')
+    assert.equal(flow.visible,r.gap>0)
+    if(flow.visible)for(const m of flow.children){
+      const {x,y}=m.position
+      if(y>-1.06&&y<-.865)assert.ok(Math.abs(x)<.332)
+      if(Math.abs(x)<.589)assert.ok(y>-1.06-r.gap)
+    }
+  }
+}
+console.log("Pressure regulator OK")
+
+{
+  const {create,state}=await import('../docs/levelcontrol/index.js')
+  const w=create()
+  let drawn=0,fill=0
+  const h=1e-5
+  for(let j=0;j<480;j++){
+    const t=j/40,s=state(t)
+    assert.ok(s.level>.4&&s.level<.8)
+    close(1-s.level,s.input)
+    assert.ok(Math.abs((state(t+h).level-s.level)/h-(s.input-s.out))<3e-6)
+    drawn+=s.out/40
+    fill+=(1-s.level)*(1-Math.exp(-.025))+s.out*(.025-1+Math.exp(-.025))
+    w.update(t)
+    const get=k=>w.root.getObjectByName(k)
+    close(get('water').position.y+get('water').scale.y/2,s.y)
+    close(get('float').position.y,s.y)
+    close(get('float').position.x+2.738,3.86*Math.cos(s.angle))
+    close(get('valve').position.y-1.926,1.03*Math.sin(get('lever').rotation.z))
+    close(get('jet').scale.x**2,.167**2*s.input)
+    close(get('sideJet').scale.x,get('jet').scale.x)
+    close(get('sideJet').scale.y,1)
+    assert.ok(2*get('sideJet').scale.z<s.gap)
+    close(get('pump').rotation.z,-s.volume*2*Math.PI/.8)
+  }
+  close(drawn,fill)
+  for(const t of [6,12])assert.ok(Math.abs(state(t).level-state(t-1e-8).level)<1e-8)
+  assert.ok(state(4.5).level<.405&&state(4.5).gap>state(0).gap)
+  close(state(0).level,state(12).level)
+}
+console.log("Tank level control OK")

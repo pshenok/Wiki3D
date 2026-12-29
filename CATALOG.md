@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+627 models · 2170 articles · 2045 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -301,6 +301,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/linkage.webp"> | [Four-bar linkage](docs/linkage/index.js) | Kinematics | [3](docs/locales/en/linkage.js) |
 | <img width="84" alt="" src="docs/covers/engine.webp"> | [Four-stroke engine](docs/engine/index.js) | Engineering | [8](docs/locales/en/engine.js) |
 | <img width="84" alt="" src="docs/covers/clutch.webp"> | [Friction clutch](docs/clutch/index.js) | Vehicle engineering | [4](docs/locales/en/clutch.js) |
+| <img width="84" alt="" src="docs/covers/heatpump.webp"> | [Fridge and heat pump](docs/heatpump/index.js) | Thermodynamics | [3](docs/locales/en/heatpump.js) |
 | <img width="84" alt="" src="docs/covers/geneva.webp"> | [Geneva drive](docs/geneva/index.js) | Mechanisms | [3](docs/locales/en/geneva.js) |
 | <img width="84" alt="" src="docs/covers/helicopter.webp"> | [Helicopter](docs/helicopter/index.js) | Aviation | [3](docs/locales/en/helicopter.js) |
 | <img width="84" alt="" src="docs/covers/excavator.webp"> | [Hydraulic excavator](docs/excavator/index.js) | Construction | [4](docs/locales/en/excavator.js) |
@@ -318,6 +319,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/pump.webp"> | [Piston pump](docs/pump/index.js) | Hydraulics | [3](docs/locales/en/pump.js) |
 | <img width="84" alt="" src="docs/covers/gears.webp"> | [Planetary gears](docs/gears/index.js) | Mechanics | [4](docs/locales/en/gears.js) |
 | <img width="84" alt="" src="docs/covers/hacksaw.webp"> | [Power hacksaw](docs/hacksaw/index.js) | Reciprocating saws | [3](docs/locales/en/hacksaw.js) |
+| <img width="84" alt="" src="docs/covers/regulator.webp"> | [Pressure regulator](docs/regulator/index.js) | Feedback control | [3](docs/locales/en/regulator.js) |
 | <img width="84" alt="" src="docs/covers/pumpjack.webp"> | [Pumpjack](docs/pumpjack/index.js) | Mechanical lifting | [3](docs/locales/en/pumpjack.js) |
 | <img width="84" alt="" src="docs/covers/rack.webp"> | [Rack and pinion](docs/rack/index.js) | Transmission | [3](docs/locales/en/rack.js) |
 | <img width="84" alt="" src="docs/covers/rail.webp"> | [Railway wheelset](docs/rail/index.js) | Transport | [4](docs/locales/en/rail.js) |
@@ -337,6 +339,8 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/swingingbridge.webp"> | [Swing bridge](docs/swingingbridge/index.js) | Movable bridges | [3](docs/locales/en/swingingbridge.js) |
 | <img width="84" alt="" src="docs/covers/checkvalve.webp"> | [Swing check valve](docs/checkvalve/index.js) | One-way flow | [3](docs/locales/en/checkvalve.js) |
 | <img width="84" alt="" src="docs/covers/tablesaw.webp"> | [Table saw](docs/tablesaw/index.js) | Woodworking machinery | [3](docs/locales/en/tablesaw.js) |
+| <img width="84" alt="" src="docs/covers/levelcontrol.webp"> | [Tank level control](docs/levelcontrol/index.js) | Feedback control | [3](docs/locales/en/levelcontrol.js) |
+| <img width="84" alt="" src="docs/covers/thermostat.webp"> | [Thermostat](docs/thermostat/index.js) | Feedback control | [3](docs/locales/en/thermostat.js) |
 | <img width="84" alt="" src="docs/covers/crane.webp"> | [Tower crane](docs/crane/index.js) | Engineering | [5](docs/locales/en/crane.js) |
 | <img width="84" alt="" src="docs/covers/elevator.webp"> | [Traction elevator](docs/elevator/index.js) | Vertical transport | [3](docs/locales/en/elevator.js) |
 | <img width="84" alt="" src="docs/covers/truss.webp"> | [Truss bridge](docs/truss/index.js) | Civil engineering | [4](docs/locales/en/truss.js) |

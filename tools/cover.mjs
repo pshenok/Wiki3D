@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  levelcontrol:[1.53,2.7],
+  regulator:[1.36,3.24],
+  thermostat:[1.75,4.21],
+  heatpump:[1.65,1.1],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],
