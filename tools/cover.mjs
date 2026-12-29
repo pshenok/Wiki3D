@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  equilibrium:[1.16,1.25],
+  catalysts:[1.36,2.657],
+  reactionrate:[1.44,2.91],
+  periodic:[1.42,9.79],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

@@ -400,3 +400,117 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/periodic/index.js')
+  const w=create()
+  const pairs=['Li Na','Be Mg','B Al','C Si','N P','O S','F Cl','Ne Ar']
+  for(let n=0;n<=8;n++){
+    const t=n*w.interval,s=state(t)
+    w.update(t)
+    assert.equal(s.pair.join(' '),pairs[n%8])
+    assert.equal(s.valence,n%8+1)
+    assert.deepEqual(s.numbers,[2+s.valence,10+s.valence])
+    for(let i=0;i<2;i++){
+      assert.ok(w.root.getObjectByName(s.pair[i]).visible)
+      let count=0
+      for(let j=0;j<8;j++){
+        if(w.root.getObjectByName('dot'+i+'-'+j).visible)count++
+        assert.equal(w.root.getObjectByName('tile'+i+'-'+j).position.z>0,j===n%8)
+      }
+      assert.equal(count,s.valence)
+    }
+  }
+}
+console.log("Periodic table OK")
+
+{
+  const {create,state}=await import('../docs/reactionrate/index.js')
+  const w=create()
+  const step=w.interval
+  const keys=['angle','energy','reaction']
+  for(let i=0;i<3;i++){
+    const near=state(i,step)
+    close(near.x[1],0)
+    assert.ok(near.v[0]>0&&near.v[1]<0)
+    assert.ok(state(i,1.4*step).v[0]<0&&state(i,1.4*step).v[1]>0)
+    assert.equal(near.facing,i!==0)
+    assert.equal(near.energy>=1,i!==1)
+    assert.equal(state(i,step*2).product,i===2)
+    for(let j=0;j<160;j++){
+      const t=j*step/80,s=state(i,t),next=state(i,t+.00001)
+      const [a,b,c]=s.x
+      close(a+b+c,0)
+      const aSpeed=(next.x[0]-a)*1e5,bSpeed=(next.x[1]-b)*1e5,cSpeed=(next.x[2]-c)*1e5
+      close(aSpeed+bSpeed+cSpeed,0)
+      close((aSpeed**2+bSpeed**2+cSpeed**2)/2,s.energy)
+      close(s.product?b-a:c-b,.749)
+      assert.ok(b-a>.748&&c-b>.748)
+      w.update(t)
+      const get=k=>w.root.getObjectByName(keys[i]+k)
+      s.x.forEach((x,k)=>close(get(k).position.x,x))
+      close(get('bond').position.x,s.product?(a+b)/2:(b+c)/2)
+      assert.equal(get(0).material.color.getHex(),0xf25e36)
+      assert.equal(get(i===0?2:1).material.color.getHex(),0xffad37)
+    }
+  }
+  assert.ok(Math.abs(Math.exp(52000/8.314462618*(1/300-1/310))-1.96)<.01)
+}
+console.log("Reaction rate OK")
+
+{
+  const {create,state}=await import('../docs/catalysts/index.js')
+  const w=create()
+  const [a,b]=[0,1].map(k=>Array.from({length:5},(_,j)=>state(k,j*w.interval).position[1]))
+  close(a[0],b[0])
+  close(a[4],b[4])
+  assert.ok(b[2]<b[1]&&b[2]<b[3]&&a[2]>Math.max(...b))
+  for(const i of [0,4])assert.ok(Math.max(...b)-b[i]<Math.max(...a)-a[i])
+  for(let j=0;j<300;j++){
+    const t=j/20
+    w.update(t)
+    for(const k of [0,1]){
+      const s=state(k,t)
+      close(s.kf/s.kr,3)
+      const m=w.root.getObjectByName('amount'+k)
+      close(m.position.x-m.scale.x/2,-5.374/2)
+      if(t)close(m.scale.x/5.374,s.fraction)
+      assert.ok(s.fraction<=.75)
+      const next=state(k,t+1e-6)
+      assert.ok(Math.abs((next.fraction-s.fraction)*1e6-(s.kf*(1-s.fraction)-s.kr*s.fraction))<4e-6)
+      const marker=w.root.getObjectByName('tracer'+k)
+      close(marker.position.y,s.position[1])
+      if(t<=6)close(s.position[1],state(k,12-t).position[1])
+    }
+    assert.ok(state(1,t).fraction>=state(0,t).fraction)
+  }
+  assert.ok(state(1,1.5).fraction-state(0,1.5).fraction>.25)
+  assert.ok(.75-state(0,12).fraction<.001)
+}
+console.log("Catalysts OK")
+
+{
+  const {create,state}=await import('../docs/equilibrium/index.js')
+  const w=create()
+  const seen=new Set()
+  for(let n=0;n<40;n++){
+    const t=n*w.interval,s=state(t),next=state(t+w.interval)
+    const a=s.gold.filter(Boolean).length,b=s.gold.length-a
+    assert.equal(a,5)
+    assert.equal(b,15)
+    close(s.kf*a,s.kr*b)
+    close(s.kf*a*w.interval,1)
+    close(s.kf/s.kr,3)
+    const changed=s.gold.map((v,i)=>v!==next.gold[i]?i:-1).filter(i=>i>=0)
+    assert.deepEqual(changed,[s.forward,s.reverse].sort((a,b)=>a-b))
+    assert.ok(s.gold[s.forward]&&!s.gold[s.reverse])
+    seen.add(s.forward)
+    w.update(t+.87)
+    close(w.root.getObjectByName('out').position.x,-w.root.getObjectByName('back').position.x)
+    s.gold.forEach((gold,i)=>assert.equal(w.root.getObjectByName('site'+i).material.color.getHex(),gold?0xffad37:0x16cbbe))
+  }
+  assert.equal(seen.size,20)
+  assert.ok(state(0).gold[0]&&!state(w.interval).gold[0])
+  assert.deepEqual(state(0),state(20*w.interval))
+}
+console.log("Chemical equilibrium OK")
