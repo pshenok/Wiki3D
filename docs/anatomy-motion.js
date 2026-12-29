@@ -107,20 +107,34 @@ function fitGuidedLesson(box,slider){
   const text=box.closest('.guideScroll')
   if(!text)return
   function fit(){
-    if(slider.parentElement.hidden||!text.clientHeight)return
-    const panel=text.getBoundingClientRect(),lesson=box.getBoundingClientRect()
+    if(!text.clientHeight)return
+    // Comparing the intestines adds a color key above the observation.
+    // Fit both explanations while keeping the comparison buttons in view.
+    const comparing=slider.parentElement.hidden
+    const controls=comparing&&text.querySelector('.anatomy-detail:has([data-detail=together])')
+    if(comparing&&(!controls||!text.querySelector('.detail-note:not([hidden])')))return
+    const target=comparing?text.querySelector('.observe'):box
+    const panel=text.getBoundingClientRect(),lesson=target.getBoundingClientRect()
     // Leave the reader's position alone once they scroll past the lesson.
     if(lesson.bottom<=panel.top)return
     const overflow=lesson.bottom+3-panel.bottom
     if(overflow>0){
       const toolbar=text.querySelector('.article-controls')
       const clear=getComputedStyle(toolbar).position==='static'?toolbar.offsetHeight:0
-      text.scrollTop=Math.max(clear,text.scrollTop+Math.ceil(overflow))
+      const shift=Math.max(clear-text.scrollTop,Math.ceil(overflow))
+      const room=comparing?controls.getBoundingClientRect().top-panel.top:shift
+      if(room>0)text.scrollTop+=Math.min(shift,room)
     }
   }
   box.addEventListener('click',()=>{
     if(slider.parentElement.hidden)text.scrollTop=0
     else fit()
+  })
+  text.addEventListener('click',event=>{
+    const choice=event.target.closest('.anatomy-detail:has([data-detail=together]) button')
+    if(!choice)return
+    if(choice.dataset.detail)fit()
+    else text.scrollTop=0
   })
   const observer=new ResizeObserver(fit)
   observer.observe(box)

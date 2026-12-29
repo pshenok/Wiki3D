@@ -253,3 +253,13 @@
 @container motion-article (max-width:210px){
   #article.guided .anatomy-motion p{min-height:4lh}
 }
+@container motion-article (max-height:330px){
+  #article.guided .anatomy-detail:has([data-detail=together]) + p.detail-note{
+    font-size:14px;line-height:1.25;margin:3px 0
+  }
+}
+@container motion-article (max-height:245px){
+  #article.guided .anatomy-detail:has([data-detail=together]){padding:1px;margin-block:2px}
+  #article.guided .anatomy-detail:has([data-detail=together]) button{min-height:34px}
+  #article.guided .anatomy-detail:has([data-detail=together]) ~ .observe{font-size:14px;line-height:1.2;margin:2px 0}
+}
