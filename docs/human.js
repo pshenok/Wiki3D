@@ -21,7 +21,7 @@ import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,sing
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
-import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
+import {femaleBladder,frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 const locator=createLocator(space)
@@ -569,7 +569,7 @@ function sync(){
  const displayLayer=!seam.hidden?'muscles':layer
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
  const pair=side?pairedContext(items,focus,side):null
- const hint=locatorHints[focus]||spots[focus]
+ const hint=body==='female'&&focus==='bladder'?femaleBladder:locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
  anchor=locate&&surfacePoint(pair?.selected??items,focus,preferred)
  makeTags()
@@ -775,6 +775,13 @@ function size(){
      }
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
+   if(inBody&&selection==='urinary'&&mobile.matches){
+     const top=space.getBoundingClientRect().top
+     const start=$('#home').getBoundingClientRect().bottom-top+6
+     const end=$('#bar').getBoundingClientRect().top-top-6
+     const half=height*baseScale*.86/2
+     if(end-start>=2*half)cy=clamp(cy,start+half,end-half)
+   }
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
@@ -914,7 +921,8 @@ function draw(t){
 // pressed while a keyboard user examines a label or opens a dialog.
 function renderFrame(t,autoplay){
  camera()
- if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H)
+ // Route the bladder pointer between the two ureters.
+ if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H,focus==='bladder'&&selection==='urinary')
  const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
  const before=breath?.phase
  breath?.tick(t,breathing)
@@ -985,7 +993,7 @@ function makeTags(){
    rows=[...half(bones,-1),...half(tissue,1)]
  }else if(sex==='female'&&femaleReady){
    rows=rows.map(([key,side,bend,landmark])=>[key,side,bend,
-     surfacePoint(items,key,landmark||spots[key])])
+     surfacePoint(items,key,key==='bladder'?femaleBladder:landmark||spots[key])])
  }
  for(const [key,side] of rows){
    const el=document.createElement('button')

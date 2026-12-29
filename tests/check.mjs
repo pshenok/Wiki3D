@@ -1310,6 +1310,10 @@ for(const [file,records] of [['prostate',male],['female',female]]){
   }
   assert.equal(offset,bytes.length)
   if(file==='female'){
+    const {femaleBladder}=await import('../docs/anatomy-labels.js')
+    const bladder=parts.find(d=>d.name==='bladder')
+    const point=surfacePoint([{...bladder,key:'bladder'}],'bladder',femaleBladder)
+    assert.ok(Math.abs(point[0])<.01&&point[1]>bladder.max[1]-.025)
     // Keep all source triangles around the eye sockets, jaw and teeth.
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)

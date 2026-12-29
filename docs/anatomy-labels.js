@@ -99,3 +99,6 @@ export function markerInsets(point,markers){
   }
   return inset
 }
+
+// Aim at the sac above the narrow outlet on the female reference.
+export const femaleBladder=[0,.95,.02]
