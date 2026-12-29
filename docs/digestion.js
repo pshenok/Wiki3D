@@ -188,7 +188,10 @@ export function foodSqueeze(bite,xy,scale){
   const distance=Math.hypot(a-x,b-y)
   if(distance<3)return null
   const angle=Math.atan2(x-a,b-y)*180/Math.PI
-  const gap=Math.max(7,scale*.008+3)
+  // At phone scale the marker can hide both arrowheads. Keep the
+  // contraction at its projected height and clear the outlined bite.
+  const clearance=Math.sqrt(Math.max(0,12**2-distance**2))
+  const gap=Math.max(7,scale*.008+3,clearance)
   return {x,y,angle,gap,opacity}
 }
 // Inside the marker, one soft mass separates into four tiny flecks.

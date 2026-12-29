@@ -803,6 +803,16 @@ for(const height of [194,203,234,267,362]){
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
   'Mouth','Esophagus','Stomach','Small intestine','Large intestine','Rectum'
 ])
+// Even on a short phone the arrow tips clear the 10px marker
+// radius and leave room for their own stroke on both sides.
+for(const size of [140,180,258,640]){
+  const p=foodPoint(digestion.steps[1].at)
+  const project=([u,v])=>[u*size,-v*size]
+  const [a,b]=project(p)
+  const {x,y,gap}=foodSqueeze(p,project,size)
+  assert.ok(Math.hypot(x-a,y-b,gap)>=12-1e-8)
+  if(size===640)assert.equal(gap,size*.008+3)
+}
 for(const [w,h,mobile,compactLandscape] of [
   [320,267,true,false],[390,362,true,false],[295,272,true,true],[760,740,false,false]
 ]){
