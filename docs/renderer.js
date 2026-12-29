@@ -123,11 +123,22 @@ function webgl(canvas, gl) {
     // side. Use the same boundary for the depth and color passes.
     const boundary=Math.floor(canvas.width*(v.splitAt??.5))
     if(v.split)gl.scissor(boundary,0,canvas.width-boundary,canvas.height)
-    function drawParts(depthOnly){
+    function drawParts(depthOnly,shellOnly=false){
+      let shellReady=false
       for(const d of items){
         const [id,col,alpha,order]=d.style
-        if(depthOnly&&order)continue
-        gl.depthMask(!order)
+        if(shellOnly?!d.frontShell:depthOnly&&order)continue
+        // The teeth, jaw and cranium form one translucent layer.
+        // Compare their depths before blending any of them over the brain.
+        if(!depthOnly&&d.frontShell&&!shellReady){
+          gl.colorMask(false,false,false,false)
+          gl.uniform1i(u.pass,1)
+          drawParts(true,true)
+          gl.uniform1i(u.pass,ready?2:0)
+          gl.colorMask(true,true,true,true)
+          shellReady=true
+        }
+        gl.depthMask(shellOnly||!order)
         gl.uniform1i(u.tissue,tissue(d))
         if(!depthOnly){
           if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.paintedBone?1:0)
@@ -151,20 +162,9 @@ function webgl(canvas, gl) {
         const clip=v.split&&d.group==='muscles'
         if(clip)gl.enable(gl.SCISSOR_TEST)
         const type=geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
-        // A folded transparent cranium would otherwise blend its inner
-        // surfaces over the face. Find the nearest shell before tinting.
-        if(d.frontShell){
-          gl.depthMask(true)
-          gl.colorMask(false,false,false,false)
-          gl.uniform1i(u.pass,1)
-          gl.drawElements(gl.TRIANGLES,geo.indices.length,type,0)
-          gl.uniform1i(u.pass,ready?2:0)
-          gl.colorMask(true,true,true,true)
-          gl.depthMask(false)
-          gl.depthFunc(gl.EQUAL)
-        }
+        if(!depthOnly&&d.frontShell)gl.depthFunc(gl.EQUAL)
         gl.drawElements(gl.TRIANGLES,geo.indices.length,type,0)
-        if(d.frontShell)gl.depthFunc(gl.LESS)
+        if(!depthOnly&&d.frontShell)gl.depthFunc(gl.LESS)
         if(clip)gl.disable(gl.SCISSOR_TEST)
         if(d.depthBias)gl.uniform3fv(u.center,v.center)
       }

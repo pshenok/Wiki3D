@@ -7,7 +7,7 @@ function step(lo, hi, x) {
   return t*t*(3-2*t)
 }
 const pow4 = x => x*x*x*x
-function project(item, view, w, h, dst) {
+function project(item, view, w, h, dst, depthOnly=false) {
   const v = item.vertices, m = view.rot, o = view.center
   const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
   const type=tissue(item),bone=type===1
@@ -25,6 +25,7 @@ function project(item, view, w, h, dst) {
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
     dst[i+2] = depth+depthBias
+    if(depthOnly)continue
     let u=v[i+3], t=v[i+4], s=v[i+5]
     const ao=v[i+6]
     if(stretch&&tall!==1){
@@ -267,7 +268,6 @@ export function software(canvas) {
       }
       if(!depth||depth.length<area)depth=new Float32Array(capacity)
       if(refine&&(!samples||samples.length<area*4))samples=new Uint8ClampedArray(capacity*4)
-      if(!parts.some(d=>d.frontShell))shell=null
       const pixels=refine?samples:image.data
       pixels.fill(0,0,area*4)
       depth.fill(-Infinity,0,area)
@@ -276,23 +276,32 @@ export function software(canvas) {
         const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
         shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth,refine)
       }
+      let shellReady=false
       for (const item of parts) {
+        if(item.frontShell&&!shellReady){
+          // Preserve the brain depth for shading. Share one scratch
+          // buffer across all three bones, regardless of mesh order.
+          if(!moving)shade()
+          if(!shell||shell.length<area||shell.length>3*capacity)shell=new Float32Array(capacity)
+          shell.fill(-Infinity,0,area)
+          for(const part of parts){
+            if(!part.frontShell)continue
+            if(projected.length<part.vertices.length)projected=new Float32Array(part.vertices.length)
+            project(part,view,width*factor,height*factor,projected,true)
+            triangles(part.indices,projected,true,shell,null,w,h,left,top)
+          }
+          shellReady=true
+        }
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
         project(item,view,width*factor,height*factor,projected)
         // The split is in canvas coordinates, even for cropped 2x samples.
         const clipLeft=view.split&&item.group==='muscles'?Math.max(0,Math.floor(width*(view.splitAt??.5))*factor-left):0
-        // Resolve the cranium once per sample. Preserve the opaque
-        // brain depth for crease shading and texture coordinates.
-        if(item.frontShell){
-          // Shade brain folds before covering them with the bone layer.
-          if(!moving)shade()
-          if(!shell||shell.length<area||shell.length>3*capacity)shell=new Float32Array(capacity)
-          shell.fill(-Infinity,0,area)
-          triangles(item.indices,projected,true,shell,null,w,h,left,top,clipLeft)
-        }
         triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top,clipLeft,item.frontShell?shell:null)
       }
-      if(!moving&&!shell)shade()
+      if(!shellReady){
+        shell=null
+        if(!moving)shade()
+      }
       // Canvas ImageData expects straight alpha.
       if(refine){
         resolve(samples,image,region)
