@@ -298,6 +298,8 @@ function lungStudy(panel,side,initial){
      if(lung!==side)continue
      const button=document.createElement('button')
      button.textContent=ui.lobeNames[label]
+     // The short layout hides the heading. Keep the side in each button's name.
+     button.ariaLabel=button.textContent+' '+ui.lobeLocation[lung]
      button.style.setProperty('--lobe','#'+color)
      button.dataset.lobe=name
      setPressed(button,name===initial)
@@ -315,7 +317,10 @@ function lungStudy(panel,side,initial){
      panel.append(button)
    }
  }
- return panel.querySelector('[aria-pressed=true]')?.dataset.lobe
+ if(!side)return
+ const selected=panel.querySelector('[aria-pressed=true]')
+ panel.firstElementChild.textContent=selected?.ariaLabel??ui.highlightLobe
+ return selected?.dataset.lobe
 }
 
 function detailControls(){
