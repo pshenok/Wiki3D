@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  electrolysis:[1.449,1.538],
+  chromatography:[1.16,5.93],
+  titration:[1.27,4.9],
+  ph:[1.48,0.038],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

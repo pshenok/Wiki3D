@@ -400,3 +400,127 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/ph/index.js')
+  const w=create()
+  for(const [i,k] of ['acid','neutral','base'].entries()){
+    const ph=i+6
+    for(let n=0;n<=60;n++){
+      const t=n/10,s=state(ph,t)
+      close(-Math.log10(s.hydronium),ph)
+      close(-Math.log10(s.hydroxide),14-ph)
+      close(s.hydronium*s.hydroxide*1e14,1)
+      assert.deepEqual(s.counts,[[100,1],[10,10],[1,100]][i])
+      const positions=[]
+      const totals=[0,0]
+      w.update(t)
+      w.targets[k].traverseVisible(m=>{
+        if(!m.name.startsWith(k+'-'))return
+        const n=+m.name.split('-')[1],{x,y,z}=m.position
+        totals[n]++
+        assert.equal(m.material.color.getHex(),n?0x2c8cf0:0xf25e36)
+        assert.ok(Math.abs(x)<1.01&&Math.abs(y)<2.01&&Math.abs(z)<.57)
+        for(const v of positions){
+          assert.ok(v.distanceTo(m.position)>.164)
+          if(t%3===0)assert.ok(Math.hypot(v.x-x,v.y-y)>.17)
+        }
+        positions.push(m.position)
+      })
+      assert.deepEqual(totals,s.counts)
+    }
+  }
+  close(state(6,0).mix,0)
+  close(state(7,w.interval).mix,1)
+  for(const id of ['acid','neutral','base']){
+    w.update(.5,id)
+    for(const k of ['acid','neutral','base']){
+      const visible=w.targets[k].children[0].visible
+      assert.equal(visible,k==='neutral'||id==='neutral'||k===id)
+    }
+  }
+}
+console.log("Acids and pH OK")
+
+{
+  const {create,state}=await import('../docs/titration/index.js')
+  const w=create()
+  for(let j=0;j<=600;j++){
+    const t=j*w.interval/100,s=state(t)
+    close(s.h-1e-14/s.h,(.2-s.dose*.05)/s.volume)
+    if(j)assert.ok(s.ph>state((j-1)*w.interval/100).ph)
+    if(j%100===0){
+      w.update(t)
+      close(w.root.getObjectByName('pointer').position.y,(s.ph-7)*.303)
+      close(w.root.getObjectByName('column').scale.y,2.07-.344*j/100)
+      const count=Array.from({length:4},(_,i)=>w.root.getObjectByName('unit'+i)).filter(o=>o.visible)
+      assert.equal(count.length,Math.abs(4-j/100))
+    }
+  }
+  close(state(4*w.interval).ph,7)
+  close(state(0).ph,2)
+  assert.ok(state(5*w.interval).ph>11)
+  assert.deepEqual(state(7*w.interval),state(0))
+}
+console.log("Titration OK")
+
+{
+  const {create,state}=await import('../docs/chromatography/index.js')
+  const w=create()
+  for(let k=0;k<=300;k++){
+    const t=w.interval*k/100,a=state(t)
+    w.update(t)
+    close(a.front*a.front,64*k/300)
+    if(k){
+      close(a.slow/a.front,.25)
+      close(a.fast/a.front,.75)
+      assert.ok(a.slow<a.fast&&a.fast<a.front)
+    }
+    for(const [name,y] of [['edge',a.front],['slow0',a.slow],['slow1',a.slow],['fast1',a.fast],['fast2',a.fast]])
+      close(w.root.getObjectByName(name).position.y,-1.87+.48*y)
+  }
+  assert.deepEqual(state(3*w.interval),{front:8,slow:2,fast:6})
+  assert.deepEqual(state(4*w.interval),state(0))
+}
+console.log("Chromatography OK")
+
+{
+  const {create,state}=await import('../docs/electrolysis/index.js')
+  const w=create()
+  const get=k=>w.root.getObjectByName(k)
+  const peak=state(5)
+  assert.ok(Math.abs(peak.amount-.01)<1e-5)
+  close(peak.amount/state(2.5).amount,2)
+  for(let j=0;j<=200;j++){
+    const t=j*.05,s=state(t)
+    close(s.amount,state(10-t).amount)
+    close(s.charge,s.amount*2*96485)
+    close(s.widths[0]+s.widths[1],1.1)
+    close(state(t+.001).charge-s.charge,s.direction*.386)
+    w.update(t)
+    close(get('left').scale.x,s.widths[0])
+    close(get('right').scale.x,s.widths[1])
+    assert.equal(get('lamp').visible,t<5||t===10)
+    assert.equal(get('source').visible,!get('lamp').visible)
+    close(get('direction').rotation.z,-Math.PI*s.direction/2)
+    let count=0
+    w.root.traverse(m=>{
+      if(m.name==='electron'){
+        count++
+        assert.ok(m.position.y>=.53)
+        assert.ok(Math.abs(m.position.x)>=.638)
+      }
+    })
+    assert.equal(count,14)
+  }
+  for(const t of [1.59,8.41]){
+    w.update(t)
+    const before=['positive','negative','electron'].map(k=>get(k).position.clone())
+    w.update(t+.01)
+    const speed=i=>get(['positive','negative','electron'][i]).position.clone().sub(before[i])
+    assert.ok(speed(0).x*state(t).direction>0)
+    assert.ok(speed(1).x*state(t).direction<0)
+    assert.ok(speed(2).x*state(t).direction>0)
+  }
+}
+console.log("Batteries and electrolysis OK")

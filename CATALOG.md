@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+627 models · 2170 articles · 2042 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -392,10 +392,13 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 
 | Preview | Model source | Field | English articles |
 | --- | --- | --- | ---: |
+| <img width="84" alt="" src="docs/covers/ph.webp"> | [Acids and pH](docs/ph/index.js) | Acids and bases | [3](docs/locales/en/ph.js) |
 | <img width="84" alt="" src="docs/covers/alkanes.webp"> | [Alkanes](docs/alkanes/index.js) | Organic chemistry | [4](docs/locales/en/alkanes.js) |
 | <img width="84" alt="" src="docs/covers/orbitals.webp"> | [Atomic orbitals](docs/orbitals/index.js) | Quantum chemistry | [4](docs/locales/en/orbitals.js) |
+| <img width="84" alt="" src="docs/covers/electrolysis.webp"> | [Batteries and electrolysis](docs/electrolysis/index.js) | Electrochemistry | [3](docs/locales/en/electrolysis.js) |
 | <img width="84" alt="" src="docs/covers/capillary.webp"> | [Capillary action](docs/capillary/index.js) | Liquid surfaces | [3](docs/locales/en/capillary.js) |
 | <img width="84" alt="" src="docs/covers/bonds.webp"> | [Carbon bonds](docs/bonds/index.js) | Organic chemistry | [3](docs/locales/en/bonds.js) |
+| <img width="84" alt="" src="docs/covers/chromatography.webp"> | [Chromatography](docs/chromatography/index.js) | Separating mixtures | [3](docs/locales/en/chromatography.js) |
 | <img width="84" alt="" src="docs/covers/complexes.webp"> | [Coordination isomers](docs/complexes/index.js) | Metal complexes | [3](docs/locales/en/complexes.js) |
 | <img width="84" alt="" src="docs/covers/packing.webp"> | [Cubic crystals](docs/packing/index.js) | Crystallography | [3](docs/locales/en/packing.js) |
 | <img width="84" alt="" src="docs/covers/ringforms.webp"> | [Cyclohexane ring shapes](docs/ringforms/index.js) | Ring strain | [3](docs/locales/en/ringforms.js) |
@@ -417,6 +420,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/polymer.webp"> | [Polymer chains](docs/polymer/index.js) | Materials chemistry | [3](docs/locales/en/polymer.js) |
 | <img width="84" alt="" src="docs/covers/crystal.webp"> | [Salt crystal](docs/crystal/index.js) | Chemistry | [4](docs/locales/en/crystal.js) |
 | <img width="84" alt="" src="docs/covers/phases.webp"> | [States of matter](docs/phases/index.js) | Physical chemistry | [3](docs/locales/en/phases.js) |
+| <img width="84" alt="" src="docs/covers/titration.webp"> | [Titration](docs/titration/index.js) | Acid and base | [3](docs/locales/en/titration.js) |
 | <img width="84" alt="" src="docs/covers/interstices.webp"> | [Voids in crystals](docs/interstices/index.js) | Close packing | [3](docs/locales/en/interstices.js) |
 
 ## Mathematics

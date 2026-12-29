@@ -61,6 +61,10 @@ export const topics = {
   gyro: ["physics","Atom","#2f395b"],
   brace: ["tools","Wrench","#39555b"],
   gaslaws: ["chem","Atom","#24515f"],
+  electrolysis: ["chem","Atom","#24515f"],
+  chromatography: ["chem","Atom","#24515f"],
+  titration: ["chem","Atom","#24515f"],
+  ph: ["chem","Atom","#24515f"],
   ger: ["arch","Temple","#574131"],
   valleyfog: ["weather","Globe","#2c527b"],
   relay: ["electronics","Pulse","#414875"],
@@ -629,6 +633,15 @@ export const featured = ["octopus","saturn","pantheon","jet","galaxy"]
 
 // Store each cross-topic article pair once. Readers can follow it both ways.
 export const bridges = [
+  ["electrolysis/wire","circuit/wires"],
+  ["electrolysis/bridge","crystal/sodium"],
+  ["electrolysis/plates","circuit/battery"],
+  ["chromatography/front","capillary/narrow"],
+  ["chromatography/mixture","attraction/dipole"],
+  ["titration/sample","molecules/water"],
+  ["ph/acid","molecules/water"],
+  ["ph/neutral","attraction/hydrogen"],
+  ["ph/base","molecules/ammonia"],
   ["ceres/crust","bennu/shape"],
   ["ceres/occator","ganymede/dark"],
   ["ganymede/magnet","magnetotail/tail"],
