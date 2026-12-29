@@ -500,7 +500,7 @@ function detailControls(){
  }else if(heart||regions||digestive||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
-   note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?'':heart?ui.coronaryNote:ui.vesselNote
    if(digestive?.surface==='intestines'){
      note.setAttribute('aria-live','polite')
      const panel=document.createElement('div')
@@ -522,15 +522,29 @@ function detailControls(){
    lastControl.after(note)
  }
 }
+function bowelCaption(note,caption){
+ if(note.dataset.caption===caption)return
+ note.dataset.caption=caption
+ const pair=digestivePairs.get(focus)
+ note.replaceChildren(...caption.split(/(\{small\}|\{colon\})/).map(token=>{
+   if(token!=='{small}'&&token!=='{colon}')return token
+   const key=token.slice(1,-1)
+   const label=document.createElement('span')
+   label.textContent=ui.short[key].toLowerCase()
+   label.style.color='#'+pair.colors[key===pair.inner?0:1]
+   return label
+ }))
+}
 function updateBowel(panel){
  panel.hidden=selection!=='inside'||!!demo?.active
  if(panel.hidden)return
- const value=panel.querySelector('input').valueAsNumber
+ const slider=panel.querySelector('input')
+ const value=slider.valueAsNumber
+ slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
  panel.querySelector('span').textContent=value+'%'
  bowelOpacity(items,value)
  const note=article.querySelector('.detail-note')
- const caption=value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside
- if(note.textContent!==caption)note.textContent=caption
+ bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
  if(inBody&&focus==='colon'){
    if(value===0){anchor=null;locator.select('')}
    else if(!anchor){
@@ -701,8 +715,7 @@ function sync(){
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
  if(note&&selection==='together'&&digestivePairs.get(focus)?.surface==='intestines'){
-   const caption=ui.intestineNote
-   if(note.textContent!==caption)note.textContent=caption
+   bowelCaption(note,ui.intestineNote)
  }
  if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
  const speed=article.querySelector('.lung-speed')
