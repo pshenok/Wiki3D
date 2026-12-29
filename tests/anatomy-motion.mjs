@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,carbonExchange,carbonDirection,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenDirection,carbonExchange,carbonDirection,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -524,6 +524,16 @@ for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
 }
 {
   const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
+  const dock={left:341,right:380,top:12,bottom:126}
+  assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])
+  assert.deepEqual(oxygenDirection([306,148],layout,dock),[1,0])
+  assert.deepEqual(oxygenDirection([220,34],layout,dock),[1,0])
+  const desktop={w:804,h:724},tools={left:40,right:90,top:254,bottom:469}
+  const [dx,dy]=oxygenDirection([5,276],desktop,tools)
+  assert.ok(5+36*dx>=11&&5+36*dx<tools.left-11)
+  assert.equal(dy,1)
+  assert.deepEqual(oxygenDirection([90,276],desktop,tools),[1,0])
+  assert.deepEqual(oxygenDirection([120,276],desktop,tools),[1,0])
   assert.deepEqual(carbonDirection([45,66],layout),[1,1])
   assert.deepEqual(carbonDirection([45,100],layout),[1,-1])
   assert.deepEqual(carbonDirection([180,66],layout),[1,-1])

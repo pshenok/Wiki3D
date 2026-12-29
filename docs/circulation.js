@@ -159,6 +159,18 @@ export function carbonDirection([x,y],{w,mobile,compactLandscape,overview}){
  return [dx,y<49||underHome?1:-1]
 }
 
+// Test the full 36 px transfer so the molecule never changes direction
+// halfway through the animation. A narrow strip beside the desktop tools
+// can leave room only for a near-vertical transfer.
+export function oxygenDirection([x,y],{w,h},dock){
+ const blocked=dx=>dock&&y+11>dock.top&&y-11<dock.bottom&&
+   x+36*dx-11<dock.right&&x+36*dx+11>dock.left
+ const side=x>w-60?-1:1
+ if(!blocked(side))return [side,0]
+ if(x-side*36>=11&&x-side*36<=w-11&&!blocked(-side))return [-side,0]
+ return [Math.max(0,Math.min(.4,(15-x)/36)),y<h-48?1:-1]
+}
+
 function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
@@ -256,8 +268,12 @@ function routeGuide(viewer){
  const [outline,route,trail,heads]=svg.children
  const exchange=carbonGuide(svg)
  const chamber=chamberGuide(svg)
- return {remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
-   const {progress,w}=layout
+ let dock
+ return {resize(area,tools){
+   dock={left:tools.left-area.left,right:tools.right-area.left,
+         top:tools.top-area.top,bottom:tools.bottom-area.top}
+ },remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
+   const {progress}=layout
    const xy=p=>project(p).slice(0,2)
    // Only show the current leg of the journey. At phone scale the two
    // arm vessels would otherwise overlap and hide the direction.
@@ -271,8 +287,8 @@ function routeGuide(viewer){
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    if(offset!==null){
-     const direction=point[0]>w-60?-1:1
-     oxygen.style.transform='translateX('+direction*offset+'px)'
+     const [dx,dy]=oxygenDirection(point,layout,dock)
+     oxygen.style.transform='translate('+dx*offset+'px,'+dy*offset+'px)'
    }
    heads.setAttribute('d',arrows.map(triangle=>'M'+triangle.join('L')+'Z').join(''))
    outline.setAttribute('d',line)

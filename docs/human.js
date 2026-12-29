@@ -97,6 +97,9 @@ muscles.onclick=()=>{
  lastDraw=''
  request()
 }
+function sizeGuide(){
+ motionScene?.guide?.resize?.(space.getBoundingClientRect(),$('.tools').getBoundingClientRect())
+}
 guides.onclick=()=>{
  if(!motionScene)return
  const show=!motionScene.guide
@@ -104,6 +107,7 @@ guides.onclick=()=>{
  motionScene.guide=show?demo.motion.guide($('#viewer')):null
  setPressed(guides,show)
  demo.showGuides(show)
+ sizeGuide()
  request()
 }
 const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
@@ -778,6 +782,7 @@ function size(){
  if(demo?.active){
    const leftTools=compactLandscape.matches
      ?$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left:0
+   sizeGuide()
    baseScale=demo.motion.scale(W,H,mobile.matches,controlTop,leftTools)
  }
  if(!seam.hidden){
