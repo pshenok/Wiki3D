@@ -104,7 +104,7 @@ export const jawMotion={
   steps:[
     {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'In side view, the ring marks the jaw joint. The dot tracks the chin.'},
     {from:0.15,at:.25,text:'The chin drops as the jaw pivots and slides forward.'},
-    {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'The joint slides forward from the dotted ring.'},
+    {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'In side view, watch the joint slide forward from the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower jaw returns to its starting position.'}
   ]
@@ -168,7 +168,6 @@ function jawGuide(viewer,sex){
         <path stroke-width="1.5" stroke-dasharray="2 4" opacity=".6"/>
         <g class="chin-link">
           <path stroke-width="1.5"/>
-          <circle r="3.5" stroke="#102338" stroke-width="1.5" fill="#83fff5"/>
         </g>
         <path d="M-5 -5L0 0L-5 5M-14 0H0" stroke-width="2.5"/>
       </g>
@@ -190,13 +189,14 @@ function jawGuide(viewer,sex){
           <text y="63" fill="#ffda87" font-size="15" text-anchor="middle">Jaw joint</text>
         </g>
       </g>
-    </g>`
-  const group=svg.firstElementChild
+    </g>
+    <circle class="chin-marker" r="3.5" stroke="#102338" stroke-width="1.5" fill="#83fff5"/>`
+  const [group,marker]=svg.children
   const [rest,edge,ring,guide,detail]=group.children
   const [leader,dial]=detail.children
   const diagram=dial.children[1],lever=diagram.children[1],slide=diagram.lastElementChild
   const [path,link,arrow]=guide.children
-  const [connector,marker]=link.children
+  const connector=link.firstElementChild
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -204,6 +204,12 @@ function jawGuide(viewer,sex){
       const side=rot[6]
       const opacity=Math.min(1,Math.max(0,(Math.abs(side)-.45)*4))
       group.setAttribute('opacity',opacity)
+      // The chin remains visible head-on. Keep the offset path and
+      // joint diagram in profile, and hide the dot behind the skull.
+      const [cx,cy]=project(chin(progress))
+      marker.setAttribute('cx',cx)
+      marker.setAttribute('cy',cy)
+      marker.setAttribute('opacity',Math.max(opacity,Math.min(1,rot[8]*2)))
       if(!opacity)return
       const x=Math.sign(side)*.045,pose=jawPose(progress,pivot)
       const radius=Math.max(9,.012*scale)
@@ -230,12 +236,10 @@ function jawGuide(viewer,sex){
       const shift=-Math.sign(side)*Math.max(34,.045*scale)
       guide.setAttribute('transform',`translate(${shift} 0)`)
       path.setAttribute('d','M'+chinPath.map(project).join('L'))
-      const [cx,cy]=project(chin(progress))
       // Link the offset track to the actual chin, including at both
       // stationary endpoints where the direction arrow fades away.
       link.setAttribute('transform',`translate(${cx} ${cy})`)
       connector.setAttribute('d',`M0 0H${-shift}`)
-      marker.setAttribute('cx',-shift)
       // Fade the track as the moving arrow approaches the viewport edge.
       const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
       guide.setAttribute('opacity',Math.max(0,Math.min(1,(margin-6)/12)))
