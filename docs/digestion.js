@@ -2,8 +2,11 @@ import {centre,squeezeAtHeight} from './swallow.js'
 
 // https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
 // Model metres. Show the order of organs, not transit times or every bowel loop.
+const chewEnd=.08
 const stages=[
   {organ:'Mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
+    // Keep the bite in the mouth for both chews before it enters the throat.
+    times:[0,chewEnd,.097],
     points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
   {organ:'Esophagus',key:'esophagus',from:.12,at:.18,text:'A wave of muscle squeezes the bite down the esophagus into the stomach.',
     points:Array.from({length:37},(_,i)=>centre(1.468-.288*i/36))},
@@ -51,13 +54,13 @@ for(const stage of stages){
 // Parameterize each stage by distance so uneven sample spacing does not
 // make the marker jump. Store the route once, including the shared joins.
 const route=[]
-for(const [i,{from,points}] of stages.entries()){
+for(const [i,{from,points,times}] of stages.entries()){
   const end=stages[i+1]?.from??1,lengths=[0]
   for(let j=1;j<points.length;j++){
     lengths.push(lengths[j-1]+Math.hypot(...points[j].map((v,k)=>v-points[j-1][k])))
   }
   stages[i].end=end
-  points.slice(0,-1).forEach((p,j)=>route.push([from+(end-from)*lengths[j]/lengths.at(-1),p]))
+  points.slice(0,-1).forEach((p,j)=>route.push([times?.[j]??from+(end-from)*lengths[j]/lengths.at(-1),p]))
 }
 route.push([1,stages.at(-1).points.at(-1)])
 export function foodPoint(t){
@@ -233,7 +236,7 @@ export function colonMix(progress){
 // teeth fixed and let the food ride on the moving lower row.
 export function chewing(t){
   if(t<0||t>=.10)return null
-  const pulse=Math.sin(Math.PI*Math.min(t,.08)/.04)**2
+  const pulse=Math.sin(Math.PI*Math.min(t,chewEnd)/(chewEnd/2))**2
   const crush=start=>Math.max(0,Math.min(1,(t-start)/.01))
   const split=(crush(.01)+crush(.05))/2
   const gap=16-11*pulse

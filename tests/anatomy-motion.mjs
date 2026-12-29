@@ -775,6 +775,13 @@ export function checkSwallowMesh(vertices,indices){
 // Food stays between the teeth as the lower row rises. Scrubbing
 // backwards must restore the same bite without replaying the animation.
 {
+  const mouth=digestion.steps[0].points
+  for(const t of [.02,.06,.04,.08]){
+    const [,y,z]=foodPoint(t)
+    assert.ok(y>=mouth[1][1]&&z>=mouth[1][2])
+  }
+  assert.deepEqual(foodPoint(.08),mouth[1])
+  assert.ok(foodPoint(.1)[1]<mouth[2][1])
   const paused=chewing(.02)
   assert.equal(paused.gap,5)
   assert.equal(chewing(.06).gap,5)
