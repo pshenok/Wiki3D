@@ -337,8 +337,12 @@ export function create(){
       article.querySelector('.latin').after(views,note,choices)
       let close,lastGuess
       const draw=(t,shown,playing)=>{
+        // Whole model runs the jaw clock. Keep the paused answer and
+        // its caption until the foot view and its own clock return.
         views.hidden=note.hidden=shown!=='legs'
         const focused=orbitCenter()===footView.center
+        choices.hidden=views.hidden||!focused
+        if(views.hidden)return
         if(close!==focused){
           close=focused
           // The full legs shrink each toe to a few pixels on a phone.
@@ -352,7 +356,6 @@ export function create(){
           if(side!==Math.sign(footView.center[2]))pointer.visible=false
         }
         const step=digitStep(t)%captions.length
-        choices.hidden=views.hidden||!focused
         if(choices.hidden||playing||step!==guess)guess=0
         if(lastGuess!==guess){
           lastGuess=guess
