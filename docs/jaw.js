@@ -135,6 +135,16 @@ export function glideArrow(progress){
   return {turn:Math.atan2(dy,dx)*180/Math.PI,opacity:Math.min(1,speed/2)}
 }
 
+// A short phone still has space beside Guides for the magnified joint.
+// Keep the circle below the zoom buttons and its caption clear of the bar.
+export function jawInset(w,h,scale,sign){
+  const compact=w>=320&&h>=218
+  const factor=Math.min(1.4,w/420,Math.max(compact ? .7 : 0,h/335))
+  const reach=Math.max(compact?110:0,scale*.15)
+  const dx=w/2+sign*Math.min(w/2-56*factor,reach)
+  return {factor,dx,dy:h-76*factor}
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex){
@@ -191,9 +201,7 @@ function jawGuide(viewer,sex){
       const radius=Math.max(9,.012*scale)
       const start=project([x,pivot.y,pivot.z]),now=project([x,pose.y,pose.z])
       const sign=Math.sign(side)
-      const factor=Math.min(1.4,w/420,h/335)
-      const dx=w/2+sign*Math.min(w/2-56*factor,scale*.15)
-      const dy=h-76*factor
+      const {factor,dx,dy}=jawInset(w,h,scale,sign)
       const distance=Math.hypot(dx-now[0],dy-now[1])
       const show=factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
         sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor

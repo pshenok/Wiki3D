@@ -230,7 +230,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawSurface,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawMotion,jawInset,jawScene,jawSurface,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -259,6 +259,17 @@ for(const sex of ['male','female']){
     }
   }
 }
+// On short phones both profiles need space for the joint and its caption.
+for(const w of [320,360,390])for(const h of [218,220,234,250,275,299]){
+  const scale=jawMotion.scale(w,h,true)
+  for(const sign of [-1,1]){
+    const {factor,dx,dy}=jawInset(w,h,scale,sign)
+    assert.ok(factor>=.7&&dy-46*factor>130)
+    assert.ok(Math.abs(dx-w/2)-46*factor>60)
+    assert.ok(Math.min(dx,w-dx)>34&&dy+63*factor<h-6)
+  }
+}
+assert.ok(jawInset(320,194,490,1).factor<.7)
 // On a 320 × 480 phone the open chin used to touch the Guides bar.
 for(const h of [194,203,235,267,361]){
   const y=jawMotion.fitChin(.437*h,320,h,h-57)
