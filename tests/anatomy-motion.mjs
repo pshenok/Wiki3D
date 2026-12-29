@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,chamberKey,chamberPulse,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -579,6 +579,20 @@ assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
   [.20,'Right atrium'],[.24,'Right ventricle'],[.55,'Left atrium'],[.60,'Left ventricle']
 ])
 // Both atria contract first, then both ventricles on each pass.
+// Check forward and reverse seeks in both front and mirrored views.
+for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
+  for(const column of [0,1]){
+    const x=column?7:-7
+    for(const f of [0,.25,.5,.75,1,.5,0]){
+      const cell=chamberCell(start+(end-start)*f,column+(f>.5?2:0))
+      assert.equal(cell.x,x)
+      assert.ok(Math.abs(cell.y-(-8+15*f))<1e-9)
+      assert.equal(cell.opacity,1)
+    }
+    assert.ok(Math.abs(chamberCell((end+exit)/2,column+2).opacity-.5)<1e-9)
+    assert.equal(chamberCell(exit,column+2).opacity,0)
+  }
+}
 for(const t of [0,.2,.24,.32,.4,.55,.6,.64,1])assert.deepEqual(chamberPulse(t),[1,1])
 for(const t of [.22,.575])assert.deepEqual(chamberPulse(t),[.65,1])
 for(const t of [.28,.62,.28])assert.deepEqual(chamberPulse(t),[1,.65])

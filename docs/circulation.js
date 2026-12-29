@@ -276,6 +276,14 @@ export function chamberPulse(t){
  return t<.4?[squeeze(.20,.24),squeeze(.24,.32)]:
              [squeeze(.55,.60),squeeze(.60,.64)]
 }
+// Trace the same cell in the key when the projected distance between
+// chambers is smaller than the marker. Fade as the cell leaves the heart.
+export function chamberCell(t,active){
+ const [start,end,exit]=oxygenated(t)?[.55,.60,.62]:[.20,.24,.27]
+ const fraction=Math.max(0,Math.min(1,(t-start)/(end-start)))
+ const opacity=Math.max(0,Math.min(1,(exit-t)/(exit-end)))
+ return {x:active%2?7:-7,y:-8+15*fraction,opacity}
+}
 function chamberGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','chamber')
@@ -287,6 +295,10 @@ function chamberGuide(svg){
  key.innerHTML='<path d="M-2 -2H-15Q-17 -18 -2 -13Z"/><path d="M2 -2H15Q17 -18 2 -13Z"/>'+
    '<path d="M-2 2H-15Q-13 12 -2 15Z"/><path d="M2 2H15Q13 12 2 15Z"/>'
  const parts=Array.from(key.children)
+ const dot=document.createElementNS(svg.namespaceURI,'circle')
+ dot.setAttribute('r','3.1')
+ dot.setAttribute('stroke','white')
+ key.append(dot)
  group.append(key)
  let active,last
  return (point,layout,xy)=>{
@@ -300,6 +312,11 @@ function chamberGuide(svg){
    key.setAttribute('display',icon?'inline':'none')
    if(icon){
      key.setAttribute('transform','translate('+icon.x+' '+icon.y+')')
+     const cell=chamberCell(layout.progress,icon.active)
+     dot.setAttribute('cx',cell.x)
+     dot.setAttribute('cy',cell.y)
+     dot.setAttribute('opacity',cell.opacity)
+     dot.setAttribute('fill',oxygenated(layout.progress)?'#e62a22':'#841032')
      const pulse=chamberPulse(layout.progress)
      for(const [i,part] of parts.entries()){
        const size=pulse[i<2?0:1]
