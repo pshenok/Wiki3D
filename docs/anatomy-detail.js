@@ -293,7 +293,15 @@ export function structureContext(items,key,selection){
   const selected=[{...artery,style:artery.styles.heart??[1,'f27c5f',1,0]}]
   const heart=items.filter(d=>d.key==='heart')
   const {parts}=detailView([...selected,...heart],key,selection,false)
-  parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
+  // Keep ribs and skin as landmarks. Fade nearby soft tissue behind
+  // the gold branches, especially where lung surfaces and lobes overlap.
+  for(const d of items){
+    if(d===artery||d.key==='heart')continue
+    if(d.group==='skeleton'||d.group==='skin'){parts.push(d);continue}
+    const style=d.style.slice()
+    style[2]*=d.key==='lungs'?.25:.4
+    parts.push({...d,style})
+  }
   return {parts,selected}
 }
 

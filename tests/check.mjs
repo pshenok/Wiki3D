@@ -972,21 +972,35 @@ for(const [key,initial] of pairedArticles){
   assert.equal(trace.parts.length,original.length)
   assert.ok(trace.parts.slice(1).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   assert.deepEqual(original.map(d=>d.style),styles)
-  const body=sceneParts('organs','heart',true)
-  assert.equal(detailView(body,'heart','trace',true).parts,body)
-  const before=body.map(d=>d.style.slice())
-  assert.equal(structureContext(body,'heart',''),null)
-  for(const mode of ['trace','isolated']){
-    const {parts,selected}=structureContext(body,'heart',mode)
-    assert.equal(selected[0],parts[0])
-    assert.equal(parts[0].name,'coronary_arteries')
-    assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
-    assert.deepEqual(parts[0].style,isolated.parts[0].style)
-    assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
-      mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
-    assert.deepEqual(parts.filter(d=>!d.cutaway&&d!==selected[0]),
-      body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries'))
-    assert.deepEqual(body.map(d=>d.style),before)
+  for(const sex of ['male','female']){
+    const body=sceneParts('organs','heart',true,sex)
+    assert.equal(detailView(body,'heart','trace',true).parts,body)
+    const before=body.map(d=>d.style.slice())
+    assert.equal(structureContext(body,'heart',''),null)
+    for(const mode of ['trace','isolated']){
+      const {parts,selected}=structureContext(body,'heart',mode)
+      assert.equal(selected[0],parts[0])
+      assert.equal(parts[0].name,'coronary_arteries')
+      if(sex==='male')assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
+      const sourceArtery=body.find(d=>d.name==='coronary_arteries')
+      assert.equal(selected[0].vertices,sourceArtery.vertices)
+      assert.equal(selected[0].indices,sourceArtery.indices)
+      assert.deepEqual(parts[0].style,isolated.parts[0].style)
+      assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
+        mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
+      const background=body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries')
+      const shown=parts.filter(d=>!d.cutaway&&d!==selected[0])
+      assert.equal(shown.length,background.length)
+      shown.forEach((d,i)=>{
+        const source=background[i]
+        if(d.group==='skeleton'||d.group==='skin')return assert.equal(d,source)
+        assert.deepEqual({...d,style:source.style},source)
+        assert.deepEqual(d.style.slice(0,2),source.style.slice(0,2))
+        assert.equal(d.style[3],source.style[3])
+        assert.ok(d.style[2]>0&&d.style[2]<=source.style[2]*(d.key==='lungs'?.25:.5))
+      })
+      assert.deepEqual(body.map(d=>d.style),before)
+    }
   }
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
