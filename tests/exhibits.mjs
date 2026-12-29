@@ -400,3 +400,127 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/adiabatic/index.js')
+  const w=create()
+  for(const [k,v] of [1,.5,1,2,1].entries())close(state(k*w.interval).volume,v)
+  for(let i=0;i<=120;i++){
+    const t=i*.1,s=state(t)
+    close(s.pressure*s.volume**1.4,1)
+    close(s.temperature*s.volume**.4,1)
+    close(s.slow*s.volume,1)
+    close((state(t+1e-5).distance-state(t-1e-5).distance)/2e-5,Math.sqrt(s.temperature))
+    w.update(t)
+    for(const name of ['insulated','bare'])close(w.root.getObjectByName(name).position.y,1.25*s.volume-1.5)
+    close(w.targets.squeeze.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.pressure/3))
+    close(w.targets.slow.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.slow/3))
+  }
+  assert.equal(Math.round(293.15*state(2).temperature-273.15),114)
+  assert.equal(Math.round(293.15*state(6).temperature-273.15),-51)
+}
+console.log("Fast compression and expansion OK")
+
+{
+  const {create,state}=await import('../docs/throttling/index.js')
+  const w=create()
+  for(let n=0;n<=390;n++){
+    const t=n*w.interval/100,s=state(t)
+    close(s.changes[0],s.dp/2)
+    close(s.changes[1],0)
+    close(s.changes[2],-s.dp/2)
+    if(n%10===0){
+      w.update(t)
+      for(const [i,id] of ['cool','ideal','warm'].entries()){
+        const g=w.targets[id]
+        close(g.getObjectByName('reading').position.y,(1-i)*1.84+.49*s.changes[i])
+        close(g.getObjectByName('sample').position.x,s.x)
+        close(g.getObjectByName('marked').position.x,s.x)
+        close(g.getObjectByName('marked').position.y,g.getObjectByName('sample').position.y)
+      }
+    }
+  }
+  close(state(w.interval).dp,0)
+  close(state(2*w.interval).dp,-2)
+  close(state(3*w.interval).changes[0],-1)
+  close(state(3*w.interval).changes[2],1)
+}
+console.log("Joule–Thomson effect OK")
+
+{
+  const {create,state}=await import('../docs/freeexpansion/index.js')
+  const w=create()
+  const first=state(0)
+  assert.ok(!first.open&&first.particles.every(p=>p.x<0))
+  assert.equal(first.volume,1)
+  let visited=new Set()
+  for(let j=0;j<400;j++){
+    const t=w.interval*j/100,s=state(t)
+    close(s.energy,first.energy)
+    assert.equal(s.particles.length,24)
+    for(const [i,p] of s.particles.entries()){
+      close(p.square,first.particles[i].square)
+      assert.ok(Math.abs(p.x)<=2.9081&&Math.abs(p.y)<=1.2161&&Math.abs(p.z)<=.6041)
+      if(p.x>0){assert.ok(s.open);visited.add(i)}
+    }
+    if(j%10===0){
+      w.update(t)
+      assert.equal(w.root.getObjectByName('partition').visible,!s.open)
+      close(w.root.getObjectByName('kinetic').scale.x,5.3)
+      close(w.root.getObjectByName('particle0').position.x,s.particles[0].x)
+    }
+  }
+  assert.ok(visited.has(0)&&visited.size>=20)
+  close(first.volume/state(2*w.interval).volume,.5)
+}
+console.log("Free expansion OK")
+
+{
+  const {create,state}=await import('../docs/aerosol/index.js')
+  const w=create()
+  for(let i=0;i<500;i++){
+    const t=w.interval*i/100,s=state(t)
+    close(s.liquid+s.evaporated,6)
+    close(s.temperature+s.evaporated,s.absorbed)
+    assert.ok(s.liquid>=3&&s.liquid<=6)
+    if(i%5===0){
+      w.update(t)
+      close(w.root.getObjectByName('temperature').position.y,1.21+.894*s.temperature)
+      close(w.root.getObjectByName('pool').scale.y,.39*s.liquid)
+    }
+  }
+  for(let i=0;i<=4;i++){
+    const s=state(i*w.interval)
+    close(s.temperature,[0,-1,-2,-3,0][i])
+    close(s.liquid,[6,5,4,3,3][i])
+  }
+  w.update(w.interval,'liquid')
+  assert.ok(w.targets.liquid.children.filter(p=>p.visible&&p.geometry?.type==='TorusGeometry').length>=8)
+}
+console.log("Aerosol cooling OK")
+
+{
+  const {create,state}=await import('../docs/entropy/index.js')
+  const w=create()
+  const counts=[0,0,0,0,0]
+  for(let a=0;a<=4;a++)for(let b=0;b<=4-a;b++)
+    for(let c=0;c<=4-a-b;c++)counts[c+(4-a-b-c)]++
+  assert.deepEqual(state(0).ways,counts)
+  assert.equal(counts.reduce((a,b)=>a+b),35)
+  for(const [n,k] of [0,1,2,3,4,3,2,1,0].entries()){
+    w.update(n*w.interval)
+    const rings=Array.from({length:4},(_,i)=>w.root.getObjectByName('packet'+i))
+    assert.equal(rings.filter(o=>o.position.x>0).length,k)
+    assert.equal(new Set(rings.map(o=>o.position.toArray().join())).size,4)
+    const gold=rings[0].material
+    assert.equal(w.targets.ways.children.filter(o=>o.material===gold).length,counts[k])
+  }
+  for(let j=0;j<=320;j++){
+    w.update(j/20)
+    for(let i=0;i<4;i++){
+      const {x,y}=w.root.getObjectByName('packet'+i).position
+      if(y<1.83)assert.ok(Math.abs(Math.abs(Math.abs(x)-2.05)-.63)<1e-8)
+    }
+  }
+}
+console.log("Entropy OK")

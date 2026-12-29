@@ -6,6 +6,11 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  entropy:[1.28,4],
+  aerosol:[1.27,3.05],
+  freeexpansion:[1.53,4.17],
+  throttling:[1.4,4.51],
+  adiabatic:[1.2,1.94],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

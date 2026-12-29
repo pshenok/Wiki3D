@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+628 models · 2173 articles · 2046 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -353,6 +353,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 
 | Preview | Model source | Field | English articles |
 | --- | --- | --- | ---: |
+| <img width="84" alt="" src="docs/covers/aerosol.webp"> | [Aerosol cooling](docs/aerosol/index.js) | Phase changes | [3](docs/locales/en/aerosol.js) |
 | <img width="84" alt="" src="docs/covers/atwood.webp"> | [Atwood machine](docs/atwood/index.js) | Connected masses | [3](docs/locales/en/atwood.js) |
 | <img width="84" alt="" src="docs/covers/torque.webp"> | [Balancing torques](docs/torque/index.js) | Statics | [3](docs/locales/en/torque.js) |
 | <img width="84" alt="" src="docs/covers/ballarc.webp"> | [Ball in flight](docs/ballarc/index.js) | Projectile motion | [3](docs/locales/en/ballarc.js) |
@@ -363,10 +364,14 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/doppler.webp"> | [Doppler effect](docs/doppler/index.js) | Waves | [3](docs/locales/en/doppler.js) |
 | <img width="84" alt="" src="docs/covers/circuit.webp"> | [Electric circuit](docs/circuit/index.js) | Electricity | [4](docs/locales/en/circuit.js) |
 | <img width="84" alt="" src="docs/covers/emwave.webp"> | [Electromagnetic wave](docs/emwave/index.js) | Electromagnetism | [3](docs/locales/en/emwave.js) |
+| <img width="84" alt="" src="docs/covers/entropy.webp"> | [Entropy](docs/entropy/index.js) | Thermodynamics | [3](docs/locales/en/entropy.js) |
+| <img width="84" alt="" src="docs/covers/adiabatic.webp"> | [Fast compression and expansion](docs/adiabatic/index.js) | Thermodynamics | [3](docs/locales/en/adiabatic.js) |
 | <img width="84" alt="" src="docs/covers/buoyancy.webp"> | [Floating blocks](docs/buoyancy/index.js) | Fluid mechanics | [3](docs/locales/en/buoyancy.js) |
+| <img width="84" alt="" src="docs/covers/freeexpansion.webp"> | [Free expansion](docs/freeexpansion/index.js) | Thermodynamics | [3](docs/locales/en/freeexpansion.js) |
 | <img width="84" alt="" src="docs/covers/prism.webp"> | [Glass prism](docs/prism/index.js) | Optics | [3](docs/locales/en/prism.js) |
 | <img width="84" alt="" src="docs/covers/gyro.webp"> | [Gyroscope](docs/gyro/index.js) | Rotational dynamics | [3](docs/locales/en/gyro.js) |
 | <img width="84" alt="" src="docs/covers/helmholtz.webp"> | [Helmholtz resonator](docs/helmholtz/index.js) | Acoustics | [3](docs/locales/en/helmholtz.js) |
+| <img width="84" alt="" src="docs/covers/throttling.webp"> | [Joule–Thomson effect](docs/throttling/index.js) | Thermodynamics | [3](docs/locales/en/throttling.js) |
 | <img width="84" alt="" src="docs/covers/refraction.webp"> | [Light entering water](docs/refraction/index.js) | Optics | [4](docs/locales/en/refraction.js) |
 | <img width="84" alt="" src="docs/covers/speaker.webp"> | [Loudspeaker](docs/speaker/index.js) | Acoustics | [5](docs/locales/en/speaker.js) |
 | <img width="84" alt="" src="docs/covers/field.webp"> | [Magnetic field](docs/field/index.js) | Electromagnetism | [4](docs/locales/en/field.js) |
