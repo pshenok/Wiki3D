@@ -201,7 +201,7 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
 .lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
 .lock-levels>button{width:100%;color:var(--cyan)}
-.lock-quiz{scroll-margin-block:62px 6px}
+.lock-levels:has(.lock-quiz),.lock-quiz{scroll-margin-block:62px 6px}
 .lock-quiz>div{display:flex;gap:5px;margin-top:5px}
 .lock-quiz button{flex:1}
 .lock-quiz .gate-scrub{align-items:center;gap:8px}
@@ -212,7 +212,7 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-levels span{display:block;min-height:3em}
 #article:has(.lock-levels){container:lock-article / size}
 @container lock-article (max-height:340px){
-  .lock-quiz{scroll-margin-block-start:50px}
+  .lock-levels:has(.lock-quiz),.lock-quiz{scroll-margin-block-start:50px}
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article h2[tabindex]{font-size:24px;margin:3px 0}
   #article .eyebrow{font-size:11px}

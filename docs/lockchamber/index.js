@@ -235,7 +235,14 @@ function gateChallenge(panel,controls,caption,refresh){
     quiz.scrollIntoView({block:'nearest'})
   }
   start.onclick=()=>show(0)
-  back.onclick=()=>{show(-1);refresh(true,time);start.focus()}
+  back.onclick=()=>{
+    show(-1)
+    refresh(true,time)
+    // After scrolling the exercise, the start button can still be visible
+    // while all four stages are hidden behind the article toolbar.
+    start.focus({preventScroll:true})
+    panel.scrollIntoView({block:'nearest'})
+  }
   next.onclick=()=>show((round+1)%gateQuestions.length)
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
