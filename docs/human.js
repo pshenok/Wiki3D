@@ -281,6 +281,21 @@ reducedMotion.addEventListener('change',event=>{
 function showsHeartbeat(){
  return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
+function tapLobe([x,y]){
+ if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
+ const panel=article.querySelector('.lung-lobes')
+ if(!panel)return
+ // The complete shell shares the article key and can intercept taps
+ // along the fissures. Pick the nearest lobe on either side instead.
+ const name=pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
+ if(!name)return
+ if(!panel.hidden)return panel.querySelector('[data-lobe="'+name+'"]')?.click()
+ // From Both, use the same anatomical side and pose as a shared link.
+ selection=lobes[name][0]
+ lungStudy(panel,selection,name)
+ reset()
+ sync()
+}
 function lungStudy(panel,side,initial){
  panel.hidden=side!=='l'&&side!=='r'
  // Breathing and In body temporarily hide the isolated lung. Keep the
@@ -1329,17 +1344,7 @@ function release(e){
     space.classList.remove('drag');request()
     if(!dragged&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
-      // Pick only the lobe surfaces. The complete lung shell shares
-      // their article key and would intercept taps along the fissures.
-      if(focus==='lungs'&&engine&&view&&loadingReference.hidden){
-        const panel=article.querySelector('.lung-lobes:not([hidden])')
-        if(panel){
-          const [x,y]=local(e)
-          const name=pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
-          if(name)panel.querySelector('[data-lobe="'+name+'"]')?.click()
-          return
-        }
-      }
+      if(focus==='lungs')return tapLobe(local(e))
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)
