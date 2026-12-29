@@ -307,11 +307,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     },
     get position(){
       if(!studying)return null
-      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')}
+      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')+(slow?'':'-normal')}
     },
-    restore({percent,side,once:singleBeat=false}){
+    restore({percent,side,once:singleBeat=false,slow:slowMotion=true}){
       once=singleBeat
-      studying=slow=true
+      studying=true
+      slow=slowMotion
       playing=false
       phase=percent/100
       selected=side

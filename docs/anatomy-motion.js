@@ -41,6 +41,9 @@ export function sharedLesson(hash,key){
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
   const breathing=['lungs','diaphragm','trachea','bronchi'].includes(key)
+  // Older heart links always resumed in slow motion.
+  const normal=key==='heart'&&hash.endsWith('-normal')
+  if(normal)hash=hash.slice(0,-7)
   const once=(breathing||key==='heart')&&hash.endsWith('-once')
   if(once)hash=hash.slice(0,-5)
   const guided=!(breathing&&hash.endsWith('-plain'))
@@ -51,7 +54,7 @@ export function sharedLesson(hash,key){
     return {percent,withHeart:true}
   }
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
-    return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}
+    return {percent,once,slow:!normal,side:option==='left'?'Left':option==='right'?'Right':''}
   }
   if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
   if(breathing&&['in','out'].includes(mode)&&
