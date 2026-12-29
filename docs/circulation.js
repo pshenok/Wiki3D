@@ -253,13 +253,32 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  }
  return null
 }
+// A small four-chamber key keeps the upper and lower stops distinct
+// when the cell covers the whole heart. Mirror it with the body.
+export function chamberKey(step,{tx,ty,side},{rot,h,controlTop=h,overview,dock},cell){
+ const x=tx+side*26
+ const column=step.chamber.startsWith('Right')!==(rot[0]<0)?0:1
+ const active=column+(step.chamber.endsWith('ventricle')?2:0)
+ for(const y of [ty+36,ty-36]){
+   if(y+18>controlTop||y-18<(overview?.bottom??0)+4)continue
+   if(dock&&x+18>dock.left&&x-18<dock.right&&y+18>dock.top&&y-18<dock.bottom)continue
+   if(Math.abs(cell[0]-x)<34&&Math.abs(cell[1]-y)<33)continue
+   return {x,y,active}
+ }
+ return null
+}
 function chamberGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','chamber')
  group.innerHTML='<path stroke="#ffe0a0" stroke-width="1.5"/><text><tspan x="0" y="-2"/><tspan x="0" y="13"/></text>'
  svg.append(group)
  const [leader,label]=group.children
- let last
+ const key=document.createElementNS(svg.namespaceURI,'g')
+ key.setAttribute('stroke-width','1.5')
+ key.innerHTML='<path d="M-2 -2H-15Q-17 -18 -2 -13Z"/><path d="M2 -2H15Q17 -18 2 -13Z"/>'+
+   '<path d="M-2 2H-15Q-13 12 -2 15Z"/><path d="M2 2H15Q13 12 2 15Z"/>'
+ group.append(key)
+ let active,last
  return (point,layout,xy)=>{
    const step=circulation.steps.findLast(s=>layout.progress>=s.from)
    const anchor=step.chamber?xy(bloodPoint(step.at)):point
@@ -267,6 +286,18 @@ function chamberGuide(svg){
    group.setAttribute('display',pos?'inline':'none')
    if(!pos)return
    const {tx,ty,side}=pos
+   const icon=chamberKey(step,pos,layout,point)
+   key.setAttribute('display',icon?'inline':'none')
+   if(icon){
+     key.setAttribute('transform','translate('+icon.x+' '+icon.y+')')
+   }
+   if(icon&&active!==icon.active){
+     active=icon.active
+     for(const [i,part] of Array.from(key.children).entries()){
+       part.setAttribute('fill',i===active?'#ffbd49':'#142538')
+       part.setAttribute('stroke',i===active?'#fff4ce':'#90a6bc')
+     }
+   }
    if(last!==step){
      const [half,name]=step.chamber.split(' ')
      label.firstChild.textContent=half
@@ -313,7 +344,7 @@ function routeGuide(viewer){
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    exchange(progress,point,layout,dock)
-   chamber(point,{...layout,...controls},xy)
+   chamber(point,{...layout,...controls,dock},xy)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    const transfer=oxygenArrow(progress)

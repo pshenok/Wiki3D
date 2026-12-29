@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,chamberKey,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -612,6 +612,12 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       const point=project(bloodPoint(step.at),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
       const label=chamberLabel(step,point,layout)
       if(!step.chamber){assert.equal(label,null);continue}
+      const icon=chamberKey(step,label,layout,point)
+      assert.equal(icon.active,(yaw===0?[0,2,1,3]:[1,3,0,2])[chambers.indexOf(step)])
+      const dock={top:icon.y-20,bottom:icon.y+20,left:icon.x-20,right:icon.x+20}
+      assert.notEqual(chamberKey(step,label,{...layout,dock},point)?.y,icon.y)
+      assert.ok(icon.y+18<=h&&icon.x>=18&&icon.x<=w-18)
+      assert.equal(chamberKey(step,label,{...layout,controlTop:60,overview:{bottom:42}},point),null)
       const {side,tx,ty}=label
       assert.ok((tx-point[0])*side>=23)
       assert.ok(tx+61*side>=0&&tx+61*side<=w)
