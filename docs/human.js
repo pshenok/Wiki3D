@@ -360,6 +360,7 @@ function detailControls(){
      const brainOverlay=focus==='brain'&&[selection,value].every(part=>!part||part==='skull')
      if(brainOverlay&&selection===value)return
      if(inBody&&brainOverlay){
+       spin(false)
        selection=value
        sync()
        return
@@ -451,16 +452,20 @@ function detailControls(){
    panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span aria-hidden="true"></span></label><button aria-label="Reset skull opacity">Reset</button>'
    const slider=panel.querySelector('input')
    if(overlay)slider.dataset.opacity=overlay.opacity
+   // Hold the same angle while comparing layers, including on Reset.
+   const applyOpacity=()=>{
+     if(autoplay)spin(false)
+     updateSkull(panel)
+     request()
+   }
    slider.oninput=()=>{
      slider.dataset.opacity=slider.value
-     updateSkull(panel)
      previewMotion()
-     request()
+     applyOpacity()
    }
    panel.querySelector('button').onclick=()=>{
      delete slider.dataset.opacity
-     updateSkull(panel)
-     request()
+     applyOpacity()
    }
    group.after(panel)
  }
