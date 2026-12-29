@@ -536,7 +536,26 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.equal(structureContext(study,'brain','cerebellum').selected[0].referenceGeo,cerebella[0].referenceGeo)
   }
   const femaleHead=structureContext(femaleContext,'brain','skull').parts
-  for(const study of [skull,enclosed,femaleHead]){
+  const {sharedBrainCloseup}=await import('../docs/anatomy-detail.js')
+  const femaleBrain=sceneParts('organs','brain',false,'female')
+  for(const selection of ['','brainstem','cerebellum','skull']){
+    const hash='#brain@female'+(selection?'-'+selection:'')
+    assert.deepEqual(sharedBrainCloseup(hash),{sex:'female',selection})
+    const {parts}=detailView(femaleBrain,'brain',selection,false)
+    assert.equal(parts.length,selection==='skull'?6:selection?1:3)
+    for(const d of parts){
+      assert.ok(d.referenceGeo)
+      assert.equal(d.referenceGeo,femaleContext.find(part=>part.name===d.name).referenceGeo)
+    }
+  }
+  for(const opacity of [0,1,24,99,100]){
+    assert.deepEqual(sharedBrainCloseup('#brain@female-skull-'+opacity),{sex:'female',selection:'skull',opacity})
+  }
+  for(const suffix of ['-teeth','-','-skull-01','-skull-101','-brainstem-24','-skull-']){
+    assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)
+  }
+  const femaleOverlay=detailView(femaleBrain,'brain','skull',false).parts
+  for(const study of [skull,enclosed,femaleHead,femaleOverlay]){
     const original=study.map(d=>d.style.slice())
     for(const percent of [0,1,24,36,83,99,100,99,0,100]){
       const layer=skullLayer(study,percent)
@@ -549,7 +568,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
       layer.forEach(d=>{
         const source=study.find(part=>part.name===d.name)
         if(!d.cutaway)return assert.equal(d,source)
-        const biased=study===femaleHead&&d.name==='skull'&&percent>0&&percent<100
+        const biased=(study===femaleHead||study===femaleOverlay)&&d.name==='skull'&&percent>0&&percent<100
         assert.equal(d.frontShell,percent<100)
         assert.equal(d.depthBias,biased?.004:0)
         assert.equal(d.style[2],percent/100)

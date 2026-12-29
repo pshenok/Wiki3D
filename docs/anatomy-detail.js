@@ -154,14 +154,16 @@ export function detailView(items,key,selection,inBody){
   }
   if(key==='brain'){
     if(inBody)return {selection:'',parts:items}
-    const [cerebellum]=sceneParts('organs','cerebellum')
+    // Keep all six meshes in the same reference coordinate system.
+    const sex=items[0]?.referenceGeo?'female':'male'
+    const [cerebellum]=sceneParts('organs','cerebellum',false,sex)
     if(selection==='cerebellum')return {selection,parts:[cerebellum]}
     if(selection==='brainstem')return {selection,parts:items.filter(d=>d.name==='brainstem')}
     // Group the three original meshes as one article for close-up rendering.
     const parts=[...items,{...cerebellum,key:'brain'}]
     if(selection==='skull'){
       // Keep the same smooth brain when the translucent bones are added.
-      for(const bone of sceneParts('skeleton','skull')){
+      for(const bone of sceneParts('skeleton','skull',false,sex)){
         parts.push({...bone,surfaceKey:'brain',cutaway:true,style:[1,'94c6e0',.24,1]})
       }
       return {selection,parts}
@@ -387,6 +389,12 @@ export function skullLayer(parts,percent){
 // At full opacity the brain is absent from the rendered layer.
 export function skullTarget(parts){
   return parts.some(d=>d.key==='brain')?'brain':'skull'
+}
+export function sharedBrainCloseup(hash){
+  const match=/^#brain@female(?:-(brainstem|cerebellum|skull(?:-(100|[1-9]?\d))?))?$/.exec(hash)
+  if(!match)return
+  if(match[2]!==undefined)return {sex:'female',selection:'skull',opacity:Number(match[2])}
+  return {sex:'female',selection:match[1]??''}
 }
 export function sharedSkull(hash){
   const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)

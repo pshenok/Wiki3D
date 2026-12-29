@@ -15,7 +15,7 @@ import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {skullLayer,skullTarget,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
+import {skullLayer,skullTarget,sharedBrainCloseup,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -288,8 +288,9 @@ function detailControls(){
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
  const overlay=focus==='brain'?sharedSkull(location.hash):null
- const context=overlay??sharedBody(location.hash,focus)
- if(context?.sex){sex=context.sex;inBody=true}
+ const isolated=focus==='brain'?sharedBrainCloseup(location.hash):null
+ const context=isolated??overlay??sharedBody(location.hash,focus)
+ if(context?.sex){sex=context.sex;inBody=!isolated}
  selection=context?.selection??sharedStudy(location.hash,focus)??pairedArticles.get(focus)??''
  if(focus==='pelvis'&&selection)sex=selection
  const eggPath=eggPathOrgans.includes(focus)
@@ -453,7 +454,7 @@ function detailControls(){
    panel.className='skull-opacity'
    panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span aria-hidden="true"></span></label><button aria-label="Reset skull opacity">Reset</button>'
    const slider=panel.querySelector('input')
-   if(overlay)slider.dataset.opacity=overlay.opacity
+   if(context?.opacity!==undefined)slider.dataset.opacity=context.opacity
    // Hold the same angle while comparing layers, including on Reset.
    const applyOpacity=()=>{
      if(autoplay)spin(false)
@@ -580,7 +581,7 @@ function updateSkull(panel){
    locator.select(A[target].name)
  }
  const copy=article.querySelector('.copyLink')
- const prefix=inBody?'@body-'+sex+'-skull':'@skull'
+ const prefix=inBody?'@body-'+sex+'-skull':sex==='female'?'@female-skull':'@skull'
  if(copy)copy.dataset.study=prefix+(inBody||slider.dataset.opacity!==undefined?'-'+value:'')
  lastDraw=''
 }
@@ -616,7 +617,7 @@ function sync(){
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
- const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
+ const body=(!focus||inBody||focus==='brain'||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
  const displayLayer=!seam.hidden?'muscles':layer
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
  const pair=side?pairedContext(items,focus,side):null
@@ -724,6 +725,9 @@ function sync(){
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
  }else if(focus==='pelvis'||inBody&&sex==='female'){
    frame=bounds(focus,items.filter(d=>d.key===focus))
+ }else if(focus==='brain'&&!inBody&&sex==='female'){
+   frame=bounds(focus,items)
+   if(copy)copy.dataset.study='@female'+(selection?'-'+selection:'')
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  motionScene?.guide?.remove()
