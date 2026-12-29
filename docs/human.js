@@ -302,6 +302,8 @@ function lungStudy(panel,side,initial){
      button.dataset.lobe=name
      setPressed(button,name===initial)
      button.onclick=()=>{
+       // Hold the same angle while comparing highlighted lobes.
+       if(autoplay)spin(false)
        const active=panel.querySelector('[aria-pressed=true]')
        if(active)setPressed(active,false)
        setPressed(button,active!==button)
