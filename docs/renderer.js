@@ -306,7 +306,10 @@ export function sceneParts(layer,key,inBody=false,sex='male') {
       q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
-    const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
+    // The cerebellum has its own article. Include it in the whole brain
+    // using the current body's mesh before fading the surrounding anatomy.
+    const active=d.key===key || (inBody && key==='brain' && d.key==='cerebellum') ||
+      (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
     if(key) {
       if(active){
         const [id,col]=d.styles[articleLayer(key)]||[1,d.color]

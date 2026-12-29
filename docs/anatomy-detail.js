@@ -150,12 +150,8 @@ export function detailView(items,key,selection,inBody){
     return {selection,parts}
   }
   if(key==='brain'){
+    if(inBody)return {selection:'',parts:items}
     const [cerebellum]=sceneParts('organs','cerebellum')
-    if(inBody){
-      const parts=items.filter(d=>d.key!=='cerebellum')
-      parts.unshift(cerebellum)
-      return {selection:'',parts}
-    }
     if(selection==='cerebellum')return {selection,parts:[cerebellum]}
     if(selection==='brainstem')return {selection,parts:items.filter(d=>d.name==='brainstem')}
     // Group the three original meshes as one article for close-up rendering.

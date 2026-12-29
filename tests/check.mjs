@@ -513,7 +513,18 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
   assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
   assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
-  const femaleHead=structureContext(sceneParts('organs','brain',true,'female'),'brain','skull').parts
+  const femaleContext=sceneParts('organs','brain',true,'female')
+  for(const scene of [context,femaleContext]){
+    const study=detailView(scene,'brain','',true).parts
+    const cerebella=study.filter(d=>d.name==='cerebellum')
+    assert.equal(cerebella.length,1)
+    assert.equal(cerebella[0],scene.find(d=>d.name==='cerebellum'))
+    assert.equal(!!cerebella[0].referenceGeo,scene===femaleContext)
+    assert.deepEqual(cerebella[0].style.slice(2),[1,0])
+    assert.equal(structureContext(study,'brain','brainstem').parts.find(d=>d.name==='cerebellum').style[2],.24)
+    assert.equal(structureContext(study,'brain','cerebellum').selected[0].referenceGeo,cerebella[0].referenceGeo)
+  }
+  const femaleHead=structureContext(femaleContext,'brain','skull').parts
   for(const study of [skull,enclosed,femaleHead]){
     const original=study.map(d=>d.style.slice())
     for(const percent of [0,1,24,36,83,99,100,99,0,100]){
