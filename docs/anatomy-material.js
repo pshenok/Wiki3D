@@ -157,6 +157,10 @@ void main(){
    vec3 edge=vec3(.29,.42,.56)*side*side+vec3(.09,.13,.16)*rim;
    if(stomach){
      // A broad reflection with a narrow core follows the convex wall.
+     // A low, diffuse reflection separates the underside from the
+     // inner bend while the organ turns.
+     float underside=sat(dot(coat,normalize(vec3(.08,-.94,.33))));
+     reflected+=vec3(.155,.086,.079)*pow(underside,12.);
      float wall=sat(dot(coat,normalize(vec3(.29,.27,.918))));
      reflected+=vec3(1.,.94,.93)*(.11*pow(wall,20.)+.29*pow(wall,128.));
    }

@@ -1979,14 +1979,17 @@ console.log('Subject and progress filters OK')
   }
   // The stomach wall has a directional reflection. A grey teaching
   // overlay should retain its neutral material even at the same angle.
-  function gastricLift(x){
-    const vertices=plane.vertices.map((v,i)=>[x,.27,.918][i%7-3]??v)
+  function gastricLift(x,y=.27,z=.918){
+    const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
     const part={...plane,vertices,key:'stomach',styles:{organs:plane.style}}
     engine.draw([part],view)
     const bright=frame[1]
     engine.draw([{...part,key:'other'}],view)
     return bright-frame[1]
   }
+  // Keep the lower reflection softer than the main highlight.
+  const underside=gastricLift(.08,-.94,.33)
+  assert.ok(underside>6&&underside<gastricLift(.29)/2)
   assert.ok(gastricLift(.29)>45)
   assert.ok(gastricLift(-.29)<0)
   // A translucent shell behind an opaque surface cannot affect its grain.

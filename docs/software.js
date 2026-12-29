@@ -91,9 +91,11 @@ function project(item, view, w, h, dst) {
         const wall=pow4(sat(.29*nx+.27*ny+.918*nz))
         const band=pow4(wall),core=pow4(band)
         const sheen=(.11*band*wall+.29*core*core)*shadow
-        r=r*.95+sheen
-        g=g*.84+.94*sheen
-        b=b*.87+.93*sheen
+        const underside=pow4(sat(.08*nx-.94*ny+.33*nz))
+        const bounce=underside*underside*underside*shadow
+        r=r*.95+sheen+.155*bounce
+        g=g*.84+.94*sheen+.086*bounce
+        b=b*.87+.93*sheen+.079*bounce
       }
       if (kind===7) {
         const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65
