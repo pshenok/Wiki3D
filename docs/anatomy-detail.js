@@ -435,7 +435,9 @@ function boneContext(items,key,selection){
     if(!bones.includes(d))return d
     const style=d.style.slice()
     style[1]=colours.get(d.name)??'738595'
-    return {...d,style,paintedBone:key==='spine'&&colours.has(d.name)}
+    // Preserve the cool backdrop as well as the selected jaw or teeth.
+    // Mixing ivory into all three flattens the contrast on small screens.
+    return {...d,style,paintedBone:key==='skull'||colours.has(d.name)}
   })
   return {parts,selected:detail.parts}
 }

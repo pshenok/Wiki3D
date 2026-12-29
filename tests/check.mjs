@@ -425,6 +425,17 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     for(const part of parts)assert.deepEqual(located.parts.find(d=>d.name===part.name).style,part.style)
     assert.equal(located.parts.length,context.length)
     assert.deepEqual(context.map(d=>d.style),styles)
+    for(const sex of ['male','female']){
+      const source=sceneParts('skeleton','skull',true,sex)
+      const study=structureContext(source,'skull',name)
+      const painted=study.parts.filter(d=>d.paintedBone)
+      assert.deepEqual(painted.map(d=>d.name).sort(),['mandible','skull','teeth'])
+      for(const d of painted){
+        const selected=parts.find(p=>p.name===d.name)
+        assert.equal(d.style[1],selected?.style[1]??'738595')
+      }
+      assert.ok(!source.some(d=>d.paintedBone))
+    }
     const body=detailView(context,'skull',name,true)
     assert.equal(body.parts,context)
     assert.equal(body.selection,'')
