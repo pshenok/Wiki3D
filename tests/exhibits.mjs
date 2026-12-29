@@ -400,3 +400,116 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/avogadro/index.js')
+  const w=create()
+  const a=[0,1,2].map(k=>state(k,0,0))
+  close(a[0].pressure,a[1].pressure)
+  close(a[2].pressure,2*a[0].pressure)
+  close(a[0].speed,2*a[1].speed)
+  close(a[0].mass*a[0].speed**2,a[1].mass*a[1].speed**2)
+  for(const [k,p] of Object.values(w.targets).entries()){
+    const g=p.children[0]
+    assert.equal(g.children.filter(m=>m.geometry?.type==='SphereGeometry').length,a[k].count)
+    close(g.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*a[k].pressure))
+    for(let i=0;i<a[k].count;i++){
+      const s=state(k,i,0),next=state(k,i,.0001)
+      close(Math.hypot(...next.position.map((v,j)=>v-s.position[j]))/.0001,s.speed)
+      for(let j=0;j<30;j++){
+        const [x,y,z]=state(k,i,j*.63).position
+        assert.ok(Math.abs(x)<.76&&Math.abs(y)<1.07&&Math.abs(z)<.53)
+      }
+    }
+  }
+}
+console.log("Counting gas particles OK")
+
+{
+  const {create,state}=await import('../docs/partialpressure/index.js')
+  const w=create()
+  const a=[0,1,2].map(k=>state(k,0,0))
+  close(a[0].pressure+a[1].pressure,a[2].pressure)
+  close(a[0].pressure,.8)
+  close(a[1].pressure,.2)
+  assert.equal(Array.from({length:20},(_,i)=>state(2,i,0)).filter(s=>s.oxygen).length,4)
+  close(28*a[0].speed**2,32*a[1].speed**2)
+  for(const [k,p] of Object.values(w.targets).entries()){
+    const g=p.children[0]
+    assert.equal(g.children.filter(m=>m.geometry?.type==='SphereGeometry').length,a[k].count)
+    close(g.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*a[k].pressure))
+    for(let i=0;i<a[k].count;i++){
+      const s=state(k,i,0),next=state(k,i,.0001)
+      close(Math.hypot(...next.position.map((v,j)=>v-s.position[j]))/.0001,s.speed)
+      for(let j=0;j<30;j++){
+        const [x,y,z]=state(k,i,j*.63).position
+        assert.ok(Math.abs(x)<.76&&Math.abs(y)<1.07&&Math.abs(z)<.53)
+      }
+    }
+  }
+}
+console.log("Partial pressures OK")
+
+{
+  const {create,state}=await import('../docs/realgas/index.js')
+  const w=create()
+  const [a,b,c]=[0,1,2].map(state)
+  assert.ok(a.z>.99&&a.z<1&&b.z<.75&&c.z>1.4)
+  for(const [i,p] of Object.values(w.targets).entries()){
+    const s=state(i)
+    close(s.pressure+s.pull,s.excluded)
+    close(p.getObjectByName('needle').rotation.z,Math.PI*(.67-.67*s.z))
+  }
+  for(let k=0;k<45;k++){
+    w.update(k*.22)
+    const dots=w.targets.crowded.children[0].children.filter(m=>m.geometry?.type==='SphereGeometry')
+    assert.equal(dots.length,48)
+    for(const [i,d] of dots.entries()){
+      const {x,y,z}=d.position
+      assert.ok(Math.abs(x)<.726&&Math.abs(y)<1.046&&Math.abs(z)<.53)
+      for(let j=0;j<i;j++)assert.ok(d.position.distanceTo(dots[j].position)>.328)
+    }
+  }
+}
+console.log("Real gases OK")
+
+{
+  const {create,state}=await import('../docs/dissolvedgas/index.js')
+  const w=create()
+  for(let j=0;j<=3;j++){
+    const t=j*w.interval,s=state(t)
+    w.update(t)
+    close(s.fraction,[.25,.5,.125,.25][j])
+    close(s.dissolved,16*s.fraction)
+    close(s.excess,0)
+    const count=w.targets.solution.children.filter(p=>p.name==='dissolved'&&p.visible)
+    assert.equal(count.length,s.dissolved)
+    assert.equal(w.targets.mix.children.filter(p=>p.material===count[0].material).length,s.fraction*8)
+  }
+  for(const [q,way] of [[.52,-1],[1.52,1],[2.52,-1]]){
+    w.update(w.interval*q)
+    const scale=k=>w.root.getObjectByName(k).scale.y
+    assert.equal(Math.sign(scale('up')-scale('down')),way)
+  }
+}
+console.log("Dissolved gas OK")
+
+{
+  const {create,state}=await import('../docs/zfactor/index.js')
+  const w=create()
+  for(let i=0;i<300;i++){
+    const t=w.interval*i/100,s=state(t)
+    w.update(t)
+    const volume=k=>(w.targets[k].getObjectByName('piston').position.y+1.522)/.279
+    close(volume('ideal'),10)
+    close(volume('reading')/volume('ideal'),s.z)
+    if(i%100===0){
+      close(s.z,[1,.8,1.2][i/100])
+      const code=place=>[...'abcdefg'].filter(key=>w.root.getObjectByName(place+key).visible).join('')
+      assert.equal(code('whole'),['bc','abcdef','bc'][i/100])
+      assert.equal(code('tenth'),['abcdef','abcdefg','abdeg'][i/100])
+    }
+    assert.ok(s.z>=.8-1e-9&&s.z<=1.2+1e-9)
+  }
+}
+console.log("Gas compressibility factor OK")

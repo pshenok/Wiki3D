@@ -6,6 +6,11 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  zfactor:[1.29,2.57],
+  dissolvedgas:[1.28,2.63],
+  realgas:[1.5,0.68],
+  partialpressure:[1.56,0.07],
+  avogadro:[1.5,0.05],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],
