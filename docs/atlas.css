@@ -145,6 +145,8 @@ h1{max-width:6.4em;text-wrap:balance}
 .gas-study button:first-child[aria-pressed=true]{background:#39d9e2}
 .gas-study button:nth-child(2)[aria-pressed=true]{background:#ffb94d}
 .gas-study span{display:block;min-height:3em}
+.signal-control{display:flex;align-items:center;gap:8px;font-size:14px;color:#bceef2;margin-top:6px}
+.signal-control input{appearance:auto;flex:1;min-width:0;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 /* Keep the explanation in view when comparing two eye settings. */
 @media(orientation:portrait) and (max-height:600px){
   #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}

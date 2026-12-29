@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {create as humanEye} from '../docs/eye/index.js'
+import {create as humanEye,seekSignal,signalPercent} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -196,6 +196,17 @@ for(const s of [-1,1]){
         assert.ok(Math.abs(ringVertex.dot(up)-pin)<labelClearance)
       }
     }
+  }
+  for(let percent=0;percent<=100;percent++){
+    const t=seekSignal(percent)
+    assert.equal(signalPercent(t),percent)
+    assert.equal(signalPercent(t+3*model.interval),percent)
+    if(percent)assert.ok(t>seekSignal(percent-1))
+    if(percent%50===0)close(t,percent/50*model.interval)
+    model.update(t,'nerve')
+    const point=signal.position.clone()
+    model.update(model.timeForView(t,'nerve',''))
+    close(signal.position.distanceTo(point),0)
   }
   // A paused signal must stay on the same nerve fibers when zooming in.
   for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){

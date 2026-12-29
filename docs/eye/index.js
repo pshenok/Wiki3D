@@ -42,6 +42,17 @@ const progress=t=>t/interval+1e-9
 const status=t=>Math.floor(progress(t))%7
 const nerveStage=t=>Math.floor(progress(t))%3
 
+// Skip the reading holds when dragging. The three Step positions sit
+// at the start, midpoint and end of the lesson slider.
+const travel=t=>Math.max(0,(progress(t)%1-.45)/.55)
+export const signalPercent=t=>Math.round(50*Math.min(2,nerveStage(t)+travel(t)))
+export function seekSignal(percent){
+  const step=percent/50
+  if(Number.isInteger(step))return step*interval
+  const start=Math.floor(step)
+  return (start+.45+.55*(step-start))*interval
+}
+
 // The isolated nerve repeats only the last three stops. Preserve the
 // fraction between stops when switching views during playback.
 function signalTime(t,from,to){
@@ -111,11 +122,26 @@ const comparisons={
 function articleDiagram(article,id,refresh){
   if(id==='nerve'){
     const label=article.querySelector('.latin')
-    const captions=['A signal leaves the retina','It travels along nerve fibers','It continues toward the brain']
+    const captions=['A signal leaves the retina','It travels along nerve fibers','It heads toward the brain']
+    const panel=document.createElement('label')
+    panel.className='eye-comparison signal-control'
+    panel.innerHTML='Retina<input type="range" min="0" max="100" aria-label="Signal progress along the optic nerve">To brain'
+    label.after(panel)
+    const slider=panel.querySelector('input')
+    let currentTime=0
+    slider.onpointerdown=()=>refresh(true,currentTime)
+    slider.oninput=()=>refresh(true,seekSignal(slider.valueAsNumber))
+    slider.onblur=()=>refresh(false)
     return (time,shown,playing)=>{
+      currentTime=time
+      if(panel.hidden!==!shown)panel.hidden=!shown
       if(!shown)return
       const text=captions[nerveStage(time)]
-      const live=playing?'off':'polite'
+      const percent=signalPercent(time)
+      if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+      const description=percent+'%, '+text
+      if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
+      const live=playing||document.activeElement===slider?'off':'polite'
       if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
       if(label.textContent!==text)label.textContent=text
     }
@@ -285,7 +311,7 @@ export function create(){
   function traceSignal(t,id){
     const close=id==='nerve'
     const stage=close?nerveStage(t):status(t)-4
-    const u=Math.max(0,(progress(t)%1-.45)/.55)
+    const u=travel(t)
     signal.visible=close||(!id&&(stage>0||stage===0&&u>0))
     if(!signal.visible)return
     // Keep the first whole-eye stop between the sclera and the label pin.
@@ -440,7 +466,7 @@ export function create(){
     crystal.visible=!!id
     halfLens.visible=!id
     const phase=Math.min(status(t),4)
-    const u=Math.max(0,(progress(t)%1-.45)/.55)
+    const u=travel(t)
     for(const {pulse,curve,stops} of flashes){
       const start=stops[phase],end=stops[phase+1]??start
       pulse.position.copy(curve.getPoint(start+u*(end-start)))
