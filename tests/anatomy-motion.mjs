@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorption,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorption,chewing,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -772,6 +772,26 @@ export function checkSwallowMesh(vertices,indices){
 }
 
 // The marker changes only inside the stomach and rewinds with the bite.
+// Food stays between the teeth as the lower row rises. Scrubbing
+// backwards must restore the same bite without replaying the animation.
+{
+  const paused=chewing(.02)
+  assert.equal(paused.gap,5)
+  assert.equal(chewing(.06).gap,5)
+  assert.equal(chewing(.04).gap,16)
+  assert.ok(chewing(0).spacing<chewing(0).radius)
+  assert.ok(chewing(.08).spacing>2*chewing(.08).radius)
+  let previous=chewing(0)
+  for(let i=1;i<100;i++){
+    const bite=chewing(i/1000)
+    assert.ok(bite.height*2<=bite.gap)
+    assert.ok(bite.spacing>=previous.spacing&&bite.radius<=previous.radius)
+    assert.ok(bite.opacity>0&&bite.opacity<=previous.opacity)
+    previous=bite
+  }
+  for(const t of [.10,.12,.18,.34,1])assert.equal(chewing(t),null)
+  assert.deepEqual(chewing(.02),paused)
+}
 for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
 {
   const paused=colonMix(.74)

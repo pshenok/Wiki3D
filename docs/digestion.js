@@ -229,6 +229,42 @@ export function colonMix(progress){
   const fill=`rgb(${218-98*firm},${117-46*firm},${9+33*firm})`
   return {angle:0,offset:3*(1-firm),radius:1.5*(1-firm),size:16,contrast:1,fill}
 }
+// Two slow bites illustrate crushing before the swallow. Keep the upper
+// teeth fixed and let the food ride on the moving lower row.
+export function chewing(t){
+  if(t<0||t>=.10)return null
+  const pulse=Math.sin(Math.PI*Math.min(t,.08)/.04)**2
+  const crush=start=>Math.max(0,Math.min(1,(t-start)/.01))
+  const split=(crush(.01)+crush(.05))/2
+  const gap=16-11*pulse
+  const height=Math.min(gap/2,6-3*split)
+  return {gap,height,spacing:2+7*split,radius:7-3.5*split,opacity:Math.min(1,(.10-t)/.02)}
+}
+function chewingGuide(callout){
+  const group=document.createElementNS(callout.namespaceURI,'g')
+  const teeth='<path fill="#fff7e5" stroke="#132536" stroke-width="1.3" d="M-15 0V-6Q-10 -10 -5 -6V0Q-10 4 -15 0ZM-5 0V-6Q0 -10 5 -6V0Q0 4 -5 0ZM5 0V-6Q10 -10 15 -6V0Q10 4 5 0Z"/>'
+  group.innerHTML=teeth+teeth+'<g fill="#ffb52e">'+('<ellipse/>').repeat(3)+'</g>'
+  callout.append(group)
+  const [,lower,pieces]=group.children
+  return (progress,{tx,ty,side},width,{w,h,mobile,compactLandscape})=>{
+    const state=chewing(progress)
+    const x=tx+side*width/2,y=ty+22
+    const nearTools=mobile&&!compactLandscape&&y-10<137
+    const visible=state&&x>=17&&x<=w-(nearTools?72:17)&&y+30<h-(compactLandscape?47:68)
+    group.setAttribute('display',visible?'inline':'none')
+    if(!visible)return
+    const {gap,height,spacing,radius,opacity}=state
+    group.setAttribute('transform','translate('+x+' '+y+')')
+    group.setAttribute('opacity',opacity)
+    lower.setAttribute('transform','translate(0 '+(gap+4)+') scale(1 -1)')
+    for(const [i,piece] of Array.from(pieces.children).entries()){
+      piece.setAttribute('cx',(i-1)*spacing)
+      piece.setAttribute('cy',gap+2-height)
+      piece.setAttribute('rx',radius)
+      piece.setAttribute('ry',height)
+    }
+  }
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -246,6 +282,7 @@ function foodGuide(viewer){
   marker.append(churn)
   const [outline,next,trail,callout]=svg.children
   const [leader,label]=callout.children
+  const chew=chewingGuide(callout)
   const transfer=document.createElementNS(svg.namespaceURI,'g')
   transfer.setAttribute('stroke','#092036')
   transfer.setAttribute('stroke-width','1.5')
@@ -338,6 +375,7 @@ function foodGuide(viewer){
     const pos=foodLabel(x,y,width,count,layout,below)
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
+    chew(progress,pos,width,layout)
     const {tx,ty,side}=pos
     label.setAttribute('text-anchor',side>0?'start':'end')
     Array.from(label.children).forEach((row,i)=>{
