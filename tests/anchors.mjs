@@ -13,6 +13,20 @@ import assert from 'node:assert/strict'
   const {enamel,dentin}=tooth.targets
   const lining=enamel.children.find(m=>dentin.children.some(n=>n.geometry===m.geometry))
   assert.ok(lining)
+  // The two blue brackets sit just in front of the cut. They are
+  // annotations and must never become part of the closed shell.
+  const marks=tooth.root.getObjectByName('Enamel widths')
+  assert.equal(marks.parent,tooth.root)
+  const widths=marks.children[0].geometry.attributes.position
+  const cusp=new T.Box3(),neck=new T.Box3()
+  for(let i=0;i<widths.count;i++){
+    const p=new T.Vector3().fromBufferAttribute(widths,i)
+    assert.ok(p.z>0&&p.z<.08)
+    const box=p.y>2?cusp:neck
+    box.expandByPoint(p)
+  }
+  assert.ok(cusp.max.y-cusp.min.y>2*(neck.max.x-neck.min.x))
+  assert.ok(neck.max.x-neck.min.x>.15)
   // Match shared edges across the separate materials, including the thin
   // rim at the neck. Ignore collapsed triangles at the crown's center.
   const edges=new Map()
@@ -49,7 +63,9 @@ import assert from 'node:assert/strict'
     }
   }
   for(const id of ['','enamel','root','enamel','dentin','pulp','enamel','']){
+    marks.visible=true
     tooth.update(1,id)
+    assert.equal(marks.visible,false)
     assert.equal(lining.visible,id==='enamel')
     if(id==='enamel')assert.ok(enamel.visible&&!dentin.visible)
     if(!id)assert.ok(enamel.visible&&dentin.visible)

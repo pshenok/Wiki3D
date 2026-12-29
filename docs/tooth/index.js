@@ -4,7 +4,7 @@ const {cos,sin,PI}=Math
 // Enamel thins toward the neck. https://pmc.ncbi.nlm.nih.gov/articles/PMC2238781/
 export const enamelViews=[
   {label:'Outside',hint:'Find the bumps that help crush food.',yaw:PI-.15,pitch:.95,zoom:1.09},
-  {label:'Cut edge',hint:'The white layer gets thinner toward the tooth’s neck.',yaw:0,pitch:0,zoom:1.09},
+  {label:'Cut edge',hint:'Compare the blue marks. Enamel thins toward the neck.',yaw:0,pitch:0,zoom:1.09},
   {label:'Inside',hint:'The shaded surface fits over the dentin.',yaw:.1,pitch:-1.22,zoom:1.09}
 ]
 
@@ -16,7 +16,7 @@ export function enamelViewAt(yaw,pitch){
 // A two-rooted molar cut through its long axis. A rounded crown transitions
 // into two tapered roots. Soft tissue and vessel widths are enlarged.
 export function create(){
-  const {root,targets,part,paint,oval,tube,sheet,batch,show,camera}=scene()
+  const {root,targets,part,group,paint,oval,tube,sheet,batch,show,camera}=scene()
   const enamel=part('enamel',[-1.53,2.24,0])
   const dentin=part('dentin',[1.26,1.52,.024])
   const pulp=part('pulp',[-.35,1.04,.13])
@@ -84,6 +84,21 @@ export function create(){
   const lining=boundary.clone()
   lining.material=paint(0x92a8bc,{roughness:.68})
   enamel.add(lining)
+  // Span the actual cut-face vertices near a cusp and near the neck.
+  // These marks compare the two widths without implying a measured scale.
+  const marks=group()
+  marks.name='Enamel widths'
+  const ink=paint(0x064664,{roughness:1})
+  for(const [a,b] of [[31,30],[8,8]]){
+    const start=outer.getPoint(a/44),end=inner.getPoint(b/44)
+    const offset=end.clone().sub(start).normalize().multiplyScalar(.085)
+    const line=(p,q)=>tube(marks,[[p.x,p.y,.041],[q.x,q.y,.041]],.026,ink,1,8)
+    line(start,end)
+    for(const p of [start,end]){
+      line({x:p.x-offset.y,y:p.y+offset.x},{x:p.x+offset.y,y:p.y-offset.x})
+    }
+  }
+  batch(marks)
   const frames={
     enamel:[0,1.54,-.68,4.86,-.37,.66],
     dentin:[0,-.28,-.33,6.93,-.29,.21],
@@ -93,6 +108,7 @@ export function create(){
   function update(t=0,id=''){
     show(id,id==='root'?['dentin']:[])
     lining.visible=id==='enamel'
+    marks.visible=false
     root.rotation.y=.232*sin(t*.48)
   }
   function view(id,aspect=1){
@@ -129,6 +145,7 @@ export function create(){
     // change the visible surface without a preset button click.
     draw.camera=(yaw,pitch)=>{
       const index=enamelViewAt(yaw-root.rotation.y,pitch)
+      marks.visible=index===1
       if(index===previous)return
       previous=index
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
