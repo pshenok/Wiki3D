@@ -25,14 +25,17 @@ export function jawMask({name,vertices,indices}){
   return Uint8Array.from(parent,i=>Number(moving.has(root(i))))
 }
 
-const pivotY=1.578,pivotZ=-.007
-export function jawPose(progress){
+// Approximate joint and chin landmarks in each mesh's own coordinates.
+const standard={y:1.578,z:-.007,chinY:1.524,chinZ:.073}
+const female={y:1.586,z:0,chinY:1.526,chinZ:.069}
+export function jawPose(progress,pivot=standard){
   const opening=(1-Math.cos(progress*2*Math.PI))/2
   const glide=opening*opening
-  return {angle:.36*opening,y:pivotY-.004*glide,z:pivotZ+.009*glide}
+  return {angle:.36*opening,y:pivot.y-.004*glide,z:pivot.z+.009*glide}
 }
 
 export function jawScene(parts){
+  const pivot=parts[0]?.referenceGeo?female:standard
   const groups=[]
   const items=parts.map(d=>{
     if(d.name!=='mandible'&&d.name!=='teeth')return d
@@ -58,13 +61,13 @@ export function jawScene(parts){
   return {
     items,
     move(progress){
-      const pose=jawPose(progress)
+      const pose=jawPose(progress,pivot)
       const c=Math.cos(pose.angle),s=Math.sin(pose.angle)
       for(const {source,vertices,mask} of groups){
         if(!pose.angle){vertices.set(source);continue}
         for(let i=0;i<source.length;i+=7){
           if(!mask[i/7])continue
-          const y=source[i+1]-pivotY,z=source[i+2]-pivotZ
+          const y=source[i+1]-pivot.y,z=source[i+2]-pivot.z
           vertices[i+1]=pose.y+y*c-z*s
           vertices[i+2]=pose.z+y*s+z*c
           const ny=source[i+4],nz=source[i+5]
@@ -81,7 +84,7 @@ export const jawMotion={
   guide:jawGuide,name:'jaw',label:'Move jaw',mid,yaw:-1.16,
   // Centre the vertical glide at high zoom. Keep the same depth so
   // the near joint clears the zoom buttons in either side view.
-  target:jointTarget([0,(pivotY+jawPose(.5).y)/2,mid[2]]),
+  target:jointTarget([0,(standard.y+jawPose(.5).y)/2,mid[2]]),
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   keywords:'opening closing mouth chewing',
   steps:[
@@ -95,18 +98,17 @@ export const jawMotion={
 
 // Follow the front of the chin with the same rotation and glide as the
 // lower jaw. The midline landmark is rounded from the two source meshes.
-export function chinAt(progress){
-  const pose=jawPose(progress)
-  const y=1.524-pivotY,z=.073-pivotZ
+export function chinAt(progress,pivot=standard){
+  const pose=jawPose(progress,pivot)
+  const y=pivot.chinY-pivot.y,z=pivot.chinZ-pivot.z
   const c=Math.cos(pose.angle),s=Math.sin(pose.angle)
   return [0,pose.y+y*c-z*s,pose.z+y*s+z*c]
 }
-const chinPath=Array.from({length:21},(_,i)=>chinAt(i/40))
 
 // Side-view detail in local SVG units. Reflect the entire diagram when
 // viewing the other side so both the glide and rotation change direction.
-export function jointDetail({angle,y,z}){
-  return {x:14-(z-pivotZ)*3200,y:-20+(pivotY-y)*3200,turn:15-angle*180/Math.PI}
+export function jointDetail({angle,y,z},pivot=standard){
+  return {x:14-(z-pivot.z)*3200,y:-20+(pivot.y-y)*3200,turn:15-angle*180/Math.PI}
 }
 
 // Follow translation alone. The chin also swings about the joint and
@@ -121,7 +123,10 @@ export function glideArrow(progress){
 
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
-function jawGuide(viewer){
+function jawGuide(viewer,sex){
+  const pivot=sex==='female'?female:standard
+  const chin=t=>chinAt(t,pivot)
+  const chinPath=Array.from({length:21},(_,i)=>chin(i/40))
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
   svg.setAttribute('width','100%')
@@ -168,9 +173,9 @@ function jawGuide(viewer){
       const opacity=Math.min(1,Math.max(0,(Math.abs(side)-.45)*4))
       group.setAttribute('opacity',opacity)
       if(!opacity)return
-      const x=Math.sign(side)*.045,pose=jawPose(progress)
+      const x=Math.sign(side)*.045,pose=jawPose(progress,pivot)
       const radius=Math.max(9,.012*scale)
-      const start=project([x,pivotY,pivotZ]),now=project([x,pose.y,pose.z])
+      const start=project([x,pivot.y,pivot.z]),now=project([x,pose.y,pose.z])
       const sign=Math.sign(side)
       const factor=Math.min(1.4,w/420,h/335)
       const dx=w/2+sign*Math.min(w/2-56*factor,scale*.15)
@@ -180,7 +185,7 @@ function jawGuide(viewer){
         sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor
       detail.setAttribute('display',show?'inline':'none')
       if(show){
-        const {x,y,turn}=jointDetail(pose)
+        const {x,y,turn}=jointDetail(pose,pivot)
         const glide=glideArrow(progress)
         slide.setAttribute('opacity',glide.opacity)
         slide.setAttribute('transform',`translate(-12 -31) rotate(${glide.turn})`)
@@ -195,12 +200,12 @@ function jawGuide(viewer){
       const shift=-Math.sign(side)*Math.max(34,.045*scale)
       guide.setAttribute('transform',`translate(${shift} 0)`)
       path.setAttribute('d','M'+chinPath.map(project).join('L'))
-      const [cx,cy]=project(chinAt(progress))
+      const [cx,cy]=project(chin(progress))
       // Fade the track as the moving arrow approaches the viewport edge.
       const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
       guide.setAttribute('opacity',Math.max(0,Math.min(1,(margin-6)/12)))
-      const [ax,ay]=project(chinAt(progress-.015))
-      const [bx,by]=project(chinAt(progress+.015))
+      const [ax,ay]=project(chin(progress-.015))
+      const [bx,by]=project(chin(progress+.015))
       const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI
       // At either reversal the chin is stationary.
       arrow.setAttribute('opacity',Math.min(1,Math.abs(Math.sin(progress*2*Math.PI))*4))

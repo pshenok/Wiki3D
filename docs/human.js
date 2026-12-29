@@ -60,7 +60,8 @@ const demonstrations=[
     const items=eggPathParts().filter(d=>!d.name.endsWith('_r'))
     return {items,marker,move:eggPoint}
   }},
-  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...jawMotion,articles:['mandible','skull'],guide:viewer=>jawMotion.guide(viewer,sex),
+    scene:()=>jawScene(sceneParts('skeleton','skull',false,sex))},
   {...digestion,articles:['small','colon'],scene:()=>digestiveScene($('#viewer'),sceneParts)},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
     sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
@@ -1402,6 +1403,9 @@ function select(key){
  }else{
    let saved
    const motion=motions.get(key)
+   const jawLink=motion?.name==='jaw'&&/^#(?:skull|mandible)@\d+-female(?:-|$)/.test(location.hash)
+   const initial=motion&&sharedMotion(jawLink?location.hash.replace('-female',''):location.hash,key,motion)
+   if(initial&&motion.name==='jaw')sex=jawLink?'female':'male'
    function enterMotion(){
      saved={cam,inBody}
      cam={...pose(),yaw:motion.yaw};inBody=false
@@ -1414,7 +1418,7 @@ function select(key){
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   },sharedMotion(location.hash,key,motion)):null
+   },initial):null
    if(!focus)returnState={cam:{...cam},layer,full}
    sex=referenceFor(key)??sex
    focus=key;cam=pose();layer=articleLayer(key)
@@ -1498,7 +1502,11 @@ for(const {article:key,label,terms} of organLessons){
  }})
 }
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
- if(demo?.active)return demo.position
+ if(demo?.active){
+   const position=demo.position
+   if(demo.motion.name==='jaw'&&sex==='female')position.suffix='-female'+position.suffix
+   return position
+ }
  if(breath?.active)return breath.position
  if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:'-beat'}
  if(heart&&showsHeartbeat())return heart.position

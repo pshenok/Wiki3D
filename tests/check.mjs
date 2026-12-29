@@ -1399,6 +1399,38 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)
     }
+    // In the female reference both dental arches share one mesh.
+    // Move the lower arch rigidly with the chin, leaving the upper fixed.
+    const {jawScene,jawMask}=await import('../docs/jaw.js')
+    const head=parts.filter(d=>['mandible','teeth','skull'].includes(d.name)).map(d=>({...d,referenceGeo:{}}))
+    const scene=jawScene(head)
+    const teeth=head.find(d=>d.name==='teeth'),mask=jawMask(teeth)
+    const jaw=scene.items.find(d=>d.name==='mandible')
+    const row=scene.items.find(d=>d.name==='teeth')
+    assert.equal(scene.items.find(d=>d.name==='skull'),head.find(d=>d.name==='skull'))
+    const count=mask.reduce((n,x)=>n+x,0)
+    assert.ok(count>2000&&mask.length-count>2000)
+    for(let i=0;i<teeth.indices.length;i+=3){
+      const [a,b,c]=teeth.indices.subarray(i,i+3)
+      assert.equal(mask[a],mask[b])
+      assert.equal(mask[b],mask[c])
+    }
+    let chin=0
+    for(let i=7;i<jaw.rest.length;i+=7)if(jaw.rest[i+2]>jaw.rest[chin+2])chin=i
+    const distance=(a,b,i)=>Math.hypot(a[chin+1]-b[i+1],a[chin+2]-b[i+2])
+    for(const t of [.25,.5,.75]){
+      scene.move(t)
+      assert.ok(jaw.vertices[chin+1]<jaw.rest[chin+1])
+      for(let j=0;j<mask.length;j++){
+        const i=j*7
+        if(mask[j]){
+          assert.ok(row.vertices[i+1]<row.rest[i+1])
+          assert.ok(Math.abs(distance(jaw.rest,row.rest,i)-distance(jaw.vertices,row.vertices,i))<1e-6)
+        }else assert.equal(row.vertices[i+1],row.rest[i+1])
+      }
+    }
+    scene.move(1)
+    for(const part of [jaw,row])assert.deepEqual(part.vertices,part.rest)
     // Regressions in the upstream fit crossed the midline at the sternum
     // and left one clavicle and the corresponding ribs visibly displaced.
     for(const name of ['chest_muscles','clavicle','ribs','deltoid','humerus','hand']){
