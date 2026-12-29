@@ -145,8 +145,20 @@ picker.innerHTML='<button data-reference="male">Male</button><button data-refere
 const compactLandscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
 function placePicker(){
   const active=document.activeElement
-  if(compactLandscape.matches)$('header .brand').after(picker)
-  else $('.heading').append(picker)
+  // Reuse the same control so switching references preserves the
+  // current landmark, overlay opacity and camera angle.
+  if(headArticles.has(focus)){
+    if(article.contains(picker))return
+    const controls=article.querySelector('.skull-opacity')??article.querySelector('.anatomy-detail')??
+      article.querySelector('.anatomy-motion')??article.querySelector('.latin')
+    controls.after(picker)
+  }else if(compactLandscape.matches){
+    if($('header').contains(picker))return
+    $('header .brand').after(picker)
+  }else{
+    if($('.heading').contains(picker))return
+    $('.heading').append(picker)
+  }
   if(picker.contains(active))active.focus({preventScroll:true})
 }
 compactLandscape.addEventListener('change',placePicker)
@@ -595,7 +607,9 @@ function sync(){
    if(hipControls)hipControls.hidden=comparingPelvis()
  }
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
- picker.hidden=compare.hidden=!!focus
+ placePicker()
+ picker.hidden=!!focus&&(!headArticles.has(focus)||!!demo?.active)
+ compare.hidden=!!focus
  split.hidden=!!focus||(layer!=='muscles'&&layer!=='skeleton')
  setPressed(split,comparingLayers)
  seam.hidden=!!focus||!comparingLayers

@@ -698,6 +698,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #bar:has(#comparePelvis:not([hidden])) button{padding-inline:8px}
 }
 header #bodyReference{margin:0 auto;flex:none}
+#article #bodyReference{margin:8px 0 14px;width:100%}
+#article #bodyReference button{flex:1;min-height:40px}
 @media(min-width:711px){
   header:has(#bodyReference:not([hidden])) #search{padding-inline:8px;gap:5px}
 }
