@@ -205,13 +205,31 @@ export function oxygenDirection([x,y],{w,h},dock){
  return [Math.max(0,Math.min(.4,(15-x)/36)),y<h-48?1:-1]
 }
 
+// The arrows can cross pale vessels as the body turns. Draw a narrow
+// dark edge under each stroke without a blur filter on the moving SVG.
+function exchangeArrow(group,color){
+ for(const [stroke,width] of [['#091830',4],[color,2]]){
+   const line=document.createElementNS(group.namespaceURI,'path')
+   line.setAttribute('stroke',stroke)
+   line.setAttribute('stroke-width',width)
+   group.append(line)
+ }
+ return (transform,path)=>{
+   group.setAttribute('display',path?'inline':'none')
+   if(!path)return
+   group.setAttribute('transform',transform)
+   for(const line of group.children)line.setAttribute('d',path)
+ }
+}
+
 function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
  group.setAttribute('display','none')
- group.innerHTML='<path stroke="#94f7ee" stroke-width="2"/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
+ group.innerHTML='<g/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
  svg.append(group)
- const [arrow,dot,label]=group.children
+ const [shaft,dot,label]=group.children
+ const arrow=exchangeArrow(shaft,'#94f7ee')
  return (progress,[x,y],layout,dock)=>{
    const exchange=carbonExchange(progress)
    group.setAttribute('display',exchange?'inline':'none')
@@ -225,8 +243,7 @@ function carbonGuide(svg){
    // Rotate the entire arrow and its dot together to preserve the tip.
    const angle=Math.atan2(dy,dx)-Math.atan2(24,31)
    const turn='rotate('+angle*180/Math.PI+')'
-   arrow.setAttribute('transform',turn)
-   arrow.setAttribute('d',outward?'M13 10L31 24M23 24L31 24L29 16':'M31 24L13 10M21 10L13 10L15 18')
+   arrow(turn,outward?'M13 10L31 24M23 24L31 24L29 16':'M31 24L13 10M21 10L13 10L15 18')
    // Fade the moving dot at the tip so a paused arrow stays readable.
    dot.setAttribute('opacity',Math.min(1,5*(1-phase)))
    const u=outward?phase:1-phase
@@ -377,10 +394,9 @@ function routeGuide(viewer){
  cell.append(oxygen)
  viewer.insertBefore(svg,cell)
  const [outline,route,trail,heads]=svg.children
- const arrow=document.createElementNS(svg.namespaceURI,'path')
- arrow.setAttribute('stroke','white')
- arrow.setAttribute('stroke-width','2')
- svg.append(arrow)
+ const oxygenGroup=document.createElementNS(svg.namespaceURI,'g')
+ svg.append(oxygenGroup)
+ const arrow=exchangeArrow(oxygenGroup,'white')
  const exchange=carbonGuide(svg)
  const chamber=chamberGuide(svg)
  let dock,controls
@@ -403,14 +419,14 @@ function routeGuide(viewer){
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null
    const transfer=oxygenArrow(progress)
-   arrow.setAttribute('display',transfer?'inline':'none')
+   if(!transfer)arrow()
    if(offset!==null){
      const [dx,dy]=oxygenDirection(point,layout,dock)
      if(transfer){
        const [from,tip]=transfer
        const wing=tip+4*Math.sign(from-tip)
-       arrow.setAttribute('transform','translate('+point+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')')
-       arrow.setAttribute('d','M'+from+' 0H'+tip+'M'+wing+' -4L'+tip+' 0L'+wing+' 4')
+       arrow('translate('+point+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')',
+         'M'+from+' 0H'+tip+'M'+wing+' -4L'+tip+' 0L'+wing+' 4')
      }
      oxygen.style.transform='translate('+dx*offset+'px,'+dy*offset+'px)'
    }
