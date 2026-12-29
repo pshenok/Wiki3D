@@ -1302,6 +1302,23 @@ function hoverAt(pt,touch=false){
  tip.hidden=false
  tip.classList.remove('lobe-side')
  tip.textContent=lobes[key]?lobeName(key):A[key].name
+ // Keep the full pair visible while comparing lobes. Check the highest
+ // projected corner of each lobe again after a tilt, pan or zoom.
+ if(lobes[key]&&!mobile.matches){
+   const box=space.getBoundingClientRect()
+   const home=$('#home').getBoundingClientRect()
+   const left=(W-tip.offsetWidth)/2
+   const top=home.top-box.top+(home.height-tip.offsetHeight)/2
+   if(left>=home.right-box.left+10&&top>=5&&items.every(part=>{
+     if(!lobes[part.name])return true
+     const upper=part.min.map((v,i)=>view.rot[i+3]>0?part.max[i]:v)
+     return project(upper,view,scale,cx,H/2)[1]>top+tip.offsetHeight+8
+   })){
+     tip.style.left=left+'px'
+     tip.style.top=top+'px'
+     return
+   }
+ }
  if(touch){
    // Keep the name clear of the finger and the bottom toolbar.
    const origin=space.getBoundingClientRect().top
