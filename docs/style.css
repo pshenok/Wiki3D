@@ -264,6 +264,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
    of cutting the head off at the edges of the label area. */
 #stage.scene.reading:has(.pupil-study.close-eye) #space{top:0;left:0;margin-right:0;bottom:var(--sheet,0px)}
 #stage.reading:has(.pupil-study.dim:not([hidden])) #model{filter:brightness(.63)}
+.pupil-study .pupil-phase{display:flex;align-items:center;gap:12px}
+.pupil-study.close-eye .pupil-phase svg{display:none}
+.pupil-study .pupil-phase svg{width:64px;max-width:24%}
 .pupil-study button{gap:6px}
 .pupil-study svg{flex:none;max-width:21%;height:auto}
 .pupil-study>div{display:flex;gap:6px;margin-top:14px}

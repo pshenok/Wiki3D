@@ -396,13 +396,14 @@ export function create(){
       const panel=document.createElement('div')
       panel.className='pupil-study'
       panel.innerHTML='<div role="group" aria-label="Choose a light level and pause">'+
-        '<button>'+pupilIcon(0)+'Bright light</button><button>'+pupilIcon(interval)+'Dim light</button></div><p class="pupil-phase"></p>'
+        '<button>'+pupilIcon(0)+'Bright light</button><button>'+pupilIcon(interval)+'Dim light</button></div><p class="pupil-phase">'+pupilIcon(0)+'<span></span></p>'
       article.querySelector('.latin').after(panel)
       const [bright,dim]=panel.querySelectorAll('button')
       bright.onclick=()=>refresh(true,0)
       dim.onclick=()=>refresh(true,interval)
-      const note=panel.lastElementChild
-      let previous
+      const row=panel.lastElementChild,note=row.lastElementChild
+      const opening=row.querySelector('svg').lastElementChild
+      let previous,lastOpening
       return (t,shown,playing)=>{
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
@@ -410,6 +411,14 @@ export function create(){
         // Light changes first. Describe the response until the aperture
         // reaches its resting shape, including when paused mid-change.
         const {dim:low,openness}=pupilFrame(t)
+        // At whole-animal scale the locator ring can cover the pupil.
+        // Repeat its actual shape beside the caption, even mid-response.
+        if(!shown&&lastOpening!==openness){
+          const {width,height}=aperture(openness)
+          opening.setAttribute('rx',Math.round(width*1000))
+          opening.setAttribute('ry',Math.round(height*1000))
+          lastOpening=openness
+        }
         const moving=low?openness<1:openness>0
         const caption=moving
           ?(low?'The pupil opens wider.':'The pupil narrows.')
