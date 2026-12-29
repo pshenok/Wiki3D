@@ -134,16 +134,20 @@ function openPart(key,push=true,state={}){
     const extra=(position?'@'+position:'')+(copyButton.dataset.study??'')
     return {percent,extra}
   }
+  let copyRequest=0
   copyButton.onclick=async()=>{
+    dismissCopy()
+    // Clipboard permissions can settle after another step was copied.
+    const request=++copyRequest
+    const active=()=>request===copyRequest&&copyButton.isConnected&&!article.hidden&&!pop.open
     const {percent,extra}=currentStudy()
     const link=new URL(urlFor(section,key),location.href).href+extra
     try{
       await navigator.clipboard.writeText(link)
-      // Even the same article can reopen at a different lesson step.
-      if(!copyButton.isConnected||article.hidden)return
+      if(!active())return
       copyToast=notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
-      if(!copyButton.isConnected||article.hidden||pop.open)return
+      if(!active())return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
       input.value=link
