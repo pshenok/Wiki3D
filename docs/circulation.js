@@ -79,7 +79,7 @@ export const circulation={
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
   {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
-  {from:.23,at:.24,chamber:'Right ventricle',text:'The right ventricle squeezes, pushing blood through the pulmonary artery to the lungs.'},
+  {from:.23,at:.24,chamber:'Right ventricle',text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
   {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,chamber:'Left atrium',text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
   {from:.58,at:.60,chamber:'Left ventricle',text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
@@ -267,6 +267,15 @@ export function chamberKey(step,{tx,ty,side},{rot,h,controlTop=h,overview,dock},
  }
  return null
 }
+// The two rows squeeze in sequence. Gold tracks one cell, while both
+// sides pump together. Use the lesson clock so paused frames stay still.
+// https://www.nhlbi.nih.gov/health/heart/heart-beats
+export function chamberPulse(t){
+ const squeeze=(start,end)=>t<=start||t>=end?1:
+   1-.35*Math.sin(Math.PI*(t-start)/(end-start))**2
+ return t<.4?[squeeze(.20,.24),squeeze(.24,.32)]:
+             [squeeze(.55,.60),squeeze(.60,.64)]
+}
 function chamberGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','chamber')
@@ -277,6 +286,7 @@ function chamberGuide(svg){
  key.setAttribute('stroke-width','1.5')
  key.innerHTML='<path d="M-2 -2H-15Q-17 -18 -2 -13Z"/><path d="M2 -2H15Q17 -18 2 -13Z"/>'+
    '<path d="M-2 2H-15Q-13 12 -2 15Z"/><path d="M2 2H15Q13 12 2 15Z"/>'
+ const parts=Array.from(key.children)
  group.append(key)
  let active,last
  return (point,layout,xy)=>{
@@ -290,13 +300,15 @@ function chamberGuide(svg){
    key.setAttribute('display',icon?'inline':'none')
    if(icon){
      key.setAttribute('transform','translate('+icon.x+' '+icon.y+')')
-   }
-   if(icon&&active!==icon.active){
-     active=icon.active
-     for(const [i,part] of Array.from(key.children).entries()){
-       part.setAttribute('fill',i===active?'#ffbd49':'#142538')
-       part.setAttribute('stroke',i===active?'#fff4ce':'#90a6bc')
+     const pulse=chamberPulse(layout.progress)
+     for(const [i,part] of parts.entries()){
+       const size=pulse[i<2?0:1]
+       part.setAttribute('transform','scale('+(1-.55*(1-size))+' '+size+')')
+       if(active===icon.active)continue
+       part.setAttribute('fill',i===icon.active?'#ffbd49':'#142538')
+       part.setAttribute('stroke',i===icon.active?'#fff4ce':'#90a6bc')
      }
+     active=icon.active
    }
    if(last!==step){
      const [half,name]=step.chamber.split(' ')

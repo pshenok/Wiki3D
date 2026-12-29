@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,chamberKey,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,chamberKey,chamberPulse,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -578,6 +578,10 @@ const chambers=circulation.steps.filter(s=>s.chamber)
 assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
   [.20,'Right atrium'],[.24,'Right ventricle'],[.55,'Left atrium'],[.60,'Left ventricle']
 ])
+// Both atria contract first, then both ventricles on each pass.
+for(const t of [0,.2,.24,.32,.4,.55,.6,.64,1])assert.deepEqual(chamberPulse(t),[1,1])
+for(const t of [.22,.575])assert.deepEqual(chamberPulse(t),[.65,1])
+for(const t of [.28,.62,.28])assert.deepEqual(chamberPulse(t),[1,.65])
 // Keep the source palette intact while zooming, rewinding or hiding Guides.
 {
   const items=[{key:'lungs'},{name:'arteries_thorax'},{name:'veins_thorax'},{group:'skin'},
