@@ -181,7 +181,13 @@ function gateChallenge(panel,controls,caption,refresh){
   const plan=scrub.querySelector('svg')
   const leaves=plan.querySelector('.leaves')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
+  const stages=['Fill','Upper gates','Drain','Lower gates']
   let round=-1,time,position=0
+  function resultPrompt(playing){
+    const state=playing?'Playing':position===100?'Play again':position===0?'Play or slide':'Paused'
+    const text=state+' · '+stages[round]
+    if(prompt.textContent!==text)prompt.textContent=text
+  }
   function seek(percent){
     position=percent
     if(slider.valueAsNumber!==Math.floor(percent))slider.value=Math.floor(percent)
@@ -250,13 +256,13 @@ function gateChallenge(panel,controls,caption,refresh){
     next.hidden=!correct
     if(correct){
       group.hidden=true
-      prompt.textContent='Play or slide · '+['Fill','Upper gates','Drain','Lower gates'][round]
       slider.ariaLabel=actions[round]
       plan.toggleAttribute('hidden',answer==='Neither')
       scrub.hidden=false
       // The focused slider already announces each measurement.
       note.setAttribute('aria-live','off')
       seek(0)
+      resultPrompt(false)
       refresh(true,time)
       slider.focus()
     }else{
@@ -268,7 +274,9 @@ function gateChallenge(panel,controls,caption,refresh){
   // Step and Reset leave the exercise. Play before answering returns
   // to the full cycle, while Play after answering stays in this round.
   function update(t,playing){
-    if(round>=0&&(t!==time||playing&&scrub.hidden))show(-1)
+    if(round<0)return
+    if(t!==time||playing&&scrub.hidden)show(-1)
+    else if(!scrub.hidden)resultPrompt(playing)
   }
   return {advance,update}
 }
