@@ -139,7 +139,7 @@ function armHighlight(limb){
 
 export function create(){
   const {root,targets,part,group,paint,add,oval,tube,sheet,batch,show,camera}=scene()
-  const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes',[.72,.67,.776])
+  const mantle=part('mantle',[-.56,2.03,.57]),eyes=part('eyes')
   const arms=part('arms',[-2.37,-.793,.25]),suckers=part('suckers',[1.59,-1.91,1.65])
   const siphon=part('siphon',[.972,.241,.901])
   const bulb=group(mantle,[0,.61,0])
@@ -169,10 +169,14 @@ export function create(){
   const bridge=oval(head,[0,.565,0],[.87,.565,.866],skin,38)
   tint(bridge,mantleSkin,.61)
   const eyeDepth=(x,y)=>.157*Math.sqrt(Math.max(0,1-(x/.237)**2-(y/.208)**2))
+  const pupilBase=.159
   const pupils=[]
   for(const s of [-1,1]){
     const g=group(head,[s*.57,.646,.47])
     g.rotation.y=s*.68
+    // Center the whole-model marker and zoom on the near pupil, not its glint.
+    if(s===1)eyes.userData.anchor=V([0,0,pupilBase+eyeDepth(0,0)])
+      .applyQuaternion(g.quaternion).add(g.position).toArray()
     const socket=oval(g,[0,.01,-.07],[.376,.397,.35],skin,40)
     socket.rotation.z=-s*.26
     // Both surfaces use the same aperture. The iris stretches between
@@ -203,7 +207,7 @@ export function create(){
           const x=rest[j]*(isIris?(width-.003)*(1-v)+.237*v:width*v)
           const y=rest[j+1]*(isIris?(height-.002)*(1-v)+.208*v:height*v)
           const z=eyeDepth(x,y)
-          position.setXYZ(i,x,y,(isIris?.155:.159)+z)
+          position.setXYZ(i,x,y,(isIris?.155:pupilBase)+z)
           normal.setXYZ(i,x/.237**2,y/.208**2,z/.157**2)
         }
         mesh.geometry.normalizeNormals()
@@ -226,7 +230,7 @@ export function create(){
     const glint=sheet(g,16,6,(u,v)=>{
       const dx=.029*v*cos(TAU*u),dy=-.009*v*sin(TAU*u)
       const x=-.06+dx,y=.013+dy+.22*dx
-      return [x,y,.1595+eyeDepth(x,y)]
+      return [x,y,pupilBase+.0005+eyeDepth(x,y)]
     },ink,true)
     glint.name='eye reflection'
     const dark=new Color(ink),light=new Color(0xd6f4ff)

@@ -323,6 +323,12 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(eyes.visible&&arms.visible&&suckers.visible)
     assert.deepEqual(heights(),expected)
     assert.deepEqual(pose(),still)
+    // The zoom pivot should land on the pupil dome even as it widens.
+    octopus.root.updateMatrixWorld(true)
+    const pivot=new T.Vector3().fromArray(eyes.userData.anchor).applyMatrix4(eyes.matrixWorld)
+    const near=pupils.find(p=>p.parent.position.x>0)
+    const center=new T.Vector3().fromBufferAttribute(near.geometry.attributes.position,0).applyMatrix4(near.matrixWorld)
+    assert.ok(pivot.distanceTo(center)<1e-6)
     assert.ok(!siphon.children.some(m=>m.geometry.type==='SphereGeometry'&&m.visible))
   }
   octopus.update(octopus.interval,'')
