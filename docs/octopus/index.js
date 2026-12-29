@@ -91,6 +91,15 @@ export function pupilFrame(t){
   const change=u*u*(3-2*u)
   return {dim:step%2===1,openness:step%2===1?change:1-change}
 }
+// Seek within one response. The second half of each light level
+// holds the end pose for reading and is outside the slider travel.
+export function responseTime(dim,percent){
+  return ((dim ? .5 : 1.5)+percent/200)*interval
+}
+export function responsePercent(t){
+  const phase=t/interval+.5
+  return Math.min(100,Math.round(200*(phase-Math.floor(phase))))
+}
 // Use the same front-facing aperture for the mesh and both reference
 // pictures so the two endpoints can be compared even while paused.
 export function aperture(openness){
@@ -413,6 +422,13 @@ export function create(){
       bright.onclick=()=>refresh(true,0)
       dim.onclick=()=>refresh(true,interval)
       const row=panel.lastElementChild,note=row.lastElementChild
+      const scrub=document.createElement('label')
+      scrub.className='pupil-time'
+      scrub.innerHTML='Start<input type="range" min="0" max="100" aria-label="Pupil response progress">Settled'
+      // Keep the track still when the caption wraps during a drag.
+      row.before(scrub)
+      const slider=scrub.querySelector('input')
+      slider.oninput=()=>refresh(true,responseTime(previous,slider.valueAsNumber))
       const opening=row.querySelector('svg').lastElementChild
       let previous,lastOpening
       return (t,shown,playing)=>{
@@ -422,6 +438,10 @@ export function create(){
         // Light changes first. Describe the response until the aperture
         // reaches its resting shape, including when paused mid-change.
         const {dim:low,openness}=pupilFrame(t)
+        const percent=responsePercent(t)
+        if(slider.valueAsNumber!==percent)slider.value=percent
+        const description=percent+'% of the response to '+(low?'dim':'bright')+' light'
+        if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
         // At whole-animal scale the locator ring can cover the pupil.
         // Repeat its actual shape beside the caption, even mid-response.
         if(!shown&&lastOpening!==openness){

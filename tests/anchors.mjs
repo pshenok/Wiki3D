@@ -86,7 +86,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex,pupilFrame,aperture}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
   const octopus=create()
   // Preserve both paused stages and fractional progress across articles.
   const switchArticle=octopus.timeForArticle
@@ -97,6 +97,17 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.equal(switchArticle(5.1,'suckers','mantle'),5.1)
   assert.equal(switchArticle(5.1,'mantle','eyes'),2.7)
   assert.equal(switchArticle(3,'eyes','arms'),5.1)
+  for(const dim of [true,false]){
+    for(let percent=0;percent<=100;percent++){
+      const t=responseTime(dim,percent)
+      assert.equal(responsePercent(t),percent)
+      assert.equal(pupilFrame(t).dim,dim)
+      assert.equal(responsePercent(t+2*octopus.interval),percent)
+      if(percent<100)assert.equal(octopus.nextStep(t,'eyes'),responseTime(dim,100))
+    }
+    assert.equal(pupilFrame(responseTime(dim,0)).openness,Number(!dim))
+    assert.equal(pupilFrame(responseTime(dim,100)).openness,Number(dim))
+  }
   // During a light change, Step should reach the shape described by
   // the current caption before switching the light back.
   for(let tick=0;tick<2400;tick++){
