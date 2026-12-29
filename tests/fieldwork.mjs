@@ -137,16 +137,18 @@ for(const s of [-1,1]){
       const {color,position}=geometry.attributes
       assert.equal(color.count,position.count)
       assert.ok(color.array.every(v=>v>0&&v<=1))
-      assert.ok(Math.max(...color.array)-Math.min(...color.array)>.2)
-      const segments=bundle===bundles[0]?n*3:n
-      const rings=(position.count-1)/(segments+1)
-      assert.ok(Number.isInteger(rings)&&rings>=2)
-      assert.equal(geometry.index.count,3*segments*(2*rings-1))
-      const rim=position.count-segments-1
-      for(let i=0;i<=n;i++){
-        const edge=new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i)
-        assert.deepEqual(vertex.fromBufferAttribute(position,rim+i*segments/n),edge)
-      }
+      const reds=Array.from({length:color.count},(_,i)=>color.getX(i))
+      assert.ok(Math.max(...reds)-Math.min(...reds)>.2)
+      const points=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i))
+      const rim=Array.from({length:n},(_,i)=>new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i))
+      for(const edge of rim)assert.ok(points.some(point=>point.equals(edge)))
+      const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()/2
+      const expected=rim.slice(2).reduce((area,p,i)=>area+triangleArea(rim[0],rim[i+1],p),0)
+      const index=geometry.index.array
+      let area=0
+      for(let i=0;i<index.length;i+=3)area+=triangleArea(points[index[i]],points[index[i+1]],points[index[i+2]])
+      assert.ok(Math.abs(area-expected)<1e-6)
+      assert.ok(index.length/3<400)
     })
   }
   const signal=model.targets.nerve.getObjectByName('optic signal')

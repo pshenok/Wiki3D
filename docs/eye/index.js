@@ -272,38 +272,49 @@ export function create(){
     return [r*cos(angle),r*sin(angle)]
   })
   function nerveCap(body,center,rim,offset,sides,cutColor,core){
-    const rings=core?26:2,segments=core?sides*3:sides
-    const points=[center],indices=[],colors=[]
-    const tint=new T.Color(cutColor)
-    // Schematic bundles separated by fine partitions, not an axon count.
-    // https://morancore.utah.edu/section-04-ophthalmic-pathology/optic-nerve/
-    function pigment(x,y){
-      if(!core)return 1-.55*Math.pow(x*x+y*y,3)
-      let first=Infinity,second=Infinity
-      for(const [a,b] of centers){
-        const d=(x-a)**2+(y-b)**2
-        if(d<first){second=first;first=d}
-        else if(d<second)second=d
+    const boundary=Array.from({length:sides},(_,i)=>new T.Vector3().fromBufferAttribute(rim,offset+i))
+    const points=[],indices=[],colors=[],tint=new T.Color(cutColor)
+    function vertex(point,k){
+      colors.push(tint.r*k,tint.g*k,tint.b*k)
+      return points.push(point)-1
+    }
+    function fillCell(site,polygon){
+      const hub=vertex(site,1)
+      for(const point of polygon){
+        vertex(point,core?.51:.45)
+        vertex(point.clone().lerp(site,core?.18:.5),core?.93:.99)
       }
-      const inside=T.MathUtils.smoothstep(Math.sqrt(second)-Math.sqrt(first),0,.095)
-      return .55+.45*inside
+      for(let i=0;i<polygon.length;i++){
+        const a=hub+1+i*2,b=hub+1+(i+1)%polygon.length*2
+        indices.push(hub,a+1,b+1,a+1,a,b,b+1,a+1,b)
+      }
     }
-    function shade(x,y){
-      const weight=pigment(x,y)
-      colors.push(tint.r*weight,tint.g*weight,tint.b*weight)
-    }
-    shade(0,0)
-    // Interpolate along each straight rim edge to keep the cut sealed.
-    for(let row=1;row<=rings;row++)for(let i=0;i<=segments;i++){
-      const u=row/rings,v=i*sides/segments,k=Math.min(sides-1,Math.floor(v))
-      const edge=new T.Vector3().fromBufferAttribute(rim,offset+k)
-      edge.lerp(new T.Vector3().fromBufferAttribute(rim,offset+k+1),v-k)
-      const j=points.length,prev=j-segments-1
-      points.push(center.clone().lerp(edge,u))
-      shade(u*cos(2*PI*i/segments),u*sin(2*PI*i/segments))
-      if(i===segments)continue
-      if(row===1)indices.push(0,j,j+1)
-      else indices.push(prev,j,j+1,prev,j+1,prev+1)
+    if(!core)fillCell(center,boundary)
+    else{
+      // Schematic bundles separated by fine partitions, not an axon count.
+      // https://morancore.utah.edu/section-04-ophthalmic-pathology/optic-nerve/
+      const u=boundary[0].clone().sub(center),v=boundary[sides/4].clone().sub(center)
+      const sites=centers.map(([x,y])=>center.clone().addScaledVector(u,x).addScaledVector(v,y))
+      for(const site of sites){
+        let polygon=boundary
+        // Clip to each perpendicular bisector. Squared distance differences
+        // vary linearly along an edge, so adjacent cells share a straight cut.
+        for(const other of sites){
+          if(other===site)continue
+          const difference=p=>p.distanceToSquared(site)-p.distanceToSquared(other)
+          const clipped=[]
+          let a=polygon.at(-1),da=difference(a)
+          for(const b of polygon){
+            const db=difference(b)
+            if((da<0)!==(db<0))clipped.push(a.clone().lerp(b,da/(da-db)))
+            if(db<0)clipped.push(b)
+            a=b
+            da=db
+          }
+          polygon=clipped
+        }
+        fillCell(site,polygon)
+      }
     }
     const face=new T.BufferGeometry().setFromPoints(points)
     face.setIndex(indices)
