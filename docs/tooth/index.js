@@ -8,6 +8,11 @@ export const enamelViews=[
   {label:'Inside',hint:'The shaded surface fits over the dentin.',yaw:.1,pitch:-1.22,zoom:1.09}
 ]
 
+// Ignore tiny pointer jitter and full turns when matching a preset.
+export function enamelViewAt(yaw,pitch){
+  return enamelViews.findIndex(view=>Math.abs(view.pitch-pitch)<.04&&cos(view.yaw-yaw)>cos(.04))
+}
+
 // A two-rooted molar cut through its long axis. A rounded crown transitions
 // into two tapered roots. Soft tissue and vessel widths are enlarged.
 export function create(){
@@ -101,20 +106,35 @@ export function create(){
     views.ariaLabel='View the enamel cap'
     const note=document.createElement('span')
     note.setAttribute('role','status')
-    note.textContent='Where is the white layer thicker? Try Cut edge.'
-    for(const {label,hint,yaw,pitch,zoom} of enamelViews){
+    const prompt='Where is the white layer thicker? Try Cut edge.'
+    for(const {label,yaw,pitch,zoom} of enamelViews){
       const button=document.createElement('button')
       button.textContent=label
       // Compensate for the current swing so Cut edge always faces us.
       button.onclick=()=>{
         lookAt({yaw:yaw+root.rotation.y,pitch,zoom})
-        note.textContent=hint
       }
       views.append(button)
     }
     views.append(note)
     article.querySelector('.latin').after(views)
-    return (t,shown)=>{views.hidden=!shown}
+    const buttons=views.querySelectorAll('button')
+    let previous
+    const draw=(t,shown,playing)=>{
+      views.hidden=!shown
+      const live=playing?'off':'polite'
+      if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+    }
+    // Reset, manual rotation and returning from Whole model can all
+    // change the visible surface without a preset button click.
+    draw.camera=(yaw,pitch)=>{
+      const index=enamelViewAt(yaw-root.rotation.y,pitch)
+      if(index===previous)return
+      previous=index
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+      note.textContent=enamelViews[index]?.hint??prompt
+    }
+    return draw
   }
   update()
   return {root,targets,view,update,articleDiagram,shadowExtent:3.8}

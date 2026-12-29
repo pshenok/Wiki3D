@@ -130,6 +130,7 @@ h1{max-width:6.4em;text-wrap:balance}
  [data-section=solar] .marker:not(.leader) span{padding:3px 4px}
 }
 .enamel-views{flex-wrap:wrap}
+.enamel-views button[aria-pressed=true]{background:var(--cyan);color:#071824}
 .enamel-views span{flex-basis:100%;color:#bceef2;font-size:15px;line-height:1.35}
 @media(max-height:600px){
   #article:has(.enamel-views) .article-controls{padding-block:2px;margin-bottom:0}
