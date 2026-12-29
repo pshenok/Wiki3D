@@ -23,6 +23,14 @@ export function biteTime(percent,interval,opening=false){
   return interval*(opening?4-closing:closing)
 }
 
+// Reserve the endpoints for the two resting poses. If a moving jaw
+// rounds to 0 or 100 the range ignores Home or End and stays mid-bite.
+export function bitePercent(angle,phase){
+  if(phase===0)return 0
+  if(phase===2)return 100
+  return Math.max(1,Math.min(99,Math.round(100*(.498-angle)/.288)))
+}
+
 export const jawViews={
   side:{yaw:0,pitch:0,zoom:1.08},
   front:{yaw:-Math.PI/2,pitch:0,zoom:1.28}
@@ -257,8 +265,8 @@ export function create(){
       views.hidden=note.hidden=control.hidden=!shown
       announce=!!shown&&!playing
       syncLive()
-      const percent=Math.round(100*(.498-lower.rotation.z)/.288)
       const phase=status(t),text=captions[phase]
+      const percent=bitePercent(lower.rotation.z,phase)
       previous=percent
       if(slider.valueAsNumber!==percent)slider.value=percent
       const value=phases[phase]+', '+percent+'% toward the narrow gap'
