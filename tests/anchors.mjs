@@ -332,6 +332,12 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.deepEqual(pose(),still)
   for(const t of [0,2.25,3,5.25]){
     octopus.update(t,'eyes')
+    // Orbit around the pupil surface at every light level.
+    octopus.root.updateMatrixWorld(true)
+    const eyeCenter=new T.Vector3().fromArray(octopus.view('eyes').center)
+    const dome=pupils.find(p=>p.parent.position.x>0)
+    const apex=new T.Vector3().fromBufferAttribute(dome.geometry.attributes.position,0)
+    assert.ok(eyeCenter.distanceTo(apex.applyMatrix4(dome.matrixWorld))<1e-6)
     const expected=heights()
     octopus.update(t,'',1,'eyes')
     assert.ok(eyes.visible&&arms.visible&&suckers.visible)

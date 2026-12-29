@@ -181,6 +181,9 @@ export function create(){
     socket.rotation.z=-s*.26
     // Both surfaces use the same aperture. The iris stretches between
     // its moving inner edge and a fixed outer rim hidden under the lids.
+    // Soften reflections to keep the edge of the slit visible
+    // as the reader rotates the eye. Keep the small painted glint.
+    const eyeRoughness=.69
     function eyeSurface(isIris,spokes,rings,material){
       const mesh=sheet(g,spokes,rings,(u,v)=>[cos(TAU*u),-sin(TAU*u),v],material,true)
       mesh.name=isIris?'iris':'pupil'
@@ -198,7 +201,7 @@ export function create(){
           const band=sin(PI*v**.62)
           const shade=.17+.46*band-.07*y+.11*sin(17*a-4*v)
           return blend(bronze,gold,shade+band*(streaks+.53*flecks)-.13*Math.exp(-v*12))
-        },.36)
+        },eyeRoughness)
       }
       return (width,height)=>{
         for(let i=0;i<position.count;i++){
@@ -216,7 +219,7 @@ export function create(){
       }
     }
     const iris=eyeSurface(true,192,14,skin)
-    const pupil=eyeSurface(false,48,7,paint(ink,{roughness:.3}))
+    const pupil=eyeSurface(false,48,7,paint(ink,{roughness:eyeRoughness}))
     let last
     pupils.push(openness=>{
       if(last===openness)return
@@ -234,7 +237,7 @@ export function create(){
     },ink,true)
     glint.name='eye reflection'
     const dark=new Color(ink),light=new Color(0xd6f4ff)
-    tint(glint,(x,y,z,i)=>blend(dark,light,(1-((i%7)/6)**2)**3),.3)
+    tint(glint,(x,y,z,i)=>blend(dark,light,(1-((i%7)/6)**2)**3),eyeRoughness)
     // Roll the skin around the opening and taper the outer fold into
     // the socket. Leave the full pupil clear at both light levels.
     const lidRings=16
@@ -370,7 +373,7 @@ export function create(){
     })
     root.rotation.y=id==='eyes'?0:.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[.74,.646,.69,.82,.68,.025],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[...eyes.userData.anchor,.82,.68,.025],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
