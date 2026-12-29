@@ -152,11 +152,17 @@ export function flowArrows(points,cell){
 }
 
 // Flip the whole exchange below the cell when panning a lung under Overview.
-export function carbonDirection([x,y],{w,mobile,compactLandscape,overview}){
+export function carbonLabelOffset([x,y],{w,mobile,compactLandscape,overview},dock){
+ // In the narrow gutter left of the desktop tools, place CO₂ above
+ // the cell and leave the downward path free for oxygen.
+ if(dock&&dock.left>=36&&dock.left<w/2&&x>=0&&x<dock.left&&x+67>dock.left&&
+    y-49<dock.bottom&&y+7>dock.top){
+   return [dock.left/2-x,-52]
+ }
  const tools=mobile&&!compactLandscape&&y<210?56:0
  const dx=x+67>w-tools?-1:1
  const underHome=overview&&x+dx*46-21<overview.right&&y-49<overview.bottom
- return [dx,y<49||underHome?1:-1]
+ return [dx*46,y<49||underHome?35:-35]
 }
 
 // Test the full 36 px transfer so the molecule never changes direction
@@ -178,17 +184,19 @@ function carbonGuide(svg){
  group.innerHTML='<path stroke="#94f7ee" stroke-width="2"/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
  svg.append(group)
  const [arrow,dot,label]=group.children
- return (progress,[x,y],layout)=>{
+ return (progress,[x,y],layout,dock)=>{
    const exchange=carbonExchange(progress)
    group.setAttribute('display',exchange?'inline':'none')
    if(!exchange)return
    // Leave the horizontal path clear for oxygen and avoid the zoom buttons.
-   const [dx,dy]=carbonDirection([x,y],layout)
+   const [dx,dy]=carbonLabelOffset([x,y],layout,dock)
    const {outward,phase}=exchange
    group.setAttribute('transform','translate('+x+' '+y+')')
-   label.setAttribute('x',dx*46)
-   label.setAttribute('y',dy*35+5)
-   const turn='scale('+dx+' '+dy+')'
+   label.setAttribute('x',dx)
+   label.setAttribute('y',dy+5)
+   // Rotate the entire arrow and its dot together to preserve the tip.
+   const angle=Math.atan2(dy,dx)-Math.atan2(24,31)
+   const turn='rotate('+angle*180/Math.PI+')'
    arrow.setAttribute('transform',turn)
    arrow.setAttribute('d',outward?'M13 10L31 24M23 24L31 24L29 16':'M31 24L13 10M21 10L13 10L15 18')
    // Fade the moving dot at the tip so a paused arrow stays readable.
@@ -282,7 +290,7 @@ function routeGuide(viewer){
    const line='M'+leg.join('L')
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
-   exchange(progress,point,layout)
+   exchange(progress,point,layout,dock)
    chamber(point,layout,xy)
    const offset=oxygenOffset(progress)
    oxygen.hidden=offset===null

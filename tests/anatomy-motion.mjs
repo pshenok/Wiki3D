@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenDirection,carbonExchange,carbonDirection,flowArrows} from '../docs/circulation.js'
+import {circulation,chamberFocus,chamberLabel,bloodPoint,oxygenated,oxygenOffset,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -534,10 +534,16 @@ for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
   assert.equal(dy,1)
   assert.deepEqual(oxygenDirection([90,276],desktop,tools),[1,0])
   assert.deepEqual(oxygenDirection([120,276],desktop,tools),[1,0])
-  assert.deepEqual(carbonDirection([45,66],layout),[1,1])
-  assert.deepEqual(carbonDirection([45,100],layout),[1,-1])
-  assert.deepEqual(carbonDirection([180,66],layout),[1,-1])
-  assert.deepEqual(carbonDirection([320,66],layout),[-1,-1])
+  for(const x of [5,20,35]){
+    const [cx,cy]=carbonLabelOffset([x,320],desktop,tools)
+    assert.equal(x+cx,tools.left/2)
+    assert.equal(cy,-52)
+  }
+  assert.deepEqual(carbonLabelOffset([5,180],desktop,tools),[46,-35])
+  assert.deepEqual(carbonLabelOffset([45,66],layout),[46,35])
+  assert.deepEqual(carbonLabelOffset([45,100],layout),[46,-35])
+  assert.deepEqual(carbonLabelOffset([180,66],layout),[46,-35])
+  assert.deepEqual(carbonLabelOffset([320,66],layout),[-46,-35])
 }
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
