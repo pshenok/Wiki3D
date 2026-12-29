@@ -401,9 +401,13 @@ for(const time of gateQuestions){
     const correct=matchingGate(time)
     if(choice===correct)continue
     const hint=gateHint(time,choice)
-    const {gap}=gateElevation(time,choice)
-    if(correct!=='Neither')assert.equal(gap,null)
-    else assert.deepEqual(gap,choice==='Upper'?{x:9,canal:8}:{x:55,canal:32})
+    const {gap,match,y}=gateElevation(time,choice)
+    assert.equal(match,correct)
+    if(choice==='Neither')assert.equal(gap,null)
+    else{
+      assert.deepEqual(gap,choice==='Upper'?{x:9,canal:8}:{x:55,canal:32})
+      close(Math.abs(gap.canal-y),correct==='Neither'?12:24)
+    }
     if(correct==='Neither'){
       assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
       assert.match(hint,time<6?/Rising/:/Falling/)

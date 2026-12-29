@@ -145,7 +145,11 @@ export function gateElevation(time,choice){
   // Compare the end the reader tried. During replay measure the
   // remaining difference at the end the boat is travelling toward.
   const upper=choice?choice==='Upper':phase===1
-  const gap=match==='Neither'?{x:upper?9:55,canal:upper?8:32}:null
+  // At an endpoint, contrast the attempted gate's remaining drop with
+  // the continuous white line across the matching end.
+  const triedGate=choice==='Upper'||choice==='Lower'
+  const gap=match==='Neither'||(triedGate&&choice!==match)
+    ?{x:upper?9:55,canal:upper?8:32}:null
   return {y,match,gap}
 }
 // Slider travel measures time. Report the eased motion of the model and
@@ -240,6 +244,7 @@ function gateChallenge(panel,controls,caption,refresh){
     if(level.gap){
       const {x,canal}=level.gap
       const edge=x<32?18:46
+      gap.setAttribute('stroke',choice?'#ffd166':'white')
       gap.setAttribute('d','M'+(x-4)+' '+canal+'h8M'+x+' '+canal+'V'+level.y+'H'+edge)
     }
     gap.toggleAttribute('hidden',!level.gap)
