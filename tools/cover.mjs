@@ -6,6 +6,10 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  fatigue:[1.058,11.52],
+  buckling:[1.072,4.51],
+  bending:[1.36,0],
+  stretch:[1.11,12.6],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],

@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+627 models · 2170 articles · 2045 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -356,6 +356,8 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/atwood.webp"> | [Atwood machine](docs/atwood/index.js) | Connected masses | [3](docs/locales/en/atwood.js) |
 | <img width="84" alt="" src="docs/covers/torque.webp"> | [Balancing torques](docs/torque/index.js) | Statics | [3](docs/locales/en/torque.js) |
 | <img width="84" alt="" src="docs/covers/ballarc.webp"> | [Ball in flight](docs/ballarc/index.js) | Projectile motion | [3](docs/locales/en/ballarc.js) |
+| <img width="84" alt="" src="docs/covers/bending.webp"> | [Beam bending](docs/bending/index.js) | Strength of materials | [3](docs/locales/en/bending.js) |
+| <img width="84" alt="" src="docs/covers/buckling.webp"> | [Buckling](docs/buckling/index.js) | Strength of materials | [3](docs/locales/en/buckling.js) |
 | <img width="84" alt="" src="docs/covers/collision.webp"> | [Cart collisions](docs/collision/index.js) | Momentum | [3](docs/locales/en/collision.js) |
 | <img width="84" alt="" src="docs/covers/inertia.webp"> | [Changing a spin](docs/inertia/index.js) | Angular momentum | [3](docs/locales/en/inertia.js) |
 | <img width="84" alt="" src="docs/covers/chladni.webp"> | [Chladni plate](docs/chladni/index.js) | Acoustics | [3](docs/locales/en/chladni.js) |
@@ -370,6 +372,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/refraction.webp"> | [Light entering water](docs/refraction/index.js) | Optics | [4](docs/locales/en/refraction.js) |
 | <img width="84" alt="" src="docs/covers/speaker.webp"> | [Loudspeaker](docs/speaker/index.js) | Acoustics | [5](docs/locales/en/speaker.js) |
 | <img width="84" alt="" src="docs/covers/field.webp"> | [Magnetic field](docs/field/index.js) | Electromagnetism | [4](docs/locales/en/field.js) |
+| <img width="84" alt="" src="docs/covers/fatigue.webp"> | [Metal fatigue](docs/fatigue/index.js) | Strength of materials | [3](docs/locales/en/fatigue.js) |
 | <img width="84" alt="" src="docs/covers/periscope.webp"> | [Mirror periscope](docs/periscope/index.js) | Geometric optics | [3](docs/locales/en/periscope.js) |
 | <img width="84" alt="" src="docs/covers/pendulum.webp"> | [Newton’s cradle](docs/pendulum/index.js) | Mechanics | [3](docs/locales/en/pendulum.js) |
 | <img width="84" alt="" src="docs/covers/fiber.webp"> | [Optical fiber](docs/fiber/index.js) | Optics | [4](docs/locales/en/fiber.js) |
@@ -383,6 +386,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/soundwave.webp"> | [Sound in air](docs/soundwave/index.js) | Acoustics | [3](docs/locales/en/soundwave.js) |
 | <img width="84" alt="" src="docs/covers/spring.webp"> | [Spring oscillator](docs/spring/index.js) | Energy and motion | [3](docs/locales/en/spring.js) |
 | <img width="84" alt="" src="docs/covers/strings.webp"> | [Standing waves](docs/strings/index.js) | Wave mechanics | [4](docs/locales/en/strings.js) |
+| <img width="84" alt="" src="docs/covers/stretch.webp"> | [Stretching and snapping](docs/stretch/index.js) | Strength of materials | [3](docs/locales/en/stretch.js) |
 | <img width="84" alt="" src="docs/covers/waves.webp"> | [Traveling waves](docs/waves/index.js) | Physics | [4](docs/locales/en/waves.js) |
 | <img width="84" alt="" src="docs/covers/tuningfork.webp"> | [Tuning fork](docs/tuningfork/index.js) | Acoustics | [3](docs/locales/en/tuningfork.js) |
 | <img width="84" alt="" src="docs/covers/circular.webp"> | [Uniform circular motion](docs/circular/index.js) | Kinematics | [3](docs/locales/en/circular.js) |

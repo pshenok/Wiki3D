@@ -400,3 +400,186 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/stretch/index.js')
+  const w=create()
+  const at=i=>state(w.interval*i),start=at(0),L=start.thin
+  close(L,start.thick)
+  for(let j=0;j<100;j++){
+    const s=at(j*.03)
+    close(s.thin-L,4*(s.thick-L))
+  }
+  close(at(2).thin,L)
+  close(at(2).force,0)
+  close(at(5).force,0)
+  close(at(5).thick,L)
+  assert.ok(at(5).thin>L&&at(5).thin<at(4).thin)
+  assert.ok(at(7).thin>at(6).thin&&at(7).force<at(6).force)
+  assert.ok(at(7).neck>0&&at(7).gap===0&&at(8).gap>0)
+  assert.deepEqual(at(10),start)
+  const get=key=>w.root.getObjectByName(key)
+  for(let i=0;i<=200;i++){
+    const t=i*.05,s=at(t)
+    w.update(t*w.interval)
+    close(get('thin grip').position.y,s.thin-1.71)
+    close(get('thick grip').position.y,s.thick-1.71)
+    const low=get('lower neck'),high=get('upper neck')
+    close(high.position.y-low.position.y,s.gap)
+    for(const m of [low,high]){
+      const p=m.geometry.attributes.position
+      const ends=Array.from({length:p.count},(_,j)=>[Math.abs(p.getY(j)),Math.hypot(p.getX(j),p.getZ(j))])
+      const radius=near=>Math.max(...ends.filter(([y])=>near?y<1e-7:y>.34).map(([,r])=>r))
+      assert.ok(Math.abs(radius(true)-.208*(1-s.neck))<1e-6)
+      assert.ok(Math.abs(radius(false)-.208)<1e-6)
+    }
+  }
+  w.update(0,'thin')
+  assert.equal(w.targets.thick.visible,false)
+  w.update(0,'thick')
+  assert.ok(w.targets.thin.visible&&w.targets.thick.visible)
+  w.update(0,'neck')
+  assert.equal(w.targets.thick.visible,false)
+  w.update()
+  assert.ok(w.targets.thick.visible)
+}
+console.log("Stretching and snapping OK")
+
+{
+  const {create,state}=await import('../docs/bending/index.js')
+  const w=create()
+  const L=6.46
+  const top=state(0),bottom=state(0,true)
+  close(top.h*top.b,bottom.h*bottom.b)
+  close(bottom.h,2*top.h)
+  close(top.sag,4*bottom.sag)
+  close(2*state(w.interval).sag,top.sag)
+  close(state(2*w.interval).sag,0)
+  const get=key=>w.root.getObjectByName(key)
+  for(let j=0;j<=72;j++){
+    const t=j*w.interval/18
+    w.update(t)
+    for(const k of [0,1]){
+      const {at,y,h,sag}=state(t,k)
+      close(at(0).y,y)
+      close(at(1).y,y)
+      close(at(.5).y,y-sag)
+      close(at(.5).a,0)
+      close(at(.25).y,y-11*sag/16)
+      close(at(.25).a,-at(.75).a)
+      close(get(k?'lower head':'upper head').position.y,y-sag+h/2)
+      const m=get((k?'edge':'flat')+' mark 7')
+      close(m.position.x,-L/16)
+      close(m.position.y,at(7/16).y)
+      close(m.rotation.z,at(7/16).a)
+      const distance=v=>at(9/16,v).x-at(7/16,v).x
+      close(distance(0),L/8)
+      if(sag>1e-6)assert.ok(distance(h/2)<L/8&&distance(-h/2)>L/8)
+    }
+  }
+  // Test the rendered face directly as well as its material coordinates.
+  for(const i of [0,1,2]){
+    const t=i*w.interval
+    w.update(t)
+    const {at,h}=state(t)
+    const p=w.targets.layers.children[0].geometry.attributes.position
+    for(const u of [0,.25,.5,.75,1]){
+      const {x,y}=at(u,h/2)
+      assert.ok(Array.from({length:p.count},(_,j)=>Math.hypot(p.getX(j)-x,p.getY(j)-y)).some(d=>d<1e-5))
+    }
+  }
+  for(const focus of ['flat','layers','edge','']){
+    w.update(w.interval,focus)
+    assert.equal(w.targets.edge.visible,!focus||focus==='edge')
+  }
+}
+console.log("Beam bending OK")
+
+{
+  const {create,state}=await import('../docs/buckling/index.js')
+  const w=create()
+  const [left,right]=[false,true].map(side=>state(w.interval*2,side))
+  close(right.critical,4*left.critical)
+  close(state(w.interval,true).force,left.critical)
+  close(state(w.interval,true).at(.25).x,0)
+  assert.ok(left.at(.25).x*left.at(.75).x>0)
+  assert.ok(right.at(.25).x*right.at(.75).x<0)
+  for(let j=0;j<360;j++){
+    const t=w.interval*j/90
+    w.update(t)
+    const dials=w.targets.loads.getObjectsByProperty('name','needle')
+    const loads=w.root.getObjectsByProperty('name','push')
+    for(const i of [0,1]){
+      const {at,force,critical}=state(t,i)
+      close(at(0).x,0)
+      close(at(1).x,0)
+      if(i)close(at(.5).x,0)
+      close(at(.25).x,at(.75).x*(i?-1:1))
+      assert.ok(force>=0&&force<=critical)
+      if(Math.abs(at(.25).x)>1e-9)close(force,critical)
+      close(dials[i].rotation.z,Math.PI*(.67-1.34*force/4))
+      close(loads[i].scale.y,force/4)
+      const strip=w.targets[i?'brace':'pins'].getObjectByName('strip')
+      const pos=strip.geometry.attributes.position
+      for(const u of [.25,.5,.75]){
+        const {x,y,angle}=at(u)
+        const expected=x+.0885*Math.cos(angle),height=y-.0885*Math.sin(angle)
+        assert.ok(Array.from({length:pos.count},(_,k)=>Math.hypot(pos.getX(k)-expected,pos.getY(k)-height)).some(d=>d<1e-5))
+      }
+    }
+  }
+  w.update(w.interval,'pins')
+  assert.ok(w.targets.pins.visible&&w.targets.pins.getObjectByName('push').visible)
+  assert.ok(!w.targets.brace.visible)
+  w.update(2*w.interval,'brace')
+  assert.ok(w.targets.brace.visible&&!w.targets.pins.visible)
+  w.update(w.interval,'loads')
+  assert.ok(Object.values(w.targets).every(g=>g.visible))
+  close(state(3*w.interval).force,0)
+}
+console.log("Buckling OK")
+
+{
+  const {create,state}=await import('../docs/fatigue/index.js')
+  const w=create()
+  const at=i=>state(w.interval*i)
+  const inv=i=>1/Math.sqrt(at(i).a)
+  const increment=inv(1)-inv(0)
+  assert.ok(increment<0)
+  for(let j=1;j<=6;j++){
+    close(inv(j)-inv(j-1),increment)
+    close(at(j).force,at(0).force)
+    assert.ok(at(j).ligament<at(j-1).ligament)
+    if(j>1)assert.ok(at(j).a-at(j-1).a>at(j-1).a-at(j-2).a)
+  }
+  assert.ok(!at(6).broken&&at(6).ligament>0)
+  assert.ok(at(7).broken&&at(7).ligament===0&&at(7).gap>0)
+  assert.deepEqual(at(8),at(0))
+  const get=key=>w.root.getObjectByName(key)
+  for(let j=0;j<320;j++){
+    const q=j/40,s=at(q)
+    w.update(q*w.interval)
+    if(j>0)assert.ok(s.a>=at(q-.025).a-1e-8)
+    if(q<6)close(inv(q),inv(0)+q*increment)
+    close(get('tip').position.x,s.tip)
+    const [x,y,z]=w.targets.tip.userData.anchor
+    close(x,get('tip').position.x)
+    close(y,get('tip').position.y)
+    assert.ok(z>.4)
+    close(get('gold').scale.x,s.ligament)
+    assert.equal(get('gold').visible,!s.broken)
+    for(let k=0;k<=6;k++){
+      const mark=get('mark '+k)
+      assert.equal(mark.visible,k<=s.blocks)
+      close(mark.position.x,at(k).tip)
+    }
+    for(const [key,d] of [['upper',1],['lower',-1]]){
+      const p=get(key).geometry.attributes.position
+      const nearest=x=>Math.min(...Array.from({length:p.count},(_,k)=>Math.abs(p.getX(k)-x)<1e-6?d*p.getY(k):Infinity))
+      assert.ok(Math.abs(nearest(-1.805)-s.opening-s.gap/2)<1e-6)
+      assert.ok(Math.abs(nearest(s.tip)-s.gap/2)<1e-6)
+      assert.ok(Math.abs(nearest(1.805)-s.gap/2)<1e-6)
+    }
+  }
+}
+console.log("Metal fatigue OK")

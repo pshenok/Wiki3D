@@ -105,6 +105,8 @@ h1{max-width:6.4em;text-wrap:balance}
  header .brand{height:54px;font-size:23px;gap:8px}
 }
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+ [data-section=stretch] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=stretch] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
  .scene:not(.reading){--cx:50%;--floor:calc(16px + env(safe-area-inset-bottom))}
  #rail,.scene #rail,h1{max-width:none}
  .scene h1{font-size:clamp(20px,5vw,28px);margin:0}
