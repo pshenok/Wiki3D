@@ -541,8 +541,10 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   for(const key of ['skull','mandible','cerebellum']){
     const items=sceneParts(key==='cerebellum'?'organs':'skeleton',key,false,'female')
     for(const selection of key==='skull'?['','jaws','teeth']:['']){
-      const hash='#'+key+'@female'+(selection?'-'+selection:'')
-      assert.deepEqual(sharedHeadCloseup(hash,key),{sex:'female',selection})
+      for(const sex of ['male','female']){
+        const hash='#'+key+'@'+sex+(selection?'-'+selection:'')
+        assert.deepEqual(sharedHeadCloseup(hash,key),{sex,selection})
+      }
       const study=detailView(items,key,selection,false)
       assert.ok(study.parts.length&&study.parts.every(d=>d.referenceGeo))
       assert.deepEqual(bounds(key,study.parts),bounds(key,items.filter(d=>study.parts.some(p=>p.name===d.name))))
@@ -557,8 +559,10 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(sharedHeadCloseup('#heart@female','heart'),undefined)
   const femaleBrain=sceneParts('organs','brain',false,'female')
   for(const selection of ['','brainstem','cerebellum','skull']){
-    const hash='#brain@female'+(selection?'-'+selection:'')
-    assert.deepEqual(sharedBrainCloseup(hash),{sex:'female',selection})
+    for(const sex of ['male','female']){
+      const hash='#brain@'+sex+(selection?'-'+selection:'')
+      assert.deepEqual(sharedBrainCloseup(hash),{sex,selection})
+    }
     const {parts}=detailView(femaleBrain,'brain',selection,false)
     assert.equal(parts.length,selection==='skull'?6:selection?1:3)
     for(const d of parts){
@@ -566,8 +570,8 @@ for(const part of skullParts)for(let i=0;i<3;i++){
       assert.equal(d.referenceGeo,femaleContext.find(part=>part.name===d.name).referenceGeo)
     }
   }
-  for(const opacity of [0,1,24,99,100]){
-    assert.deepEqual(sharedBrainCloseup('#brain@female-skull-'+opacity),{sex:'female',selection:'skull',opacity})
+  for(const sex of ['male','female'])for(const opacity of [0,1,24,99,100]){
+    assert.deepEqual(sharedBrainCloseup('#brain@'+sex+'-skull-'+opacity),{sex,selection:'skull',opacity})
   }
   for(const suffix of ['-teeth','-','-skull-01','-skull-101','-brainstem-24','-skull-']){
     assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)

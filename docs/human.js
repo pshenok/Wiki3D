@@ -595,7 +595,7 @@ function updateSkull(panel){
    locator.select(A[target].name)
  }
  const copy=article.querySelector('.copyLink')
- const prefix=inBody?'@body-'+sex+'-skull':sex==='female'?'@female-skull':'@skull'
+ const prefix=(inBody?'@body-':'@')+sex+'-skull'
  if(copy)copy.dataset.study=prefix+(inBody||slider.dataset.opacity!==undefined?'-'+value:'')
  lastDraw=''
 }
@@ -742,9 +742,11 @@ function sync(){
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
  }else if(focus==='pelvis'||inBody&&sex==='female'){
    frame=bounds(focus,items.filter(d=>d.key===focus))
- }else if(headStudy&&sex==='female'){
-   frame=bounds(focus,items)
-   if(copy)copy.dataset.study='@female'+(selection?'-'+selection:'')
+ }else if(headStudy&&!inBody){
+   if(sex==='female')frame=bounds(focus,items)
+   // Plain article links inherit the viewer's reference. A copied
+   // close-up must restore the sender's choice in an existing tab.
+   if(copy)copy.dataset.study='@'+sex+(selection?'-'+selection:'')
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  motionScene?.guide?.remove()

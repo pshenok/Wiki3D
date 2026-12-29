@@ -393,15 +393,16 @@ export function skullTarget(parts){
 export const headArticles=new Set(['brain','skull','mandible','cerebellum'])
 export function sharedHeadCloseup(hash,key){
   if(!headArticles.has(key))return
-  const prefix='#'+key+'@female'
-  if(hash===prefix)return {sex:'female',selection:''}
-  if(!hash.startsWith(prefix+'-'))return
-  const selection=hash.slice(prefix.length+1)
-  if(headLandmark(key,selection)&&selection)return {sex:'female',selection}
+  const prefix='#'+key+'@'
+  if(!hash.startsWith(prefix))return
+  const match=/^(male|female)(?:-(.+))?$/.exec(hash.slice(prefix.length))
+  if(!match)return
+  const [,sex,selection='']=match
+  if(!selection||headLandmark(key,selection))return {sex,selection}
   if(key!=='brain')return
-  if(selection==='skull')return {sex:'female',selection}
+  if(selection==='skull')return {sex,selection}
   const overlay=sharedSkull('#brain@'+selection)
-  if(overlay&&!overlay.sex)return {...overlay,sex:'female'}
+  if(overlay&&!overlay.sex)return {...overlay,sex}
 }
 export function sharedSkull(hash){
   const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)
