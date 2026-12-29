@@ -1277,6 +1277,7 @@ $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);la
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
+let lobeTimer,previewingLobe=false
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
@@ -1293,15 +1294,32 @@ function sampleHover(time){
  moveTime=time
  hoverAt(hoverPoint)
 }
-function hoverAt(pt){
+function hoverAt(pt,touch=false){
  const key=focus==='lungs'?lobeAt(pt)||'':hit(pt)
  highlight(key)
  const tip=$('#hover')
  if(!key||[...labels.children].some(el=>!labels.hidden&&el.dataset.key===key&&el.style.display!== 'none')){tip.hidden=true;return}
  tip.hidden=false
  tip.textContent=lobes[key]?lobeName(key):A[key].name
+ if(touch){
+   // Keep the name clear of the finger and the bottom toolbar.
+   const origin=space.getBoundingClientRect().top
+   const top=$('#home').getBoundingClientRect().bottom-origin+5
+   const bottom=$('#bar').getBoundingClientRect().top-origin-tip.offsetHeight-5
+   const above=Math.max(top,pt[1]-95)
+   const below=pt[1]+56
+   const row=above+tip.offsetHeight+20<=pt[1]?above:Math.min(bottom,below)
+   tip.style.left=Math.max(0,(W-tip.offsetWidth)/2)+'px'
+   tip.style.top=Math.max(5,Math.min(bottom,row))+'px'
+   return
+ }
  tip.style.left=clamp(pt[0]+17,5,W-tip.offsetWidth-5)+'px'
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
+}
+function stopLobePreview(){
+ clearTimeout(lobeTimer)
+ if(previewingLobe)highlight('')
+ previewingLobe=false
 }
 space.addEventListener('pointerdown',e=>{
  const label=e.target.closest('.call')
@@ -1310,11 +1328,19 @@ space.addEventListener('pointerdown',e=>{
  // A touch on a label may start a pinch. Only activate it after a single tap.
  space.setPointerCapture(e.pointerId)
  if(points.size>=2)return
+ stopLobePreview()
  tapLabel=label
  cancelAnimationFrame(moveRAF)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
  space.classList.add('drag')
+ if(!dragged&&focus==='lungs'&&e.pointerType==='touch'){
+   lobeTimer=setTimeout(()=>{
+     if(focus!=='lungs')return
+     hoverAt(initial,true)
+     previewingLobe=!!lobes[hov]
+   },400)
+ }
 })
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
@@ -1328,6 +1354,7 @@ space.addEventListener('pointermove',e=>{
  const prev=points.get(e.pointerId)
  const dx=pt[0]-prev[0],dy=pt[1]-prev[1]
  if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<(tapLabel?8:4))return
+ if(!dragged)stopLobePreview()
  dragged=true
  points.set(e.pointerId,pt)
  if(points.size>=2){
@@ -1346,10 +1373,12 @@ space.addEventListener('pointermove',e=>{
 })
 function release(e){
  if(!points.has(e.pointerId))return
+ const held=previewingLobe
+ stopLobePreview()
  points.delete(e.pointerId)
  if(!points.size){
     space.classList.remove('drag');request()
-    if(!dragged&&e.type==='pointerup'){
+    if(!held&&!dragged&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
       if(focus==='lungs')return tapLobe(local(e))
       const key=hit(local(e))
