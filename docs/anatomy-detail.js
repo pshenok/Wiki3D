@@ -347,6 +347,10 @@ function lungOverlay(items,opacity=.28){
   return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',opacity,1]}))
 }
 
+// Keep the rib cage and silhouette as landmarks in chest comparisons.
+// Other organ layers can obscure the smaller airway and vessel branches.
+const chestLandmarks=items=>items.filter(d=>d.group==='skeleton'||d.group==='skin')
+
 // Keep the beating heart in its own reference body. The full aorta
 // replaces the short arch used in the isolated close-up.
 function heartbeatContext(items){
@@ -354,8 +358,7 @@ function heartbeatContext(items){
   if(!heart.some(d=>d.key==='heart'))return null
   const vessels=items.filter(d=>d.key==='aorta'||d.name==='vena_cava_inferior')
     .map(d=>({...d,style:[3,d.style[1],.48,1]}))
-  const landmarks=items.filter(d=>d.group==='skeleton'||d.group==='skin')
-  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...landmarks]}
+  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...chestLandmarks(items)]}
 }
 
 // Keep both articles on the same chest view while the locator stays on
@@ -367,9 +370,8 @@ function airwayContext(items,selection){
   if(!tubes.some(d=>d.key==='trachea')||!tubes.some(d=>d.key==='bronchi'))return null
   const lungs=lungOverlay(items)
   const frameParts=[...tubes,...lungs]
-  const background=items.filter(d=>d.key!=='trachea'&&d.key!=='bronchi'&&d.key!=='lungs')
   const foreground=selection==='lungs'?frameParts:tubes
-  return {parts:[...foreground,...background],frameParts}
+  return {parts:[...foreground,...chestLandmarks(items)],frameParts}
 }
 
 // Draw the selected branches before the surrounding translucent network.

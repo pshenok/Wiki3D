@@ -794,6 +794,15 @@ for(const key of ['trachea','bronchi']){
       assert.deepEqual(sharedBody(link,key),{sex,selection:mode})
       assert.equal(sharedStudy(link,key),undefined)
       assert.equal(sharedBody(link+'-in',key),undefined)
+      const reference=sceneParts('organs',key,true,sex)
+      const study=structureContext(reference,key,mode)
+      const landmarks=reference.filter(d=>d.group==='skeleton'||d.group==='skin')
+      assert.deepEqual(study.parts.slice(mode==='lungs'?7:2),landmarks)
+      for(const part of study.frameParts){
+        const original=reference.find(d=>d.name===part.name)
+        assert.equal(part.vertices,original.vertices)
+        assert.equal(part.referenceGeo,original.referenceGeo)
+      }
     }
     const {parts}=detailView(source,key,mode,false)
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
