@@ -83,7 +83,7 @@ export async function mount({$,openPart,icon,setPressed}){
   let wholeModel=false
   const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
-  let cam=initial(),before,zoom
+  let cam=initial(),before,zoom,detailCamera
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
   let diagram
@@ -108,8 +108,14 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer.setSize(Math.round(width*dpr),Math.round(height*dpr),false)
   }
   function size(){
+    const previousSize=Math.min(width,height)
     width=Math.max(1,space.clientWidth)
     height=Math.max(1,space.clientHeight)
+    if(detailCamera&&previousSize){
+      const ratio=Math.min(width,height)/previousSize
+      detailCamera.x*=ratio
+      detailCamera.y*=ratio
+    }
     aspect=width/height
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
@@ -295,6 +301,7 @@ export async function mount({$,openPart,icon,setPressed}){
     updateWholeButton()
   }
   function select(next){
+    detailCamera=null
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
@@ -305,6 +312,9 @@ export async function mount({$,openPart,icon,setPressed}){
       // Compare the same instant from a different angle, even mid-step.
       const pose=world.view(next,aspect)
       cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom,center}
+      // A custom orbit center belongs to this article. Keep the same
+      // camera object so later orbit, zoom and pan adjustments survive.
+      detailCamera=center?cam:null
       playing=false
       last=0
       buttons()
@@ -317,6 +327,7 @@ export async function mount({$,openPart,icon,setPressed}){
     size()
   }
   function updateWholeButton(){
+    if(!wholeModel&&detailCamera)cam=detailCamera
     if(world.statusInWhole){
       $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
@@ -443,6 +454,7 @@ export async function mount({$,openPart,icon,setPressed}){
     request()
   }
   $('#reset').onclick=()=>{
+    if(!wholeModel)detailCamera=null
     cam=initial()
     if(!world.keepTimeOnReset)time=0
     buttons()
