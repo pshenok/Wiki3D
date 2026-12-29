@@ -238,17 +238,23 @@ assert.deepEqual(jawPose(1),restPose)
 // Both the fixed and sliding rings must clear the mobile guide bar
 // and zoom controls when examining the joint from either side.
 assert.equal(jawMotion.target(null,1),jawMotion.mid)
-for(const [w,h] of [[320,267],[390,361]]){
-  for(const zoom of [1,2,4,6]){
-    const center=jawMotion.target(null,zoom)
-    const scale=jawMotion.scale(w,h,true)*zoom
-    const radius=Math.max(9,.012*scale)+2
-    for(const sign of [1,-1]){
-      const rot=transform(sign*jawMotion.yaw,0)
-      for(const pose of [restPose,widePose]){
-        const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
-        assert.ok(x-radius>0&&x+radius<w-50)
-        assert.ok(y-radius>50&&y+radius<h-56)
+for(const sex of ['male','female']){
+  const pivot=sex==='female'?{y:1.586,z:0}:undefined
+  const poses=[jawPose(0,pivot),jawPose(.5,pivot)]
+  for(const [w,h] of [[320,234],[320,267],[390,361]]){
+    for(const zoom of [1,2,4,6]){
+      const center=jawMotion.target(null,zoom,sex)
+      if(zoom===1)assert.equal(center,jawMotion.mid)
+      if(zoom===6)assert.ok(Math.abs(center[1]-(poses[0].y+poses[1].y)/2)<.001)
+      const scale=jawMotion.scale(w,h,true)*zoom
+      const radius=Math.max(9,.012*scale)+2
+      for(const sign of [1,-1]){
+        const rot=transform(sign*jawMotion.yaw,0)
+        for(const pose of poses){
+          const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
+          assert.ok(x-radius>0&&x+radius<w-50)
+          assert.ok(y-radius>50&&y+radius<h-56)
+        }
       }
     }
   }

@@ -84,11 +84,16 @@ export function jawScene(parts){
 }
 
 const mid=[0,1.595,-.014]
+// Keep the height halfway through the glide for the whole cycle.
+// The shared depth leaves room for the toolbar in either side view.
+const focusJoint=pivot=>jointTarget([0,(pivot.y+jawPose(.5,pivot).y)/2,mid[2]])
+const standardTarget=focusJoint(standard),femaleTarget=focusJoint(female)
 export const jawMotion={
   guide:jawGuide,name:'jaw',label:'Move jaw',mid,yaw:-1.16,
-  // Centre the vertical glide at high zoom. Keep the same depth so
-  // the near joint clears the zoom buttons in either side view.
-  target:jointTarget([0,(standard.y+jawPose(.5).y)/2,mid[2]]),
+  target(point,zoom,sex){
+    const target=sex==='female'?femaleTarget:standardTarget
+    return target.call(this,point,zoom)
+  },
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   keywords:'opening closing mouth chewing',
   steps:[
