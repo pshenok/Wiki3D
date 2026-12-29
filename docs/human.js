@@ -2,6 +2,7 @@ import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
+import {sharedUrinaryBody,urinaryBodySuffix} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
@@ -308,6 +309,13 @@ function detailControls(){
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
  }else if(focus==='kidneys'||focus==='bladder'){
+   const urinary=sharedUrinaryBody(location.hash,focus)
+   if(urinary){
+     sex=urinary.sex
+     inBody=true
+     selection='urinary'
+     flowBookmark=urinary.bookmark
+   }
    group.ariaLabel=ui.urinaryView
    if(focus==='kidneys'){
      group.classList.add('paired-context')
@@ -678,6 +686,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
+   if(copy&&selection==='urinary')copy.dataset.study=urinaryBodySuffix(sex,flowBookmark)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){

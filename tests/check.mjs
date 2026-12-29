@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -722,6 +722,20 @@ for(const [i,side] of ['l','r'].entries()){
   }
 }
 for(const key of ['kidneys','bladder']){
+  for(const sex of ['female','male']){
+    const prefix='#'+key+'@body-'+sex+'-urinary'
+    assert.deepEqual(sharedUrinaryBody(prefix,key),{sex,bookmark:null})
+    assert.equal('#'+key+urinaryBodySuffix(sex,null),prefix)
+    for(let percent=0;percent<=100;percent++){
+      const bookmark={time:urineTime(percent)}
+      const link='#'+key+urinaryBodySuffix(sex,bookmark)
+      assert.equal(link,prefix+'-'+percent)
+      assert.deepEqual(sharedUrinaryBody(link,key),{sex,bookmark})
+      assert.equal(sharedUrinaryBody(link,key==='kidneys'?'bladder':'kidneys'),undefined)
+      assert.equal(sharedLesson(link,key),null)
+    }
+    for(const suffix of ['-101','-00','-1-flow','-','-slow'])assert.equal(sharedUrinaryBody(prefix+suffix,key),undefined)
+  }
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
   const {parts,selection}=detailView(source,key,'urinary',false)

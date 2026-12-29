@@ -145,6 +145,18 @@ export function urinePercent(ms){
   return Math.max(1,Math.floor((ms-3000)/50))
 }
 
+// In body hides the markers. Keep the paused distance for the return
+// to the close-up, distinguishing a still study from a trace at 0%.
+export function urinaryBodySuffix(sex,bookmark){
+  return '@body-'+sex+'-urinary'+(bookmark?'-'+urinePercent(bookmark.time):'')
+}
+export function sharedUrinaryBody(hash,key){
+  if(key!=='kidneys'&&key!=='bladder')return
+  const match=/^#(kidneys|bladder)@body-(female|male)-urinary(?:-(100|[1-9]?\d))?$/.exec(hash)
+  if(!match||match[1]!==key)return
+  return {sex:match[2],bookmark:match[3]===undefined?null:{time:urineTime(Number(match[3]))}}
+}
+
 // Point to one example on the side opposite the zoom controls. The
 // ureter landmark stays at mid-length until a close-up crops it.
 const landmarks=[
