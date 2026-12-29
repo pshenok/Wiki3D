@@ -224,6 +224,20 @@ for(const s of [-1,1]){
     model.update(model.timeForView(t,'nerve',''))
     close(signal.position.distanceTo(point),0)
   }
+  // The ring settles before a reading stop and accelerates out of it.
+  // Do not announce the next caption while it is still approaching.
+  for(const stage of [0,1]){
+    const x=u=>{
+      model.update((stage+.45+.55*u)*model.interval,'nerve')
+      return signal.position.x
+    }
+    const middle=x(.51)-x(.50)
+    assert.ok(middle>0)
+    assert.ok(x(.01)-x(0)<middle*.05)
+    assert.ok(x(1)-x(.99)<middle*.05)
+    assert.equal(signalPercent((stage+.999)*model.interval),stage*50+49)
+    assert.equal(signalPercent((stage+1)*model.interval),stage*50+50)
+  }
   // A paused signal must stay on the same nerve fibers when zooming in.
   for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){
     const t=(7*cycle+step)*model.interval

@@ -46,12 +46,21 @@ const nerveStage=t=>Math.floor(progress(t))%3
 // Skip the reading holds when dragging. The three Step positions sit
 // at the start, midpoint and end of the lesson slider.
 const travel=t=>Math.max(0,(progress(t)%1-.45)/.55)
-export const signalPercent=t=>Math.round(50*Math.min(2,nerveStage(t)+travel(t)))
+// Ease the signal into and out of each reading hold. The light rays
+// keep their own timing. Reserve 50 and 100 for the new captions.
+const signalTravel=t=>(1-cos(PI*travel(t)))/2
+export function signalPercent(t){
+  const stage=nerveStage(t)
+  return stage===2?100:50*stage+Math.min(49,Math.round(50*signalTravel(t)))
+}
 export function seekSignal(percent){
   const step=percent/50
   if(Number.isInteger(step))return step*interval
   const start=Math.floor(step)
-  return (start+.45+.55*(step-start))*interval
+  // Invert the playback curve so dragging still positions the ring
+  // directly and resuming from a paused comparison never jumps.
+  const u=Math.acos(1-2*(step-start))/PI
+  return (start+.45+.55*u)*interval
 }
 
 // The isolated nerve repeats only the last three stops. Preserve the
@@ -365,8 +374,8 @@ export function create(){
   function traceSignal(t,id){
     const close=id==='nerve'
     const stage=close?nerveStage(t):status(t)-4
-    const u=travel(t)
-    signal.visible=close||(!id&&(stage>0||stage===0&&u>0))
+    const u=signalTravel(t)
+    signal.visible=close||(!id&&(stage>0||stage===0&&travel(t)>0))
     if(!signal.visible)return
     // Keep the first whole-eye stop between the sclera and the label pin.
     const start=.085,middle=.37
