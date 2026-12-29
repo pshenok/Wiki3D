@@ -346,7 +346,8 @@ function foodGuide(viewer){
           :'<path d="M0 -6 Q-8 5 0 5 Q8 5 0 -6Z" fill="#51d9ff"/>'
         // Up to three releases overlap.
         const color=stage.key==='small'?'#ffdc53':'#51d9ff'
-        transfer.innerHTML=('<g><path stroke="'+color+'" opacity=".7"/>'+symbol+'</g>').repeat(3)
+        const arrow='<path class="absorb-arrow" d="M-13 -4L-8 0L-13 4" stroke="'+color+'" stroke-width="2"/>'
+        transfer.innerHTML=('<g><path stroke="'+color+'" opacity=".7"/>'+arrow+symbol+'</g>').repeat(3)
       }
       // The esophagus can be narrower than the dark outline on a phone.
       outline.setAttribute('stroke-width',stage.key==='esophagus'?2.5:5)
@@ -369,6 +370,11 @@ function foodGuide(viewer){
         const {dx,dy}=particle
         node.setAttribute('transform','translate('+(px+dx)+' '+(py+dy)+')')
         node.firstElementChild.setAttribute('d','M0 0L'+(-dx)+' '+(-dy))
+        // Leave a direction cue at the reading stop. Rotate only the
+        // chevron so a departing water drop always stays upright.
+        const arrow=node.children[1]
+        arrow.setAttribute('transform','rotate('+Math.atan2(dy,dx)*180/Math.PI+')')
+        arrow.setAttribute('opacity',Math.min(1,Math.max(0,(Math.hypot(dx,dy)-16)/5)))
       }
     }
     const count=label.children.length
