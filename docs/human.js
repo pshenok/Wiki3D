@@ -743,6 +743,8 @@ function sync(){
  const opacity=article.querySelector('.skull-opacity')
  if(opacity)updateSkull(opacity)
  if(region?.selected){
+   // The in-body highlight is applied after the isolated article view.
+   if(copy&&(focus==='brain'||focus==='skull'))copy.dataset.study=studySuffix(focus,selection,sex)
    const target=region.cava?[region.cava]:region.selected
    if(region.cava){
      note.textContent=ui.venaCava[selection]

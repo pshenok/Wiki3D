@@ -99,6 +99,9 @@ for(const [key,initial] of pairedArticles){
   delete choices[initial]
   studyViews[key]=choices
 }
+// The skull overlay has its own opacity suffix. Named landmarks use
+// the same identifiers in the close-up and the body reference.
+const headLandmark=(key,part)=>(key==='skull'||key==='brain'&&part!=='skull')&&Object.hasOwn(studyViews[key],part)
 // In body keeps the reference. Paired articles also need the side,
 // and the pelvis can show either the skeleton or an organ comparison.
 export function sharedBody(hash,key){
@@ -108,7 +111,7 @@ export function sharedBody(hash,key){
   if(extra.length||!['male','female'].includes(sex))return
   if((referenceFor(key)??sex)!==sex)return
   if(!pairedArticles.has(key)){
-    if(comparing(key,word))return {sex,selection:word}
+    if(comparing(key,word)||headLandmark(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
     if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
     return
@@ -120,7 +123,7 @@ export function studySuffix(key,selection,body){
   if(body){
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
-    if(comparing(key,selection))return prefix+'-'+selection
+    if(comparing(key,selection)||headLandmark(key,selection))return prefix+'-'+selection
     if(!pairedArticles.has(key))return prefix
     if(Object.hasOwn(sides,selection))return prefix+'-'+sides[selection]
   }

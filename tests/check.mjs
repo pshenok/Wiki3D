@@ -935,10 +935,22 @@ for(const sex of ['male','female']){
     assert.deepEqual(sharedBody(link,key),{sex,selection:''})
     assert.equal(sharedStudy(link,key),undefined)
   }
+  for(const [key,choices] of [['brain',['brainstem','cerebellum']],['skull',['jaws','teeth']]]){
+    for(const selection of choices){
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+selection)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-45',key),undefined)
+    }
+  }
   const organs='#pelvis'+studySuffix('pelvis',sex,sex)
   assert.equal(organs,'#pelvis@body-'+sex+'-organs')
   assert.deepEqual(sharedBody(organs,'pelvis'),{sex,selection:sex})
 }
+assert.equal(sharedBody('#brain@body-female-teeth','brain'),undefined)
+assert.equal(sharedBody('#skull@body-male-brainstem','skull'),undefined)
+assert.equal(sharedBody('#brain@body-female-skull','brain'),undefined)
 assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
 assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
 for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
