@@ -705,6 +705,17 @@ for(const speed of [1,.5]){
   assert.ok(Math.abs(advance(halfway,850)-advance(.38,1600))<1e-10)
 }
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
+// The camera should not snap at the shoulder or pulmonary bends. Keep
+// each key reading stop fixed even as the connecting segments turn.
+for(const t of [.14,.16,.18,.29,.33,.49,.65,.74,.78]){
+  const p=bloodPoint(t),a=bloodPoint(t-.0001),b=bloodPoint(t+.0001)
+  const dot=p.reduce((n,v,k)=>n+(v-a[k])*(b[k]-v),0)
+  assert.ok(dot/(distance(a,p)*distance(b,p))>Math.cos(Math.PI/12),String(t))
+}
+for(const [t,p] of [[.20,[-.018,1.32,.024]],[.24,[.005,1.285,.053]],
+  [.55,[.035,1.321,.005]],[.60,[.047,1.275,.046]],[.70,[.004,1.391,.014]]]){
+  assert.ok(distance(bloodPoint(t),p)<1e-12)
+}
 for(let i=1;i<=1000;i++){
   const p=bloodPoint(i/1000)
   assert.ok(distance(p,bloodPoint((i-1)/1000))<.005)

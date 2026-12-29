@@ -2,7 +2,7 @@
 // are in the reference body's frame. Timing is for reading, not blood speed.
 // https://www.nhlbi.nih.gov/health/heart/blood-flow
 const hand=[-.267,.819,.053],lung=[.092,1.348,.012]
-const path=[
+const landmarks=[
  [0,hand],[.03,[-.247,.91,.02]],[.08,[-.205,1.119,.01]],
  [.14,[-.151,1.364,.012]],[.16,[-.097,1.397,.016]],
  [.18,[-.016,1.378,.015]],[.20,[-.018,1.32,.024]],
@@ -14,9 +14,24 @@ const path=[
  [.78,[-.164,1.388,-.004]],[.86,[-.22,1.112,-.009]],
  [.94,[-.262,.908,.015]],[.98,hand],[1,hand]
 ]
+// Round only the travelling bends. Equal time on either side of a
+// quadratic control point matches both incoming and outgoing velocities.
+// Keep the cell, camera, arrows and dashed guide on the same sampled path.
+const bends=new Set([.03,.08,.14,.16,.18,.29,.33,.49,.65,.74,.78,.86,.94])
+const path=landmarks.flatMap(([time,p],i)=>{
+ if(!bends.has(time))return [[time,p]]
+ const [before,a]=landmarks[i-1],[after,b]=landmarks[i+1]
+ const span=Math.min(.012,(time-before)*.4,(after-time)*.4)
+ return Array.from({length:13},(_,j)=>{
+   const u=j/12
+   const left=span*(1-u)**2/(time-before),right=span*u*u/(after-time)
+   return [time+span*(2*u-1),p.map((v,k)=>v+left*(a[k]-v)+right*(b[k]-v))]
+ })
+})
 export function bloodPoint(t){
  const i=path.findIndex(([end])=>end>=t)
  if(i<=0)return hand
+ if(path[i][0]===t)return path[i][1]
  const [start,a]=path[i-1],[end,b]=path[i]
  return a.map((v,k)=>v+(b[k]-v)*(t-start)/(end-start))
 }
