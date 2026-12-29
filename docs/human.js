@@ -780,6 +780,12 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
+ // Keep a 27 cm window between the toolbars at 1× on short phones.
+ // Use the same framing for the heart wall and coronary branches.
+ if(inBody&&focus==='heart'&&mobile.matches){
+   const clear=$('#bar').getBoundingClientRect().top-$('#home').getBoundingClientRect().bottom
+   if(clear>0)baseScale=Math.min(baseScale,clear/.27)
+ }
  if(demo?.active){
    const leftTools=compactLandscape.matches
      ?$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left:0
@@ -1106,9 +1112,12 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
-   const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
-   const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
+ const coronary=inBody&&focus==='heart'&&selection
+ if(coronary||Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
+   // The ring marks a single branch. Magnify the whole network around
+   // its midpoint so the lower branches stay above the controls.
+   const vessel=coronary?items.find(d=>d.name==='coronary_arteries'):!inBody&&items.find(d=>d.surfaceKey==='veins')
+   const target=vessel?bounds(focus,[vessel]).mid:inBody&&selection&&anchor
    if(target){
      camera()
      const point=project(target,view,scale,cx,H/2)
