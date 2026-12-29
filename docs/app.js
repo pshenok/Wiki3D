@@ -131,7 +131,8 @@ function openPart(key,push=true,state={}){
   function currentStudy(){
     const {percent,suffix=''}=player?.motionPosition??{}
     const position=(percent??'')+suffix
-    const extra=(position?'@'+position:'')+(copyButton.dataset.study??'')
+    // A motion link already includes its study mode (for example, @40-beat).
+    const extra=position?'@'+position:(copyButton.dataset.study??'')
     return {percent,extra}
   }
   let copyRequest=0

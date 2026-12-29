@@ -29,6 +29,8 @@ export function sharedMotion(hash,key,motion){
 // Organ lessons share the same percentage format as joint movements,
 // with an explicit mode so a plain article link always keeps its meaning.
 export function sharedLesson(hash,key){
+  // Older lung links appended the still view to the heartbeat position.
+  if(key==='lungs'&&/^#lungs@[0-9]{1,3}-beat@heart$/.test(hash))hash=hash.slice(0,-6)
   // With ureters can be studied before starting the trace. At 0% the
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}

@@ -219,6 +219,7 @@ for(const side of ['','Left','Right']){
 }
 for(let percent=0;percent<=100;percent++){
   assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat','lungs'),{percent,withHeart:true})
+  assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat@heart','lungs'),{percent,withHeart:true})
 }
 for(const hash of ['#lungs@40-beat-plain','#lungs@40-beat-once','#lungs@40-beat-left','#bronchi@40-beat','#heart','#heart@40-beat-once-once','#lungs@50-in-once-plain','#kidneys@50-flow-once','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
   '#lungs@60-in-left','#heart@40-beat-plain','#lungs@50-out-plain-plain','#kidneys@50-flow-plain','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
