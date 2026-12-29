@@ -460,9 +460,14 @@ function detailControls(){
      updateSkull(panel)
      request()
    }
-   slider.oninput=()=>{
+   // A single keyboard step should keep the fine brain surface and
+   // shadows. Use the lighter preview only while dragging or repeating.
+   let previousInput=-Infinity
+   slider.onpointerdown=()=>{if(autoplay)spin(false)}
+   slider.oninput=event=>{
      slider.dataset.opacity=slider.value
-     previewMotion()
+     if(slider.matches(':active')||event.timeStamp-previousInput<settleDelay)previewMotion()
+     previousInput=event.timeStamp
      applyOpacity()
    }
    panel.querySelector('button').onclick=()=>{
@@ -874,13 +879,14 @@ function camera(){
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
 // dragging, then request a final frame at the exact settled camera pose.
+const settleDelay=135
 let settleTimer=0
 function previewMotion(){
  clearTimeout(settleTimer)
  settleTimer=setTimeout(()=>{
    settleTimer=0
    request()
- },135)
+ },settleDelay)
 }
 let slowFrames=0, pendingCPU=false
 function replaceEngine(next){
