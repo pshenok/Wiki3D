@@ -883,9 +883,12 @@ for(const stage of digestion.steps){
       assert.equal(back[i].dx,-dx)
       assert.ok(Math.abs(Math.abs(profile[i].dy)-Math.hypot(dx,dy))<1e-6)
     })
-    for(const [w,h] of [[295,272],[320,260],[390,362],[860,740]]){
+    for(const [w,h] of [[320,194],[295,272],[320,260],[390,362],[860,740]]){
       const scale=digestion.scale(w,h)
-      const visible=paused.filter(p=>p.opacity>=.9).map(({point,dx,dy})=>
+      const dots=absorption(stage,at,1,scale)
+      if(h===194)assert.ok(dots.every(p=>Math.hypot(p.dx,p.dy)<=22.01))
+      if(h===740)assert.deepEqual(dots,paused)
+      const visible=dots.filter(p=>p.opacity>=.9).map(({point,dx,dy})=>
         [(point[0]-x)*scale+dx,(y-point[1])*scale+dy])
       assert.ok(visible.length>=2)
       for(const [i,[u,v]] of visible.entries()){

@@ -154,7 +154,7 @@ const drift={
   small:[[-14,-38],[-46,-7],[-38,-26],[-12,-25]],
   colon:[[32,24],[-5,-50],[-22,-28],[-30,-31]]
 }
-export function absorption(stage,progress,facing=1){
+export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
   const span=stage.end-stage.from
   const particles=[]
@@ -164,7 +164,14 @@ export function absorption(stage,progress,facing=1){
     if(age<=0||age>=1)continue
     const [dx,dy]=drift[stage.key][i]
     // Keep the same travel distance when a side view foreshortens dx.
-    const travel=age*Math.hypot(dx,dy)/Math.hypot(dx*facing,dy)
+    // On small screens a fixed drift can carry a drop below the pelvis.
+    // Ease into a shorter path without slowing the initial separation.
+    const reach=Math.hypot(dx,dy)
+    const limit=Math.max(22,.14*scale)
+    const distance=age*reach
+    const length=reach<=limit||distance<=15?distance:
+      15+(limit-15)*(1-((reach-distance)/(reach-15))**((reach-15)/(limit-15)))
+    const travel=length/Math.hypot(dx*facing,dy)
     particles.push({
       point:foodPoint(time),dx:dx*facing*travel,dy:dy*travel,
       opacity:Math.min(1,age*6,(1-age)*5)
@@ -285,7 +292,7 @@ function foodGuide(viewer){
       width=Math.ceil(Math.max(...Array.from(label.children,row=>row.getComputedTextLength())))+4
     }
     if(transfer.childElementCount){
-      const particles=absorption(stage,progress,layout.rot[0])
+      const particles=absorption(stage,progress,layout.rot[0],scale)
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
         node.setAttribute('opacity',particle?.opacity??0)
