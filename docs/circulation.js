@@ -79,10 +79,10 @@ export const circulation={
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
   {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',partner:.24,text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
-  {from:.23,at:.24,chamber:'Right ventricle',partner:.20,text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
+  {from:.23,at:.24,approachMs:1000,chamber:'Right ventricle',partner:.20,text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
   {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,chamber:'Left atrium',partner:.60,text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
-  {from:.58,at:.60,chamber:'Left ventricle',partner:.55,text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
+  {from:.58,at:.60,approachMs:1200,chamber:'Left ventricle',partner:.55,text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
   {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]

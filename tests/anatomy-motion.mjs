@@ -688,6 +688,15 @@ assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
 // Allow time to see oxygen enter before the cell brightens at the lung.
 for(const speed of [1,.5]){
   const advance=(start,ms,stop=1)=>advanceMotion(circulation.steps,start,ms/speed,stop,speed)
+  // Keep the cell moving at the same pace across the caption change
+  // until it reaches the ventricle. The following leg can then speed up.
+  for(const [entry,change,arrival,ms] of [[.20,.23,.24,1000],[.55,.58,.60,1200]]){
+    const half=(arrival-change)/2
+    assert.ok(Math.abs(advance(change-half,ms)-(change+half))<1e-10)
+    assert.ok(Math.abs(advance(entry,ms*(arrival-entry)/(arrival-change))-arrival)<1e-10)
+    assert.equal(advance(change,ms+100,arrival),arrival)
+    assert.ok(Math.abs(advance(change,ms+100)-advance(arrival,100))<1e-10)
+  }
   const halfway=advance(.38,750)
   assert.ok(Math.abs(oxygenOffset(halfway)-18)<1e-8)
   assert.equal(oxygenated(halfway),false)
@@ -709,7 +718,9 @@ for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,
     assert.equal(stepIndex(steps,motionPercent(t)/100),stepIndex(steps,t))
   }
   const visible=steps.map(()=>0)
-  for(let frame=0;frame<Math.max(200,steps.length*32)&&progress<1;frame++){
+  // The two ventricular approaches add 800 ms and 200 ms respectively.
+  const frames=Math.max(200,steps.length*32)+(steps===circulation.steps?10:0)
+  for(let frame=0;frame<frames&&progress<1;frame++){
     visible[stepIndex(steps,progress)]+=100
     const next=advanceMotion(steps,progress,100)
     const half=advanceMotion(steps,progress,100,1,.5)
