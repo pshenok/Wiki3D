@@ -230,7 +230,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawMotion,jawScene,jawSurface,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -553,6 +553,9 @@ export function checkJawMesh(name,raw,indices){
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
     const faces=scene.items[0].indices
+    const isolated=jawSurface(part)
+    assert.deepEqual(isolated.indices,faces)
+    assert.deepEqual(isolated.vertices,rest)
     assert.equal(faces.length,part.indices.filter(i=>mask[i]).length*16)
     assert.ok(faces.every(i=>i>=n||mask[i]))
     assert.ok(rest.length>original.length)

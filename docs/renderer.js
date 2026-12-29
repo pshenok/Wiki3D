@@ -1,4 +1,5 @@
 import {male,female,prostateBytes} from './reference-data.js'
+import {jawSurface} from './jaw.js'
 import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
@@ -371,6 +372,15 @@ export async function renderer(canvas,forceCPU=false) {
   }
   return {gpu,canvas,restore,draw(items,view,moving){
     if(gpu&&gl.isContextLost())return
+    // Match the isolated jaw to the opening frame of Move jaw. Keep
+    // the two references separate even when changing via a shared link.
+    const jaw=items.length<=3&&items.find(d=>d.name==='mandible'&&!d.cutaway&&!d.dynamic)
+    if(jaw){
+      selectSurface(jaw.referenceGeo?'female-jaw':'male-jaw')
+      if(!surfaces.has('mandible'))surfaces.set('mandible',jawSurface(jaw))
+      const geo=surfaces.get('mandible')
+      return engine.draw(items.map(d=>d!==jaw?d:gpu?{...d,previewGeo:geo}:{...d,...geo}),view,moving)
+    }
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
     // In body views put the active organ first. Detect the female scene

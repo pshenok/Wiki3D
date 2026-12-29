@@ -34,6 +34,13 @@ export function jawPose(progress,pivot=standard){
   return {angle:.36*opening,y:pivot.y-.004*glide,z:pivot.z+.009*glide}
 }
 
+// The source bundles the separate hyoid with the mandible. Keep it
+// in body views but exclude it from the static and moving jaw studies.
+export function jawSurface(part,mask=jawMask(part)){
+  const jaw={...part,key:'mandible',indices:part.indices.filter(i=>mask[i])}
+  return subdivide(subdivide(jaw),.000125)
+}
+
 export function jawScene(parts){
   const pivot=parts[0]?.referenceGeo?female:standard
   const groups=[]
@@ -44,10 +51,7 @@ export function jawScene(parts){
     if(d.name==='mandible'){
       moved.paintedBone=true
       moved.style=[1,'5dd6ce',1,0]
-      // Exclude the separate hyoid before refining the moving surface.
-      // Subdivision appends vertices only on the retained jaw faces.
-      const jaw={...d,key:'mandible',indices:d.indices.filter(i=>mask[i])}
-      Object.assign(moved,subdivide(subdivide(jaw),.000125))
+      Object.assign(moved,jawSurface(d,mask))
       const refined=new Uint8Array(moved.vertices.length/7).fill(1)
       refined.set(mask)
       mask=refined

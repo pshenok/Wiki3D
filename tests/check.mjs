@@ -1401,11 +1401,18 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     }
     // In the female reference both dental arches share one mesh.
     // Move the lower arch rigidly with the chin, leaving the upper fixed.
-    const {jawScene,jawMask}=await import('../docs/jaw.js')
+    const {jawScene,jawMask,jawSurface}=await import('../docs/jaw.js')
     const head=parts.filter(d=>['mandible','teeth','skull'].includes(d.name)).map(d=>({...d,referenceGeo:{}}))
     const scene=jawScene(head)
     const teeth=head.find(d=>d.name==='teeth'),mask=jawMask(teeth)
     const jaw=scene.items.find(d=>d.name==='mandible')
+    const bone=head.find(d=>d.name==='mandible')
+    const isolated=jawSurface(bone),moving=jawMask(bone)
+    assert.ok(moving.includes(0)&&moving.includes(1))
+    assert.equal(isolated.indices.length,bone.indices.filter(i=>moving[i]).length*16)
+    assert.ok(isolated.indices.every(i=>i>=moving.length||moving[i]))
+    assert.deepEqual(isolated.vertices,jaw.rest)
+    assert.deepEqual(isolated.indices,jaw.indices)
     const row=scene.items.find(d=>d.name==='teeth')
     assert.equal(scene.items.find(d=>d.name==='skull'),head.find(d=>d.name==='skull'))
     const count=mask.reduce((n,x)=>n+x,0)
