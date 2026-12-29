@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+629 models · 2176 articles · 2051 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -286,6 +286,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/cam.webp"> | [Cam and follower](docs/cam/index.js) | Mechanisms | [3](docs/locales/en/cam.js) |
 | <img width="84" alt="" src="docs/covers/lockchamber.webp"> | [Canal lock](docs/lockchamber/index.js) | Waterways | [3](docs/locales/en/lockchamber.js) |
 | <img width="84" alt="" src="docs/covers/capstan.webp"> | [Capstan friction](docs/capstan/index.js) | Rope mechanics | [3](docs/locales/en/capstan.js) |
+| <img width="84" alt="" src="docs/covers/cavitation.webp"> | [Cavitation](docs/cavitation/index.js) | Fluid flow | [3](docs/locales/en/cavitation.js) |
 | <img width="84" alt="" src="docs/covers/impeller.webp"> | [Centrifugal pump](docs/impeller/index.js) | Fluid machinery | [4](docs/locales/en/impeller.js) |
 | <img width="84" alt="" src="docs/covers/geartrain.webp"> | [Compound gear train](docs/geartrain/index.js) | Speed reduction | [3](docs/locales/en/geartrain.js) |
 | <img width="84" alt="" src="docs/covers/archdam.webp"> | [Concrete arch dam](docs/archdam/index.js) | Water engineering | [3](docs/locales/en/archdam.js) |
@@ -345,6 +346,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/bandsaw.webp"> | [Vertical band saw](docs/bandsaw/index.js) | Continuous cutting | [3](docs/locales/en/bandsaw.js) |
 | <img width="84" alt="" src="docs/covers/milling.webp"> | [Vertical milling machine](docs/milling/index.js) | Machining | [3](docs/locales/en/milling.js) |
 | <img width="84" alt="" src="docs/covers/liftspan.webp"> | [Vertical-lift bridge](docs/liftspan/index.js) | Movable bridges | [3](docs/locales/en/liftspan.js) |
+| <img width="84" alt="" src="docs/covers/waterhammer.webp"> | [Water hammer](docs/waterhammer/index.js) | Fluid transients | [3](docs/locales/en/waterhammer.js) |
 | <img width="84" alt="" src="docs/covers/waterwheel.webp"> | [Water wheel](docs/waterwheel/index.js) | Hydropower | [3](docs/locales/en/waterwheel.js) |
 | <img width="84" alt="" src="docs/covers/turbine.webp"> | [Wind turbine](docs/turbine/index.js) | Energy | [5](docs/locales/en/turbine.js) |
 | <img width="84" alt="" src="docs/covers/wormdrive.webp"> | [Worm drive](docs/wormdrive/index.js) | Crossed-axis gearing | [3](docs/locales/en/wormdrive.js) |
@@ -376,9 +378,12 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/pinhole.webp"> | [Pinhole camera](docs/pinhole/index.js) | Geometric optics | [3](docs/locales/en/pinhole.js) |
 | <img width="84" alt="" src="docs/covers/mirror.webp"> | [Plane mirror](docs/mirror/index.js) | Optics | [4](docs/locales/en/mirror.js) |
 | <img width="84" alt="" src="docs/covers/polarizer.webp"> | [Polarized light](docs/polarizer/index.js) | Wave optics | [4](docs/locales/en/polarizer.js) |
+| <img width="84" alt="" src="docs/covers/pipeflow.webp"> | [Pressure along a pipe](docs/pipeflow/index.js) | Fluid mechanics | [3](docs/locales/en/pipeflow.js) |
 | <img width="84" alt="" src="docs/covers/waterpressure.webp"> | [Pressure and depth](docs/waterpressure/index.js) | Fluid mechanics | [3](docs/locales/en/waterpressure.js) |
 | <img width="84" alt="" src="docs/covers/swing.webp"> | [Simple pendulums](docs/swing/index.js) | Mechanics | [3](docs/locales/en/swing.js) |
 | <img width="84" alt="" src="docs/covers/diffraction.webp"> | [Single-slit diffraction](docs/diffraction/index.js) | Wave optics | [4](docs/locales/en/diffraction.js) |
+| <img width="84" alt="" src="docs/covers/siphon.webp"> | [Siphon](docs/siphon/index.js) | Fluid mechanics | [3](docs/locales/en/siphon.js) |
+| <img width="84" alt="" src="docs/covers/reynolds.webp"> | [Smooth and turbulent flow](docs/reynolds/index.js) | Fluid mechanics | [3](docs/locales/en/reynolds.js) |
 | <img width="84" alt="" src="docs/covers/solenoid.webp"> | [Solenoid](docs/solenoid/index.js) | Magnetism | [3](docs/locales/en/solenoid.js) |
 | <img width="84" alt="" src="docs/covers/soundwave.webp"> | [Sound in air](docs/soundwave/index.js) | Acoustics | [3](docs/locales/en/soundwave.js) |
 | <img width="84" alt="" src="docs/covers/spring.webp"> | [Spring oscillator](docs/spring/index.js) | Energy and motion | [3](docs/locales/en/spring.js) |
@@ -386,6 +391,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/waves.webp"> | [Traveling waves](docs/waves/index.js) | Physics | [4](docs/locales/en/waves.js) |
 | <img width="84" alt="" src="docs/covers/tuningfork.webp"> | [Tuning fork](docs/tuningfork/index.js) | Acoustics | [3](docs/locales/en/tuningfork.js) |
 | <img width="84" alt="" src="docs/covers/circular.webp"> | [Uniform circular motion](docs/circular/index.js) | Kinematics | [3](docs/locales/en/circular.js) |
+| <img width="84" alt="" src="docs/covers/venturi.webp"> | [Venturi tube](docs/venturi/index.js) | Fluid mechanics | [3](docs/locales/en/venturi.js) |
 | <img width="84" alt="" src="docs/covers/pulses.webp"> | [Wave interference](docs/pulses/index.js) | Superposition | [3](docs/locales/en/pulses.js) |
 
 ## Chemistry

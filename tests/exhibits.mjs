@@ -400,3 +400,149 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/siphon/index.js')
+  const w=create()
+  const start=state(0)
+  for(let i=0;i<=80;i++){
+    const t=i/10,s=state(t)
+    w.update(t)
+    close(s.left+s.right,start.left+start.right)
+    assert.ok(s.left>=s.right&&s.right>.28)
+    for(const key of ['left','right'])close(w.root.getObjectByName(key).scale.y,s[key])
+    if(t>0&&t<7){
+      const v=(state(t+.001).distance-state(t-.001).distance)/.002
+      close(v*v*(start.left-start.right),4*(s.left-s.right))
+    }
+  }
+  close(state(3.5).left-state(3.5).right,(start.left-start.right)/4)
+  close(state(7).distance,state(8.9).distance)
+  close(state(7).left,state(7).right)
+}
+console.log("Siphon OK")
+
+{
+  const {create,state}=await import('../docs/pipeflow/index.js')
+  const w=create()
+  const [still,half,full]=[0,1,2].map(i=>state(i*w.interval).heights)
+  for(let i=0;i<6;i++){
+    close(still[i],still[0])
+    close(still[i]-full[i],4*(still[i]-half[i]))
+    assert.ok(full[i]>0)
+  }
+  for(let k=0;k<3;k++){
+    const t=k*w.interval,{heights:h}=state(t)
+    w.update(t)
+    close(h[0]-h[1],h[1]-h[2])
+    close(h[3]-h[4],h[4]-h[5])
+    close((h[0]-h[1])/.8**5,h[3]-h[4])
+    h.forEach((v,i)=>close(w.root.getObjectByName('level'+i).position.y,v-1.04))
+  }
+  assert.ok(full[3]>full[5]&&full[0]>full[3])
+}
+console.log("Pressure along a pipe OK")
+
+{
+  const {create,state}=await import('../docs/venturi/index.js')
+  const w=create()
+  const entry=state(-2.56),throat=state(0)
+  close(throat.area,.5)
+  close(throat.speed,2*entry.speed)
+  close(entry.head-throat.head,3*.46)
+  close(entry.head,state(2.56).head)
+  for(const [id,x] of [['approach',-2.56],['throat',0],['recovery',2.56]])
+    close(w.targets[id].getObjectByName('reading').position.y,state(x).head-1)
+  const bead=w.root.getObjectByName('tracer0')
+  for(let i=1;i<=150;i++){
+    const t=i/25
+    w.update(t)
+    const {volume,speed,area,head}=state(bead.position.x)
+    close(area*speed,1)
+    close(head+.46*speed**2,entry.head+.46)
+    w.update(t+.01)
+    assert.ok(Math.abs(state(bead.position.x).volume-volume-.0082)<3e-7)
+  }
+}
+console.log("Venturi tube OK")
+
+{
+  const {create,state}=await import('../docs/reynolds/index.js')
+  const w=create()
+  const spread=[0,0,0],v=[]
+  for(let k=0;k<3;k++){
+    v.push((state(k,.1,0)[0]-state(k,0,0)[0])/.1)
+    for(let step=0;step<80;step++)for(let i=0;i<42;i++){
+      const [x,y,z]=state(k,step/8,i)
+      assert.ok(x>=-2.52&&x<=2.76)
+      const r=Math.hypot(y,z)
+      assert.ok(r+.057<.53)
+      spread[k]=Math.max(spread[k],r)
+    }
+  }
+  close(spread[0],0)
+  assert.ok(spread[1]>.18&&spread[1]<.2&&spread[2]>.4)
+  assert.ok(v[0]<v[1]&&v[1]<v[2])
+  w.update(2)
+  close(w.targets.turbulent.children.at(-1).position.x,state(2,2,41)[0])
+}
+console.log("Smooth and turbulent flow OK")
+
+{
+  const {create,state}=await import('../docs/waterhammer/index.js')
+  const w=create()
+  const {surge}=await import('../docs/waterhammer/index.js')
+  close(surge(1000,1200,1),1200000)
+  close(2*30/1200,.05)
+  for(let k=0;k<4;k++){
+    const t=k*w.interval,s=state(t,.9)
+    close(s.front,.5)
+    close(s.pressure,k<2?1:-1)
+    close(state(t,.05).pressure,0)
+    close(state(t,1).displacement,0)
+    close(state(t+.2*w.interval,.1).front,k%2?.7:.3)
+    const dx=state(t+.1*w.interval,.05).displacement-state(t,.05).displacement
+    close(dx,[.1,-.1,-.1,.1][k])
+    close(dx,.1*state(t,.05).velocity)
+    close(s.velocity,0)
+    w.update(t)
+    close(w.root.getObjectByName('wave direction').rotation.z,(k%2?-1:1)*Math.PI/2)
+    close(w.root.getObjectByName('water direction').rotation.z,-state(t,0).velocity*Math.PI/2)
+  }
+  for(let i=0;i<50;i++){
+    const t=i/5
+    close(state(t,.75).displacement,-state(t+2*w.interval,.75).displacement)
+    close(state(t,.76).front,state(t+4*w.interval,.76).front)
+  }
+}
+console.log("Water hammer OK")
+
+{
+  const {create,state}=await import('../docs/cavitation/index.js')
+  const w=create()
+  for(const [t,v] of [[0,4],[4,2],[8,4]]){
+    const a=state(t,-3),b=state(t,0)
+    close(a.speed,v)
+    close(b.speed,2*v)
+    close(b.estimate,25-.499*3*v*v)
+    assert.equal(b.risk,v===4)
+    for(const x of [-3,-1.7,-1,0,.5,1,1.7,3]){
+      const s=state(t,x)
+      close(s.area*s.speed,v)
+      close(s.estimate+.499*s.speed**2,25+.499*v*v)
+    }
+    assert.ok(!state(t,1.4).risk)
+    w.update(t)
+    close(w.targets.inlet.getObjectByName('speed').scale.y,v/4)
+    const cloud=w.targets.pocket.getObjectByName('vapor')
+    assert.equal(cloud.visible,v===4)
+    assert.ok(cloud.children.some(m=>m.visible))
+    for(const m of cloud.children.filter(m=>m.visible))assert.ok(m.position.x>=-1&&m.position.x<1.41)
+  }
+  w.update(.4)
+  const bubble=w.targets.collapse.getObjectByName('cavity')
+  assert.ok(bubble.visible&&bubble.scale.x===1)
+  w.update(1.09)
+  assert.ok(!bubble.visible)
+}
+console.log("Cavitation OK")

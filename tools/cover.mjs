@@ -6,6 +6,12 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const presets={
+  cavitation:[1.66,0.4],
+  waterhammer:[1.67,0.04],
+  reynolds:[1.38,1.16],
+  venturi:[1.89,1.42],
+  pipeflow:[1.85,7.21],
+  siphon:[1.2,1.1],
   ceres:[1.39,1.08],
   titan:[1.39,1.08],
   ganymede:[1.39,1.08],
