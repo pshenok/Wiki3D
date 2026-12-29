@@ -374,6 +374,20 @@ export function create(){
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
   const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
+  // The light comparison has its own clock, including in Whole model.
+  // Changing the light must not advance the jet or the sucker sequence.
+  let lightTime=0,bodyTime=0
+  function timeForArticle(time,from,to){
+    if(from==='eyes'){
+      lightTime=time
+      return bodyTime
+    }
+    if(to==='eyes'){
+      bodyTime=time
+      return lightTime
+    }
+    return time
+  }
   function articleDiagram(article,id,refresh){
     counting=false
     if(id==='eyes'){
@@ -458,5 +472,5 @@ export function create(){
     const draw=gripDiagram(article,index=>refresh(true,index*interval))
     return t=>draw(t/interval)
   }
-  return {root,targets,update,view,interval,status,nextStep,articleDiagram}
+  return {root,targets,update,view,interval,status,nextStep,articleDiagram,timeForArticle}
 }

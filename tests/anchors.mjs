@@ -88,6 +88,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   ])
   const {create,pumpFrame,armIndex,pupilFrame,aperture}=await import('../docs/octopus/index.js')
   const octopus=create()
+  // Preserve both paused stages and fractional progress across articles.
+  const switchArticle=octopus.timeForArticle
+  assert.equal(switchArticle(3,'','eyes'),0)
+  assert.equal(switchArticle(0,'eyes',''),3)
+  assert.equal(switchArticle(4.9,'suckers','eyes'),0)
+  assert.equal(switchArticle(2.7,'eyes','suckers'),4.9)
+  assert.equal(switchArticle(5.1,'suckers','mantle'),5.1)
+  assert.equal(switchArticle(5.1,'mantle','eyes'),2.7)
+  assert.equal(switchArticle(3,'eyes','arms'),5.1)
   // During a light change, Step should reach the shape described by
   // the current caption before switching the light back.
   for(let tick=0;tick<2400;tick++){

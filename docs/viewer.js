@@ -289,6 +289,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    if(next!==focus)time=world.timeForArticle?.(time,focus,next)??time
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
       if(restart){playing=false;last=0;time=position}
       buttons()
