@@ -50,6 +50,7 @@ import assert from 'node:assert/strict'
   const {center,span}=tooth.view('enamel')
   const origin=new T.Vector3(...center),point=new T.Vector3()
   for(const [i,{yaw,pitch,zoom}] of enamelViews.entries()){
+    assert.equal(enamelViewAt(yaw,pitch,true),-1)
     assert.equal(enamelViewAt(yaw,pitch),i)
     assert.equal(enamelViewAt(yaw-2*Math.PI,pitch),i)
     assert.equal(enamelViewAt(yaw,pitch+.11),-1)

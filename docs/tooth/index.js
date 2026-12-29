@@ -9,7 +9,9 @@ export const enamelViews=[
 ]
 
 // Ignore tiny pointer jitter and full turns when matching a preset.
-export function enamelViewAt(yaw,pitch){
+export function enamelViewAt(yaw,pitch,playing=false){
+  // Passing a preset during the swing should never flash its marks or hint.
+  if(playing)return -1
   return enamelViews.findIndex(view=>Math.abs(view.pitch-pitch)<.04&&cos(view.yaw-yaw)>cos(.04))
 }
 
@@ -135,8 +137,9 @@ export function create(){
     views.append(note)
     article.querySelector('.latin').after(views)
     const buttons=views.querySelectorAll('button')
-    let previous
+    let previous,swinging
     const draw=(t,shown,playing)=>{
+      swinging=playing
       views.hidden=!shown
       const live=playing?'off':'polite'
       if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
@@ -144,7 +147,7 @@ export function create(){
     // Reset, manual rotation and returning from Whole model can all
     // change the visible surface without a preset button click.
     draw.camera=(yaw,pitch)=>{
-      const index=enamelViewAt(yaw-root.rotation.y,pitch)
+      const index=enamelViewAt(yaw-root.rotation.y,pitch,swinging)
       marks.visible=index===1
       if(index===previous)return
       previous=index
