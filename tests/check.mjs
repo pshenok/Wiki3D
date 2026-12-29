@@ -1515,8 +1515,13 @@ const movingBones=new Map([
   ['foot_l',[[ankleScene,ankle]]],
   ['patella_l',[[kneeScene,knee]]]
 ])
+const urinary=detailView(sceneParts('organs','kidneys'),'kidneys','urinary',false)
+const renalParts=urinary.parts.filter(part=>part.key==='kidneys')
+assert.equal(renalParts.length,2)
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
+  const file=buffer.byteOffset?buffer.buffer.slice(buffer.byteOffset):buffer.buffer
+  decodeParts(renalParts,file,field==='lite')
   // The default paired view should reveal the sac even with an opaque liver.
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
@@ -1939,6 +1944,28 @@ console.log('Subject and progress filters OK')
       assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
   }
   assert.notDeepEqual(textures[1],textures[2])
+  // Check both actual kidneys from the front and back. The renal
+  // reflection should brighten a local patch without changing coverage
+  // or lifting the whole surface relative to the base capsule material.
+  for(const part of renalParts){
+    const center=bounds('kidneys',[part]).mid
+    for(const dir of [1,-1])for(const moving of [true,false]){
+      const kidney=moving?{...part,...part.preview}:part
+      const camera={center,extent:[7,14],rot:[dir,0,0,0,1,0,0,0,dir]}
+      engine.draw([{...kidney,key:'liver'}],camera,moving)
+      const base=frame
+      engine.draw([kidney],camera,moving)
+      let glints=0,shade=0
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],base[i+3])
+        if(frame[i+3]!==255)continue
+        const lift=frame[i+1]-base[i+1]
+        if(lift>10)glints++
+        if(lift===0)shade++
+      }
+      assert.ok(glints>0&&shade>0,part.name+' should retain both a highlight and shade at direction '+dir+' with moving='+moving)
+    }
+  }
   // The renal highlight follows the surface normal. Compare identical
   // patches facing the second light and facing away from it.
   view.center[0]=0
