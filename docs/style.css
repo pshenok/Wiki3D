@@ -150,6 +150,17 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .lung-speed button{padding:0 6px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
 .lung-speed button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 .anatomy-detail small{font-size:12px;font-weight:400}
+#article:has([data-detail=cervical]){container:spine-article / size}
+.anatomy-detail:has([data-detail=cervical]) button{min-height:44px}
+@container spine-article (max-width:265px){
+  .anatomy-detail{display:grid;grid-template-columns:1fr 1fr}
+}
+@container spine-article (max-height:260px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article h2[tabindex]{display:inline-block;font-size:21px;margin:2px 6px 2px 0}
+  #article .latin{display:inline;font-size:13px}
+  .anatomy-detail{margin-block:6px}
+}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 #article h2{font-size:clamp(30px,3vw,54px);letter-spacing:-.045em;font-weight:600;line-height:1.12;margin:12px 0 8px;overflow-wrap:anywhere}
 .beat-label{position:absolute;inset:0;width:100%;height:100%;font-size:14px;font-weight:600}
