@@ -503,6 +503,7 @@ export function create(){
         if(previous===current)return
         previous=current
         number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
+        draw.locatorText=number.textContent
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
       draw.pickButton=ray=>counting?buttons[pickArm(ray)]:undefined

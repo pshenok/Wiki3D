@@ -80,7 +80,7 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer=fallback.software(model,scene,camera)
   }
   let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
-  let wholeModel=false
+  let wholeModel=false,locatorText=''
   const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom
@@ -151,6 +151,13 @@ export async function mount({$,openPart,icon,setPressed}){
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
     if(wholeModel){
+      // A lesson can move the ring between several parts of one article.
+      // Measure the caption again only when the selected part changes.
+      const name=diagram?.locatorText||A[focus].name
+      if(name!==locatorText){
+        locatorText=name
+        locator.select(name)
+      }
       locatePart(point,section,world.targets[focus],camera)
       locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
     }
@@ -315,7 +322,8 @@ export async function mount({$,openPart,icon,setPressed}){
       $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
     }
-    locator.select(wholeModel?A[focus].name:'')
+    locatorText=''
+    locator.select('')
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
