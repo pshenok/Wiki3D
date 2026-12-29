@@ -1246,7 +1246,16 @@ $('#reset').onclick=reset
 $('#fit').onclick=()=>{full=!full;cam={...pose(),yaw:cam.yaw};spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
 $('#spin').onclick=()=>spin(!autoplay)
-$('#context').onclick=()=>{inBody=!inBody;reset();sync()}
+$('#context').onclick=()=>{
+ inBody=!inBody
+ if(focus==='brain'&&selection==='skull'){
+   // Refit the head without turning the skull
+   // from a profile into a front view. Reset still restores the preset.
+   spin(false)
+   cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+ }else reset()
+ sync()
+}
 const points=new Map()
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
