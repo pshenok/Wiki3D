@@ -339,6 +339,7 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
+  const hiddenColon=d=>d.key==='colon'&&d.cutaway&&d.style[2]===0
   function restore(){
     surfaces.clear()
     for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
@@ -346,6 +347,9 @@ export async function renderer(canvas,forceCPU=false) {
     engine=webgl(canvas,gl)
   }
   return {gpu,canvas,restore,draw(items,view,moving){
+    // Keep both organs in the camera bounds and slider state, but skip
+    // subdivision, shading and rasterization of the fully hidden colon.
+    if(items[0]?.key==='small'&&items.some(hiddenColon))items=items.filter(d=>!hiddenColon(d))
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
