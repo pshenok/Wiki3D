@@ -128,13 +128,17 @@ export function motionControls(article,icon,motion,change,initial=null){
     slider.after(angle)
   }
   const latin=article.querySelector('.latin')
-  // A food journey can start in either bowel article and visit six organs.
+  // Blood and food journeys visit multiple organs beyond their host article.
   // Keep the article name with its own text, below the active lesson.
   const title=article.querySelector('h2')
-  const lessonTitle=motion.name==='digestion'?document.createElement('h2'):null
+  const lessonTitle=['digestion','circulation'].includes(motion.name)?document.createElement('h2'):null
   if(lessonTitle){
     lessonTitle.tabIndex=-1
-    lessonTitle.textContent=motion.label
+    if(motion.name==='circulation'){
+      const prefix=document.createElement('span')
+      prefix.textContent='Follow '
+      lessonTitle.append(prefix,'blood')
+    }else lessonTitle.textContent=motion.label
   }
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
