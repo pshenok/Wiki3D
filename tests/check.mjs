@@ -441,6 +441,24 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
   assert.ok(!whole.parts.some(rounds))
+  for(const sex of ['female','male']){
+    const body=sceneParts('skeleton','spine',true,sex)
+    const all=detailView(body,'spine','',true).parts
+    const painted=all.filter(d=>d.paintedBone)
+    assert.equal(painted.length,3)
+    for(const region of Object.keys(spineRegions)){
+      const link='#spine'+studySuffix('spine',region,sex)
+      assert.equal(link,'#spine@body-'+sex+'-'+region)
+      assert.deepEqual(sharedBody(link,'spine'),{sex,selection:region})
+      const bone=painted.find(d=>d.name==='spine_'+region)
+      assert.equal(bone.style[1],spineRegions[region])
+      assert.equal(bone.vertices,body.find(d=>d.name===bone.name).vertices)
+      assert.equal(!!bone.referenceGeo,sex==='female')
+    }
+    assert.ok(body.every(d=>!d.paintedBone))
+  }
+  assert.equal(sharedBody('#spine@body-female-legs','spine'),undefined)
+  assert.equal(sharedBody('#spine@body-male-lumbar-extra','spine'),undefined)
   const overview=detailView(context,'spine','',true).parts
   assert.deepEqual(overview.filter(d=>d.paintedBone).map(d=>d.style),whole.parts.map(d=>d.style))
   assert.ok(overview.every((d,i)=>d.key==='spine'?!d.surfaceKey:d===context[i]))

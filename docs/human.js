@@ -576,7 +576,8 @@ function sync(){
    }else if(panel.nextElementSibling!==details)details.before(panel)
  }
  if(details)details.hidden=!!(breath?.active||demo?.active)
- const visible=pair??(breath?.active||inBody&&body==='female'
+ // The spine palette only restyles the active reference's own vertebrae.
+ const visible=pair??(breath?.active||inBody&&body==='female'&&focus!=='spine'
    ?{parts:items,selection:''}:detailView(items,focus,selection,inBody))
  if(comparingPelvis()){
    visible.selection=selection
@@ -677,6 +678,7 @@ function sync(){
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
+   if(copy&&focus==='spine')copy.dataset.study=studySuffix(focus,selection,sex)
    if(region.frameParts)frame=bounds(focus,region.frameParts)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }

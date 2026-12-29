@@ -107,6 +107,7 @@ export function sharedBody(hash,key){
   const [sex,word,...extra]=hash.slice(prefix.length).split('-')
   if(extra.length||!['male','female'].includes(sex))return
   if((referenceFor(key)??sex)!==sex)return
+  if(key==='spine'&&Object.hasOwn(spineRegions,word))return {sex,selection:word}
   if(!pairedArticles.has(key)){
     if(comparing(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
@@ -119,6 +120,7 @@ export function sharedBody(hash,key){
 export function studySuffix(key,selection,body){
   if(body){
     const prefix='@body-'+body
+    if(key==='spine'&&Object.hasOwn(spineRegions,selection))return prefix+'-'+selection
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
     if(comparing(key,selection))return prefix+'-'+selection
     if(!pairedArticles.has(key))return prefix
