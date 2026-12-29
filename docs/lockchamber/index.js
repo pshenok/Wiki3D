@@ -138,9 +138,14 @@ export function gateHint(time,choice){
 }
 // Side view of the three pools. The chamber follows the same eased
 // fraction as the boat. Join the waterlines only at an exact match.
-export function gateElevation(time){
-  const {fraction}=cycle(time)
-  return {y:32-24*fraction,match:matchingGate(time)}
+export function gateElevation(time,choice){
+  const {fraction,phase}=cycle(time)
+  const y=32-24*fraction,match=matchingGate(time)
+  // Compare the end the reader tried. During replay measure the
+  // remaining difference at the end the boat is travelling toward.
+  const upper=choice?choice==='Upper':phase===1
+  const gap=match==='Neither'?{x:upper?9:55,canal:upper?8:32}:null
+  return {y,match,gap}
 }
 // Slider travel measures time. Report the eased motion of the model and
 // reserve the endpoint messages for a true level match or open gate.
@@ -192,6 +197,7 @@ function gateChallenge(panel,controls,caption,refresh){
           <path d="M24 -4H40L36 1H25Z" fill="#ff714e"/>
         </g>
         <line class="chamber-level" x1="20" x2="44" stroke="white" stroke-width="2"/>
+        <path class="level-gap" fill="none" stroke="white" stroke-width="2"/>
         <path class="match" stroke="white" stroke-width="3"/>
       </svg>
     </div>
@@ -211,6 +217,7 @@ function gateChallenge(panel,controls,caption,refresh){
   const pool=elevation.querySelector('.pool')
   const boat=elevation.querySelector('.lock-boat')
   const line=elevation.querySelector('.chamber-level')
+  const gap=elevation.querySelector('.level-gap')
   const match=elevation.querySelector('.match')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
   const stages=['Fill','Upper gates','Drain','Lower gates']
@@ -220,8 +227,14 @@ function gateChallenge(panel,controls,caption,refresh){
     const text=state+' · '+stages[round]
     if(prompt.textContent!==text)prompt.textContent=text
   }
-  function drawLevels(){
-    const level=gateElevation(time)
+  function drawLevels(choice){
+    const level=gateElevation(time,choice)
+    if(level.gap){
+      const {x,canal}=level.gap
+      const edge=x<32?18:46
+      gap.setAttribute('d','M'+(x-4)+' '+canal+'h8M'+x+' '+canal+'V'+level.y+'H'+edge)
+    }
+    gap.toggleAttribute('hidden',!level.gap)
     pool.setAttribute('y',level.y)
     pool.setAttribute('height',40-level.y)
     // Keep the waterline continuous across the hull at a level match.
@@ -319,7 +332,7 @@ function gateChallenge(panel,controls,caption,refresh){
       prompt.textContent='Try again. Which gates?'
       note.parentElement.append(elevation)
       elevation.removeAttribute('hidden')
-      drawLevels()
+      drawLevels(button.textContent)
       note.textContent=gateHint(time,button.textContent)
     }
   }

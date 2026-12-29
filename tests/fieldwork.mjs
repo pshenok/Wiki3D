@@ -401,6 +401,9 @@ for(const time of gateQuestions){
     const correct=matchingGate(time)
     if(choice===correct)continue
     const hint=gateHint(time,choice)
+    const {gap}=gateElevation(time,choice)
+    if(correct!=='Neither')assert.equal(gap,null)
+    else assert.deepEqual(gap,choice==='Upper'?{x:9,canal:8}:{x:55,canal:32})
     if(correct==='Neither'){
       assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
       assert.match(hint,time<6?/Rising/:/Falling/)
@@ -434,6 +437,11 @@ for(const [round,t] of gateQuestions.entries()){
       }
       const level=gateElevation(time)
       close(level.y,32-24*travel)
+      if(percent===100)assert.equal(level.gap,null)
+      else{
+        assert.equal(level.gap.x,round===0?9:55)
+        close(Math.abs(level.gap.canal-level.y),24*(round===0?1-travel:travel))
+      }
       assert.equal(level.match,percent<100?'Neither':round===0?'Upper':'Lower')
       assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
       if(percent)assert.ok(round===0?y>previous:y<previous)
