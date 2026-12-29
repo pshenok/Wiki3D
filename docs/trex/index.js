@@ -335,7 +335,7 @@ export function create(){
         choices.append(button)
       }
       article.querySelector('.latin').after(views,note,choices)
-      let close
+      let close,lastGuess
       const draw=(t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
         const focused=orbitCenter()===footView.center
@@ -354,10 +354,19 @@ export function create(){
         const step=digitStep(t)%captions.length
         choices.hidden=views.hidden||!focused
         if(choices.hidden||playing||step!==guess)guess=0
+        if(lastGuess!==guess){
+          lastGuess=guess
+          for(const [i,button] of Array.from(choices.children).entries()){
+            button.setAttribute('aria-pressed',String(guess===3-i))
+          }
+        }
         let text=captions[step]
         if(step===2&&!focused)text='2 of 3 · Try Foot close-up to compare the claw tips.'
         if(focused&&!step)text='Which toe reaches farthest? Tap a toe.'
         if(guess){
+          // An answer marks one toe. Leave the cumulative shading for
+          // the counting sequence, which resumes on Step or Play.
+          for(let i=0;i<guess-1;i++)digits.legs[i].color.copy(natural)
           reach.visible=true
           text=guess===2?'Yes! The middle claw passes the gold line.':
             (guess===1?'Inner':'Outer')+' claw on the line. Which passes it?'
