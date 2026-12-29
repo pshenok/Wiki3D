@@ -382,6 +382,23 @@ export function mountJourney(article,path){
   article.querySelector('.latin').after(guide)
   const text=document.createElement('div')
   text.className='guideScroll'
+  // On short screens the pinned journey bar can cover the last playback
+  // row. Scroll only the article and leave the model in place.
+  text.addEventListener('click',event=>{
+    const lesson=event.composedPath().find(node=>node.classList?.contains('anatomy-motion'))
+    if(!lesson)return
+    if(lesson.querySelector('input').parentElement.hidden){
+      text.scrollTop=0
+      return
+    }
+    const bottom=text.getBoundingClientRect().bottom
+    const overflow=lesson.getBoundingClientRect().bottom+3-bottom
+    if(overflow>0){
+      const toolbar=text.querySelector('.article-controls')
+      const clear=getComputedStyle(toolbar).position==='static'?toolbar.offsetHeight:0
+      text.scrollTop=Math.max(clear,text.scrollTop+Math.ceil(overflow))
+    }
+  })
   while(article.firstChild)text.append(article.firstChild)
   article.append(text)
   article.insertAdjacentHTML('beforeend','<nav class="guideBar" aria-label="'+r.title+'">'+

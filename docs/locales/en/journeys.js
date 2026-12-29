@@ -1671,8 +1671,8 @@ export const journeys={
     description:'Follow a bite of apple from your teeth to your intestines. Where do most nutrients leave the food?',
     prompts:[
       'Turn the molar. How do the bumps on top help crush an apple?',
-      'Press Step to move the jaw. Which row of teeth moves as you chew?',
-      'Press Step. How does the squeeze behind the bite help it move?',
+      'Press Step twice. Which row of teeth moves as you chew?',
+      'Press Step twice. What pushes the bite down?',
       'Find the narrow entrance at the top. Below it, muscles mix the softened apple with acid and enzymes.',
       'Most nutrients pass through the wall of these coils.',
       'Try Together. The wider tube absorbs water.'

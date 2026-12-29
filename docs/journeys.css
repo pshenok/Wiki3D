@@ -245,3 +245,11 @@
   #article.guided .anatomy-motion input{height:26px}
   #article.guided .anatomy-motion p{line-height:1.25}
 }
+
+/* Let the article toolbar scroll away before the playback buttons do. */
+@container motion-article (max-height:280px){
+  #article.guided .guideScroll .article-controls{position:static}
+}
+@container motion-article (max-width:210px){
+  #article.guided .anatomy-motion p{min-height:4lh}
+}
