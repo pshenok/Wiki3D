@@ -238,6 +238,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .bite-views{margin-top:5px}
   #article .bite-stage{font-size:15px;line-height:1.3;min-height:2.6em}
 }
+/* Fit all three answers on short phones without moving the view buttons
+   when the question appears. Keep the full tap height for each choice. */
+@container toe-article (max-height:220px) and (min-width:250px){
+  #article h2[tabindex]{display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin{display:inline;font-size:13px}
+}
+@container toe-article (max-width:215px){
+  .bite-views button{font-size:13px}
+}
 /* Extend the shin to the edge of the close-up and keep the claws above Step. */
 #stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{top:0;left:0;margin-right:0}
 .bite-control{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:600}
