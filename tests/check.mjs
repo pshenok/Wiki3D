@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -696,6 +696,16 @@ for(const [i,side] of ['l','r'].entries()){
   assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
   assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
   const front=([x,y])=>[x*1000,-y*1000]
+  for(const t of [0,.01,1])assert.equal(urineSqueeze(i,t,front,1000),null)
+  assert.equal(urineSqueeze(i,.5,([x,y])=>[0,-y*1000],1000),null)
+  for(const scale of [340,1000,3000]){
+    const xy=([x,y])=>[x*scale,-y*scale]
+    const pinch=urineSqueeze(i,.5,xy,scale)
+    const [x,y]=xy(urinePoint(i,.5))
+    assert.ok(pinch.y<y&&Math.cos(pinch.angle)>0)
+    assert.ok(Math.hypot(x-pinch.x,y-pinch.y)>15)
+    assert.ok(pinch.opacity>.7&&pinch.opacity<=1)
+  }
   assert.equal(urineDirection(i,0,front),null)
   assert.equal(urineDirection(i,1,front),null)
   assert.equal(urineDirection(i,.5,()=>[20,20]),null)

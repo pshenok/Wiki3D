@@ -122,6 +122,29 @@ export function urineDirection(side,progress,project){
   return Math.hypot(u-x,v-y)<1?null:Math.atan2(x-u,v-y)
 }
 
+// A contraction travels behind each bolus. The chevrons are schematic.
+// https://pmc.ncbi.nlm.nih.gov/articles/pmid/24742475/
+export function urineSqueeze(side,progress,project,scale){
+  const distance=distances[side].at(-1)*scale/1000
+  let t=progress-18/distance
+  if(t<=0||progress>=1)return null
+  const [a,b]=project(urinePoint(side,progress))
+  let [x,y]=project(urinePoint(side,t))
+  // A bend into the screen foreshortens the gap. Follow the tube a
+  // little farther back without crossing the start of the trail.
+  const gap=Math.hypot(x-a,y-b)
+  if(gap<17){
+    t=Math.max(0,progress-Math.min(1.5,18/gap)*18/distance)
+    ;[x,y]=project(urinePoint(side,t))
+  }
+  const [u,v]=project(urinePoint(1-side,t))
+  // Fade when looking down the tube or when both tubes overlap.
+  const opacity=Math.min(1,t*distance/6,(1-progress)*distance/6,
+    (Math.hypot(x-a,y-b)-12)/4,(Math.hypot(x-u,y-v)-18)/5)
+  const angle=urineDirection(side,t,project)
+  return opacity>0&&angle!==null?{x,y,angle,opacity}:null
+}
+
 // Seek by distance so every slider movement advances the dots.
 // The initial explanation plays only when starting from the kidneys.
 export function urineTime(percent){
@@ -220,6 +243,15 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   const trail=guide.cloneNode(false)
   trail.classList.add('urine-trail')
   trail.innerHTML='<path fill="none" stroke="#ffe47c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'.repeat(paths.length)
+  const squeezes=paths.map(()=>{
+    const mark=document.createElementNS(guide.namespaceURI,'path')
+    mark.setAttribute('d','M-9 -4L-3 0L-9 4ZM9 -4L3 0L9 4Z')
+    mark.setAttribute('fill','#75fff2')
+    mark.setAttribute('stroke','#102030')
+    mark.setAttribute('class','ureter-squeeze')
+    trail.append(mark)
+    return mark
+  })
   viewer.append(trail)
   const landscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const dots=paths.map(()=>{
@@ -349,6 +381,10 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
           const points=urineTrail(i,progress).map(point=>project(point).slice(0,2))
           trail.children[i].setAttribute('d','M'+points.join('L'))
         }
+        const pinch=urineSqueeze(i,progress,project,view.scale)
+        const mark=squeezes[i]
+        mark.setAttribute('opacity',pinch?.opacity??0)
+        if(pinch)mark.setAttribute('transform','translate('+pinch.x+' '+pinch.y+') rotate('+pinch.angle*180/Math.PI+')')
         const angle=urineDirection(i,progress,project)
         dot.classList.toggle('directed',angle!==null)
         dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad)'
