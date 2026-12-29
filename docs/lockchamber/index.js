@@ -129,6 +129,12 @@ export function gatePlan(time){
   const length=15*Math.hypot(r,back)/r
   return {x:36+length*cos(angle),dy:length*Math.sin(angle)}
 }
+// Side view of the three pools. The chamber follows the same eased
+// fraction as the boat. Join the waterlines only at an exact match.
+export function gateElevation(time){
+  const {fraction}=cycle(time)
+  return {y:32-24*fraction,match:matchingGate(time)}
+}
 // Slider travel measures time. Report the eased motion of the model and
 // reserve the endpoint messages for a true level match or open gate.
 export function gateResultText(time){
@@ -167,6 +173,16 @@ function gateChallenge(panel,controls,caption,refresh){
         <path class="leaves" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
         <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
       </svg>
+      <svg class="lock-height" viewBox="0 0 64 44" aria-hidden="true">
+        <title>Chamber water between the upper and lower canals</title>
+        <rect y="2" width="64" height="40" rx="5" fill="#102b40"/>
+        <path d="M1 8H18V40H1ZM46 32H63V40H46Z" fill="#167da2"/>
+        <path d="M1 8H18M46 32H63" stroke="#98eeff" stroke-width="2"/>
+        <rect class="pool" x="19" width="26" fill="#198fb6"/>
+        <path d="M18 4V40M46 4V40" stroke="#ffd166" stroke-width="3"/>
+        <line class="chamber-level" x1="20" x2="44" stroke="white" stroke-width="2"/>
+        <path class="match" stroke="white" stroke-width="3"/>
+      </svg>
     </div>
     <output id="lock-clue"></output>
     <div><button>Back to stages</button><button>Next level</button></div>`
@@ -180,6 +196,10 @@ function gateChallenge(panel,controls,caption,refresh){
   const scrub=slider.parentElement
   const plan=scrub.querySelector('svg')
   const leaves=plan.querySelector('.leaves')
+  const elevation=scrub.querySelector('.lock-height')
+  const pool=elevation.querySelector('.pool')
+  const line=elevation.querySelector('.chamber-level')
+  const match=elevation.querySelector('.match')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
   const stages=['Fill','Upper gates','Drain','Lower gates']
   let round=-1,time,position=0
@@ -192,7 +212,15 @@ function gateChallenge(panel,controls,caption,refresh){
     position=percent
     if(slider.valueAsNumber!==Math.floor(percent))slider.value=Math.floor(percent)
     time=gateResultTime(round,percent)
-    if(!plan.hasAttribute('hidden')){
+    if(plan.hasAttribute('hidden')){
+      const level=gateElevation(time)
+      pool.setAttribute('y',level.y)
+      pool.setAttribute('height',40-level.y)
+      line.setAttribute('y1',level.y)
+      line.setAttribute('y2',level.y)
+      match.toggleAttribute('hidden',level.match==='Neither')
+      match.setAttribute('d',level.match==='Upper'?'M1 8H44':'M20 32H63')
+    }else{
       const {x,dy}=gatePlan(time)
       leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
     }
@@ -258,6 +286,7 @@ function gateChallenge(panel,controls,caption,refresh){
       group.hidden=true
       slider.ariaLabel=actions[round]
       plan.toggleAttribute('hidden',answer==='Neither')
+      elevation.toggleAttribute('hidden',answer!=='Neither')
       scrub.hidden=false
       // The focused slider already announces each measurement.
       note.setAttribute('aria-live','off')

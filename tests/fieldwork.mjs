@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateClue,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -421,6 +421,9 @@ for(const [round,t] of gateQuestions.entries()){
         assert.ok(text.includes(round===0?'way up':'way down'))
         assert.ok(reading<100)
       }
+      const level=gateElevation(time)
+      close(level.y,32-24*travel)
+      assert.equal(level.match,percent<100?'Neither':round===0?'Upper':'Lower')
       assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
       if(percent)assert.ok(round===0?y>previous:y<previous)
       previous=y
