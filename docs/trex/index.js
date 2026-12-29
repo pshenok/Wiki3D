@@ -219,7 +219,7 @@ export function create(){
     pointer.name='current toe'
     pointer.rotation.x=Math.PI/2
     root.add(pointer)
-    pointers.push({pointer,order:s<0?tips.slice().reverse():tips})
+    pointers.push({pointer,side:s,order:s<0?tips.slice().reverse():tips})
     const [first,,last]=tips
     const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
     for(let j=0;j<8;j++){
@@ -304,7 +304,23 @@ export function create(){
         '1 of 3 · The ring marks the inner toe.',
         '2 of 3 · The middle toe reaches past the gold line.',
         '3 of 3 · The ring now marks the outer toe.']
-      article.querySelector('.latin').after(views,note)
+      // Match the claw order in the initial foot view. Keep anatomical
+      // names on the buttons so the choices survive a change of angle.
+      const choices=document.createElement('div')
+      choices.className='toe-choices'
+      choices.setAttribute('role','group')
+      choices.setAttribute('aria-label','Which toe reaches farthest?')
+      let guess=0
+      for(const [label,index] of [['Outer',3],['Middle',2],['Inner',1]]){
+        const button=document.createElement('button')
+        button.textContent=label
+        button.onclick=()=>{
+          guess=index
+          refresh(true,index*interval)
+        }
+        choices.append(button)
+      }
+      article.querySelector('.latin').after(views,note,choices)
       let close
       return (t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
@@ -317,10 +333,21 @@ export function create(){
           views.firstChild.setAttribute('aria-pressed',String(!close))
           views.lastChild.setAttribute('aria-pressed',String(close))
         }
+        // The opposite ring can peek in beside the zoom buttons.
+        if(focused)for(const {pointer,side} of pointers){
+          if(side!==Math.sign(footView.center[2]))pointer.visible=false
+        }
         const step=digitStep(t)%captions.length
-        const text=step===2&&!focused
-          ?'2 of 3 · Try Foot close-up to compare the claw tips.'
-          :captions[step]
+        choices.hidden=views.hidden||!focused
+        if(choices.hidden||playing||step!==guess)guess=0
+        let text=captions[step]
+        if(step===2&&!focused)text='2 of 3 · Try Foot close-up to compare the claw tips.'
+        if(focused&&!step)text='Which toe reaches farthest? Pick a toe.'
+        if(guess){
+          reach.visible=true
+          text=guess===2?'Yes! The middle claw passes the gold line.':
+            (guess===1?'Inner':'Outer')+' claw on the line. Which passes it?'
+        }
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         if(note.textContent!==text)note.textContent=text
