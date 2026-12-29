@@ -129,6 +129,13 @@ export function gatePlan(time){
   const length=15*Math.hypot(r,back)/r
   return {x:36+length*cos(angle),dy:length*Math.sin(angle)}
 }
+export function gateHint(time,choice){
+  const {phase}=cycle(time)
+  if(phase===0)return 'At the bottom. One end matches.'
+  if(phase===2)return 'At the top. One end matches.'
+  return (phase===1?'Rising. ':'Falling. ')+(choice==='Upper'?
+    'Still below the upper canal.':'Still above the lower canal.')
+}
 // Side view of the three pools. The chamber follows the same eased
 // fraction as the boat. Join the waterlines only at an exact match.
 export function gateElevation(time){
@@ -184,7 +191,7 @@ function gateChallenge(panel,controls,caption,refresh){
         <path class="match" stroke="white" stroke-width="3"/>
       </svg>
     </div>
-    <output id="lock-clue"></output>
+    <div class="lock-feedback"><output id="lock-clue"></output></div>
     <div><button>Back to stages</button><button>Next level</button></div>`
   panel.append(start,quiz)
   const choices=quiz.querySelectorAll('[role=group] button')
@@ -208,18 +215,21 @@ function gateChallenge(panel,controls,caption,refresh){
     const text=state+' · '+stages[round]
     if(prompt.textContent!==text)prompt.textContent=text
   }
+  function drawLevels(){
+    const level=gateElevation(time)
+    pool.setAttribute('y',level.y)
+    pool.setAttribute('height',40-level.y)
+    line.setAttribute('y1',level.y)
+    line.setAttribute('y2',level.y)
+    match.toggleAttribute('hidden',level.match==='Neither')
+    match.setAttribute('d',level.match==='Upper'?'M1 8H44':'M20 32H63')
+  }
   function seek(percent){
     position=percent
     if(slider.valueAsNumber!==Math.floor(percent))slider.value=Math.floor(percent)
     time=gateResultTime(round,percent)
     if(plan.hasAttribute('hidden')){
-      const level=gateElevation(time)
-      pool.setAttribute('y',level.y)
-      pool.setAttribute('height',40-level.y)
-      line.setAttribute('y1',level.y)
-      line.setAttribute('y2',level.y)
-      match.toggleAttribute('hidden',level.match==='Neither')
-      match.setAttribute('d',level.match==='Upper'?'M1 8H44':'M20 32H63')
+      drawLevels()
     }else{
       const {x,dy}=gatePlan(time)
       leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
@@ -251,6 +261,7 @@ function gateChallenge(panel,controls,caption,refresh){
     return time
   }
   function show(index){
+    scrub.append(elevation)
     round=index
     controls.hidden=caption.hidden=start.hidden=index>=0
     quiz.hidden=index<0
@@ -284,6 +295,7 @@ function gateChallenge(panel,controls,caption,refresh){
     next.hidden=!correct
     if(correct){
       group.hidden=true
+      scrub.append(elevation)
       slider.ariaLabel=actions[round]
       plan.toggleAttribute('hidden',answer==='Neither')
       elevation.toggleAttribute('hidden',answer!=='Neither')
@@ -295,9 +307,13 @@ function gateChallenge(panel,controls,caption,refresh){
       refresh(true,time)
       slider.focus()
     }else{
-      note.textContent=button.textContent==='Neither'?'Try again. One canal matches the chamber level.':
-        button.textContent==='Upper'?'Try again. The upper canal is still higher.':
-        'Try again. The chamber is above the lower canal.'
+      // Offer a side view only after a guess. Keep the paused model
+      // and the answer buttons in place for a second comparison.
+      prompt.textContent='Try again. Which gates?'
+      note.parentElement.append(elevation)
+      elevation.removeAttribute('hidden')
+      drawLevels()
+      note.textContent=gateHint(time,button.textContent)
     }
   }
   // Step and Reset leave the exercise. Play before answering returns

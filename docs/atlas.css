@@ -205,7 +205,9 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-quiz>div{display:flex;gap:5px;margin-top:5px}
 .lock-quiz button{flex:1}
 .lock-quiz .gate-scrub{align-items:center;gap:8px}
-.gate-scrub svg{flex:none;width:64px;height:44px}
+.lock-quiz svg{flex:none;width:64px;height:44px}
+.lock-quiz .lock-feedback{align-items:center}
+.lock-quiz .lock-feedback output{margin-top:0;flex:1}
 .lock-quiz input{appearance:auto;display:block;min-width:0;flex:1;height:44px;cursor:pointer;touch-action:pan-y;accent-color:var(--cyan)}
 .lock-quiz output{display:block;min-height:2.8em;margin-top:5px}
 .lock-quiz>div:last-child button:last-child{color:var(--cyan)}

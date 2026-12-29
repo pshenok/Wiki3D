@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -396,6 +396,17 @@ for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 // never both. The boat follows the water throughout.
 assert.deepEqual(gateQuestions.map(t=>gateClue(t).match(/rising|highest|falling|lowest/)[0]),
   ['rising','highest','falling','lowest'])
+for(const time of gateQuestions){
+  for(const choice of ['Upper','Lower','Neither']){
+    const correct=matchingGate(time)
+    if(choice===correct)continue
+    const hint=gateHint(time,choice)
+    if(correct==='Neither'){
+      assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+      assert.match(hint,time<6?/Rising/:/Falling/)
+    }else assert.match(hint,correct==='Upper'?/top/:/bottom/)
+  }
+}
 // Resume at the scrubbed position, stop exactly at the outcome and replay.
 assert.equal(advanceGate(37,.08),39)
 assert.equal(advanceGate(99,.125),100)
