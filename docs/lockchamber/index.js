@@ -450,7 +450,9 @@ export function create(){
   w.motion.push(t=>{state=cycle(t)})
   w.shadowExtent=4.9
   const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.47,.52,0,4.15,3.63,PI/2,1.06])
-  const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
+  // Frame the full lift from the bottom of the bypass to the cabin roof.
+  // Use one center throughout so only the boat and water move vertically.
+  const b=w.detail('water',[2.95,-.721,1.378],[0,-.03,0,9.4,3.83,0,.18])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,0])
 
   // The positive X direction runs from the upper pool to the lower pool.

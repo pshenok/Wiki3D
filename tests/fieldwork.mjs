@@ -612,6 +612,27 @@ for(const [pool,openTime] of [[upper,6],[lower,0]]){
   assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
 }
 const hull=canal.targets.vessel.children[0]
+// At phone height keep the passage arrows and cabin in frame, including
+// just before the flow stops and the passage disappears.
+{
+  const {center,pitch,span}=canal.view('water',320/98)
+  const point=new Vector3()
+  let extent=0
+  for(const t of [0,1.63,3,4.37,6,7.63,9,10.37]){
+    canal.update(t,'water')
+    canal.root.updateMatrixWorld(true)
+    canal.root.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return
+      const vertices=mesh.geometry.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
+        const y=(point.y-center[1])*Math.cos(pitch)-(point.z-center[2])*Math.sin(pitch)
+        extent=Math.max(extent,Math.abs(y))
+      }
+    })
+  }
+  assert.ok(extent/span>.44&&extent/span<.47)
+}
 // At the lowest water level the near wall must not hide the hull.
 canal.update(0)
 canal.root.updateMatrixWorld(true)
