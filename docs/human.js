@@ -27,6 +27,8 @@ const locator=createLocator(space)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={
+ // Keep the ring on the forehead at the opening angle, even on small screens.
+ skull:[.012,1.665,.085],
  // The bladder mesh extends down the outlet. Mark the rounded sac.
  bladder:[0,.895,-.01],
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
@@ -569,7 +571,7 @@ function updateSkull(panel){
  const target=skullTarget(items)
  // Recompute the landmark only when crossing the solid endpoint.
  if(inBody&&target!==previousTarget){
-   anchor=surfacePoint(items,target,spots[target])
+   anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
    locator.select(A[target].name)
  }
  const copy=article.querySelector('.copyLink')
