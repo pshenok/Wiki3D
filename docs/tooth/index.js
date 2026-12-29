@@ -1,10 +1,11 @@
 import {scene,curve,points} from '../lib/organics.js'
 const {cos,sin,PI}=Math
 
+// Enamel thins toward the neck. https://pmc.ncbi.nlm.nih.gov/articles/PMC2238781/
 export const enamelViews=[
-  {label:'Outside',yaw:PI-.15,pitch:.95,zoom:1.09},
-  {label:'Cut edge',yaw:0,pitch:0,zoom:1.09},
-  {label:'Inside',yaw:.1,pitch:-1.22,zoom:1.09}
+  {label:'Outside',hint:'Find the bumps that help crush food.',yaw:PI-.15,pitch:.95,zoom:1.09},
+  {label:'Cut edge',hint:'The white layer gets thinner toward the tooth’s neck.',yaw:0,pitch:0,zoom:1.09},
+  {label:'Inside',hint:'The shaded surface fits over the dentin.',yaw:.1,pitch:-1.22,zoom:1.09}
 ]
 
 // A two-rooted molar cut through its long axis. A rounded crown transitions
@@ -98,13 +99,20 @@ export function create(){
     views.className='bite-views enamel-views'
     views.setAttribute('role','group')
     views.ariaLabel='View the enamel cap'
-    for(const {label,yaw,pitch,zoom} of enamelViews){
+    const note=document.createElement('span')
+    note.setAttribute('role','status')
+    note.textContent='Where is the white layer thicker? Try Cut edge.'
+    for(const {label,hint,yaw,pitch,zoom} of enamelViews){
       const button=document.createElement('button')
       button.textContent=label
       // Compensate for the current swing so Cut edge always faces us.
-      button.onclick=()=>lookAt({yaw:yaw+root.rotation.y,pitch,zoom})
+      button.onclick=()=>{
+        lookAt({yaw:yaw+root.rotation.y,pitch,zoom})
+        note.textContent=hint
+      }
       views.append(button)
     }
+    views.append(note)
     article.querySelector('.latin').after(views)
     return (t,shown)=>{views.hidden=!shown}
   }

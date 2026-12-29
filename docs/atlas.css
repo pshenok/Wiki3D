@@ -129,6 +129,15 @@ h1{max-width:6.4em;text-wrap:balance}
  [data-section=solar] .marker{font-size:12px}
  [data-section=solar] .marker:not(.leader) span{padding:3px 4px}
 }
+.enamel-views{flex-wrap:wrap}
+.enamel-views span{flex-basis:100%;color:#bceef2;font-size:15px;line-height:1.35}
+@media(max-height:600px){
+  #article:has(.enamel-views) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .enamel-views){display:none}
+  #article:has(.enamel-views) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin:has(+ .enamel-views){font-size:14px}
+  #article .enamel-views{margin-top:6px}
+}
 @media(max-width:449px){
  .scene h1{font-size:20px}
 }
