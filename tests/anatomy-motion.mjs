@@ -791,6 +791,12 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
 }
 for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
 {
+  const phone=digestion.scale(320,194)
+  const bite=stomachMix(.355,phone)
+  assert.equal(bite.size,12)
+  assert.equal(stomachMix(.355,phone*3).size,22)
+  assert.equal(bite.angle,stomachMix(.355).angle)
+  for(const t of [.28001,.42999])assert.ok(Math.abs(stomachMix(t,phone).size-16)<.001)
   const paused=stomachMix(.34)
   assert.ok(paused.offset>paused.radius)
   let previous=stomachMix(.281)

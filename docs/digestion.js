@@ -203,14 +203,17 @@ export function foodSqueeze(bite,xy,scale){
 }
 // Inside the marker, one soft mass separates into four tiny flecks.
 // Match the mixed marker's dot spacing at the exit to the intestine.
-export function stomachMix(progress){
+export function stomachMix(progress,scale=Infinity){
   const {from,end}=stages[2]
   if(progress<=from||progress>=end)return null
   const t=(progress-from)/(end-from)
   const u=t*t*(3-2*t)
+  // At phone scale an expanding marker can cover the entire stomach.
+  // Ease down to a smaller bite there, retaining the full pulse at zoom.
+  const peak=Math.max(12,Math.min(22,.055*scale))
   const split=1-(1-t)**3
   return {angle:360*u,offset:3*Math.sqrt(split),radius:4-2.5*split,
-    size:16+6*Math.sin(Math.PI*t)**2,contrast:Math.min(1,6*t)}
+    size:16+(peak-16)*Math.sin(Math.PI*t)**2,contrast:Math.min(1,6*t)}
 }
 // Each departing drop contributes a quarter of the change. Derive the
 // texture from the same clock as the drops, including when seeking back.
@@ -257,7 +260,7 @@ function foodGuide(viewer){
   let last,width
   return {remove(){svg.remove();churn.remove()},draw(project,scale,layout){
     const {progress}=layout
-    const mix=stomachMix(progress)??colonMix(progress)
+    const mix=stomachMix(progress,scale)??colonMix(progress)
     churn.setAttribute('display',mix?'block':'none')
     if(mix){
       const {angle,offset,radius,size,contrast}=mix
