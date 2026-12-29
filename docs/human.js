@@ -693,6 +693,7 @@ function sync(){
    }
    const {mid,size}=bounds(focus,target)
    const vessels=Object.hasOwn(vesselRegions,focus)
+   if(copy&&(vessels||focus==='heart'))copy.dataset.study=studySuffix(focus,selection,sex)
    // Keep the head marker clear of the caption on short screens.
    if(vessels&&selection==='head')frame.mid[1]+=.25
    // Point to the lower jaw itself or the front row of teeth.

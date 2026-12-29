@@ -898,6 +898,21 @@ assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
 assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
 for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
   '#feet@body-male-right-extra','#hands@body-male-both'])assert.equal(sharedBody(hash,'feet'),undefined)
+for(const sex of ['male','female']){
+  for(const [key,modes] of [['heart',['trace','isolated']],['arteries',Object.keys(vesselRegions.arteries)],['veins',Object.keys(vesselRegions.veins)]]){
+    for(const selection of modes){
+      const slug=selection==='isolated'?'coronary':selection
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+slug)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-beat',key),undefined)
+    }
+  }
+}
+assert.equal(sharedBody('#heart@body-male-isolated','heart'),undefined)
+assert.equal(sharedBody('#veins@body-female-head','veins'),undefined)
+assert.equal(sharedBody('#arteries@body-female-coronary','arteries'),undefined)
 assert.equal(sharedBody('#heart@body-male-left','heart'),undefined)
 assert.equal(sharedBody('#ovaries@body-male-right','ovaries'),undefined)
 assert.equal(pairedArticles.get('patella'),'l')
