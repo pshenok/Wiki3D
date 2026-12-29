@@ -494,6 +494,7 @@ function detailControls(){
    const note=document.createElement('p')
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   if(digestive?.surface==='intestines')note.setAttribute('aria-live','polite')
    if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
    const lastControl=article.querySelector('.lung-speed')??group
    lastControl.after(note)
@@ -656,6 +657,10 @@ function sync(){
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ if(note&&digestivePairs.get(focus)?.surface==='intestines'){
+   const caption=selection==='inside'?ui.intestineInside:ui.intestineNote
+   if(note.textContent!==caption)note.textContent=caption
+ }
  if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()

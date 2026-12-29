@@ -8,6 +8,7 @@ export const ui = {
   biliaryView:'Compare liver and gallbladder',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineNote:'The blue-green large intestine frames the orange coils of the small intestine.',
+  intestineInside:'Rotate to spot orange loops behind the see-through large intestine.',
   kidneyStart:'Kidneys', bladderEnd:'Bladder', urinePosition:'Position along the ureters from kidneys to bladder',
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',
   urineLabels:['Kidney','Ureter','Bladder'],
