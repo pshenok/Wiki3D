@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 69 journeys
+628 models · 2173 articles · 2047 cross-topic connections · 69 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -297,6 +297,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/motor.webp"> | [Electric motor](docs/motor/index.js) | Electromagnetism | [4](docs/locales/en/motor.js) |
 | <img width="84" alt="" src="docs/covers/gearpump.webp"> | [External gear pump](docs/gearpump/index.js) | Rotary displacement | [3](docs/locales/en/gearpump.js) |
 | <img width="84" alt="" src="docs/covers/ferris.webp"> | [Ferris wheel](docs/ferris/index.js) | Structures | [3](docs/locales/en/ferris.js) |
+| <img width="84" alt="" src="docs/covers/filters.webp"> | [Filters and cyclones](docs/filters/index.js) | Particle separation | [3](docs/locales/en/filters.js) |
 | <img width="84" alt="" src="docs/covers/governor.webp"> | [Flyball governor](docs/governor/index.js) | Feedback control | [3](docs/locales/en/governor.js) |
 | <img width="84" alt="" src="docs/covers/linkage.webp"> | [Four-bar linkage](docs/linkage/index.js) | Kinematics | [3](docs/locales/en/linkage.js) |
 | <img width="84" alt="" src="docs/covers/engine.webp"> | [Four-stroke engine](docs/engine/index.js) | Engineering | [8](docs/locales/en/engine.js) |
@@ -383,6 +384,8 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/soundwave.webp"> | [Sound in air](docs/soundwave/index.js) | Acoustics | [3](docs/locales/en/soundwave.js) |
 | <img width="84" alt="" src="docs/covers/spring.webp"> | [Spring oscillator](docs/spring/index.js) | Energy and motion | [3](docs/locales/en/spring.js) |
 | <img width="84" alt="" src="docs/covers/strings.webp"> | [Standing waves](docs/strings/index.js) | Wave mechanics | [4](docs/locales/en/strings.js) |
+| <img width="84" alt="" src="docs/covers/tension.webp"> | [Surface tension](docs/tension/index.js) | Liquid surfaces | [3](docs/locales/en/tension.js) |
+| <img width="84" alt="" src="docs/covers/viscosity.webp"> | [Thick and thin liquids](docs/viscosity/index.js) | Fluid mechanics | [3](docs/locales/en/viscosity.js) |
 | <img width="84" alt="" src="docs/covers/waves.webp"> | [Traveling waves](docs/waves/index.js) | Physics | [4](docs/locales/en/waves.js) |
 | <img width="84" alt="" src="docs/covers/tuningfork.webp"> | [Tuning fork](docs/tuningfork/index.js) | Acoustics | [3](docs/locales/en/tuningfork.js) |
 | <img width="84" alt="" src="docs/covers/circular.webp"> | [Uniform circular motion](docs/circular/index.js) | Kinematics | [3](docs/locales/en/circular.js) |
@@ -414,6 +417,8 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/shapes.webp"> | [Molecular shapes](docs/shapes/index.js) | Chemistry | [5](docs/locales/en/shapes.js) |
 | <img width="84" alt="" src="docs/covers/vibrations.webp"> | [Molecular vibrations](docs/vibrations/index.js) | Molecular spectroscopy | [3](docs/locales/en/vibrations.js) |
 | <img width="84" alt="" src="docs/covers/molecules.webp"> | [Molecules](docs/molecules/index.js) | Chemistry | [6](docs/locales/en/molecules.js) |
+| <img width="84" alt="" src="docs/covers/emulsion.webp"> | [Oil and water](docs/emulsion/index.js) | Solutions | [3](docs/locales/en/emulsion.js) |
+| <img width="84" alt="" src="docs/covers/osmosis.webp"> | [Osmosis](docs/osmosis/index.js) | Solutions | [3](docs/locales/en/osmosis.js) |
 | <img width="84" alt="" src="docs/covers/polymer.webp"> | [Polymer chains](docs/polymer/index.js) | Materials chemistry | [3](docs/locales/en/polymer.js) |
 | <img width="84" alt="" src="docs/covers/crystal.webp"> | [Salt crystal](docs/crystal/index.js) | Chemistry | [4](docs/locales/en/crystal.js) |
 | <img width="84" alt="" src="docs/covers/phases.webp"> | [States of matter](docs/phases/index.js) | Physical chemistry | [3](docs/locales/en/phases.js) |

@@ -400,3 +400,155 @@ console.log('Rolling curves, solids, gas laws, traversals, 256 sorting inputs an
   for(const a of hands(vessels))close(a,needle(deepest))
 }
 console.log('Pressure, depth and equal dial readings OK')
+
+{
+  const {create,state}=await import('../docs/viscosity/index.js')
+  const w=create()
+  const times=[1.8,3.6,7.2]
+  for(const [k,t] of times.entries()){
+    const {viscosity,speed}=state(k,0)
+    close(speed*viscosity,1.6)
+    close(state(k,t/2).y,0)
+    close(state(k,t).y,-1.44)
+    close(state(k,8.4).y,-1.44)
+    w.update(.4)
+    const part=Object.values(w.targets)[k]
+    close(1.44-part.getObjectByName('ball').position.y,.4*speed)
+  }
+  close(state(2,1.8).y,.72)
+  close(state(1,1.8).y,0)
+}
+console.log("Thick and thin liquids OK")
+
+{
+  const {create,state}=await import('../docs/tension/index.js')
+  const w=create()
+  for(let i=0;i<=90;i++){
+    const t=i*.1,a=state(t,.04),b=state(t,.08)
+    w.update(t)
+    close(a.force,.002)
+    close(b.force,.004)
+    close(a.work,(a.area-state(0,.04).area)*.025)
+    close(b.work,2*a.work)
+    close(b.area,2*a.area)
+    const pull=k=>w.targets.force.getObjectByName(k)
+    close(pull('long').scale.y,2*pull('short').scale.y)
+    for(const p of [w.targets.width,w.targets.film]){
+      const wire=p.getObjectByName('wire'),sheet=p.getObjectByName('film')
+      close(sheet.position.y-sheet.scale.y/2,wire.position.y)
+      close(sheet.position.y+sheet.scale.y/2,1.9)
+      close(sheet.scale.y,a.height*36)
+    }
+  }
+  close(state(w.interval,.04).height,2*state(0,.04).height)
+}
+console.log("Surface tension OK")
+
+{
+  const {create,state}=await import('../docs/emulsion/index.js')
+  const w=create()
+  const big=state(0,0),little=state(1,0)
+  close(big.count*big.r**3,little.count*little.r**3)
+  close(big.speed/little.speed,4)
+  close(state(0,w.interval).y,state(1,4*w.interval).y)
+  const get=k=>w.root.getObjectByName(k)
+  for(let j=0;j<200;j++){
+    const t=j/20
+    w.update(t)
+    for(const [k,key] of ['large','small'].entries()){
+      const s=state(k,t),g=get(key)
+      close(g.position.y,s.y)
+      assert.equal(g.children.length,s.count)
+      for(const m of g.children){
+        close(m.geometry.parameters.radius,s.r)
+        assert.ok(Math.abs(g.position.y+m.position.y)+s.r<1.883)
+        assert.ok(Math.hypot(m.position.x,m.position.z)+s.r<1.105)
+      }
+      if(s.y<1.35)close(state(k,t+.001).y-s.y,s.speed*.001)
+    }
+  }
+  const groups=get('detail').children
+  assert.equal(groups.filter(m=>m.name==='head').length,38)
+  for(let j=1;j<groups.length;j+=2){
+    const tail=groups[j],head=groups[j+1]
+    assert.ok(head.position.length()>1)
+    close(head.position.clone().normalize().dot(tail.position.clone().normalize()),1)
+    assert.ok(tail.position.length()-tail.geometry.parameters.height/2<.908)
+  }
+}
+console.log("Oil and water OK")
+
+{
+  const {create,state}=await import('../docs/osmosis/index.js')
+  const w=create()
+  const [a,b,c]=[0,1,2].map(n=>state(n*w.interval))
+  assert.ok(a.forward>a.back&&c.forward<c.back)
+  close(b.forward,b.back)
+  close(b.osmotic,b.head)
+  close(c.osmotic,b.osmotic)
+  close(c.head,b.head)
+  close(a.osmotic,c.applied)
+  assert.ok(c.head+c.applied>c.osmotic)
+  close(b.head,4903.325)
+  for(const s of [a,b,c]){
+    close(s.left+s.right,2)
+    close(s.concentration*s.right,a.concentration)
+  }
+  for(let j=0;j<=150;j++){
+    const t=j/10,s=state(t)
+    w.update(t)
+    const get=k=>w.root.getObjectByName(k)
+    close(get('pure').scale.y,3.04*s.left)
+    close(get('solution').scale.y,3.04*s.right)
+    close(get('forward').scale.y,s.forward)
+    close(get('back').scale.y,s.back)
+    assert.equal(get('push').visible,!!s.applied)
+    if(s.applied)close(get('piston').position.y-.0755,-2.245+3.04*s.right)
+    let count=0
+    w.root.traverse(m=>{
+      if(m.name==='sugar'){
+        const {x,y}=m.position
+        assert.ok(x>.115&&x<3.1&&y< -2.245+s.right*3.04-.115)
+        count++
+      }
+    })
+    assert.equal(count,12)
+  }
+}
+console.log("Osmosis OK")
+
+{
+  const {create,state}=await import('../docs/filters/index.js')
+  const w=create()
+  const {route}=state(0)
+  const tip=route('grain',1)
+  assert.ok(tip[1]<-2.4)
+  close(route('fine',1)[0],2.228)
+  for(let i=0;i<24;i++){
+    close(route('fine',1,i)[1],-.738+.22*(i%8))
+    if(i<16)close(route('grain',1,i)[1],-2.573+Math.floor(i/8)*.228)
+  }
+  assert.ok(route('air',1)[0]>4)
+  for(let i=0;i<36;i++){
+    const q=.1+i*.01
+    assert.ok(route('air',q+.01)[1]<route('air',q)[1])
+    if(i<23)assert.ok(route('air',.56+i*.01)[1]>=route('air',.55+i*.01)[1]-1e-8)
+  }
+  for(const factor of [1,2]){
+    const dt=1e-5,q=.22,[x,,z]=route('air',q)
+    const p=route('air',q+factor*dt),m=route('air',q-factor*dt)
+    const v=Math.hypot(p[0]-m[0],p[2]-m[2])/(2*dt)
+    const acc=Math.hypot(p[0]+m[0]-2*x,p[2]+m[2]-2*z)/dt**2
+    assert.ok(Math.abs(acc/(v*v/1.074)-1)<1e-5)
+  }
+  for(let i=0;i<120;i++){
+    const t=i*.1,s=state(t)
+    w.update(t)
+    close(w.root.getObjectByName('needle').rotation.z,Math.PI*(.67-1.34*s.pointer))
+    assert.equal(s.fine,Math.floor(t*2))
+    assert.ok(s.fine<24&&s.coarse<16)
+    if(i)assert.ok(s.pointer>=state(t-.1).pointer)
+  }
+  close(state(12).pointer,state(0).pointer)
+}
+console.log("Filters and cyclones OK")
