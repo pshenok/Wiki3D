@@ -187,6 +187,10 @@ function gateChallenge(panel,controls,caption,refresh){
         <path d="M1 8H18M46 32H63" stroke="#98eeff" stroke-width="2"/>
         <rect class="pool" x="19" width="26" fill="#198fb6"/>
         <path d="M18 4V40M46 4V40" stroke="#ffd166" stroke-width="3"/>
+        <g class="lock-boat" stroke="#102b40" stroke-linejoin="round">
+          <path d="M27 -3V-7H34V-3Z" fill="#ffe3ac"/>
+          <path d="M24 -4H40L36 1H25Z" fill="#ff714e"/>
+        </g>
         <line class="chamber-level" x1="20" x2="44" stroke="white" stroke-width="2"/>
         <path class="match" stroke="white" stroke-width="3"/>
       </svg>
@@ -205,6 +209,7 @@ function gateChallenge(panel,controls,caption,refresh){
   const leaves=plan.querySelector('.leaves')
   const elevation=scrub.querySelector('.lock-height')
   const pool=elevation.querySelector('.pool')
+  const boat=elevation.querySelector('.lock-boat')
   const line=elevation.querySelector('.chamber-level')
   const match=elevation.querySelector('.match')
   const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
@@ -219,6 +224,8 @@ function gateChallenge(panel,controls,caption,refresh){
     const level=gateElevation(time)
     pool.setAttribute('y',level.y)
     pool.setAttribute('height',40-level.y)
+    // Keep the waterline continuous across the hull at a level match.
+    boat.setAttribute('transform','translate(0 '+level.y+')')
     line.setAttribute('y1',level.y)
     line.setAttribute('y2',level.y)
     match.toggleAttribute('hidden',level.match==='Neither')
