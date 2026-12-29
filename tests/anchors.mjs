@@ -417,6 +417,9 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   }
   // Each ring follows a real claw tip, from the midline outward on
   // both feet. Rewind, wrap and leave the comparison without stale rings.
+  rex.root.updateMatrixWorld(true)
+  const downAt=(x,z)=>new T.Raycaster(new T.Vector3(x,.5,z),new T.Vector3(0,-1,0))
+  assert.equal(rex.pickToe(downAt(-2,0)),0)
   const rings=rex.root.getObjectsByProperty('name','current toe')
   assert.equal(rings.length,2)
   for(const step of [0,1,2,3,4,7,6,5]){
@@ -425,6 +428,11 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       assert.equal(ring.visible,step%4!==0)
       if(!ring.visible)continue
       const tip=ring.position
+      // A tap on the claw or its pad gives the same answer. Ignore
+      // the other foot even if it comes into frame after a rotation.
+      for(const offset of [.065,.22]){
+        assert.equal(rex.pickToe(downAt(tip.x+offset,tip.z)),tip.z<0?step%4:0)
+      }
       // Leave the whole ring in frame, including the two side claws.
       if(tip.z<0){
         ring.updateWorldMatrix(true,false)

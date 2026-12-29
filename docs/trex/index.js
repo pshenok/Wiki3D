@@ -290,6 +290,20 @@ export function create(){
   function nextStep(t,id){
     return ((digits[id]?digitStep(t):stage(t))+1)*interval
   }
+  // Test the nearest surface, so a toe behind the ankle cannot win.
+  // Pairs share pad materials. The claws share one mesh, so match
+  // their lateral position to the three tips in anatomical order.
+  function pickToe(ray){
+    const hit=ray.intersectObjects(legs.children,false)[0]
+    if(!hit)return 0
+    const point=legs.worldToLocal(hit.point)
+    const foot=pointers.find(p=>p.side===Math.sign(footView.center[2]))
+    if(Math.sign(point.z)!==foot.side)return 0
+    const {material}=hit.object
+    if(material!==footClaw)return digits.legs.indexOf(material)+1
+    return 1+foot.order.reduce((best,tip,i)=>
+      abs(tip[2]-point.z)<abs(foot.order[best][2]-point.z)?i:best,0)
+  }
   function articleDiagram(article,id,refresh,lookAt,orbitCenter){
     if(id==='legs'){
       const views=document.createElement('div')
@@ -322,7 +336,7 @@ export function create(){
       }
       article.querySelector('.latin').after(views,note,choices)
       let close
-      return (t,shown,playing)=>{
+      const draw=(t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='legs'
         const focused=orbitCenter()===footView.center
         if(close!==focused){
@@ -342,7 +356,7 @@ export function create(){
         if(choices.hidden||playing||step!==guess)guess=0
         let text=captions[step]
         if(step===2&&!focused)text='2 of 3 · Try Foot close-up to compare the claw tips.'
-        if(focused&&!step)text='Which toe reaches farthest? Pick a toe.'
+        if(focused&&!step)text='Which toe reaches farthest? Tap a toe.'
         if(guess){
           reach.visible=true
           text=guess===2?'Yes! The middle claw passes the gold line.':
@@ -352,6 +366,12 @@ export function create(){
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         if(note.textContent!==text)note.textContent=text
       }
+      draw.pickButton=ray=>{
+        if(choices.hidden)return
+        const toe=pickToe(ray)
+        if(toe)return choices.children[3-toe]
+      }
+      return draw
     }
     if(id!=='jaws')return
     const note=document.createElement('div')
@@ -429,5 +449,5 @@ export function create(){
     return camera(frames[id]||[.58,1.92,0,Math.max(9.91/aspect,5.97)*Math.min(aspect,1),-.35,.148])
   }
   update()
-  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView}
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView,pickToe}
 }

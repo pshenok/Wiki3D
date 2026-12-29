@@ -345,11 +345,11 @@ export async function mount({$,openPart,icon,setPressed}){
     buttons()
   }
   function pick(e){
-    if(focus)return ''
+    if(focus&&(wholeModel||!diagram?.pickButton))return ''
     const box=space.getBoundingClientRect()
     mouse.set((e.clientX-box.left)*2/width-1,1-(e.clientY-box.top)*2/height)
     ray.setFromCamera(mouse,camera)
-    return hitTarget(ray)
+    return focus?diagram.pickButton(ray):hitTarget(ray)
   }
   function buttons(){
     $('#zin').disabled=cam.zoom>=6
@@ -419,8 +419,10 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
-      const id=pick(e)
-      if(id)openPart(id)
+      const target=pick(e)
+      if(!target)return
+      if(focus)target.click()
+      else openPart(target)
     }
   }
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(evt,release)
