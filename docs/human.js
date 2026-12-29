@@ -361,12 +361,12 @@ function detailControls(){
        sync()
        return
      }
-     if(inBody&&(regions||spine||skull||focus==='brain')){
+     if(spine||inBody&&(regions||skull||focus==='brain')){
        spin(false)
        if(selection===value)return
-       // Reapply magnification from the fitted view so the next landmark
-       // stays in sight even when switching from head to feet.
-       const zoom=cam.zoom
+       // Keep the viewing angle. Fit each isolated spine region to its
+       // own bounds, and restore magnification around in-body landmarks.
+       const zoom=inBody?cam.zoom:1
        selection=value
        cam.dx=cam.dy=0
        cam.zoom=Math.min(1,zoom)
