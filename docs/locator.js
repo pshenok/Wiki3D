@@ -16,11 +16,15 @@ export function createLocator(space){
   const stage=space.parentElement
   stage.append(el)
   const label=el.querySelector('span'),line=el.querySelector('line'),ring=el.querySelector('circle')
+  let fullName,shortName
   let lastX,lastY
   let width,height,cx,cy,halfWidth,halfHeight,tooTall
   function select(name,color=''){
     el.style.setProperty('--locator-color',color)
     label.textContent=name
+    fullName=name
+    shortName=''
+    label.style.overflowWrap=''
     el.hidden=true
     width=0
   }
@@ -48,11 +52,21 @@ export function createLocator(space){
       cy=home.top-box.top+home.height/2
       label.style.left=cx+'px'
       label.style.top=cy+'px'
-      label.style.maxWidth=Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))+'px'
+      const available=Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))
       label.hidden=false
+      // Use the matching plain-language region name when the longest
+      // word would split beside Overview. Recheck on orientation changes.
+      if(shortName){
+        label.textContent=fullName
+        label.style.maxWidth='none'
+        label.style.width='min-content'
+        if(label.offsetWidth>available)label.textContent=shortName
+        label.style.width=''
+      }
+      label.style.maxWidth=available+'px'
       halfWidth=label.offsetWidth/2
       halfHeight=label.offsetHeight/2
-      tooTall=halfHeight>home.top-parent.top+home.height/2-2
+      tooTall=halfHeight>home.top-parent.top+home.height/2-2||!!shortName&&label.scrollWidth>label.clientWidth
     }
     const dx=cx-x,dy=cy-y,d=Math.hypot(dx,dy)
     // Never cover the selected point, even when it passes under the caption.
@@ -70,5 +84,10 @@ export function createLocator(space){
   function zoomOrigin(left=0,top=0){
     return el.hidden?[]:[lastX-left,lastY-top]
   }
-  return {select,pointAt,zoomOrigin}
+  function selectRegion(name,compact,color){
+    select(name,color)
+    shortName=compact
+    label.style.overflowWrap='normal'
+  }
+  return {select,selectRegion,pointAt,zoomOrigin}
 }

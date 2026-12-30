@@ -752,7 +752,8 @@ function sync(){
    const label=region.cava?ui.cavaLabel[selection]:vessels?ui.vesselParts[selection]+' · '+A[focus].name:
      focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
      selection==='cerebellum'?A.cerebellum.name:ui[selection]
-   locator.select(label,focus==='spine'?'#'+spineRegions[selection]:'')
+   if(focus==='spine')locator.selectRegion(label,ui.spineParts[selection][0],'#'+spineRegions[selection])
+   else locator.select(label)
  }
  if(demo?.active){
    $('#context').hidden=true
