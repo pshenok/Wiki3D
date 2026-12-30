@@ -859,8 +859,11 @@ function size(){
    const height=focus==='feet'&&!inBody?sz:sy
    cy=H*(mobile.matches?.437:.46)
    if(mobile.matches&&demo?.active&&demo.motion.fitChin){
-     const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
-     cy=demo.motion.fitChin(cy,W,H,barTop)
+     const top=space.getBoundingClientRect().top
+     const barTop=$('#bar').getBoundingClientRect().top-top
+     const tools=compactLandscape.matches&&$('.tools').getBoundingClientRect()
+     const toolsBottom=tools?Math.max($('#home').getBoundingClientRect().bottom,tools.width>tools.height?tools.bottom:0)-top:0
+     cy=demo.motion.fitChin(cy,W,H,barTop,toolsBottom)
    }
    let room=H*(mobile.matches?.59:.655)
    // Keep the chin clear of Rotate in a short portrait profile.

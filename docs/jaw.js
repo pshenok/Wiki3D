@@ -97,8 +97,12 @@ export const jawMotion={
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   // Leave room below the open chin for the guide bar. Use a single
   // framing for both references so the skull stays still during a bite.
-  fitChin(y,w,h,barTop){
-    return Math.min(y,barTop-5-.118*this.scale(w,h,true))
+  fitChin(y,w,h,barTop,toolsBottom=0){
+    const scale=this.scale(w,h,true)
+    // In landscape the horizontal zoom controls cross the crown.
+    // Keep both references below them throughout the opening cycle.
+    if(toolsBottom)y=Math.max(y,toolsBottom+5+.123*scale)
+    return Math.min(y,barTop-5-.118*scale)
   },
   keywords:'opening closing mouth chewing',
   steps:[

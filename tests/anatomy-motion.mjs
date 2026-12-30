@@ -292,6 +292,13 @@ for(const h of [190,194,205,217])for(const sign of [-1,1]){
   assert.ok(Math.abs(dx-160)-46*factor>60)
 }
 assert.ok(jawInset(320,180,450,1).factor<.7)
+// Landscape zoom controls sit over the crown at the default camera angle.
+for(const w of [249,250,295,319]){
+  const scale=jawMotion.scale(w,272,true)
+  const cy=jawMotion.fitChin(.437*272,w,272,230,45)
+  assert.ok(cy-.123*scale>=50)
+  assert.ok(cy+.118*scale<=225)
+}
 // On a 320 × 480 phone the open chin used to touch the Guides bar.
 for(const h of [194,203,235,267,361]){
   const y=jawMotion.fitChin(.437*h,320,h,h-57)
