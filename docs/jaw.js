@@ -168,6 +168,12 @@ export function guideOpacity(x,y,w,h,padding,fade){
   return Math.max(0,Math.min(1,(margin-padding)/fade))
 }
 
+// The offset arrow can stay visible after the chin has left the frame.
+// Fade the connector with whichever endpoint reaches an edge first.
+export function chinTrackOpacity(x,y,shift,w,h){
+  return Math.min(guideOpacity(x,y,w,h,0,8),guideOpacity(x+shift,y,w,h,6,12))
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex){
@@ -266,8 +272,7 @@ function jawGuide(viewer,sex){
       // stationary endpoints where the direction arrow fades away.
       link.setAttribute('transform',`translate(${cx} ${cy})`)
       connector.setAttribute('d',`M0 0H${-shift}`)
-      // Fade the track as the moving arrow approaches the viewport edge.
-      guide.setAttribute('opacity',facing*guideOpacity(cx+shift,cy,w,h,6,12))
+      guide.setAttribute('opacity',facing*chinTrackOpacity(cx,cy,shift,w,h))
       const [ax,ay]=project(chin(progress-.015))
       const [bx,by]=project(chin(progress+.015))
       const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI
