@@ -6,7 +6,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {digestivePairs,lobes,matchingLobe,highlightLobe,lobeCenter} from './anatomy-detail.js'
+import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
@@ -292,9 +292,7 @@ function compactLobeName(tip,key){
 }
 function lobeAt([x,y]){
  if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
- // The complete shell shares the article key and can intercept taps
- // along the fissures. Pick the nearest lobe on either side instead.
- return pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'parts')
+ return pickLobe(items,view,(x-cx)/scale,(H/2-y)/scale)
 }
 function lungYaw(side){
  return side==='l'?-1.32:side==='r'?1.32:angles('lungs')

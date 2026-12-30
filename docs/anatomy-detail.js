@@ -1,4 +1,4 @@
-import {referenceFor,sceneParts} from './renderer.js'
+import {referenceFor,sceneParts,pick} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
@@ -29,6 +29,15 @@ export function highlightLobe(parts,name){
     ?{...d,style:[1,d.style[1],1,0]}
     :{...d,cutaway:true,style:[1,'91bace',.22,1]}
   ).sort((a,b)=>a.style[3]-b.style[3])
+}
+
+// Ignore the outer shell. A highlighted lobe is visible through its
+// translucent neighbors, which remain selectable outside its silhouette.
+export function pickLobe(parts,view,x,y){
+  const lung=parts.filter(d=>lobes[d.name])
+  if(!lung.some(d=>d.cutaway))return pick(lung,view,x,y,'parts')
+  return pick(lung.filter(d=>!d.cutaway),view,x,y,'parts')||
+    pick(lung.filter(d=>d.cutaway),view,x,y,'parts')
 }
 
 // Keep the entire lung framed at normal scale. As the reader zooms in,

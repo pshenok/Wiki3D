@@ -14,7 +14,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {matchingLobe,highlightLobe,lobeCenter,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {matchingLobe,pickLobe,highlightLobe,lobeCenter,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -1532,6 +1532,18 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,{...view,rot:[-1,0,0,0,1,0,0,0,-1]},0,0,'parts'),'lobe85')
     assert.equal(pick(parts,view,.3,0,'parts'),'')
     assert.equal(pick(parts,view,0,0,'organs'),'lungs')
+  }
+  // In a cutaway the solid middle lobe wins through a faded lower
+  // lobe, but tapping the exposed rim still selects the lower lobe.
+  const middle={...triangle('heart',0,.1),name:'lobe86',key:'lungs'}
+  const lower={...triangle('heart',.1,.3),name:'lobe87',key:'lungs'}
+  const shell={...triangle('heart',.2,.5),name:'lung_r',key:'lungs'}
+  for(const parts of [[shell,middle,lower],[lower,middle,shell]]){
+    assert.equal(pickLobe(parts,view,0,0),'lobe87')
+    const cutaway=highlightLobe(parts,'lobe86')
+    assert.equal(pickLobe(cutaway,view,0,0),'lobe86')
+    assert.equal(pickLobe(cutaway,view,.12,0),'lobe87')
+    assert.equal(pickLobe(parts,view,.21,0),'')
   }
   const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
   pelvic[0].group='skeleton'
