@@ -479,6 +479,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  #bar button{height:32px;font-size:12px}
  .reading #space{left:0;right:48%}
  .reading #article{top:0;left:52%;height:100%;width:48%;padding:0 15px 28px;border-radius:0}
+ /* Make room for one row of lesson controls without shrinking tap targets. */
+ .reading #article:has(.anatomy-motion){padding-inline:clamp(8px,24vw - 87px,15px)}
  .reading #bar{left:26%;bottom:5px}
  .reading #home{top:6px;left:6px}
  .reading .tools{left:6px;right:auto}
@@ -518,6 +520,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion>div:first-child button:is(:first-child,:last-child) .icon{display:none}
   .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
   .anatomy-motion>div:last-child button:first-child{flex:1.6}
+  @container motion-article (width > 195px) and (max-height:280px){
+    #article .eyebrow:has(~ .anatomy-motion:not([hidden])){display:none}
+  }
   /* Reserve the step counter beside the title so Back never pushes Step
      onto another row when a lesson starts on a narrow phone. */
   @container motion-article (max-width:195px){
@@ -530,7 +535,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
     .anatomy-motion{position:relative;margin-top:0}
     .anatomy-motion>div:first-child>span{position:absolute;bottom:calc(100% + 5px);right:0}
     .anatomy-motion button{min-width:40px;min-height:40px;padding-inline:1px}
-    .anatomy-motion>div:last-child{display:grid;grid-template-columns:1fr 1fr}
+    @container motion-article (width < 174px){
+      .anatomy-motion>div:last-child{display:grid;grid-template-columns:1fr 1fr}
+    }
     #article .anatomy-motion p{font-size:13px;line-height:1.3}
   }
 }
