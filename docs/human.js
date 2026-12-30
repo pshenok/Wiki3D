@@ -353,6 +353,21 @@ function detailControls(){
    }
    article.querySelector('.eyebrow').before(reference)
    group.ariaLabel=ui.spineRegion
+   // Follow the column from neck to lower back while keeping Tab available.
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('[data-detail]')
+     if(!button)return
+     const prev=button.previousElementSibling,next=button.nextElementSibling
+     const targets={ArrowUp:prev,ArrowLeft:prev,ArrowDown:next,ArrowRight:next,
+       Home:group.firstElementChild,End:group.lastElementChild}
+     if(!Object.hasOwn(targets,e.key))return
+     e.preventDefault()
+     const target=targets[e.key]
+     if(!target)return
+     target.focus({preventScroll:true})
+     target.click()
+   }
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
  }else if(eggPath){
    group.ariaLabel='View the uterus, ovaries and fallopian tubes'
