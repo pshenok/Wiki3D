@@ -196,6 +196,14 @@ h1{max-width:6.4em;text-wrap:balance}
  :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }
 
+/* Give the side view both banks of the canal on narrow landscape phones. */
+@media (orientation:landscape) and (max-width:480px){
+  #stage.scene.reading:has(.lock-quiz) #space{left:0;top:60px}
+  .reading:has(.lock-quiz) .tools{left:6px;top:48px;transform:none}
+  .reading:has(.lock-quiz) .stack{flex-direction:row}
+  .reading:has(.lock-quiz) .stack hr{display:none}
+  .reading:has(.lock-quiz) #home .icon{display:none}
+}
 .lock-levels{margin-top:12px;font-size:15px;line-height:1.4;color:#d7e9fa}
 .lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
 .lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
