@@ -310,6 +310,17 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .pupil-study svg{max-width:18%}
 }
 .arm-count button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;background:#193044}
+/* Keep all eight choices within reach in a narrow split view. */
+@media(max-width:420px) and (orientation:landscape){
+  .reading #article:has(.arm-count){padding-inline:8px}
+}
+@container octopus-article (max-width:184px){
+  .arm-count{gap:5px 6px}
+  .arm-count>button{padding-inline:5px;font-size:14px}
+  .arm-count>span{flex:1;min-width:40px;text-align:center;text-wrap:balance}
+  .arm-count>div{gap:4px}
+  .arm-count>div button{padding:0}
+}
 .arm-count button:focus-visible{outline-offset:2px}
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article:has(.grip){container:grip-article / size}
