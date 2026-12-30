@@ -5,7 +5,7 @@ const period=length=>2*Math.sqrt(length)
 // Step visits every second of the first shared cycle. Later cycles have
 // higher counts, so keep the first-trip prompts out of those pauses.
 const checkpoints=[
-  'Each bar fills in one round trip. Which fills first?',
+  'Each bar fills in two parts. Out, then back.',
   'Short is halfway. Why is its count still zero?',
   'Short is back. Only a full round trip counts.',
   'Middle is back. Who is still on the first trip?',
@@ -85,7 +85,13 @@ export function create(){
         last=tenth
         clock.textContent=(tenth/10).toFixed(1)+' s'
         const values=trips(t),fractions=tripProgress(tenth/10)
-        bars.forEach((bar,i)=>bar.value=fractions[i])
+        bars.forEach((bar,i)=>{
+          const value=fractions[i]
+          bar.value=value
+          const leg=value===0?'at the start':value===1?'round trip complete':
+            value===.5?'at the far end':value<.5?'on the way out':'on the way back'
+          bar.setAttribute('aria-valuetext',Math.round(value*100)+'%, '+leg)
+        })
         counts.forEach((node,i)=>{
           const value=String(values[i])
           if(node.textContent!==value)node.textContent=value
@@ -105,7 +111,7 @@ export function create(){
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
       hint.textContent=stepHint(stop)??(shown?
         'Choose Whole model to watch all three together.':
-        'Watch the shorter pendulums return more often.')
+        checkpoints[0])
     }
   }
   return {root,targets,update,view,trips,tripProgress,stepHint,interval:1,nextStep:t=>Math.floor(t)+1,articleDiagram}
