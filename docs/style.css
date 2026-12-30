@@ -298,6 +298,13 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .latin:has(+ .arm-count){display:inline;font-size:13px}
   .arm-count{margin-top:4px;row-gap:5px}
 }
+/* Put the number pad beside the toggle when a third row would need scrolling. */
+@container octopus-article (max-height:179px) and (min-width:278px){
+  .arm-count{display:grid;grid-template-columns:clamp(76px,28%,110px) 1fr;grid-auto-rows:1fr;gap:6px;text-align:center}
+  #article .arm-count>button{padding:0 4px}
+  .arm-count>span:empty{display:none}
+  .arm-count>div{grid-area:1 / 2 / 3 / 3}
+}
 @container octopus-article (max-width:225px){
   .pupil-study button{font-size:14px;gap:3px}
   .pupil-study svg{max-width:18%}
