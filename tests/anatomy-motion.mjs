@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorption,chewing,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -960,6 +960,20 @@ for(const [w,h,mobile,compactLandscape] of [
   assert.deepEqual(organs.map(d=>d.style),large)
   assert.ok(focus(1,false))
   assert.deepEqual(organs.map(d=>d.style),original)
+}
+// Water drops clear the bottom bar without losing their direction cue.
+for(const compactLandscape of [true,false]){
+  const layout={mobile:true,h:194,compactLandscape}
+  const bottom=layout.h-(compactLandscape?47:68)
+  for(const dx of [-.01,0,.01])assert.deepEqual(absorptionOffset({dx,dy:20},bottom-5,layout),[2*dx,5])
+  for(const dx of [-16,16]){
+    const [u,v]=absorptionOffset({dx,dy:12},bottom-5,layout)
+    assert.equal(v,5)
+    assert.equal(Math.sign(u),Math.sign(dx))
+    assert.ok(Math.abs(Math.hypot(u,v)-20)<1e-8)
+    assert.deepEqual(absorptionOffset({dx,dy:-12},bottom-5,layout),[dx,-12])
+    assert.deepEqual(absorptionOffset({dx,dy:12},bottom-20,layout),[dx,12])
+  }
 }
 for(const stage of digestion.steps){
   const {from,end,at,key}=stage

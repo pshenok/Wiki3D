@@ -167,6 +167,16 @@ const drift={
   small:[[-14,-38],[-46,-7],[-38,-26],[-12,-25]],
   colon:[[32,24],[-5,-50],[-22,-28],[-30,-31]]
 }
+export function absorptionOffset({dx,dy},y,{mobile,h,compactLandscape}){
+  if(!mobile||dy<=0)return [dx,dy]
+  // Leave the same strip as the organ labels for the Guides control.
+  // Bend the drop along the edge. Limit lateral travel near profile
+  // so the drop passes smoothly through the center as the body turns.
+  const room=Math.max(0,h-(compactLandscape?47:68)-y)
+  if(dy<=room)return [dx,dy]
+  const reach=Math.sqrt(dx*dx+dy*dy-room*room)
+  return [Math.sign(dx)*Math.min(2*Math.abs(dx),reach),room]
+}
 export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
   const span=stage.end-stage.from
@@ -349,7 +359,8 @@ function foodGuide(viewer){
           :'<path d="M0 -6 Q-8 5 0 5 Q8 5 0 -6Z" fill="#51d9ff"/>'
         // Up to three releases overlap.
         const color=stage.key==='small'?'#ffdc53':'#51d9ff'
-        const arrow='<path class="absorb-arrow" d="M-13 -4L-8 0L-13 4" stroke="'+color+'" stroke-width="2"/>'
+        const tip='<path d="M-13 -4L-8 0L-13 4"'
+        const arrow='<g class="absorb-arrow">'+tip+' stroke-width="4"/>'+tip+' stroke="'+color+'" stroke-width="2"/></g>'
         transfer.innerHTML=('<g><path stroke="'+color+'" opacity=".7"/>'+arrow+symbol+'</g>').repeat(3)
       }
       // The esophagus can be narrower than the dark outline on a phone.
@@ -370,7 +381,7 @@ function foodGuide(viewer){
         node.setAttribute('opacity',particle?.opacity??0)
         if(!particle)continue
         const [px,py]=xy(particle.point)
-        const {dx,dy}=particle
+        const [dx,dy]=absorptionOffset(particle,py,layout)
         node.setAttribute('transform','translate('+(px+dx)+' '+(py+dy)+')')
         node.firstElementChild.setAttribute('d','M0 0L'+(-dx)+' '+(-dy))
         // Leave a direction cue at the reading stop. Rotate only the
