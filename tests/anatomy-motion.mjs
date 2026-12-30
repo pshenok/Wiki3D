@@ -859,9 +859,9 @@ for(const w of [166,167,177,187]){
   assert.equal(bowelLabel(project,61,layout,scale,-1,100),null)
   assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100),null)
 }
-// The moving bite stays connected to a stationary lens at phone scale.
-for(const [w,h] of [[167,272],[187,272],[320,194],[390,362]]){
-  const layout={w,h,mobile:true,compactLandscape:w<200,overview:{right:115,bottom:43}}
+// The moving bite stays connected to a stationary lens across screen sizes.
+for(const [w,h] of [[167,272],[187,272],[320,194],[390,362],[396,518],[804,724]]){
+  const layout={w,h,mobile:w<396,compactLandscape:w<200,overview:{right:115,bottom:43}}
   const scale=digestion.scale(w,h)
   const project=([x,y])=>[w/2+x*scale,h/2+(1.16-y)*scale]
   let center
@@ -887,7 +887,11 @@ for(const [w,h] of [[167,272],[187,272],[320,194],[390,362]]){
   assert.equal(mixLens(label,60,230,78,phone),null)
   assert.equal(mixLens({...label,tx:154,side:-1},60,186,75,phone),null)
   assert.equal(mixLens({...label,ty:50},60,165,70,phone),null)
-  assert.equal(mixLens(label,60,165,110,{...phone,mobile:false}),null)
+  const desktop={...phone,mobile:false}
+  assert.deepEqual(mixLens(label,60,165,110,desktop),[248,50])
+  assert.equal(mixLens({...label,ty:75},60,165,110,desktop),null)
+  assert.equal(mixLens({...label,tx:110},60,165,110,desktop),null)
+  assert.equal(mixLens(label,60,226,64,desktop),null)
   const narrow={...phone,w:187,compactLandscape:true}
   assert.deepEqual(mixLens({...label,tx:120},60,104,120,narrow),[150,64])
   assert.equal(mixLens({tx:95,ty:142,side:-1},60,130,150,narrow),null)

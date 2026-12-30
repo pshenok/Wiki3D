@@ -337,8 +337,8 @@ function routeCorner(project,bends){
 // Keep the lens still while the bite loops around the stomach. Rounded
 // bends remain inside their original corners, so only project those.
 export function stomachLabel(project,width,layout,scale,x,y){
-  const {w,h,mobile}=layout
-  if(!mobile||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
+  const {w,h}=layout
+  if(scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
   const {right,top}=routeCorner(project,stomachBends)
   const pos=foodLabel(right,top,width,1,layout)
   // A very narrow pane can fit the lens above the bend even when
@@ -368,9 +368,16 @@ export function bowelLabel(project,width,layout,scale,x,y){
 // The four flecks inside the bite can be just two pixels wide on a phone.
 // Place a magnified view above the label, clear of the bite and controls.
 export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overview}){
+  if(!mobile){
+    // Allow for the handle at the lower right of the enlarged lens.
+    const cx=Math.min(tx+side*width/2,w-39),cy=ty-48
+    if(cx<100||cy<33||Math.hypot(cx-x,cy-y)<55)return null
+    if(overview&&cx<overview.right+33&&cy<overview.bottom+33)return null
+    return [cx,cy]
+  }
   const center=tx+side*width/2,cy=ty-34
   const cx=Math.min(center,w-(compactLandscape?23:73))
-  if(!mobile||cy<23||cx<(compactLandscape?72:23)||center-cx>width/2)return null
+  if(cy<23||cx<(compactLandscape?72:23)||center-cx>width/2)return null
   if(overview&&cx<overview.right+23&&cy<overview.bottom+23)return null
   if(Math.hypot(cx-x,cy-y)<36)return null
   return [cx,cy]
@@ -565,10 +572,10 @@ function foodGuide(viewer){
       tube.children[1].setAttribute('d',right+'M'+left)
       tube.lastChild.setAttribute('cy',y)
     }
-    const center=stage.key==='stomach'&&mix&&mixLens(pos,width,x,y,layout)
+    const center=stage.key==='stomach'&&mix&&(layout.mobile||fixed)&&mixLens(pos,width,x,y,layout)
     lens.setAttribute('display',center?'inline':'none')
     if(center){
-      lens.setAttribute('transform','translate('+center+')')
+      lens.setAttribute('transform','translate('+center+') scale('+(layout.mobile?1:1.6)+')')
       lens.setAttribute('opacity',Math.min(mix.contrast,(stage.end-progress)*60))
     }
     const {tx,ty,side}=pos
