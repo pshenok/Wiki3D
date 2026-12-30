@@ -247,6 +247,14 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container toe-article (max-width:215px){
   .bite-views button{font-size:13px}
 }
+/* Keep the toe buttons still while the question changes to feedback. */
+@container toe-article (max-width:215px) and (max-height:270px){
+  #article h2[tabindex]{font-size:21px;margin:1px 0}
+  #article .latin{font-size:13px}
+  #article .bite-stage{font-size:14px;min-height:3.9em}
+  .bite-stage,.toe-choices,.bite-views{margin-inline:-7px}
+  .toe-choices button{font-size:13px}
+}
 /* Extend the shin to the edge of the close-up and keep the claws above Step. */
 #stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{top:0;left:0;margin-right:0}
 /* Reserve the zoom strip so the outer claw stays tappable. */
