@@ -314,6 +314,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @media(max-width:420px) and (orientation:landscape){
   .reading #article:has(.arm-count){padding-inline:8px}
 }
+/* Leave room for the numbered arm label beside Close-up. */
+@media(max-width:390px) and (orientation:landscape){
+  .reading:has(.arm-count) #home{padding-inline:8px}
+  .reading:has(.arm-count) #home .icon{display:none}
+}
 @container octopus-article (max-width:184px){
   .arm-count{gap:5px 6px}
   .arm-count>button{padding-inline:5px;font-size:14px}
