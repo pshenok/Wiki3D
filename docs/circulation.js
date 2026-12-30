@@ -290,6 +290,13 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  const ty=Math.max(top,Math.min(y+16,bottom))
  const left=compactLandscape?57:Math.max(10,toolEdge+4)
  const right=w-(mobile&&!compactLandscape&&ty<157?56:10)
+ // In a very narrow split view neither side has room beside the heart.
+ // Drop the two lines below both chambers so the key stays in place
+ // while the cell crosses the valve, even when the body is mirrored.
+ if(compactLandscape&&right-x<88&&x-left<88&&right-left>=61){
+   const row=Math.max(top,y+42)
+   if(row<=bottom&&row-cellY>=34)return {side:1,tx:right-61,ty:row}
+ }
  for(const side of [preferred,-preferred]){
    const space=side===1?right-x:x-left
    const offset=Math.min(space-61,Math.max(52,w*.18))

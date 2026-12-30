@@ -685,6 +685,20 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
     }
   }
 }
+// A 360px landscape split leaves only 187px for the entire route.
+for(const yaw of [0,Math.PI]){
+  const rot=transform(yaw,0)
+  const layout={w:187,h:272,rot,mobile:true,compactLandscape:true,controlTop:231,overview:{bottom:43}}
+  const xy=t=>project(bloodPoint(t),{rot,center:circulation.mid},112,93.5,136)
+  for(const step of chambers){
+    const point=xy(step.at),partner=xy(step.partner)
+    const label=chamberLabel(step,point,layout,point,partner)
+    assert.ok(label&&(label.ty>=point[1]+34||label.tx>=point[0]+23)&&label.tx+61<=177)
+    assert.deepEqual(label,chamberLabel(step,partner,layout,partner,point))
+    const key=chamberKey(step,label,layout,point)
+    assert.ok(key&&key.y+18*key.scale<=layout.controlTop)
+  }
+}
 // At 320 × 480 keep the chamber key visible between Overview and Guides
 // while following the cell at maximum zoom.
 {
