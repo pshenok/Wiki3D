@@ -47,7 +47,9 @@ export function oxygenOffset(t){
 // Show CO₂ exchange with blood only while the marker rests at a capillary.
 // Keep the arrow visible at the two reading stops, including after seeking.
 export function carbonExchange(t){
- if(t>=.38&&t<=.44)return {outward:true,phase:(t-.38)/(.44-.38)}
+ // Finish both transfers by the lung pause. Keep the arrow in place
+ // until the cell leaves, even when playback resumes after that pause.
+ if(t>=.38&&t<=.44)return {outward:true,phase:Math.min(1,(t-.38)/(.40-.38))}
  if(t>=.98&&t<=1)return {outward:false,phase:(t-.98)/(1-.98)}
  return null
 }

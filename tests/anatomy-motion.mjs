@@ -523,13 +523,18 @@ for(let i=0;i<=1000;i++){
 }
 // CO₂ moves out of blood at the lung and into blood at the hand.
 // Rewinding either stop must restore the same phase.
-for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
+for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   const mid=(start+end)/2
   const paused=carbonExchange(mid)
   assert.equal(paused.outward,outward)
   assert.ok(Math.abs(paused.phase-.5)<1e-10)
   assert.equal(carbonExchange(start).phase,0)
   assert.equal(carbonExchange(end).phase,1)
+  for(let tick=0;tick<=20;tick++){
+    const t=start+(end-start)*tick/20
+    const phase=carbonExchange(t).phase
+    assert.ok(Math.abs(oxygenOffset(t)-36*(outward?1-phase:phase))<1e-8)
+  }
   assert.deepEqual(carbonExchange(mid),paused)
   assert.deepEqual(bloodPoint(start),bloodPoint(end))
 }
@@ -685,6 +690,7 @@ for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
 }
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
+for(const t of [.4,.41,.44])assert.deepEqual(carbonExchange(t),{outward:true,phase:1})
 // Allow time to see oxygen enter before the cell brightens at the lung.
 for(const speed of [1,.5]){
   const advance=(start,ms,stop=1)=>advanceMotion(circulation.steps,start,ms/speed,stop,speed)
