@@ -137,8 +137,10 @@ function armHighlight(limb){
     if(on&&!highlight){
       highlight=skin.clone()
       for(let i=0;i<skin.count;i++){
-        const light=.35+.65*skin.getX(i)
-        highlight.setXYZ(i,.035*light,.94*light,light)
+        // Keep the cyan cue below clipping in bright light. Map the
+        // original red pigment to teal shadows and pale blue flecks.
+        const light=skin.getX(i)**1.4
+        highlight.setXYZ(i,.12*light*light,.04+light,.12+.78*light)
       }
     }
     const color=on?highlight:skin
