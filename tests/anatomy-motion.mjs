@@ -856,6 +856,13 @@ for(const [w,h] of [[250,272],[295,272],[340,327],[410,380]]){
   const {y,scale}=digestion.fitLandscape(digestion.centerY(.437*h,initial,barTop),initial,barTop,homeBottom)
   assert.ok(scale>=initial*.9&&scale<=initial)
   for(let i=0;i<=100;i++){
+    for(const zoom of [.5,1,2,6]){
+      const pan=digestion.landscapePanMin(w/2,scale,zoom)
+      const point=foodPoint(i/100)
+      const center=digestion.target(point,zoom)
+      const reach=scale*zoom*Math.hypot(point[0]-center[0],point[2]-center[2])
+      assert.ok(pan<0&&w/2+pan-reach>=73)
+    }
     const radius=Math.hypot(...foodPoint(i/100).map((v,j)=>v-digestion.mid[j]))*scale
     assert.ok(y-radius>=homeBottom+12)
     if(foodPoint(i/100)[1]<=digestion.mid[1])assert.ok(y+radius<=barTop-12)
@@ -965,6 +972,9 @@ for(const [w,h,mobile,compactLandscape] of [
 for(const compactLandscape of [true,false]){
   const layout={mobile:true,w:320,h:194,compactLandscape}
   const bottom=layout.h-(compactLandscape?47:68)
+  const [dx,dy]=absorptionOffset({dx:-29,dy:-6},74,85,layout)
+  assert.equal(dx,compactLandscape?-20:-29)
+  assert.ok(dy<0&&Math.abs(Math.hypot(dx,dy)-Math.hypot(29,6))<1e-8)
   for(const dx of [-.01,0,.01])assert.deepEqual(absorptionOffset({dx,dy:20},160,bottom-5,layout),[2*dx,5])
   for(const dx of [-16,16]){
     const [u,v]=absorptionOffset({dx,dy:12},160,bottom-5,layout)

@@ -73,6 +73,10 @@ export function foodPoint(t){
   return t>=stages[1].from&&t<stages[2].from?centre(point[1]):point
 }
 const mid=[0,1.188,0]
+// The narrow landscape layout puts zoom controls on the left. Reserve
+// their width plus space for a water drop, even when it turns upward.
+const railClearance=54
+const lateralRadius=Math.max(...route.map(([,p])=>Math.hypot(p[0],p[2])))
 // Allow for tilt as well as the straight-on distance to the last stop.
 const mouthRadius=Math.hypot(...foodPoint(0).map((v,i)=>v-mid[i]))
 const endRadius=Math.hypot(...foodPoint(1).map((v,i)=>v-mid[i]))
@@ -88,6 +92,13 @@ export const digestion={
     const top=overviewBottom+13
     scale=Math.min(scale,Math.max(1,barTop-14-top)/(mouthRadius+endRadius))
     return {scale,y:Math.max(y,top+mouthRadius*scale)}
+  },
+  // At high zoom the camera follows the bite. Its remaining horizontal
+  // travel shrinks with zoom. Use one limit throughout playback so the
+  // camera never jumps when a new organ comes into view.
+  landscapePanMin(cx,scale,zoom){
+    const reach=lateralRadius*scale*Math.min(zoom,1/zoom)
+    return Math.min(0,railClearance+20+reach-cx)
   },
   target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
   steps:stages,guide:foodGuide
@@ -172,7 +183,8 @@ export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
   // zoom. At a corner, shorten the path without reversing either axis.
   const bottom=mobile?(compactLandscape?47:68):10
   const vertical=Math.max(0,dy<0?y-10:h-bottom-y)
-  const horizontal=Math.max(0,dx<0?x-10:w-10-x)
+  const left=compactLandscape?railClearance:10
+  const horizontal=Math.max(0,dx<0?x-left:w-10-x)
   if(Math.abs(dy)>vertical){
     const reach=Math.sqrt(dx*dx+dy*dy-vertical*vertical)
     // Limit lateral travel as a side view passes through profile.

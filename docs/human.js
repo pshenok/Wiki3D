@@ -1150,7 +1150,9 @@ function limit(){
    const extra=axis=>Math.max(0,z-1)*baseScale*.5*articleSize.reduce(
      (span,length,i)=>span+length*Math.abs(rot[axis+i]),0)
    const x=W*.34+extra(0),y=extra(3)
-   cam.dx=clamp(cam.dx,-x,x)
+   const left=motionScene&&compactLandscape.matches&&demo.motion.landscapePanMin
+     ?Math.max(-x,demo.motion.landscapePanMin(cx,baseScale,z)):-x
+   cam.dx=clamp(cam.dx,left,x)
    cam.dy=clamp(cam.dy,.25*H-cy-y,.61*H-cy+y)
  }else{
    // Keep the head reachable and let a vertical swipe reveal the feet,
