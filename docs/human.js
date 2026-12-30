@@ -291,16 +291,27 @@ function lobeAt([x,y]){
  // along the fissures. Pick the nearest lobe on either side instead.
  return pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
 }
+function lungYaw(side){
+ return side==='l'?-1.32:side==='r'?1.32:angles('lungs')
+}
+function selectLung(side,name){
+ // Keep a reader's rotation while refitting the new extent. From the
+ // original view, turn to the side to expose the fissures as usual.
+ const turned=cam.yaw!==lungYaw(selection)||cam.pitch!==0
+ selection=side
+ if(name)lungStudy(article.querySelector('.lung-lobes'),side,name)
+ if(turned){
+   spin(false)
+   cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+ }else reset()
+ sync()
+}
 function tapLobe(pt){
  const name=lobeAt(pt)
  const panel=article.querySelector('.lung-lobes')
  if(!name||!panel)return
  if(!panel.hidden)return panel.querySelector('[data-lobe="'+name+'"]')?.click()
- // From Both, use the same anatomical side and pose as a shared link.
- selection=lobes[name][0]
- lungStudy(panel,selection,name)
- reset()
- sync()
+ selectLung(lobes[name][0],name)
 }
 function lungStudy(panel,side,initial){
  panel.hidden=side!=='l'&&side!=='r'
@@ -465,6 +476,7 @@ function detailControls(){
        }
      }
      if(!inBody&&(paired||eggPath)&&value===selection)return
+     if(lungs&&!inBody&&[selection,value].some(side=>side==='l'||side==='r'))return selectLung(value)
      if(inBody&&paired&&['','l','r'].includes(value)){
        spin(false)
        if(selection===value)return
@@ -1250,7 +1262,7 @@ function articlePose(){
  if(breath?.active)return
  cam.yaw=angles(focus)
  if(selection&&!inBody&&digestivePairs.has(focus))cam.pitch=digestivePairs.get(focus).pitch??0
- if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(focus==='lungs'&&!inBody)cam.yaw=lungYaw(selection)
  if(selection==='urinary')cam.yaw=Math.PI-.15
  // Leave the rib cage in view without losing the fine coronary branches.
  if(focus==='heart'&&inBody&&selection)cam.zoom=1.45
