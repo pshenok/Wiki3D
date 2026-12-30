@@ -599,6 +599,28 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @container breath-article (max-height:300px){
   #article .eyebrow:has(~ .lung-lobes){display:none}
 }
+/* Stack each color above its name so all three right lung lobes fit
+   on one row in a narrow landscape panel. */
+@container breath-article (max-width:196px){
+  .lung-lobes button{flex-direction:column;gap:2px;padding:0;font-size:12px}
+}
+@container breath-article (max-width:174px) and (max-height:390px){
+  .paired-context:has(+ .lung-speed){grid-template-columns:repeat(3,1fr);gap:2px;padding:1px;margin-block:2px}
+  .paired-context:has(+ .lung-speed) button{min-height:40px}
+  .paired-context:has(+ .lung-speed) button:last-child{grid-column:1/-1}
+  .lung-lobes span{display:none}
+  .lung-lobes:not([hidden]){margin-block:2px}
+  .breathing:has(.breath-once:not([hidden])) button{padding-inline:1px}
+  .breathing .breath-once{flex:1}
+}
+@container breath-article (max-width:174px) and (max-height:280px){
+  /* With heart moves the breathing controls below the comparison.
+     The heading no longer needs space for the breathing exit button. */
+  #article:has(.lung-lobes) h2[tabindex]:has(~ .lung-speed:not([hidden])){line-height:26px;margin-block:0}
+  .lung-speed button{min-height:36px}
+  .lung-speed input{height:36px}
+  #article .article-controls:has(~ .lung-lobes){padding-block:0}
+}
 /* Keep the lobe buttons in reach without scrolling the lung title
    under the sticky toolbar. The group retains its accessible name. */
 @container breath-article (max-height:214px){
