@@ -963,18 +963,32 @@ for(const [w,h,mobile,compactLandscape] of [
 }
 // Water drops clear the bottom bar without losing their direction cue.
 for(const compactLandscape of [true,false]){
-  const layout={mobile:true,h:194,compactLandscape}
+  const layout={mobile:true,w:320,h:194,compactLandscape}
   const bottom=layout.h-(compactLandscape?47:68)
-  for(const dx of [-.01,0,.01])assert.deepEqual(absorptionOffset({dx,dy:20},bottom-5,layout),[2*dx,5])
+  for(const dx of [-.01,0,.01])assert.deepEqual(absorptionOffset({dx,dy:20},160,bottom-5,layout),[2*dx,5])
   for(const dx of [-16,16]){
-    const [u,v]=absorptionOffset({dx,dy:12},bottom-5,layout)
+    const [u,v]=absorptionOffset({dx,dy:12},160,bottom-5,layout)
     assert.equal(v,5)
     // A nutrient near the upper edge bends in the same lateral direction.
-    assert.deepEqual(absorptionOffset({dx,dy:-12},15,layout),[u,-5])
+    assert.deepEqual(absorptionOffset({dx,dy:-12},160,15,layout),[u,-5])
     assert.equal(Math.sign(u),Math.sign(dx))
     assert.ok(Math.abs(Math.hypot(u,v)-20)<1e-8)
-    assert.deepEqual(absorptionOffset({dx,dy:-12},bottom-5,layout),[dx,-12])
-    assert.deepEqual(absorptionOffset({dx,dy:12},bottom-20,layout),[dx,12])
+    assert.deepEqual(absorptionOffset({dx,dy:-12},160,bottom-5,layout),[dx,-12])
+    assert.deepEqual(absorptionOffset({dx,dy:12},160,bottom-20,layout),[dx,12])
+  }
+}
+// Pan either release point close to the edge. Keep the travel distance
+// until a second edge also limits the available space.
+for(const mobile of [true,false]){
+  const layout={mobile,w:320,h:240}
+  for(const sign of [-1,1]){
+    const x=sign<0?15:305
+    const particle={dx:sign*18,dy:-7}
+    const [u,v]=absorptionOffset(particle,x,80,layout)
+    assert.equal(u,sign*5)
+    assert.ok(v<0&&Math.abs(Math.hypot(u,v)-Math.hypot(18,7))<1e-8)
+    assert.deepEqual(absorptionOffset(particle,x,13,layout),[sign*5,-3])
+    assert.deepEqual(absorptionOffset(particle,160,80,layout),[sign*18,-7])
   }
 }
 for(const stage of digestion.steps){

@@ -167,16 +167,22 @@ const drift={
   small:[[-14,-38],[-46,-7],[-38,-26],[-12,-25]],
   colon:[[32,24],[-5,-50],[-22,-28],[-30,-31]]
 }
-export function absorptionOffset({dx,dy},y,{mobile,h,compactLandscape}){
-  if(!mobile)return [dx,dy]
-  // Leave the same strip as the organ labels for the Guides control.
-  // Keep rising nutrients inside the top edge at high zoom.
-  // Bend along either edge. Limit lateral travel near profile
-  // so the drop passes smoothly through the center as the body turns.
-  const room=Math.max(0,dy<0?y-10:h-(compactLandscape?47:68)-y)
-  if(Math.abs(dy)<=room)return [dx,dy]
-  const reach=Math.sqrt(dx*dx+dy*dy-room*room)
-  return [Math.sign(dx)*Math.min(2*Math.abs(dx),reach),Math.sign(dy)*room]
+export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
+  // Bend along the edge so the drop and its arrow stay together at high
+  // zoom. At a corner, shorten the path without reversing either axis.
+  const bottom=mobile?(compactLandscape?47:68):10
+  const vertical=Math.max(0,dy<0?y-10:h-bottom-y)
+  const horizontal=Math.max(0,dx<0?x-10:w-10-x)
+  if(Math.abs(dy)>vertical){
+    const reach=Math.sqrt(dx*dx+dy*dy-vertical*vertical)
+    // Limit lateral travel as a side view passes through profile.
+    return [Math.sign(dx)*Math.min(horizontal,2*Math.abs(dx),reach),Math.sign(dy)*vertical]
+  }
+  if(Math.abs(dx)>horizontal){
+    const reach=Math.sqrt(dx*dx+dy*dy-horizontal*horizontal)
+    return [Math.sign(dx)*horizontal,Math.sign(dy)*Math.min(vertical,reach)]
+  }
+  return [dx,dy]
 }
 export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
@@ -382,7 +388,7 @@ function foodGuide(viewer){
         node.setAttribute('opacity',particle?.opacity??0)
         if(!particle)continue
         const [px,py]=xy(particle.point)
-        const [dx,dy]=absorptionOffset(particle,py,layout)
+        const [dx,dy]=absorptionOffset(particle,px,py,layout)
         node.setAttribute('transform','translate('+(px+dx)+' '+(py+dy)+')')
         node.firstElementChild.setAttribute('d','M0 0L'+(-dx)+' '+(-dy))
         // Leave a direction cue at the reading stop. Rotate only the
