@@ -609,6 +609,8 @@ for(const key of ['small','colon']){
       assert.ok(!urineStartFits(magnified,view))
       assert.ok(!urineStartFits(()=>[100,50],{...view,mobile:true}))
       assert.ok(!urineStartFits(()=>[w-35,80],{...view,mobile:true}))
+      assert.ok(urineStartFits(()=>[w-35,80],{...view,mobile:true,topTools:true}))
+      assert.ok(!urineStartFits(()=>[w-35,42],{...view,mobile:true,topTools:true}))
       assert.ok(!urineStartFits(p=>[p[0]>0?5:w/2,h/2],view))
       const shift=urinePan(0,1,close,3)
       const reverse=urinePan(1,0,close,3)

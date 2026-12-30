@@ -593,7 +593,7 @@ function sync(){
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
-     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom}),
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom,topTools:compactLandscape.matches&&innerWidth>=460}),
      (dx,dy)=>{
        cam.dx+=dx
        cam.dy+=dy
@@ -767,8 +767,8 @@ function size(){
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
      const top=space.getBoundingClientRect().top
      const bottom=$('#bar').getBoundingClientRect().top-top-6
-     // The tall combined view fits beside Overview. The pair can overlap it.
-     const start=urinary?6:$('#home').getBoundingClientRect().bottom-top+6
+     // In landscape the trace must clear the top row of camera controls.
+     const start=urinary&&!compactLandscape.matches?6:$('#home').getBoundingClientRect().bottom-top+6
      if(bottom>start){
        room=Math.min(room,bottom-start)
        cy=clamp(cy,start+room/2,bottom-room/2)

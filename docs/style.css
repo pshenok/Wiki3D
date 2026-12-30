@@ -457,6 +457,12 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  .reading #bar{left:26%;bottom:5px}
  .reading #home{top:6px;left:6px}
  .reading .tools{left:6px;right:auto}
+ @media(min-width:460px){
+ /* At high zoom the left ureter runs directly behind a vertical stack. */
+ .reading:has(.urine-flow) .tools{top:6px;left:auto;right:calc(48% + 6px);transform:none}
+ .reading:has(.urine-flow) .stack{flex-direction:row}
+ .reading:has(.urine-flow) .stack hr{display:none}
+ }
  #stage.scene.reading #space{left:46px;top:40px}
  .article-controls{margin-bottom:0;padding:3px 0}
 }

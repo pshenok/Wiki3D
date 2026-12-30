@@ -88,11 +88,11 @@ export function urineZoomOrigin(progress,project,{w,h,zoom},nextZoom){
 
 // A close-up of the bladder can leave both starting markers off screen.
 // Keep the current framing when both kidneys are already in view.
-export function urineStartFits(project,{w,h,mobile}){
+export function urineStartFits(project,{w,h,mobile,topTools}){
   return paths.every((_,side)=>{
     const [x,y]=project(urinePoint(side,0))
     // Leave the starting dots clear of Overview and the zoom toolbar.
-    if(mobile&&((x<132&&y<58)||(x>w-60&&y<136)))return false
+    if(mobile&&(topTools?y<58:(x<132&&y<58)||(x>w-60&&y<136)))return false
     return x>=10&&x<=w-10&&y>=10&&y<=h-10
   })
 }
