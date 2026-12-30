@@ -287,8 +287,10 @@ function gateChallenge(panel,controls,caption,refresh){
     if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
     if(note.textContent!==text)note.textContent=text
   }
+  let replaying=false
   slider.onpointerdown=()=>refresh(true,time)
   slider.oninput=()=>{
+    replaying=false
     note.setAttribute('aria-live','off')
     seek(slider.valueAsNumber)
     refresh(true,time)
@@ -302,19 +304,24 @@ function gateChallenge(panel,controls,caption,refresh){
       return t
     }
     const percent=advanceGate(position,elapsed)
-    if(percent===100||position===100)note.setAttribute('aria-live',percent===100?'polite':'off')
+    // Step enables announcements. Mute the moving readout before the
+    // first replay frame, even when resuming from a partial step.
+    if(!replaying||percent===100)note.setAttribute('aria-live',percent===100?'polite':'off')
+    replaying=percent<100
     seek(percent)
     if(percent===100)refresh(true,time)
     return time
   }
   function nextStep(t){
     if(round<0||scrub.hidden||t!==time)return
+    replaying=false
     note.setAttribute('aria-live','polite')
     seek(gateStep(position))
     return time
   }
   function show(index){
     scrub.append(elevation)
+    replaying=false
     round=index
     controls.hidden=caption.hidden=start.hidden=index>=0
     quiz.hidden=index<0
@@ -383,7 +390,13 @@ function gateChallenge(panel,controls,caption,refresh){
   function update(t,playing){
     if(round<0)return
     if(t!==time||playing&&scrub.hidden)show(-1)
-    else if(!scrub.hidden)resultPrompt(playing)
+    else if(!scrub.hidden){
+      if(replaying&&!playing){
+        replaying=false
+        note.setAttribute('aria-live','polite')
+      }
+      resultPrompt(playing)
+    }
   }
   return {advance,nextStep,update}
 }
