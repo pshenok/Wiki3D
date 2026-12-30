@@ -641,6 +641,7 @@ function sync(){
  stage.classList.toggle('fitted',full)
  // Hiding the SVG guides must not move the zoom buttons over the jaw.
  stage.classList.toggle('jaw-lesson',!!demo?.active&&demo.motion.name==='jaw')
+ stage.classList.toggle('head-study',!inBody&&(focus==='brain'||focus==='skull'))
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
  $('#context').hidden=!focus||!!breath?.active
@@ -870,8 +871,16 @@ function size(){
      cy=demo.motion.fitChin(cy,W,H,barTop,toolsBottom)
    }
    let room=H*(mobile.matches?.59:.655)
-   // Keep the chin clear of Rotate in a short portrait profile.
-   if(mobile.matches&&focus==='skull'&&!inBody&&!demo?.active){
+   // Fit the profile between the horizontal zoom tools and Rotate.
+   if(compactLandscape.matches&&!demo?.active&&stage.classList.contains('head-study')){
+     const top=space.getBoundingClientRect().top
+     const start=$('.tools').getBoundingClientRect().bottom-top+5
+     const end=$('#bar').getBoundingClientRect().top-top-5
+     if(end>start){
+       room=Math.min(room,end-start)
+       cy=clamp(cy,start+room/2,end-room/2)
+     }
+   }else if(mobile.matches&&focus==='skull'&&!inBody&&!demo?.active){
      const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
      cy=Math.min(cy,barTop-room/2-6)
    }
