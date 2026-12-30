@@ -116,7 +116,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-detail:has(+ .egg-context) button:nth-child(4){flex:1.8}
 .anatomy-detail.paired-context{display:grid;grid-template-columns:repeat(3,1fr)}
 .paired-context button:last-child{grid-column:1/-1}
-.skull-opacity:not([hidden]){display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:#def0ff;container:skull-controls / inline-size}
+.skull-opacity:not([hidden]){display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:#def0ff;position:relative;container:skull-controls / inline-size}
 .skull-opacity label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
 .skull-opacity input{flex:1;min-width:0;appearance:auto;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 .skull-opacity span{width:5ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--cyan)}
@@ -128,7 +128,26 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .skull-opacity input{grid-area:2/1/3/-1;width:100%;margin:0}
   .skull-opacity button{align-self:end}
 }
+/* Put the readout above the full control row. Reserve the end of
+   the track for Reset even when the label needs two lines. */
+@container skull-controls (max-width:200px){
+  .skull-opacity label{font-size:13px;gap:0}
+  .skull-opacity input{width:calc(100% - 56px)}
+  .skull-opacity button{position:absolute;bottom:0;right:0;width:50px;padding:0;font-size:13px}
+}
 #article:has(.brain-parts){container:brain-article / size}
+@media(max-width:360px) and (orientation:landscape){
+  .reading #article:has(.brain-parts){padding-inline:7px}
+  #article:has(.brain-parts) .article-controls{margin-inline:-4px;gap:0}
+}
+@container brain-article (max-width:170px){
+  #article .brain-parts{display:grid;gap:2px;padding:1px}
+  #article .brain-parts button{font-size:12px}
+  #article #bodyReference button{min-width:0}
+}
+@container brain-article (max-width:136px){
+  #article .brain-parts button:nth-child(n+3){grid-column:1/-1}
+}
 @container brain-article (max-height:355px){
   /* Keep the same button positions when switching brain layers. */
   #article .eyebrow:has(~ .brain-parts){display:none}
