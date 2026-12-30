@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -905,6 +905,15 @@ for(const [w,h] of [[250,272],[295,272],[340,327],[410,380]]){
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
   'Mouth','Esophagus','Stomach','Small intestine','Large intestine','Rectum'
 ])
+// The wall widens around the bite and contracts just behind it.
+for(const t of [.12,.28])assert.equal(swallowInset(t),null)
+for(const t of [.14,.18,.22,.26,.18]){
+  const {wall,y,opacity}=swallowInset(t)
+  const radius=row=>wall[Math.round(row)+18][0]
+  assert.ok(radius(y)>8&&radius(y-.029*320)<2)
+  assert.ok(Math.abs(y)+6<18)
+  assert.equal(opacity,1)
+}
 // Even on a short phone the arrow tips clear the 10px marker
 // radius and leave room for their own stroke on both sides.
 for(const size of [140,180,258,640]){

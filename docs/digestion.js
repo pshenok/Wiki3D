@@ -1,4 +1,4 @@
-import {centre,squeezeAtHeight} from './swallow.js'
+import {centre,squeezeAtHeight,wave} from './swallow.js'
 
 // https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
 // Model metres. Show the order of organs, not transit times or every bowel loop.
@@ -335,6 +335,17 @@ export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overvi
   if(Math.hypot(cx-x,cy-y)<36)return null
   return [cx,cy]
 }
+// Use the same narrowing and bulge as the standalone swallowing model.
+// Keep the bite inside the cutaway as the wave runs down the tube.
+export function swallowInset(progress){
+  const {from,end}=stages[1]
+  const t=(progress-from)/(end-from)
+  if(t<=0||t>=1)return null
+  const y=20*t-10
+  const wall=[]
+  for(let row=-18;row<=18;row++)wall.push([4*wave((y-row)/320,0),row])
+  return {y,wall,opacity:Math.min(1,t*10,(1-t)*10)}
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -359,6 +370,10 @@ function foodGuide(viewer){
     '<circle r="17" stroke="#fff6d8" stroke-width="2" fill="#da7509"/>'+
     '<use href="#foodFlecks" transform="scale(2.65)"/>'
   callout.append(lens)
+  const tube=document.createElementNS(svg.namespaceURI,'g')
+  tube.innerHTML='<path fill="#311e2a"/><path stroke="#ffac96" stroke-width="3"/>'+
+    '<ellipse rx="5" ry="5" fill="#ffb337" stroke="white" stroke-width="1.5"/>'
+  callout.append(tube)
   const transfer=document.createElementNS(svg.namespaceURI,'g')
   transfer.setAttribute('stroke','#092036')
   transfer.setAttribute('stroke-width','1.5')
@@ -460,6 +475,21 @@ function foodGuide(viewer){
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     chew(progress,pos,width,layout)
+    // Anchor the cutaway near the throat so only its contents travel.
+    const origin=stage.key==='esophagus'&&layout.mobile&&xy(stage.points[0])
+    const throat=origin&&foodLabel(origin[0],origin[1],width,1,layout,true)
+    const inset=throat&&mixLens({...throat,ty:Math.max(57,throat.ty)},width,x,y,layout)
+    const section=inset&&Math.abs(inset[0]-x)>43&&inset[1]+30<=pos.ty&&swallowInset(progress)
+    tube.setAttribute('display',section?'inline':'none')
+    if(section){
+      const {wall,y,opacity}=section
+      tube.setAttribute('transform','translate('+inset+')')
+      tube.setAttribute('opacity',opacity)
+      const right='M'+wall.join('L'),left=wall.reverse().map(([u,v])=>[-u,v]).join('L')
+      tube.firstChild.setAttribute('d',right+'L'+left+'Z')
+      tube.children[1].setAttribute('d',right+'M'+left)
+      tube.lastChild.setAttribute('cy',y)
+    }
     const center=stage.key==='stomach'&&mix&&mixLens(pos,width,x,y,layout)
     lens.setAttribute('display',center?'inline':'none')
     if(center){
