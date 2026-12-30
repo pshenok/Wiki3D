@@ -9,7 +9,7 @@ import { ui } from './locale.js'
 import {digestivePairs} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
-import {bowelStudy,bowelOpacity} from './anatomy-detail.js'
+import {bowelStudy,bowelOpacity,bowelLandmark} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -518,7 +518,7 @@ function detailControls(){
      }
      const applyOpacity=()=>{
        holdAngle()
-       updateBowel(panel)
+       updateBowel(panel,true)
        request()
      }
      slider.oninput=()=>{
@@ -550,7 +550,7 @@ function bowelCaption(note,caption){
    return label
  }))
 }
-function updateBowel(panel){
+function updateBowel(panel,adjust=false){
  panel.hidden=selection!=='inside'||!!demo?.active
  if(panel.hidden)return
  const slider=panel.querySelector('input')
@@ -565,6 +565,10 @@ function updateBowel(panel){
  if(inBody&&focus==='colon'&&visibilityChanged){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
+   if(adjust&&value===0&&cam.zoom>1){
+     camera()
+     anchor=bowelLandmark(items,view,scale,cx,W,H,anchor)
+   }
    locator.select(A[target].name,bowelColor(target))
  }
  const copy=article.querySelector('.copyLink')

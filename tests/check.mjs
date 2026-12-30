@@ -1,6 +1,6 @@
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
-import {bowelStudy,bowelOpacity} from '../docs/anatomy-detail.js'
+import {bowelStudy,bowelOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
@@ -556,6 +556,18 @@ for(const key of ['liver','gallbladder']){
     }
     assert.deepEqual(context.map(d=>d.style),original)
   }
+}
+// At high zoom prefer a visible loop over an offscreen landmark.
+// Keep the preferred point if it fits or the whole organ is offscreen.
+{
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  const parts=[{key:'colon',vertices:new Float32Array(7)},
+    {key:'small',vertices:new Float32Array([2,0,0,0,0,0,0,1,0,0,0,0,0,0])}]
+  const outside=[4,0,0],inside=[2,0,0]
+  const locate=(point,scale=50)=>bowelLandmark(parts,view,scale,160,320,194,point)
+  assert.deepEqual([...locate(outside)],[1,0,0])
+  assert.equal(locate(inside),inside)
+  assert.equal(locate(outside,200),outside)
 }
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)

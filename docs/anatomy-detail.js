@@ -297,6 +297,31 @@ export function bowelStudy(hash,key){
   if(match&&match[1]===key)return {sex:match[3],opacity:Number(match[4])}
 }
 
+// After hiding the colon at high zoom, the usual small-intestine
+// landmark can lie outside the frame. Find a loop in the current view
+// without moving the camera or pinning a marker to empty space.
+export function bowelLandmark(parts,{rot:r,center:c},scale,cx,w,h,anchor){
+  const score=(v,i)=>{
+    const a=v[i]-c[0],b=v[i+1]-c[1],d=v[i+2]-c[2]
+    const x=cx+scale*(a*r[0]+b*r[1]+d*r[2])
+    const y=h/2-scale*(a*r[3]+b*r[4]+d*r[5])
+    if(x<14||x>w-14||y<14||y>h-14)return Infinity
+    return (x-w/2)**2+(y-h/2)**2
+  }
+  if(!anchor||score(anchor,0)<Infinity)return anchor
+  let best=Infinity
+  for(const {key,vertices} of parts){
+    if(key!=='small'||!vertices)continue
+    for(let i=0;i<vertices.length;i+=7){
+      const distance=score(vertices,i)
+      if(distance>=best)continue
+      best=distance
+      anchor=vertices.subarray(i,i+3)
+    }
+  }
+  return anchor
+}
+
 export function bowelOpacity(parts,value){
   let visibilityChanged=false
   for(const part of parts){
