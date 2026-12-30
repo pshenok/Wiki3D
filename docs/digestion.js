@@ -49,6 +49,7 @@ function roundedBends(points){
   return path
 }
 const stomachBends=stages[2].points
+const bowelBends=[...stages[3].points,...stages[4].points]
 for(const stage of stages){
   stage.folded=['stomach','small','colon'].includes(stage.key)
   if(stage.folded)stage.points=roundedBends(stage.points)
@@ -310,20 +311,35 @@ function chewingGuide(callout){
     }
   }
 }
+function routeCorner(project,bends){
+  let right=-Infinity,top=Infinity
+  for(const point of bends){
+    const [x,y]=project(point)
+    right=Math.max(right,x)
+    top=Math.min(top,y)
+  }
+  return {right,top}
+}
 // Keep the lens still while the bite loops around the stomach. Rounded
 // bends remain inside their original corners, so only project those.
 export function stomachLabel(project,width,layout,scale,x,y){
   const {w,h,mobile}=layout
   if(!mobile||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
-  let right=-Infinity,top=Infinity
-  for(const point of stomachBends){
-    const [x,y]=project(point)
-    right=Math.max(right,x)
-    top=Math.min(top,y)
-  }
+  const {right,top}=routeCorner(project,stomachBends)
   const pos=foodLabel(right,top,width,1,layout)
   // If the right side is blocked, place the label from the bite as usual.
   return pos?.side===1?pos:null
+}
+// On narrow landscape screens the descending loop leaves no room for
+// two lines beside the marker or below it. Keep both intestinal captions
+// above the loops so the name stays visible all the way to the rectum.
+export function bowelLabel(project,width,layout,scale,x,y){
+  const {w,h,compactLandscape,overview}=layout
+  if(!compactLandscape||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
+  const {right,top}=routeCorner(project,bowelBends)
+  const tx=w-width-5,ty=top-39
+  if(tx>=right+26||tx<right||ty-16<(overview?.bottom??43)+7||ty+16>h-47)return null
+  return {tx,ty,side:1}
 }
 // The four flecks inside the bite can be just two pixels wide on a phone.
 // Place a magnified view above the label, clear of the bite and controls.
@@ -491,7 +507,8 @@ function foodGuide(viewer){
     // Keep the label below the next bend from the front and above the
     // departing water drops when looking at the colon from behind.
     const below=stage.key==='esophagus'||(stage.key==='colon'&&layout.rot[0]>=0)
-    const fixed=stage.key==='stomach'&&stomachLabel(xy,width,layout,scale,x,y)
+    const fixed=stage.key==='stomach'?stomachLabel(xy,width,layout,scale,x,y):
+      (stage.key==='small'||stage.key==='colon')&&bowelLabel(xy,width,layout,scale,x,y)
     const detail=stage.key==='esophagus'&&throatDetail(xy(stage.points[0]),width,x,y,layout)
     const pos=detail?.label||fixed||foodLabel(x,y,width,count,layout,below)
     callout.setAttribute('display',pos?'inline':'none')

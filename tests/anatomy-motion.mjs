@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -815,6 +815,24 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.radius,0)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
+}
+// On a 360px landscape phone both names stay above the loops even
+// when the descending colon passes the lower edge of the label area.
+{
+  const layout={w:187,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  const scale=digestion.scale(layout.w,layout.h)
+  const project=([x,y])=>[93.5+x*scale,136+(1.16-y)*scale]
+  let first
+  for(let i=43;i<90;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const label=bowelLabel(project,61,layout,scale,x,y)
+    assert.ok(label&&label.tx+61<=182&&label.ty-16>=50&&label.ty+16<y)
+    first??=label
+    assert.deepEqual(label,first)
+  }
+  assert.equal(bowelLabel(project,61,layout,scale*2,94,100),null)
+  assert.equal(bowelLabel(project,61,layout,scale,-1,100),null)
+  assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100),null)
 }
 // The moving bite stays connected to a stationary lens at phone scale.
 for(const [w,h] of [[187,272],[320,194],[390,362]]){
