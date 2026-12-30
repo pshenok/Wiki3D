@@ -49,6 +49,10 @@ assert.ok(
   octopusResults.some(result => result.path === 'octopus'),
   'Searching for octopuses should find the octopus model on the first page'
 )
+for(const [term,target] of [['teeth','tooth'],['leaves','leaf'],['What are octopuses?','octopus']]){
+  assert.equal(matches(term,'','topics')[0]?.path,target,term)
+}
+assert.equal(matches('teeth','','articles')[0]?.path,'zipper/teeth')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
   ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],

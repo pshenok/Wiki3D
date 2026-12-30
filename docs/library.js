@@ -367,7 +367,7 @@ function searchTerm(raw){
   }
   return part
 }
-const irregularTopicPlurals=new Map([['octopuses','octopus']])
+const irregularTopicPlurals=new Map([['octopuses','octopus'],['teeth','tooth'],['leaves','leaf']])
 // Try singular forms against model names and IDs. Keep the original query
 // for exact matches, article text and formulas.
 function singularTopic(query){
