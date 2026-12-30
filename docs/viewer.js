@@ -337,7 +337,7 @@ export async function mount({$,openPart,icon,setPressed}){
     buttons()
   }
   function pick(e){
-    if(focus&&(wholeModel||!diagram?.pickButton))return ''
+    if(focus&&(!diagram?.pickButton||wholeModel&&!diagram.pickInWhole))return ''
     const box=space.getBoundingClientRect()
     mouse.set((e.clientX-box.left)*2/width-1,1-(e.clientY-box.top)*2/height)
     ray.setFromCamera(mouse,camera)

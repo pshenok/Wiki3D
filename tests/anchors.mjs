@@ -160,7 +160,21 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       })
     }
   }
-  octopus.update(0,'')
+  // Aim through the mantle at an arm. Only the isolated arms view
+  // should accept this tap. A straight overhead tap works in both.
+  for(const id of ['arms','']){
+    octopus.update(0,id)
+    octopus.root.updateMatrixWorld(true)
+    const mesh=limbs[0].children[0]
+    const {radialSegments,tubularSegments}=mesh.geometry.parameters
+    const start=Math.floor(tubularSegments*.6)*(radialSegments+1)
+    const p=new T.Vector3()
+    for(let i=0;i<radialSegments;i++)p.add(point(mesh,start+i))
+    p.divideScalar(radialSegments).applyMatrix4(mesh.matrixWorld)
+    const through=dir=>octopus.pickArm(new T.Raycaster(p.clone().addScaledVector(dir,-10),dir))
+    assert.equal(through(new T.Vector3(0,-1,0)),0)
+    assert.equal(through(p.clone().sub(new T.Vector3(0,2.3,0)).normalize()),id?0:-1)
+  }
   const rest=limbs.map(tip),travel=limbs.map(()=>0)
   const pairWidth=cups=>{
     const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20

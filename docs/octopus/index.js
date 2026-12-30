@@ -351,7 +351,11 @@ export function create(){
   // Pick the closest surface, including the cups on the underside.
   // A hit on the shared collar must not select an arm behind it.
   function pickArm(ray){
-    const parent=ray.intersectObjects([arms,suckers],true)[0]?.object.parent
+    // In Whole model the mantle can hide a far arm. Test only visible
+    // surfaces so hidden body parts never block a close-up tap.
+    const surfaces=[]
+    root.traverseVisible(node=>{if(node.isMesh)surfaces.push(node)})
+    const parent=ray.intersectObjects(surfaces,false)[0]?.object.parent
     return swivel.findIndex(({arm,cups})=>parent===arm||parent===cups)
   }
   let counting=false,lightTime=0,bodyTime=0
@@ -506,6 +510,7 @@ export function create(){
         draw.locatorText=number.textContent
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
+      draw.pickInWhole=true
       draw.pickButton=ray=>counting?buttons[pickArm(ray)]:undefined
       return draw
     }
