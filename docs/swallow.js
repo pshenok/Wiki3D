@@ -168,6 +168,13 @@ export function ringProfile(opening){
   return {rim,lining,depth:lining-rim}
 }
 
+// Leave space between the bite and the inset for the squeeze arrows.
+// The narrowest landscape layout gives the model only half the screen.
+export function ringInsetSize(w,h,mobile,rightInset){
+  const normal=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
+  return rightInset?Math.min(normal,Math.max(.62,(w/2-29)/88)):normal
+}
+
 export function swallowGuide(viewer){
   const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -217,22 +224,22 @@ export function swallowGuide(viewer){
   const [,line,target,inset,squeeze]=svg.children
   const [arrows,label]=squeeze.children
   const [,,fibres,lining,folds,hole,food]=inset.children
-  let lastOpening
+  let lastOpening,lastSize
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
     draw(project,scale,{progress,w,h,mobile}){
       const [x,y]=project(entrance)
-      const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
       // Landscape phones put zoom controls on the left. Keep the ring
       // above the stomach on the opposite side, with its caption visible.
       const rightInset=split.matches
+      const size=ringInsetSize(w,h,mobile,rightInset)
       const gutter=mobile?0:w*.0335+56
       const cx=rightInset?w-47*size:Math.min(Math.max(w*.21,gutter+47*size),x-78*size)
       const cy=h*(rightInset?.35:.47)
       const radius=Math.max(10,.019*scale)
       const fits=rightInset?cx-x>72*size&&x>48+radius:cx>gutter+45*size
-      const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
+      const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>=190&&radius<.12*w
       for(const el of [line,target,inset])el.style.display=visible?'':'none'
       const {point,opacity}=squeezeAt(progress)
       const [sx,sy]=project(point)
@@ -254,6 +261,12 @@ export function swallowGuide(viewer){
         label.style.display=onLeft||right+76<limit?'':'none'
       }
       if(!visible)return
+      if(size!==lastSize){
+        lastSize=size
+        const caption=inset.lastElementChild
+        caption.textContent=size<.86?'Ring':'Muscle ring'
+        caption.setAttribute('font-size',Math.max(14,12/size))
+      }
       const angle=Math.atan2(y-cy,x-cx)
       const {opening,slice}=ringSection(progress)
       line.setAttribute('d',`M${cx} ${cy}L${x-radius*Math.cos(angle)} ${y-radius*Math.sin(angle)}`)
