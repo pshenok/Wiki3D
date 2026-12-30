@@ -665,6 +665,20 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
     }
   }
 }
+// At 320 × 480 keep the chamber key visible between Overview and Guides
+// while following the cell at maximum zoom.
+{
+  const layout={w:320,h:194,mobile:true,rot:transform(0,0),overview:{bottom:48},controlTop:138}
+  for(const step of chambers){
+    for(const y of [75,81,88,100]){
+      const point=[160,y]
+      const label=chamberLabel(step,point,layout)
+      const key=chamberKey(step,label,layout,point)
+      assert.ok(key&&key.y+18<=layout.controlTop&&key.y-18>=layout.overview.bottom+4)
+      assert.ok(key.y-label.ty>=36)
+    }
+  }
+}
 // At 765 × 580 the right ventricle passes behind Guides on the way
 // to the lung. Its caption must clear both the bar and the zoom buttons.
 {

@@ -267,7 +267,11 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  // A zoomed chamber can move behind the controls as the camera follows
  // the cell. Allow room for both lines and their outline above Guides.
  const top=Math.max(71,(overview?.bottom??0)+20)
- const bottom=Math.min(h-(compactLandscape?69:84),controlTop-22)
+ // On short phones a centered label can leave neither row enough room
+ // for the key. Reserve the lower row throughout the valve crossing.
+ const below=controlTop-54
+ const above=(overview?.bottom??0)+4+54
+ const bottom=Math.min(h-(compactLandscape?69:84),below>=top&&below<above?below:controlTop-22)
  if(bottom<top)return null
  // Place the key once for both rows so the dot crosses the valve
  // without the diagram jumping underneath it. At high zoom keep
