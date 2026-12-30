@@ -661,7 +661,10 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       assert.equal(icon.active,(yaw===0?[0,2,1,3]:[1,3,0,2])[chambers.indexOf(step)])
       const dock={top:icon.y-20,bottom:icon.y+20,left:icon.x-20,right:icon.x+20}
       assert.notEqual(chamberKey(step,label,{...layout,dock},point)?.y,icon.y)
-      assert.ok(icon.y+18<=h&&icon.x>=18&&icon.x<=w-18)
+      const radius=18*icon.scale
+      assert.equal(radius,28)
+      assert.ok(icon.y+radius<=h&&icon.x>=radius&&icon.x<=w-radius)
+      assert.ok(Math.abs(Math.abs(icon.y-label.ty)-18-radius)<1e-9)
       assert.equal(chamberKey(step,label,{...layout,controlTop:60,overview:{bottom:42}},point),null)
       const {side,tx,ty}=label
       assert.ok((tx-point[0])*side>=23)
@@ -681,6 +684,7 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       const label=chamberLabel(step,point,layout)
       const key=chamberKey(step,label,layout,point)
       assert.ok(key&&key.y+18<=layout.controlTop&&key.y-18>=layout.overview.bottom+4)
+      assert.equal(key.scale,1)
       assert.ok(key.y-label.ty>=36)
     }
   }

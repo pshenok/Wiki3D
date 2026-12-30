@@ -314,11 +314,16 @@ export function chamberKey(step,{tx,ty,side},{rot,h,controlTop=h,overview,dock},
  const x=tx+side*26
  const column=step.chamber.startsWith('Right')!==(rot[0]<0)?0:1
  const active=column+(step.chamber.endsWith('ventricle')?2:0)
- for(const y of [ty+36,ty-36]){
-   if(y+18>controlTop||y-18<(overview?.bottom??0)+4)continue
-   if(dock&&x+18>dock.left&&x-18<dock.right&&y+18>dock.top&&y-18<dock.bottom)continue
-   if(Math.abs(cell[0]-x)<34&&Math.abs(cell[1]-y)<33)continue
-   return {x,y,active}
+ // Make valve movement readable where space permits. Shrink in
+ // place before moving the diagram to the other side of the caption.
+ for(const direction of [1,-1]){
+   for(const radius of [28,18]){
+     const y=ty+direction*(18+radius)
+     if(y+radius>controlTop||y-radius<(overview?.bottom??0)+4)continue
+     if(dock&&x+radius>dock.left&&x-radius<dock.right&&y+radius>dock.top&&y-radius<dock.bottom)continue
+     if(Math.abs(cell[0]-x)<radius+16&&Math.abs(cell[1]-y)<radius+15)continue
+     return {x,y,active,scale:radius/18}
+   }
  }
  return null
 }
@@ -375,7 +380,7 @@ function chamberGuide(svg){
    const icon=chamberKey(step,pos,layout,point)
    key.setAttribute('display',icon?'inline':'none')
    if(icon){
-     key.setAttribute('transform','translate('+icon.x+' '+icon.y+')')
+     key.setAttribute('transform','translate('+icon.x+' '+icon.y+') scale('+icon.scale+')')
      const cell=chamberCell(layout.progress,icon.active)
      const gap=4*cell.opening,drop=3*cell.opening
      const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
