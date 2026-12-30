@@ -1,4 +1,4 @@
-import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -598,7 +598,7 @@ assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
 // Check forward and reverse seeks in both front and mirrored views.
 for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
   for(const column of [0,1]){
-    const x=column?7:-7
+    const x=column?8:-8
     for(const f of [0,.25,.5,.75,1,.5,0]){
       const cell=chamberCell(start+(end-start)*f,column+(f>.5?2:0))
       assert.equal(cell.x,x)
@@ -610,6 +610,17 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
     assert.equal(chamberCell(exit,column+2).opacity,0)
   }
 }
+for(const t of [.53,.54,.55,.54,.53]){
+  assert.ok(Math.abs(chamberCell(t,1).opacity-(t-.53)/.02)<1e-9)
+}
+let previousGap=-1
+for(let i=0;i<=20;i++){
+  const {gap,drop}=valveTip(i/20)
+  assert.ok(gap>previousGap&&drop>=0&&drop<=4)
+  assert.ok(Math.abs(Math.hypot(4-gap,drop)-4)<1e-9)
+  previousGap=gap
+}
+assert.ok(Math.abs(previousGap-4)<1e-9)
 for(const t of [0,.2,.24,.32,.4,.55,.6,.64,1])assert.deepEqual(chamberPulse(t),[1,1])
 for(const t of [.22,.575])assert.deepEqual(chamberPulse(t),[.65,1])
 for(const t of [.28,.62,.28])assert.deepEqual(chamberPulse(t),[1,.65])

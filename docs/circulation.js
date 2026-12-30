@@ -344,11 +344,19 @@ export function chamberPulse(t){
 export function chamberCell(t,active){
  const [start,end,exit]=oxygenated(t)?[.55,.60,.62]:[.20,.24,.27]
  const fraction=Math.max(0,Math.min(1,(t-start)/(end-start)))
- const opacity=Math.max(0,Math.min(1,(exit-t)/(exit-end)))
+ // The left atrium caption appears during the return from the lung.
+ // Fade in as the main marker reaches it, including on reverse seeks.
+ const arrival=oxygenated(t)?(t-.53)/(start-.53):1
+ const opacity=Math.max(0,Math.min(1,arrival,(exit-t)/(exit-end)))
  // Open the passage before the dot reaches the dividing line and
  // close it behind the dot before the ventricles begin to squeeze.
  const opening=Math.min(1,fraction*5,(1-fraction)*5)
- return {x:active%2?7:-7,y:-8+15*fraction,opacity,opening}
+ return {x:active%2?8:-8,y:-8+15*fraction,opacity,opening}
+}
+// Swing each leaflet around its hinge without shortening it mid-turn.
+export function valveTip(opening){
+ const angle=Math.PI/2*opening*opening*(3-2*opening)
+ return {gap:4*(1-Math.cos(angle)),drop:4*Math.sin(angle)}
 }
 function chamberGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
@@ -385,7 +393,7 @@ function chamberGuide(svg){
    if(icon){
      key.setAttribute('transform','translate('+icon.x+' '+icon.y+') scale('+icon.scale+')')
      const cell=chamberCell(layout.progress,icon.active)
-     const gap=4*cell.opening,drop=3*cell.opening
+     const {gap,drop}=valveTip(cell.opening)
      const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
      valves.lastChild.setAttribute('d',gate(-8)+gate(8))
      dot.setAttribute('cx',cell.x)
