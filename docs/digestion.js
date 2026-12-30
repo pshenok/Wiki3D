@@ -332,6 +332,14 @@ export function stomachLabel(project,width,layout,scale,x,y){
   if(!mobile||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
   const {right,top}=routeCorner(project,stomachBends)
   const pos=foodLabel(right,top,width,1,layout)
+  // A very narrow pane can fit the lens above the bend even when
+  // there is no room for the name beside the moving bite.
+  if(!pos&&layout.compactLandscape){
+    const tx=w-width-5,ty=top-26
+    if(tx>=right-12&&tx>=53&&ty>=(layout.overview?.bottom??43)+58&&ty+8<=h-47){
+      return {tx,ty,side:1}
+    }
+  }
   // If the right side is blocked, place the label from the bite as usual.
   return pos?.side===1?pos:null
 }

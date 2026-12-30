@@ -845,15 +845,16 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100),null)
 }
 // The moving bite stays connected to a stationary lens at phone scale.
-for(const [w,h] of [[187,272],[320,194],[390,362]]){
-  const layout={w,h,mobile:true,compactLandscape:w===187,overview:{right:115,bottom:43}}
+for(const [w,h] of [[167,272],[187,272],[320,194],[390,362]]){
+  const layout={w,h,mobile:true,compactLandscape:w<200,overview:{right:115,bottom:43}}
   const scale=digestion.scale(w,h)
   const project=([x,y])=>[w/2+x*scale,h/2+(1.16-y)*scale]
   let center
   for(let i=29;i<43;i++){
     const [x,y]=project(foodPoint(i/100))
     const label=stomachLabel(project,60,layout,scale,x,y)
-    assert.ok(label.tx>x&&label.ty<y)
+    assert.ok(label.tx+60<=w-5&&label.ty<y)
+    assert.ok(w===167?label.ty+24<=y:label.tx>x)
     const lens=mixLens(label,60,x,y,layout)
     assert.ok(lens)
     center??=lens
