@@ -64,8 +64,14 @@ for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hand
   assert.equal(sharedPosition(hash,'hands'),null)
 }
 assert.equal(motionPercent(1-Number.EPSILON),99)
-const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile,ringInsetSize}=await import('../docs/swallow.js')
+const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile,ringInsetSize,ringPointerOpacity}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
+const swallowBar=[{left:100,right:220,top:138,bottom:182}]
+assert.equal(ringPointerOpacity(160,150,10,swallowBar),0)
+assert.equal(ringPointerOpacity(160,128,10,swallowBar),0)
+assert.equal(ringPointerOpacity(160,123,10,swallowBar),.5)
+assert.equal(ringPointerOpacity(160,118,10,swallowBar),1)
+assert.equal(ringPointerOpacity(75,150,10,swallowBar),1)
 // A closed ring, an open ring and a passing bite share one inset.
 for(let width=166;width<=230;width++){
   const size=ringInsetSize(width,272,true,true)

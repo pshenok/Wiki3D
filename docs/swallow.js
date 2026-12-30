@@ -184,6 +184,17 @@ export function ringInsetSize(w,h,mobile,rightInset){
   return rightInset?Math.min(normal,Math.max(.62,(w/2-29)/88)):normal
 }
 
+// The cross section still explains the action when its 3D location
+// passes behind the toolbar. Fade only the pointer as it approaches.
+export function ringPointerOpacity(x,y,radius,controls){
+  let opacity=1
+  for(const {left,right,top,bottom} of controls){
+    const gap=Math.max(left-x,x-right,top-y,y-bottom)-radius
+    opacity=Math.min(opacity,Math.max(0,(gap-1)/8))
+  }
+  return opacity
+}
+
 export function swallowGuide(viewer){
   const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -233,7 +244,7 @@ export function swallowGuide(viewer){
   const [,line,target,inset,squeeze]=svg.children
   const [arrows,label]=squeeze.children
   const [,,fibres,lining,folds,hole,food]=inset.children
-  let lastOpening,lastSize
+  let lastOpening,lastSize,width,height,controls
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -249,7 +260,22 @@ export function swallowGuide(viewer){
       const radius=Math.max(10,.019*scale)
       const fits=rightInset?cx-x>72*size&&x>48+radius:cx>gutter+45*size
       const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>=190&&radius<.12*w
-      for(const el of [line,target,inset])el.style.display=visible?'':'none'
+      inset.style.display=visible?'':'none'
+      if(width!==w||height!==h){
+        width=w
+        height=h
+        const area=viewer.getBoundingClientRect()
+        controls=['#bar','#home','.tools'].map(selector=>{
+          const box=document.querySelector(selector).getBoundingClientRect()
+          return {left:box.left-area.left,right:box.right-area.left,
+            top:box.top-area.top,bottom:box.bottom-area.top}
+        })
+      }
+      const pointer=visible?ringPointerOpacity(x,y,radius,controls):0
+      for(const el of [line,target]){
+        el.style.display=pointer?'':'none'
+        el.style.opacity=pointer
+      }
       const {point,opacity}=squeezeAt(progress)
       const [sx,sy]=project(point)
       const gap=Math.max(8,scale*.008+3)
