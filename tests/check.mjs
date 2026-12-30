@@ -1,4 +1,4 @@
-import {sharedSpineCloseup} from '../docs/anatomy-detail.js'
+import {sharedSpineCloseup,spineAt} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
 import {wristScene} from '../docs/wrist.js'
@@ -1519,6 +1519,18 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
     assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
+  const neck={...triangle('spine',0,.003),name:'spine_cervical'}
+  const thoracic={...triangle('spine',0,.003),name:'spine_thoracic'}
+  for(let i=0;i<thoracic.vertices.length;i+=7)thoracic.vertices[i]+=.008
+  thoracic.min[0]+=.008
+  thoracic.max[0]+=.008
+  const column=[triangle('ribs',.1,.2),neck,thoracic]
+  assert.equal(spineAt(column,view,0,0,1000,false),'cervical')
+  assert.equal(spineAt(column,view,-9,0,1000,false),'')
+  assert.equal(spineAt(column,view,-9,0,1000,true),'cervical')
+  assert.equal(spineAt(column,view,4,0,1000,true),'')
+  assert.equal(spineAt(column,view,8,0,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,30,0,1000,true),'')
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   // The split follows the screen, even when the body is off center.
   const chest={...triangle('ribs',.2,.2),key:'chest',group:'muscles'}

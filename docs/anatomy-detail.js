@@ -1,4 +1,4 @@
-import {referenceFor,sceneParts} from './renderer.js'
+import {referenceFor,sceneParts,pick} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
@@ -16,6 +16,22 @@ const lobes={
 }
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
+
+// In body, the translucent ribs and skin should not intercept a tap.
+// On a phone a vertebra may be only a few pixels wide. Prefer a direct
+// hit, then try nearby points without guessing between two regions.
+export function spineAt(items,view,x,y,scale,touch){
+  const bones=items.filter(d=>d.key==='spine')
+  const sample=(dx,dy)=>pick(bones,view,(x+dx)/scale,(y+dy)/scale,'parts').slice(6)
+  const exact=sample(0,0)
+  if(exact||!touch)return exact
+  for(const r of [4,9]){
+    const hits=new Set([sample(r,0),sample(-r,0),sample(0,r),sample(0,-r)])
+    hits.delete('')
+    if(hits.size)return hits.size===1?[...hits][0]:''
+  }
+  return ''
+}
 
 // Keep older region-only bookmarks valid alongside reference-specific views.
 export function sharedSpineCloseup(hash){

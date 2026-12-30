@@ -1,4 +1,4 @@
-import {sharedSpineCloseup} from './anatomy-detail.js'
+import {sharedSpineCloseup,spineAt} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
@@ -543,12 +543,10 @@ function restoreComparison(){
    article.querySelector('.cat').before(back)
  }
 }
-// A tap on the isolated column follows the same path as a region button.
-function tapSpine([x,y]){
- if(!engine||!view||!loadingReference.hidden||inBody||selection)return
- const name=pick(items,view,(x-cx)/scale,(H/2-y)/scale,'parts')
- if(!name.startsWith('spine_'))return
- const region=name.slice(6)
+// A tap on the column follows the same path as a region button.
+function tapSpine([x,y],touch){
+ if(!engine||!view||!loadingReference.hidden||(!inBody&&selection))return
+ const region=spineAt(items,view,x-cx,H/2-y,scale,touch)
  if(Object.hasOwn(spineRegions,region))article.querySelector('[data-detail="'+region+'"]')?.click()
 }
 function comparingPelvis(){
@@ -1320,7 +1318,7 @@ function release(e){
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)
-      else if(focus==='spine')tapSpine(local(e))
+      else if(focus==='spine')tapSpine(local(e),e.pointerType==='touch')
     }
  }
 }
