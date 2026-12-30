@@ -543,6 +543,14 @@ function restoreComparison(){
    article.querySelector('.cat').before(back)
  }
 }
+// A tap on the isolated column follows the same path as a region button.
+function tapSpine([x,y]){
+ if(!engine||!view||!loadingReference.hidden||inBody||selection)return
+ const name=pick(items,view,(x-cx)/scale,(H/2-y)/scale,'parts')
+ if(!name.startsWith('spine_'))return
+ const region=name.slice(6)
+ if(Object.hasOwn(spineRegions,region))article.querySelector('[data-detail="'+region+'"]')?.click()
+}
 function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
@@ -1312,6 +1320,7 @@ function release(e){
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)
+      else if(focus==='spine')tapSpine(local(e))
     }
  }
 }

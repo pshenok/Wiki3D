@@ -1300,12 +1300,27 @@ function faceNormal({vertices:v,indices:f},i){
   const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
   return [y*w-z*t,z*u-x*w,x*t-y*u]
 }
+// Aim through a triangle on each decoded region from either side.
+async function checkSpinePicking(parts){
+  const {pick,transform}=await import('../docs/renderer.js')
+  const bones=parts.filter(d=>d.name.startsWith('spine_')).map(d=>({...d,key:'spine'}))
+  assert.equal(bones.length,3)
+  for(const {vertices,indices,name} of bones){
+    const center=[0,1,2].map(k=>indices.slice(0,3).reduce((sum,i)=>sum+vertices[7*i+k],0)/3)
+    for(const yaw of [-.85,Math.PI-.85]){
+      const view={rot:transform(yaw,0),center}
+      assert.equal(pick(bones,view,0,0,'parts'),name)
+      assert.equal(pick(bones,view,0,0,'skeleton'),'spine')
+    }
+  }
+}
 await MeshoptDecoder.ready
 for(const [file,records] of [['prostate',male],['female',female]]){
   const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
   if(file==='prostate')assert.deepEqual(Buffer.from(prostateBytes),bytes)
   const parts=Object.entries(records).map(([name,d])=>({...d,name}))
   decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
+  if(file==='female')await checkSpinePicking(parts)
   let offset=0
   for(const {name,bytes:[start,v,i,n,m],vertices,indices,min,max} of parts){
     assert.equal(start,offset)
@@ -1547,6 +1562,10 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   // The default paired view should reveal the sac even with an opaque liver.
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
+  const spine=Object.keys(spineRegions).map(region=>({name:'spine_'+region,...meshes['spine_'+region]}))
+  decodeParts(spine,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  if(field==='lite')for(const part of spine)Object.assign(part,part.preview)
+  await checkSpinePicking(spine)
   const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
   decodeParts(pair,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
   if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
