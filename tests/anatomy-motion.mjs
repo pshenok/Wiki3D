@@ -788,6 +788,16 @@ export function checkSwallowMesh(vertices,indices){
   assert.equal(chewing(.04).gap,16)
   assert.ok(chewing(0).spacing<chewing(0).radius)
   assert.ok(chewing(.08).spacing>2*chewing(.08).radius)
+  // The second bite starts thinner. Its pieces stay put until the teeth
+  // touch them again. Reopening cannot undo either crushing stroke.
+  for(const start of [0,.04]){
+    const open=chewing(start),closed=chewing(start+.02)
+    for(let i=0;i<200;i++){
+      const bite=chewing(start+i/10000)
+      assert.equal(bite.spacing>open.spacing,bite.gap<2*open.height)
+      assert.equal(chewing(start+.02+i/10000).spacing,closed.spacing)
+    }
+  }
   let previous=chewing(0)
   for(let i=1;i<100;i++){
     const bite=chewing(i/1000)

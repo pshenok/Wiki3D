@@ -280,9 +280,14 @@ export function colonMix(progress){
 export function chewing(t){
   if(t<0||t>=.10)return null
   const pulse=Math.sin(Math.PI*Math.min(t,chewEnd)/(chewEnd/2))**2
-  const crush=start=>Math.max(0,Math.min(1,(t-start)/.01))
-  const split=(crush(.01)+crush(.05))/2
   const gap=16-11*pulse
+  // Each closing stroke starts breaking the food at contact. Keep the
+  // crushed shape as the teeth reopen, including when seeking backward.
+  const second=t>=chewEnd/2
+  const thickness=second?9:12
+  const closing=t<(second ? .75 : .25)*chewEnd
+  const crushed=closing?Math.max(0,(thickness-gap)/(thickness-5)):1
+  const split=((second?1:0)+crushed)/2
   const height=Math.min(gap/2,6-3*split)
   return {gap,height,spacing:2+7*split,radius:7-3.5*split,opacity:Math.min(1,(.10-t)/.02)}
 }
