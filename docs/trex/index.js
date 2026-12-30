@@ -320,11 +320,22 @@ export function create(){
       for(const [i,tip] of foot.order.entries()){
         tipPoint.fromArray(tip).applyMatrix4(legs.matrixWorld)
         if(ray.ray.distanceSqToPoint(tipPoint)>radius*radius)continue
+        // A rotated foot can hide a tip just inside the silhouette.
+        // Check the orthographic sightline before accepting a nearby tap.
+        const {origin,direction}=ray.ray
+        const depth=tipPoint.clone().sub(origin).dot(direction)
+        if(depth<ray.near||depth>ray.far)continue
+        const sight=new T.Raycaster(tipPoint.addScaledVector(direction,-depth),direction,ray.near,depth)
+        const front=sight.intersectObjects(legs.children,false)[0]
+        if(front&&toeAt(front,foot)!==i+1)continue
         if(choice)return 0
         choice=i+1
       }
       return choice
     }
+    return toeAt(hit,foot)
+  }
+  function toeAt(hit,foot){
     const point=legs.worldToLocal(hit.point)
     if(Math.sign(point.z)!==foot.side)return 0
     const {material}=hit.object

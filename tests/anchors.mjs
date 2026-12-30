@@ -437,6 +437,21 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.equal(rex.pickToe(downAt(-2,0)),0)
   const rings=rex.root.getObjectsByProperty('name','current toe')
   assert.equal(rings.length,2)
+  // A side view can put the inner claw behind the middle toe. Moving
+  // the pointer just beyond the silhouette must not reveal the answer.
+  {
+    rex.update(rex.interval,'legs')
+    focusFoot(rex.targets.legs,true)
+    const angle=11*Math.PI/18
+    const direction=new T.Vector3(Math.cos(angle),-.5,Math.sin(angle)).normalize()
+    const origin=rings.find(r=>r.position.z<0).position.clone().addScaledVector(direction,-10)
+    assert.equal(rex.pickToe(new T.Raycaster(origin,direction)),2)
+    origin.addScaledVector(new T.Vector3(-Math.sin(angle),0,Math.cos(angle)),-.04)
+    const beside=new T.Raycaster(origin,direction)
+    assert.equal(rex.pickToe(beside),0)
+    assert.equal(rex.pickToe(beside,.05),0)
+    focusFoot(rex.targets.legs,false)
+  }
   for(const step of [0,1,2,3,4,7,6,5]){
     rex.update(step*rex.interval,'legs')
     for(const ring of rings){
