@@ -249,6 +249,7 @@ function setLayer(id){
  sync()
 }
 let selection='',frame,flow,flowBookmark
+let spinePin
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
 function showBeatCaption(speed,phase){
@@ -332,6 +333,7 @@ function detailControls(){
    group.ariaLabel=ui.heartView
    options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
  }else if(spine){
+   spinePin=null
    const closeup=sharedSpineCloseup(location.hash)
    if(closeup){
      sex=closeup.sex
@@ -341,7 +343,14 @@ function detailControls(){
    reference.id='spineReference'
    reference.ariaLabel=picker.ariaLabel
    for(const button of picker.children)reference.add(new Option(button.textContent,button.dataset.reference))
-   reference.onchange=()=>picker.children[reference.selectedIndex].click()
+   reference.onchange=()=>{
+     // Pin the same landmark even if the second mesh arrives asynchronously.
+     if(inBody&&selection&&cam.zoom>1&&anchor){
+       camera()
+       spinePin={selection,point:project(anchor,view,scale,cx,H/2)}
+     }
+     picker.children[reference.selectedIndex].click()
+   }
    article.querySelector('.eyebrow').before(reference)
    group.ariaLabel=ui.spineRegion
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
@@ -738,6 +747,15 @@ function sync(){
  }
  syncLessonKeys()
  size()
+ if(spinePin){
+   if(focus!=='spine'||!inBody||selection!==spinePin.selection||cam.zoom<=1)spinePin=null
+   else if(anchor&&loadingReference.hidden){
+     camera()
+     const [x,y]=project(anchor,view,scale,cx,H/2)
+     pan(spinePin.point[0]-x,spinePin.point[1]-y)
+     spinePin=null
+   }
+ }
 }
 function syncLessonKeys(){
  // The heart between the lungs has its own step control. Prefer it
