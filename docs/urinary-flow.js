@@ -231,6 +231,44 @@ export function urineLabel(stage,project,{w,h,scale,rot,left,topTools}){
   return {x,y,tx,ty}
 }
 
+// Schematic cutaway beside the ureter name. The same distance slider
+// moves the fluid and the narrowing behind it in either direction.
+// https://pubmed.ncbi.nlm.nih.gov/2779185/
+export function ureterWave(progress){
+  const y=-14+36*progress,pinch=y-13
+  const wall=[]
+  for(let v=-32;v<=32;v+=2){
+    const width=8-6*Math.exp(-(((v-pinch)/6)**2))+2*Math.exp(-(((v-y)/8)**2))
+    wall.push([Math.round(width*100)/100,v])
+  }
+  return {wall,y,pinch,opacity:Math.min(1,progress*10,(1-progress)*10)}
+}
+
+function waveGuide(guide){
+  const group=document.createElementNS(guide.namespaceURI,'g')
+  group.innerHTML='<path fill="#102338"/><path stroke="#f3bb85" stroke-width="3" fill="none"/>'+
+    '<ellipse rx="5" ry="7" fill="#ffce53" stroke="white"/>'+
+    '<path d="M-15 -4L-6 0L-15 4ZM15 -4L6 0L15 4Z" fill="#75fff2" stroke="#102030"/>'
+  guide.append(group)
+  return (tag,progress,left,{w,h,zoom,mobile})=>{
+    const scale=mobile?.75:1.25
+    const x=tag.tx+(left?-28:28)
+    const bottom=h-(left?58:mobile?44:8)
+    const fits=progress>0&&progress<1&&zoom<=1&&x>16*scale&&x<w-16*scale&&tag.ty+16+66*scale<=bottom
+    group.setAttribute('display',fits?'inline':'none')
+    if(!fits)return
+    const {wall,y,pinch,opacity}=ureterWave(progress)
+    const right=wall.join('L'),other=wall.reverse().map(([u,v])=>[-u,v]).join('L')
+    group.setAttribute('transform','translate('+x+' '+(tag.ty+16+33*scale)+') scale('+scale+')')
+    group.setAttribute('opacity',opacity)
+    const [inside,edges,drop,arrows]=group.children
+    inside.setAttribute('d','M'+right+'L'+other+'Z')
+    edges.setAttribute('d','M'+right+'M'+other)
+    drop.setAttribute('cy',y)
+    arrows.setAttribute('transform','translate(0 '+pinch+')')
+  }
+}
+
 export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLessonKeys){
   const box=document.createElement('section')
   box.className='urine-flow'
@@ -250,6 +288,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   guide.setAttribute('display','none')
   guide.innerHTML='<line stroke="currentColor" stroke-width="1.5"/><text fill="currentColor" dy="5"/>'
   const [line,label]=guide.children
+  const wave=waveGuide(guide)
   // The organ covers the inner end of the leader.
   viewer.prepend(guide)
   // Draw the travelled route above the model but below the moving markers.
@@ -375,6 +414,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
       guide.setAttribute('display',tag?'inline':'none')
       if(tag){
         const {x,y,tx,ty}=tag
+        wave(tag,progress,left,view)
         const name=ui.urineLabels[stage]
         if(label.textContent!==name)label.textContent=name
         label.setAttribute('text-anchor',left?'end':'start')

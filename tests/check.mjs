@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -719,6 +719,19 @@ for(let percent=0;percent<=100;percent++){
   assert.equal(frame.progress,percent/100)
   assert.equal(frame.stage,percent===0?0:percent===100?2:1)
 }
+// The cutaway stays open around the drop and narrows behind it.
+const pausedWave=ureterWave(.5)
+for(let percent=0;percent<=100;percent++){
+  const {wall,y,pinch,opacity}=ureterWave(percent/100)
+  assert.ok(y>pinch&&y+7<32&&pinch-4>-32)
+  assert.ok(opacity>=0&&opacity<=1)
+  const narrow=wall.reduce((a,b)=>a[0]<b[0]?a:b)
+  assert.ok(Math.abs(narrow[1]-pinch)<=2&&narrow[0]>0&&narrow[0]<3)
+  for(const [width,v] of wall)if(Math.abs(v-y)<=7)assert.ok(width>6)
+}
+assert.deepEqual(ureterWave(.5),pausedWave)
+assert.equal(ureterWave(0).opacity,0)
+assert.equal(ureterWave(1).opacity,0)
 for(const [i,side] of ['l','r'].entries()){
   const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
   assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
