@@ -969,6 +969,8 @@ for(const compactLandscape of [true,false]){
   for(const dx of [-16,16]){
     const [u,v]=absorptionOffset({dx,dy:12},bottom-5,layout)
     assert.equal(v,5)
+    // A nutrient near the upper edge bends in the same lateral direction.
+    assert.deepEqual(absorptionOffset({dx,dy:-12},15,layout),[u,-5])
     assert.equal(Math.sign(u),Math.sign(dx))
     assert.ok(Math.abs(Math.hypot(u,v)-20)<1e-8)
     assert.deepEqual(absorptionOffset({dx,dy:-12},bottom-5,layout),[dx,-12])

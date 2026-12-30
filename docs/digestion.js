@@ -168,14 +168,15 @@ const drift={
   colon:[[32,24],[-5,-50],[-22,-28],[-30,-31]]
 }
 export function absorptionOffset({dx,dy},y,{mobile,h,compactLandscape}){
-  if(!mobile||dy<=0)return [dx,dy]
+  if(!mobile)return [dx,dy]
   // Leave the same strip as the organ labels for the Guides control.
-  // Bend the drop along the edge. Limit lateral travel near profile
+  // Keep rising nutrients inside the top edge at high zoom.
+  // Bend along either edge. Limit lateral travel near profile
   // so the drop passes smoothly through the center as the body turns.
-  const room=Math.max(0,h-(compactLandscape?47:68)-y)
-  if(dy<=room)return [dx,dy]
+  const room=Math.max(0,dy<0?y-10:h-(compactLandscape?47:68)-y)
+  if(Math.abs(dy)<=room)return [dx,dy]
   const reach=Math.sqrt(dx*dx+dy*dy-room*room)
-  return [Math.sign(dx)*Math.min(2*Math.abs(dx),reach),room]
+  return [Math.sign(dx)*Math.min(2*Math.abs(dx),reach),Math.sign(dy)*room]
 }
 export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
