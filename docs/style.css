@@ -710,20 +710,20 @@ header #bodyReference{margin:0 auto;flex:none}
 }
 /* Leave the lower corners free for the jaw diagram in either profile. */
 @media(min-width:320px) and (max-width:477px) and (orientation:landscape){
-  .reading:has(.chin-marker) #home{font-size:12px;padding-inline:6px}
-  .reading:has(.chin-marker) #home .icon{display:none}
-  .reading:has(.chin-marker) .tools button{width:min(37px,17vw - 28px)}
+  .reading.jaw-lesson #home{font-size:12px;padding-inline:6px}
+  .reading.jaw-lesson #home .icon{display:none}
+  .reading.jaw-lesson .tools button{width:min(37px,17vw - 28px)}
 }
 @media(min-width:320px) and (max-width:760px) and (orientation:landscape) and (max-height:510px){
-  .reading:has(.chin-marker) .tools{top:6px;left:auto;right:calc(48% + 6px);transform:none}
-  .reading:has(.chin-marker) .stack{flex-direction:row}
-  .reading:has(.chin-marker) .stack hr{display:none}
+  .reading.jaw-lesson .tools{top:6px;left:auto;right:calc(48% + 6px);transform:none}
+  .reading.jaw-lesson .stack{flex-direction:row}
+  .reading.jaw-lesson .stack hr{display:none}
 }
 @media(min-width:320px) and (orientation:portrait) and (max-height:550px){
-  .reading:has(.chin-marker) #home{left:5px;top:5px;padding-inline:10px}
-  .reading:has(.chin-marker) .tools{right:5px;top:5px}
-  .reading:has(.chin-marker) .stack{flex-direction:row}
-  .reading:has(.chin-marker) .stack hr{display:none}
+  .reading.jaw-lesson #home{left:5px;top:5px;padding-inline:10px}
+  .reading.jaw-lesson .tools{right:5px;top:5px}
+  .reading.jaw-lesson .stack{flex-direction:row}
+  .reading.jaw-lesson .stack hr{display:none}
 }
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
