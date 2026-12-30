@@ -210,6 +210,7 @@ function jawGuide(viewer,sex){
           <circle r="46" fill="#102338" stroke="#ffda87" stroke-opacity=".65"/>
           <g>
             <path d="M14 -20L3 21" stroke="#95b2c5" stroke-width="2" stroke-dasharray="3 5"/>
+            <path stroke="#ffda87" stroke-width="2.5"/>
             <g>
               <path d="M0 0V42" stroke="#5dd6ce" stroke-width="11"/>
               <path d="M0 10V35" stroke="#143849" stroke-width="2"/>
@@ -227,7 +228,8 @@ function jawGuide(viewer,sex){
   const [group,marker]=svg.children
   const [rest,edge,ring,guide,detail]=group.children
   const [leader,dial]=detail.children
-  const diagram=dial.children[1],lever=diagram.children[1],slide=diagram.lastElementChild
+  const diagram=dial.children[1],slide=diagram.lastElementChild
+  const [,trail,lever]=diagram.children
   const [path,link,arrow]=guide.children
   const connector=link.firstElementChild
   viewer.append(svg)
@@ -262,6 +264,9 @@ function jawGuide(viewer,sex){
       if(show){
         const {x,y,turn}=jointDetail(pose,pivot)
         detail.setAttribute('opacity',jointOpacity)
+        // Trace the glide from the resting pivot, behind the solid ring.
+        // This remains visible when the arrow stops at the open pause.
+        trail.setAttribute('d',`M14 -20L${x} ${y}`)
         const glide=glideArrow(progress)
         slide.setAttribute('opacity',glide.opacity)
         slide.setAttribute('transform',`translate(-12 -31) rotate(${glide.turn})`)
