@@ -926,6 +926,17 @@ for(const [w,h,mobile,compactLandscape] of [
   const original=organs.map(d=>d.style)
   const skin={group:'skin',style:[2,'ffeecc',.1,1]}
   const focus=foodFocus([...organs,skin])
+  // A guided start and a rewind both emphasize the bite alone.
+  assert.ok(focus(0,true))
+  assert.equal(focus(.119,true),false)
+  const chewingStyles=organs.map(d=>d.style)
+  for(const [i,style] of chewingStyles.entries()){
+    assert.equal(style[1],'63758a')
+    assert.deepEqual(style.slice(2),original[i].slice(2))
+  }
+  assert.equal(skin.style[1],'ffeecc')
+  assert.ok(focus(0,false))
+  assert.deepEqual(organs.map(d=>d.style),original)
   for(const t of [.18,.34,.51,.74,.51]){
     assert.ok(focus(t,true))
     assert.equal(focus(t+.01,true),false)
@@ -944,6 +955,7 @@ for(const [w,h,mobile,compactLandscape] of [
   assert.equal(focus(1,true),false)
   assert.deepEqual(organs.map(d=>d.style),large)
   assert.ok(focus(0,true))
+  assert.deepEqual(organs.map(d=>d.style),chewingStyles)
   assert.ok(focus(1,true))
   assert.deepEqual(organs.map(d=>d.style),large)
   assert.ok(focus(1,false))

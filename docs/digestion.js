@@ -4,7 +4,7 @@ import {centre,squeezeAtHeight} from './swallow.js'
 // Model metres. Show the order of organs, not transit times or every bowel loop.
 const chewEnd=.08
 const stages=[
-  {organ:'Mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
+  {organ:'Mouth',focusKey:'mouth',from:0,at:0,text:'Follow a simplified route. Teeth crush food and saliva softens it for swallowing.',
     // Keep the bite in the mouth for both chews before it enters the throat.
     times:[0,chewEnd,.097],
     points:[[0,1.541,.084],[0,1.536,.035],[0,1.519,.002],centre(1.468)]},
@@ -94,7 +94,8 @@ export const digestion={
 }
 // Keep the active organ's own surface and color. Mute neighboring organs
 // without changing depth order or mutating shared mesh materials.
-// Mouth and rectum have no separate mesh here, so use the marker alone.
+// The mouth has no separate mesh. Mute the digestive organs during
+// chewing so the bite stands out. With guides off, restore all colors.
 export function foodFocus(items){
   const parts=items.filter(d=>d.group!=='skin').map(item=>{
     const [id,,alpha,order]=item.style
