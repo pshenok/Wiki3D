@@ -175,6 +175,11 @@ export function gateResultText(time){
 export function advanceGate(percent,seconds){
   return Math.min(100,(percent===100?0:percent)+25*seconds)
 }
+// Step through the same four seconds in one-second stops. After a
+// manual seek, land on the next stop so comparisons are repeatable.
+export function gateStep(percent){
+  return percent>=100?0:(Math.floor(percent/25)+1)*25
+}
 function gateChallenge(panel,controls,caption,refresh){
   const start=document.createElement('button')
   start.textContent='Try the gate challenge'
@@ -241,7 +246,7 @@ function gateChallenge(panel,controls,caption,refresh){
   const stages=['Fill','Upper gates','Drain','Lower gates']
   let round=-1,time,position=0
   function resultPrompt(playing){
-    const state=playing?'Playing':position===100?'Play again':position===0?'Play or slide':'Paused'
+    const state=playing?'Playing':position===100?'Play again':position===0?'Play or Step':'Paused'
     const text=state+' · '+stages[round]
     if(prompt.textContent!==text)prompt.textContent=text
   }
@@ -299,6 +304,12 @@ function gateChallenge(panel,controls,caption,refresh){
     if(percent===100||position===100)note.setAttribute('aria-live',percent===100?'polite':'off')
     seek(percent)
     if(percent===100)refresh(true,time)
+    return time
+  }
+  function nextStep(t){
+    if(round<0||scrub.hidden||t!==time)return
+    note.setAttribute('aria-live','polite')
+    seek(gateStep(position))
     return time
   }
   function show(index){
@@ -366,14 +377,14 @@ function gateChallenge(panel,controls,caption,refresh){
       note.textContent=gateHint(time,button.textContent)
     }
   }
-  // Step and Reset leave the exercise. Play before answering returns
-  // to the full cycle, while Play after answering stays in this round.
+  // Before an answer, Play and Step use the full cycle. After a
+  // correct answer they stay in the round until Reset or Back.
   function update(t,playing){
     if(round<0)return
     if(t!==time||playing&&scrub.hidden)show(-1)
     else if(!scrub.hidden)resultPrompt(playing)
   }
-  return {advance,update}
+  return {advance,nextStep,update}
 }
 function levelComparison(article,id,refresh,measure){
   // The guided journey already has its own prediction prompt.
@@ -407,6 +418,7 @@ function levelComparison(article,id,refresh,measure){
     if(!compare)caption.textContent=text
   }
   draw.advance=challenge?.advance
+  draw.nextStep=challenge?.nextStep
   return draw
 }
 

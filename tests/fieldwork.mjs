@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateStep,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -415,6 +415,8 @@ for(const time of gateQuestions){
   }
 }
 // Resume at the scrubbed position, stop exactly at the outcome and replay.
+assert.deepEqual([0,25,50,75,100].map(gateStep),[25,50,75,100,0])
+assert.deepEqual([.5,24.99,37,63,99.99].map(gateStep),[25,25,50,75,100])
 assert.equal(advanceGate(37,.08),39)
 assert.equal(advanceGate(99,.125),100)
 assert.equal(advanceGate(100,0),0)
