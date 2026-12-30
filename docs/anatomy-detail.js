@@ -1,4 +1,4 @@
-import {referenceFor,sceneParts} from './renderer.js'
+import {referenceFor,sceneParts,pick} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
@@ -297,27 +297,40 @@ export function bowelStudy(hash,key){
   if(match&&match[1]===key)return {sex:match[3],opacity:Number(match[4])}
 }
 
-// After hiding the colon at high zoom, the usual small-intestine
-// landmark can lie outside the frame. Find a loop in the current view
-// without moving the camera or pinning a marker to empty space.
-export function bowelLandmark(parts,{rot:r,center:c},scale,cx,w,h,anchor){
-  const score=(v,i)=>{
+// When a layer changes at high zoom, find an on-screen landmark
+// without moving the camera. Sample one candidate per screen region
+// so a loop covering the middle does not hide a visible edge of the colon.
+export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[]){
+  if(!anchor)return anchor
+  const {rot:r,center:c}=view
+  const candidates=[]
+  function consider(v,i,preferred=false){
     const a=v[i]-c[0],b=v[i+1]-c[1],d=v[i+2]-c[2]
-    const x=cx+scale*(a*r[0]+b*r[1]+d*r[2])
-    const y=h/2-scale*(a*r[3]+b*r[4]+d*r[5])
-    if(x<14||x>w-14||y<14||y>h-14)return Infinity
-    return (x-w/2)**2+(y-h/2)**2
-  }
-  if(!anchor||score(anchor,0)<Infinity)return anchor
-  let best=Infinity
-  for(const {key,vertices} of parts){
-    if(key!=='small'||!vertices)continue
-    for(let i=0;i<vertices.length;i+=7){
-      const distance=score(vertices,i)
-      if(distance>=best)continue
-      best=distance
-      anchor=vertices.subarray(i,i+3)
+    const u=a*r[0]+b*r[1]+d*r[2],t=a*r[3]+b*r[4]+d*r[5]
+    const x=cx+scale*u,y=h/2-scale*t
+    if(x<14||x>w-14||y<14||y>h-14)return false
+    if(preferred)return true
+    for(const box of controls){
+      if(x>box.left-12&&x<box.right+12&&y>box.top-12&&y<box.bottom+12)return
     }
+    const slot=target==='small'?0:Math.floor(x*3/w)+3*Math.floor(y*3/h)
+    const distance=(x-w/2)**2+(y-h/2)**2
+    // A restored colon can sit behind the small intestine. Try the
+    // closest surface in each region, then check which organ is in front.
+    const score=target==='small'?distance:-(a*r[6]+b*r[7]+d*r[8])
+    if(!candidates[slot]||score<candidates[slot].score){
+      candidates[slot]={score,distance,u,t,point:v.subarray(i,i+3)}
+    }
+  }
+  if(consider(anchor,0,true))return anchor
+  for(const {key,vertices} of parts){
+    if(key!==target||!vertices)continue
+    for(let i=0;i<vertices.length;i+=7)consider(vertices,i)
+  }
+  if(target==='small')return candidates[0]?.point??anchor
+  const pair=parts.filter(d=>d.key==='small'||d.key==='colon')
+  for(const candidate of candidates.filter(Boolean).sort((a,b)=>a.distance-b.distance)){
+    if(pick(pair,view,candidate.u,candidate.t,'organs')===target)return candidate.point
   }
   return anchor
 }

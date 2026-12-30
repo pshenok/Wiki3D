@@ -565,9 +565,15 @@ function updateBowel(panel,adjust=false){
  if(inBody&&focus==='colon'&&visibilityChanged){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
-   if(adjust&&value===0&&cam.zoom>1){
+   if(adjust&&cam.zoom>1){
      camera()
-     anchor=bowelLandmark(items,view,scale,cx,W,H,anchor)
+     const area=space.getBoundingClientRect()
+     const controls=['#bar','#home','.tools'].map(selector=>{
+       const box=$(selector).getBoundingClientRect()
+       return {left:box.left-area.left,right:box.right-area.left,
+               top:box.top-area.top,bottom:box.bottom-area.top}
+     })
+     anchor=bowelLandmark(items,view,scale,cx,W,H,anchor,target,controls)
    }
    locator.select(A[target].name,bowelColor(target))
  }

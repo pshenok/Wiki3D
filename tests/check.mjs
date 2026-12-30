@@ -564,10 +564,18 @@ for(const key of ['liver','gallbladder']){
   const parts=[{key:'colon',vertices:new Float32Array(7)},
     {key:'small',vertices:new Float32Array([2,0,0,0,0,0,0,1,0,0,0,0,0,0])}]
   const outside=[4,0,0],inside=[2,0,0]
-  const locate=(point,scale=50)=>bowelLandmark(parts,view,scale,160,320,194,point)
+  const locate=(point,scale=50)=>bowelLandmark(parts,view,scale,160,320,194,point,'small')
   assert.deepEqual([...locate(outside)],[1,0,0])
   assert.equal(locate(inside),inside)
   assert.equal(locate(outside,200),outside)
+  const block={left:195,right:230,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,outside,'small',[block])],[2,0,0])
+  const patch=(key,z)=>({key,min:[-1,-1,z],max:[1,1,z],indices:[0,1,2],
+    vertices:new Float32Array([-1,-1,z,0,0,1,1, 1,-1,z,0,0,1,1, 0,1,z,0,0,1,1])})
+  const cover=z=>{const part=patch('small',z);part.vertices[15]=part.max[1]=1.5;return part}
+  const restored=z=>bowelLandmark([patch('colon',0),cover(z)],view,50,160,320,194,outside,'colon')
+  assert.equal(restored(1),outside)
+  assert.deepEqual([...restored(-1)],[0,1,0])
 }
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
