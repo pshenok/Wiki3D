@@ -574,6 +574,9 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
     assert.equal(x+cx,tools.left/2)
     assert.equal(cy,-52)
   }
+  assert.deepEqual(carbonLabelOffset([55,488],desktop,tools),[46,35])
+  assert.deepEqual(carbonLabelOffset([360,145],{...layout,h:360},dock),[-46,35])
+  assert.deepEqual(carbonLabelOffset([18,217],{...landscape,controlTop:231},rail),[46,-35])
   assert.deepEqual(carbonLabelOffset([5,180],desktop,tools),[46,-35])
   assert.deepEqual(carbonLabelOffset([45,66],layout),[46,35])
   assert.deepEqual(carbonLabelOffset([45,100],layout),[46,-35])

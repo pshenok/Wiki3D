@@ -182,7 +182,13 @@ export function flowArrows(points,cell){
 }
 
 // Flip the whole exchange below the cell when panning a lung under Overview.
-export function carbonLabelOffset([x,y],{w,mobile,compactLandscape,overview},dock){
+export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,controlTop=h},dock){
+ // A cell panned just below the zoom toolbar can send the arrow back
+ // through Reset. Flip it only if the lower controls leave room.
+ if(dock&&y>=dock.bottom&&y<dock.bottom+49&&y+49<=controlTop){
+   if(dock.left<w/2&&x>=dock.left-67&&x<dock.right)return [46,35]
+   if(dock.left>=w/2&&x<=dock.right+67&&x>dock.left)return [-46,35]
+ }
  // In the narrow gutter left of the desktop tools, place CO₂ above
  // the cell and leave the downward path free for oxygen.
  if(dock&&dock.left>=36&&dock.left<w/2&&x>=0&&x<dock.left&&x+67>dock.left&&
@@ -479,8 +485,9 @@ function routeGuide(viewer){
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    const visible=cellVisible(point,layout,dock,overlays)
-   exchange(visible&&carbonExchange(progress),point,layout,dock)
-   chamber(point,{...layout,...controls,dock},xy)
+   const bounds={...layout,...controls,dock}
+   exchange(visible&&carbonExchange(progress),point,bounds,dock)
+   chamber(point,bounds,xy)
    const offset=visible?oxygenOffset(progress):null
    oxygen.hidden=offset===null
    const transfer=visible&&oxygenArrow(progress)
