@@ -143,14 +143,17 @@ picker.ariaLabel='Adult anatomy reference'
 picker.innerHTML='<button data-reference="male">Male</button><button data-reference="female">Female</button>'
 // The layer rail has no heading on short landscape phones.
 const compactLandscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+const shortBrain=matchMedia('(max-width:760px) and (max-height:660px) and (orientation:portrait)')
 function placePicker(){
   const active=document.activeElement
   // Reuse the same control so switching references preserves the
   // current landmark, overlay opacity and camera angle.
   if(headArticles.has(focus)){
-    if(article.contains(picker))return
-    const controls=article.querySelector('.skull-opacity')??article.querySelector('.anatomy-detail')??
+    const compact=focus==='brain'&&shortBrain.matches
+    const controls=compact?article.querySelector('.latin'):
+      article.querySelector('.skull-opacity')??article.querySelector('.anatomy-detail')??
       article.querySelector('.anatomy-motion')??article.querySelector('.latin')
+    if(controls.nextElementSibling===picker)return
     controls.after(picker)
   }else if(compactLandscape.matches){
     if($('header').contains(picker))return
@@ -162,6 +165,7 @@ function placePicker(){
   if(picker.contains(active))active.focus({preventScroll:true})
 }
 compactLandscape.addEventListener('change',placePicker)
+shortBrain.addEventListener('change',placePicker)
 placePicker()
 let headPin
 for(const button of picker.children)button.onclick=()=>{

@@ -136,15 +136,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .latin:has(~ .brain-parts){display:inline;font-size:14px}
   #article .brain-parts{margin-block:4px}
 }
-/* Browser controls can leave less than 240px for the article. Keep
-   the opacity track and Reset fully visible at their usual touch size. */
-@container brain-article (max-height:222px){
-  #article .article-controls{padding-block:0;margin-bottom:0}
-}
 @container brain-article (max-height:213px){
   #article h2[tabindex]:has(~ .brain-parts){font-size:20px;margin-block:0}
-  #article .brain-parts{padding:1px;gap:2px;margin-block:2px}
-  #article .brain-parts button{min-height:34px}
 }
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
 .vessel-regions{flex-wrap:wrap}
@@ -700,6 +693,21 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 header #bodyReference{margin:0 auto;flex:none}
 #article #bodyReference{margin:8px 0 14px;width:100%}
 #article #bodyReference button{flex:1;min-height:40px}
+/* Keep the reference and opacity controls in view together. */
+@container brain-article (max-height:275px){
+  #article .article-controls{padding-block:0;margin-bottom:0}
+  #article .skull-opacity{margin-bottom:0}
+  #article .skull-opacity + #bodyReference{margin-top:2px}
+}
+@container brain-article (min-width:276px) and (max-height:285px){
+  #article .latin:has(+ #bodyReference){font-size:13px}
+  #article .latin + #bodyReference{display:inline-flex;vertical-align:middle;width:calc(100% - 139px);margin:0 0 0 6px;padding:1px}
+  #article .latin + #bodyReference button{min-width:0;min-height:38px}
+}
+@container brain-article (max-height:213px) or ((max-width:275px) and (max-height:250px)){
+  #article .brain-parts button{min-height:34px}
+  #article .brain-parts{margin-block:2px;gap:2px;padding:1px}
+}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){
