@@ -610,9 +610,21 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
     for(const f of [0,.25,.5,.75,1,.5,0]){
       const cell=chamberCell(start+(end-start)*f,column+(f>.5?2:0))
       assert.equal(cell.x,x)
-      assert.ok(Math.abs(cell.y-(-8+15*f))<1e-9)
+      assert.ok(Math.abs(cell.y-(-8+16*f*f*(3-2*f)))<1e-9)
       assert.equal(cell.opacity,1)
       assert.equal(cell.opening,f===0||f===1?0:1)
+    }
+    // Project the dot center onto a moving leaflet. The other leaflet
+    // mirrors this one. Include both strokes, even between slider ticks.
+    let lastY=-Infinity
+    for(let i=0;i<=200;i++){
+      const {y,radius,opening}=chamberCell(start+(end-start)*i/200,column)
+      const {gap,drop}=valveTip(opening)
+      const u=Math.max(0,Math.min(1,(4*(4-gap)+y*drop)/16))
+      const distance=Math.hypot(4+u*(gap-4),y-u*drop)
+      assert.ok(y>lastY&&radius>=2.39)
+      assert.ok(distance>radius+.5+.75)
+      lastY=y
     }
     assert.ok(Math.abs(chamberCell((end+exit)/2,column+2).opacity-.5)<1e-9)
     assert.equal(chamberCell(exit,column+2).opacity,0)

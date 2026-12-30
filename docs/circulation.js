@@ -363,7 +363,11 @@ export function chamberCell(t,active){
  // Open the passage before the dot reaches the dividing line and
  // close it behind the dot before the ventricles begin to squeeze.
  const opening=Math.min(1,fraction*5,(1-fraction)*5)
- return {x:active%2?8:-8,y:-8+15*fraction,opacity,opening}
+ // Ease into each chamber so the closing leaflets clear the cell.
+ // Narrow the dot in transit to keep its white rim off both leaflets.
+ const travel=fraction*fraction*(3-2*fraction)
+ const radius=3.1-.7*Math.min(1,4*fraction,4*(1-fraction))
+ return {x:active%2?8:-8,y:-8+16*travel,radius,opacity,opening}
 }
 // Swing each leaflet around its hinge without shortening it mid-turn.
 export function valveTip(opening){
@@ -387,7 +391,7 @@ function chamberGuide(svg){
    '<path fill="none" stroke="#f3f8ff" stroke-linecap="round"/>'
  key.append(valves)
  const dot=document.createElementNS(svg.namespaceURI,'circle')
- dot.setAttribute('r','3.1')
+ dot.setAttribute('stroke-width','1')
  dot.setAttribute('stroke','white')
  key.append(dot)
  group.append(key)
@@ -408,6 +412,7 @@ function chamberGuide(svg){
      const {gap,drop}=valveTip(cell.opening)
      const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
      valves.lastChild.setAttribute('d',gate(-8)+gate(8))
+     dot.setAttribute('r',cell.radius)
      dot.setAttribute('cx',cell.x)
      dot.setAttribute('cy',cell.y)
      dot.setAttribute('opacity',cell.opacity)
