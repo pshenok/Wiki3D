@@ -225,10 +225,11 @@ function exchangeArrow(group,color){
 }
 
 // A pan can leave the gas arrows on screen after the cell has gone
-// behind the zoom buttons or beyond the edge of the viewer.
-export function cellVisible([x,y],{w,h},dock){
+// behind the viewer controls or beyond the edge of the viewer.
+export function cellVisible([x,y],{w,h},dock,overlays=[]){
  return x>=0&&x<=w&&y>=0&&y<=h&&
-   !(dock&&x>=dock.left&&x<=dock.right&&y>=dock.top&&y<=dock.bottom)
+   !(dock&&x>=dock.left&&x<=dock.right&&y>=dock.top&&y<=dock.bottom)&&
+   !overlays.some(box=>x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom)
 }
 
 function carbonGuide(svg){
@@ -411,9 +412,15 @@ function routeGuide(viewer){
  const arrow=exchangeArrow(oxygenGroup,'white')
  const exchange=carbonGuide(svg)
  const chamber=chamberGuide(svg)
- let dock,controls
+ let dock,controls,overlays
  return {resize(area,tools,limits){
    controls=limits
+   // Cache the actual button bounds so panning still works beside them.
+   overlays=['#home','#bar'].map(selector=>{
+     const box=document.querySelector(selector).getBoundingClientRect()
+     return {left:box.left-area.left,right:box.right-area.left,
+             top:box.top-area.top,bottom:box.bottom-area.top}
+   })
    dock={left:tools.left-area.left,right:tools.right-area.left,
          top:tools.top-area.top,bottom:tools.bottom-area.top}
  },remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
@@ -426,7 +433,7 @@ function routeGuide(viewer){
    const line='M'+leg.join('L')
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
-   const visible=cellVisible(point,layout,dock)
+   const visible=cellVisible(point,layout,dock,overlays)
    exchange(visible&&carbonExchange(progress),point,layout,dock)
    chamber(point,{...layout,...controls,dock},xy)
    const offset=visible?oxygenOffset(progress):null

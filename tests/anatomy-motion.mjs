@@ -541,6 +541,11 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
 {
   const landscape={w:250,h:272}
   const rail={left:6,right:45,top:84,bottom:198}
+  const overlays=[{left:6,right:115,top:6,bottom:43},{left:15,right:235,top:232,bottom:268}]
+  for(const point of [[60,24],[125,249],[40,130]])
+    assert.equal(cellVisible(point,landscape,rail,overlays),false)
+  for(const point of [[130,24],[125,225],[240,249]])
+    assert.equal(cellVisible(point,landscape,rail,overlays),true)
   for(const point of [[-8,192],[40,192],[251,120],[150,-1],[150,273]])
     assert.equal(cellVisible(point,landscape,rail),false)
   for(const point of [[64,192],[40,205],[145,72]])
