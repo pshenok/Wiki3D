@@ -570,6 +570,10 @@ for(const key of ['liver','gallbladder']){
   assert.equal(locate(outside,200),outside)
   const block={left:195,right:230,top:70,bottom:110}
   assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,outside,'small',[block])],[2,0,0])
+  // In landscape the zoom buttons can cover the preferred marker even
+  // though it still fits inside the canvas.
+  const tools={left:250,right:285,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,inside,'small',[tools])],[1,0,0])
   const patch=(key,z)=>({key,min:[-1,-1,z],max:[1,1,z],indices:[0,1,2],
     vertices:new Float32Array([-1,-1,z,0,0,1,1, 1,-1,z,0,0,1,1, 0,1,z,0,0,1,1])})
   const cover=z=>{const part=patch('small',z);part.vertices[15]=part.max[1]=1.5;return part}

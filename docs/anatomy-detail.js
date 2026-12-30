@@ -309,10 +309,10 @@ export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[])
     const u=a*r[0]+b*r[1]+d*r[2],t=a*r[3]+b*r[4]+d*r[5]
     const x=cx+scale*u,y=h/2-scale*t
     if(x<14||x>w-14||y<14||y>h-14)return false
-    if(preferred)return true
     for(const box of controls){
       if(x>box.left-12&&x<box.right+12&&y>box.top-12&&y<box.bottom+12)return
     }
+    if(preferred)return true
     const slot=target==='small'?0:Math.floor(x*12/w)+12*Math.floor(y*12/h)
     const distance=(x-w/2)**2+(y-h/2)**2
     // A restored colon can sit behind the small intestine. Try the
