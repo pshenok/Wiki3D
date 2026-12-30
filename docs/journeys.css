@@ -207,5 +207,23 @@
 .article-controls button{flex:none}
 .article-controls .cat{flex:0 1 auto;min-width:0}
 .article-controls .cat span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+/* Keep the section name readable beside Copy, Save and Close. */
+.article-controls{container:article-tools / inline-size}
+.article-controls:has(.pelvic-return){flex-wrap:wrap}
+.article-controls .pelvic-return+.cat{flex:none;width:40px}
+@container article-tools (max-width:260px){
+  .article-controls .pelvic-return{flex-basis:100%;justify-content:flex-start}
+  .article-controls .cat:first-child{padding-inline:3px}
+  .article-controls .cat:first-child span{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .article-controls .cat:first-child .icon{display:none}
+}
+@container article-tools (max-width:195px){
+  .article-controls .cat:first-child{width:40px}
+  .article-controls .cat:first-child .icon{display:block}
+  .article-controls .cat:first-child span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+}
+@media(max-width:380px) and (orientation:landscape){
+  .article-controls{gap:0}
+}
 .copyFallback{padding:10px 22px 24px}
 .copyFallback input{color:#9af9fe;display:block;background:#19273d;border-radius:8px;padding:12px;width:100%;margin-top:15px;user-select:text}
