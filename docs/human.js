@@ -533,16 +533,20 @@ function detailControls(){
    lastControl.after(note)
  }
 }
+// Use the same key on the mesh, its in-body marker and the caption.
+function bowelColor(key){
+ const pair=digestivePairs.get(key)
+ return '#'+pair.colors[key===pair.inner?0:1]
+}
 function bowelCaption(note,caption){
  if(note.dataset.caption===caption)return
  note.dataset.caption=caption
- const pair=digestivePairs.get(focus)
  note.replaceChildren(...caption.split(/(\{small\}|\{colon\})/).map(token=>{
    if(token!=='{small}'&&token!=='{colon}')return token
    const key=token.slice(1,-1)
    const label=document.createElement('span')
    label.textContent=ui.short[key].toLowerCase()
-   label.style.color='#'+pair.colors[key===pair.inner?0:1]
+   label.style.color=bowelColor(key)
    return label
  }))
 }
@@ -561,7 +565,7 @@ function updateBowel(panel){
  if(inBody&&focus==='colon'&&visibilityChanged){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
-   locator.select(A[target].name)
+   locator.select(A[target].name,bowelColor(target))
  }
  const copy=article.querySelector('.copyLink')
  const base=studySuffix(focus,selection,inBody&&sex)
@@ -746,6 +750,7 @@ function sync(){
  muscles.hidden=true
  const region=inBody&&structureContext(items,focus,selection)
  if(region){
+   if(digestivePairs.get(focus)?.surface==='intestines')locator.select(A[focus].name,bowelColor(focus))
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
