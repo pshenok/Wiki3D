@@ -272,7 +272,10 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  // for the key. Reserve the lower row throughout the valve crossing.
  const below=controlTop-54
  const above=(overview?.bottom??0)+4+54
- const bottom=Math.min(h-(compactLandscape?69:84),below>=top&&below<above?below:controlTop-22)
+ // Use spare height for the valve diagram on short portrait screens.
+ // Leave 18 px for the caption and up to 48 px for the two rows.
+ const compactBottom=Math.max(top,controlTop-66)
+ const bottom=Math.min(h-(compactLandscape?69:84),below>=top&&below<above?compactBottom:controlTop-22)
  if(bottom<top)return null
  // Place the key once for both rows so the dot crosses the valve
  // without the diagram jumping underneath it. At high zoom keep
@@ -317,7 +320,7 @@ export function chamberKey(step,{tx,ty,side},{rot,h,controlTop=h,overview,dock},
  // Make valve movement readable where space permits. Shrink in
  // place before moving the diagram to the other side of the caption.
  for(const direction of [1,-1]){
-   for(const radius of [28,18]){
+   for(const radius of [28,24,18]){
      const y=ty+direction*(18+radius)
      if(y+radius>controlTop||y-radius<(overview?.bottom??0)+4)continue
      if(dock&&x+radius>dock.left&&x-radius<dock.right&&y+radius>dock.top&&y-radius<dock.bottom)continue

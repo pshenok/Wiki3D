@@ -683,9 +683,13 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       const point=[160,y]
       const label=chamberLabel(step,point,layout)
       const key=chamberKey(step,label,layout,point)
-      assert.ok(key&&key.y+18<=layout.controlTop&&key.y-18>=layout.overview.bottom+4)
-      assert.equal(key.scale,1)
-      assert.ok(key.y-label.ty>=36)
+      assert.equal(key.scale,24/18)
+      assert.ok(key.y+24<=layout.controlTop&&key.y-24>=layout.overview.bottom+4)
+      assert.ok(key.y-label.ty>=42)
+      const short={...layout,controlTop:126}
+      const tight=chamberKey(step,chamberLabel(step,point,short),short,point)
+      assert.equal(tight.scale,1)
+      assert.ok(tight.y+18<=short.controlTop)
     }
   }
 }
