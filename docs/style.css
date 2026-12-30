@@ -546,6 +546,14 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-detail{margin:5px 0}
   #article .urine-flow p{font-size:15px;line-height:1.35}
 }
+/* Keep the three trace captions above the fold on short phones.
+   Use the same heading before playback so Step stays under the finger. */
+@container urinary-article (max-height:265px){
+  #article .eyebrow{display:none}
+  #article h2[tabindex]{display:inline-block;font-size:22px;margin:1px 8px 2px 0}
+  #article .latin{display:inline}
+  #article .urine-flow p{margin-top:0}
+}
 .breathing{margin-top:14px}
 .breathing>div{display:flex;gap:6px;flex-wrap:wrap}
 .breathing button{min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
