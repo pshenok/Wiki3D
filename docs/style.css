@@ -159,6 +159,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-arrow svg{display:block;fill:none;stroke:white;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 /* Let the artery view take its own row when the heart panel is narrow. */
 .anatomy-detail:has([data-detail="isolated"]){flex-wrap:wrap}
+/* Leave space beside Overview for the coronary artery label. */
+@media(max-width:477px) and (orientation:landscape){
+  .reading:has([data-detail="isolated"]) #home{font-size:12px;padding-inline:6px}
+  .reading:has([data-detail="isolated"]) #home .icon{display:none}
+}
 @container heart-article (max-width:176px){
   .anatomy-detail button{font-size:13px}
   .anatomy-detail [data-detail="trace"]{flex-grow:1.9}
