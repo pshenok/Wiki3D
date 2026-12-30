@@ -337,6 +337,12 @@ function detailControls(){
      sex=closeup.sex
      selection=closeup.selection
    }
+   const reference=document.createElement('select')
+   reference.id='spineReference'
+   reference.ariaLabel=picker.ariaLabel
+   for(const button of picker.children)reference.add(new Option(button.textContent,button.dataset.reference))
+   reference.onchange=()=>picker.children[reference.selectedIndex].click()
+   article.querySelector('.eyebrow').before(reference)
    group.ariaLabel=ui.spineRegion
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
  }else if(eggPath){
@@ -679,6 +685,7 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
+ if(focus==='spine')article.querySelector('#spineReference').value=sex
  if(focus==='spine'&&!inBody){
    // Fit the same vertebrae that were visible in the body.
    frame=bounds(focus,items)

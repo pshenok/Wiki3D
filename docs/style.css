@@ -150,6 +150,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .lung-speed button{padding:0 6px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
 .lung-speed button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 .anatomy-detail small{font-size:12px;font-weight:400}
+#spineReference{float:right;min-height:36px;padding:0 5px;font:inherit;font-size:14px;color:#a1f3ff;background:#10273a;border:1px solid #375068;border-radius:10px;cursor:pointer}
 #article:has([data-detail=cervical]){container:spine-article / size}
 .anatomy-detail:has([data-detail=cervical]) button{min-height:44px}
 @container spine-article (max-width:265px){
