@@ -5,6 +5,9 @@ import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import {checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
@@ -22,6 +25,37 @@ import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
 import {ui,articles} from '../docs/locale.js'
+
+{
+  const root=await fs.mkdtemp(join(tmpdir(),'wiki3d-bridges-'))
+  try{
+    const source=await fs.readFile(new URL('../docs/sections.js',import.meta.url),'utf8')
+    const locale='export const ui={human:{},cell:{}}, articles={human:{heart:{related:[]}},cell:{nucleus:{related:[]}}}, languages={}, language="en"'
+    async function loadBridge(name,a,b){
+      const dir=join(root,name)
+      await fs.mkdir(dir)
+      await Promise.all([
+        fs.writeFile(join(dir,'package.json'),'{"type":"module"}'),
+        fs.writeFile(join(dir,'sections.js'),source),
+        fs.writeFile(join(dir,'locale.js'),locale),
+        fs.writeFile(join(dir,'topics.js'),'export const topics={human:["life","Heart","#000"],cell:["life","Cell","#000"]}, bridges='+JSON.stringify([[a,b]])),
+      ])
+      return import(pathToFileURL(join(dir,'sections.js')).href)
+    }
+    for(const [label,a,b,missing] of [
+      ['first','human/haert','cell/nucleus','human/haert'],
+      ['second','human/heart','cell/nucleuz','cell/nucleuz'],
+    ]){
+      await assert.rejects(loadBridge(label,a,b),{message:`Cannot link "${a}" and "${b}": article "${missing}" does not exist.`},
+        'bridge diagnostic must name the missing endpoint and its partner')
+    }
+    const {database: fixture}=await loadBridge('valid','human/heart','cell/nucleus')
+    assert.deepEqual(fixture['human/heart'].links,['cell/nucleus'])
+    assert.deepEqual(fixture['cell/nucleus'].links,['human/heart'])
+  }finally{
+    await fs.rm(root,{recursive:true,force:true})
+  }
+}
 
 assert.deepEqual(Object.keys(articles).sort(),Object.keys(sections).sort())
 for(const [id,s] of Object.entries(sections)){
