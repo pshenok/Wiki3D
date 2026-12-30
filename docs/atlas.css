@@ -229,6 +229,19 @@ h1{max-width:6.4em;text-wrap:balance}
   #article .eyebrow:has(~ .lock-levels .lock-quiz:not([hidden])),
   #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
 }
+/* Keep the challenge within reach at every water level on short phones. */
+@container lock-article (max-height:245px){
+  #article .eyebrow:has(~ .lock-levels .lock-quiz){display:none}
+}
+@container lock-article (max-height:245px) and (min-width:275px){
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz){display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin:has(+ .lock-levels .lock-quiz){display:inline;font-size:13px}
+  .lock-levels:has(.lock-quiz)>span{min-height:2.8em;margin-bottom:5px}
+}
+@container lock-article (max-height:190px) and (min-width:275px){
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])),
+  #article .latin:has(+ .lock-levels .lock-quiz:not([hidden])){display:none}
+}
 .lock-draft>div{display:grid;grid-template-columns:5.4em 1fr 4.9em;align-items:center;gap:6px;min-height:26px;color:#fff7e6}
 .lock-draft>div+div{color:#ffc342}
 .lock-draft i{height:6px;background:currentColor;transform-origin:left}
