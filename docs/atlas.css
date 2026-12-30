@@ -241,7 +241,9 @@ h1{max-width:6.4em;text-wrap:balance}
 .pulley-travel{margin:12px 0;color:#ff9977;font-size:15px;font-variant-numeric:tabular-nums}
 .pulley-travel div{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;line-height:1.55}
 .pulley-travel div+div{color:#ffce76}
-.pulley-travel i{height:6px;background:currentColor;transform-origin:left}
+.pulley-travel em{font-style:normal}
+.pulley-travel i{height:6px;background:currentColor}
+.pulley-travel div:first-child i{background:linear-gradient(to right,currentColor calc(50% - 1px),transparent 0 calc(50% + 1px),currentColor 0)}
 .pulley-travel b{text-align:right}
 .pulley-travel input{display:block;width:100%;height:44px;appearance:auto;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 .pulley-travel span{display:block;min-height:3em;color:#c7eef4;line-height:1.4}

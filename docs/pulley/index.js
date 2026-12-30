@@ -63,11 +63,13 @@ export function pullTime(units,returning=false){
 
 const measuredPull=t=>Math.round(pullAt(t)*5)/5
 
+// Arrows show the next motion. Bars measure distance from the start.
+const lowering=(t,pull)=>pull===4||(pull>0&&t%(tau/rate)>Math.PI/rate)
+
 // Visit whole units in both directions, including after a manual seek.
 function nextStep(t){
   const pull=measuredPull(t)
-  const rising=t%(tau/rate)<Math.PI/rate
-  if(pull===0||(rising&&pull<4))return pullTime(Math.floor(pull)+1)
+  if(!lowering(t,pull))return pullTime(Math.floor(pull)+1)
   return pullTime(Math.ceil(pull)-1,true)
 }
 
@@ -75,11 +77,12 @@ function articleDiagram(article,id,refresh){
   if(id==='fixed'||article.classList.contains('guided'))return
   const panel=document.createElement('section')
   panel.className='pulley-travel'
-  panel.innerHTML=`<div>Grip ↓<i></i><b></b></div><div>Crate ↑<i></i><b></b></div>
+  panel.innerHTML=`<div><em>Grip</em><i></i><b></b></div><div><em>Crate</em><i></i><b></b></div>
     <input type="range" min="0" max="4" step="0.2" aria-label="Pull the grip down in model units">
     <span></span>`
   article.querySelector('.latin').after(panel)
   const slider=panel.querySelector('input'),hint=panel.lastElementChild
+  const labels=panel.querySelectorAll('em')
   const values=panel.querySelectorAll('b'),bars=panel.querySelectorAll('i')
   // Pause at the actual frame on contact. Snapping to the rounded
   // reading here would move the crate even before the thumb moves.
@@ -98,22 +101,31 @@ function articleDiagram(article,id,refresh){
   return t=>{
     time=t
     const pull=measuredPull(t)
-    const returning=t%(tau/rate)>Math.PI/rate
+    const returning=lowering(t,pull)
     if(last===pull&&wasReturning===returning)return
+    // At either turning point the grip and the crate are at rest.
+    if(pull===0||pull===4){
+      labels[0].textContent='Grip'
+      labels[1].textContent='Crate'
+    }else if(wasReturning!==returning||last===0||last===4){
+      labels[0].textContent=returning?'Grip ↑':'Grip ↓'
+      labels[1].textContent=returning?'Crate ↓':'Crate ↑'
+    }
     wasReturning=returning
     last=pull
     slider.value=pull
     const lift=pull/2
     for(const [i,n] of [pull,lift].entries()){
       values[i].textContent=n.toFixed(1)
-      bars[i].style.transform='scaleX('+n/4+')'
+      bars[i].style.width=n*25+'%'
     }
     const units=n=>n+(n===1?' unit':' units')
-    slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift))
+    slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift)+
+      (returning?'. Next the crate falls.':'. Next the crate rises.'))
     hint.textContent=pull===0?'Pull down 4 units. How far will the crate rise?':
       pull===4?'Crate up 2 units. Each strand shortened by 2.':
       returning?'Let the grip rise. The crate falls half as far.':
-      'Each supporting strand shortens by half the pull.'
+      'Each half shows how much one strand shortens.'
   }
 }
 
