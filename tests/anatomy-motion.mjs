@@ -1124,6 +1124,8 @@ for(const stage of digestion.steps){
     for(const [w,h] of [[320,194],[295,272],[320,260],[390,362],[860,740]]){
       const scale=digestion.scale(w,h)
       const dots=absorption(stage,at,1,scale)
+      // Both arrows must finish fading in before the reading stop.
+      assert.ok(dots.filter(p=>p.opacity>=.9&&Math.hypot(p.dx,p.dy)>=14).length>=2)
       if(h===194)assert.ok(dots.every(p=>Math.hypot(p.dx,p.dy)<=22.01))
       if(h===740)assert.deepEqual(dots,paused)
       const visible=dots.filter(p=>p.opacity>=.9).map(({point,dx,dy})=>

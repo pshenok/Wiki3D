@@ -498,7 +498,7 @@ function foodGuide(viewer){
           :'<path d="M0 -6 Q-8 5 0 5 Q8 5 0 -6Z" fill="#51d9ff"/>'
         // Up to three releases overlap.
         const color=stage.key==='small'?'#ffdc53':'#51d9ff'
-        const tip='<path d="M-13 -4L-8 0L-13 4"'
+        const tip='<path d="M-5 -4L0 0L-5 4"'
         const arrow='<g class="absorb-arrow">'+tip+' stroke-width="4"/>'+tip+' stroke="'+color+'" stroke-width="2"/></g>'
         transfer.innerHTML=('<g><path stroke="'+color+'" opacity=".7"/>'+arrow+symbol+'</g>').repeat(3)
       }
@@ -526,8 +526,12 @@ function foodGuide(viewer){
         // Leave a direction cue at the reading stop. Rotate only the
         // chevron so a departing water drop always stays upright.
         const arrow=node.children[1]
-        arrow.setAttribute('transform','rotate('+Math.atan2(dy,dx)*180/Math.PI+')')
-        arrow.setAttribute('opacity',Math.min(1,Math.max(0,(Math.hypot(dx,dy)-16)/5)))
+        // A second particle has travelled only 14 px at the first pause.
+        // Grow the arrow around its tip, keeping an 8 px gap to the symbol.
+        const distance=Math.hypot(dx,dy)
+        const size=Math.max(.65,Math.min(1,(distance-8)/9))
+        arrow.setAttribute('transform','rotate('+Math.atan2(dy,dx)*180/Math.PI+') translate(-8 0) scale('+size+')')
+        arrow.setAttribute('opacity',Math.min(1,Math.max(0,(distance-11)/3)))
       }
     }
     const count=label.children.length
