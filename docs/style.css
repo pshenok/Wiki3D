@@ -167,6 +167,16 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container motion-article (max-height:210px){
   #article .eyebrow:has(~ .bowel-opacity){display:none}
 }
+/* Keep the full slider and its keyboard focus ring above the screen edge. */
+@container motion-article (max-height:190px) and (min-width:275px){
+  #article .anatomy-detail:has(+ .bowel-opacity){padding:1px;margin-block:2px}
+}
+@container motion-article (max-height:177px) and (min-width:275px){
+  .bowel-opacity label{display:grid;grid-template-columns:min-content 1fr auto;gap:6px}
+  .bowel-opacity input,.bowel-opacity span{grid-area:auto}
+  .bowel-opacity input{width:100%}
+  #article .anatomy-detail:has(+ .bowel-opacity) button{min-height:38px}
+}
 .anatomy-detail small{font-size:12px;font-weight:400}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 #article h2{font-size:clamp(30px,3vw,54px);letter-spacing:-.045em;font-weight:600;line-height:1.12;margin:12px 0 8px;overflow-wrap:anywhere}
