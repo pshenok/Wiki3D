@@ -228,10 +228,23 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container heart-article (max-width:268px){
   .beat-route{font-size:12px;grid-template-columns:38px 1fr 70px 1fr 38px;gap:4px}
 }
+/* Stack the phase under Heart so a short panel still has a usable track.
+   Reserve the same title height when playback hides the slider. */
+@container heart-article (max-width:225px) and (max-height:395px){
+  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:25px;padding-bottom:17px}
+  #article .latin:has(+ .heartbeat:not([hidden])){display:none}
+  .beat-scrub span{position:absolute;left:-72px;bottom:3px;text-align:left;line-height:16px}
+  .beat-scrub input{margin:0}
+}
+@container heart-article (max-width:190px){
+  .beat-route{grid-template-columns:auto 1fr 38px 1fr auto;gap:3px}
+}
 @media (orientation:landscape){
  @container heart-article (max-height:285px){
   #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
-  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
+  @container heart-article (width > 225px){
+    #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
+  }
   .beat-note{font-size:13px;line-height:1.3}
  }
 }
