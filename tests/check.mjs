@@ -1530,6 +1530,10 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
   assert.equal(spineAt(column,view,-9,0,1000,true),'cervical')
   assert.equal(spineAt(column,view,4,0,1000,true),'')
   assert.equal(spineAt(column,view,8,0,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,-6,-6,1000,false),'')
+  assert.equal(spineAt(column,view,-6,-6,1000,true),'cervical')
+  assert.equal(spineAt(column,view,14,-6,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,4,-9,1000,true),'')
   assert.equal(spineAt(column,view,30,0,1000,true),'')
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   // The split follows the screen, even when the body is off center.

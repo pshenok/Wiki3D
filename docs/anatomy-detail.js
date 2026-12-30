@@ -26,7 +26,11 @@ export function spineAt(items,view,x,y,scale,touch){
   const exact=sample(0,0)
   if(exact||!touch)return exact
   for(const r of [4,9]){
-    const hits=new Set([sample(r,0),sample(-r,0),sample(0,r),sample(0,-r)])
+    const d=Math.floor(r*Math.SQRT1_2)
+    const hits=new Set([
+      sample(r,0),sample(-r,0),sample(0,r),sample(0,-r),
+      sample(d,d),sample(-d,d),sample(d,-d),sample(-d,-d)
+    ])
     hits.delete('')
     if(hits.size)return hits.size===1?[...hits][0]:''
   }
