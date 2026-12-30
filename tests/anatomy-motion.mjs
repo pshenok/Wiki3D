@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,mixLens,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -815,6 +815,20 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.radius,0)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
+}
+// The magnified flecks stay above the name and clear of the bite,
+// Overview and zoom tools even when the reader pans to an edge.
+{
+  const phone={w:320,mobile:true,overview:{right:120,bottom:48}}
+  const label={tx:218,ty:98,side:1}
+  assert.deepEqual(mixLens(label,60,165,110,phone),[247,64])
+  assert.equal(mixLens(label,60,230,78,phone),null)
+  assert.equal(mixLens({...label,tx:154,side:-1},60,186,75,phone),null)
+  assert.equal(mixLens({...label,ty:50},60,165,70,phone),null)
+  assert.equal(mixLens(label,60,165,110,{...phone,mobile:false}),null)
+  const narrow={...phone,w:187,compactLandscape:true}
+  assert.deepEqual(mixLens({...label,tx:120},60,104,120,narrow),[150,64])
+  assert.equal(mixLens({tx:95,ty:142,side:-1},60,130,150,narrow),null)
 }
 for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
 {

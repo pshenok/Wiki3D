@@ -309,6 +309,16 @@ function chewingGuide(callout){
     }
   }
 }
+// The four flecks inside the bite can be just two pixels wide on a phone.
+// Place a magnified view above the label, clear of the bite and controls.
+export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overview}){
+  const center=tx+side*width/2,cy=ty-34
+  const cx=Math.min(center,w-(compactLandscape?23:73))
+  if(!mobile||cy<23||cx<(compactLandscape?72:23)||center-cx>width/2)return null
+  if(overview&&cx<overview.right+23&&cy<overview.bottom+23)return null
+  if(Math.hypot(cx-x,cy-y)<36)return null
+  return [cx,cy]
+}
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.classList.add('food-guide')
@@ -323,10 +333,16 @@ function foodGuide(viewer){
   churn.innerHTML='<circle r="6" fill="#da7509"/><g fill="#fff6b2">'+
     '<circle/><circle/><circle/><circle/></g>'
   const flecks=churn.lastElementChild
+  flecks.id='foodFlecks'
   marker.append(churn)
   const [outline,next,trail,callout]=svg.children
   const [leader,label]=callout.children
   const chew=chewingGuide(callout)
+  const lens=document.createElementNS(svg.namespaceURI,'g')
+  lens.innerHTML='<path d="M12 12L19 19" stroke="#fff6d8" stroke-width="5"/>'+
+    '<circle r="17" stroke="#fff6d8" stroke-width="2" fill="#da7509"/>'+
+    '<use href="#foodFlecks" transform="scale(2.65)"/>'
+  callout.append(lens)
   const transfer=document.createElementNS(svg.namespaceURI,'g')
   transfer.setAttribute('stroke','#092036')
   transfer.setAttribute('stroke-width','1.5')
@@ -427,6 +443,12 @@ function foodGuide(viewer){
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     chew(progress,pos,width,layout)
+    const center=stage.key==='stomach'&&mix&&mixLens(pos,width,x,y,layout)
+    lens.setAttribute('display',center?'inline':'none')
+    if(center){
+      lens.setAttribute('transform','translate('+center+')')
+      lens.setAttribute('opacity',Math.min(mix.contrast,(stage.end-progress)*60))
+    }
     const {tx,ty,side}=pos
     label.setAttribute('text-anchor',side>0?'start':'end')
     Array.from(label.children).forEach((row,i)=>{
