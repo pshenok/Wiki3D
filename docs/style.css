@@ -524,6 +524,9 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
     #article .eyebrow:has(~ .anatomy-motion:not([hidden])),
     #article .latin:has(+ .anatomy-motion:not([hidden])){display:none}
     #article h2[tabindex]:has(~ .anatomy-motion:not([hidden])){display:block;font-size:18px;margin:2px 34px 3px 0}
+    /* The shorter Follow food heading replaces the organ name at playback.
+       Only that heading needs room for the counter. */
+    #article h2[tabindex]:has(+ .latin + [data-motion=digestion]){margin-right:0}
     .anatomy-motion{position:relative;margin-top:0}
     .anatomy-motion>div:first-child>span{position:absolute;bottom:calc(100% + 5px);right:0}
     .anatomy-motion button{min-width:40px;min-height:40px;padding-inline:1px}
