@@ -164,6 +164,16 @@ export function breathingControls(article,icon,initialBranches,change){
    active=on
    update()
    change(reframe)
+   // The lung comparison controls disappear when breathing starts.
+   // Keep the full lesson below the sticky toolbar on short phones,
+   // then bring the selected lung view back when the lesson ends.
+   if(reframe&&article.querySelector('.lung-lobes')){
+     article.scrollTop=0
+     if(on&&box.getBoundingClientRect().bottom>article.getBoundingClientRect().bottom){
+       const toolbar=article.querySelector('.article-controls')
+       article.scrollTop=box.getBoundingClientRect().top-toolbar.getBoundingClientRect().bottom-2
+     }
+   }
  }
  function playOnce(paused=false){
    phase=paused ? .25 : 0
@@ -205,7 +215,10 @@ export function breathingControls(article,icon,initialBranches,change){
    showBranches=initialBranches
    guides.setAttribute('aria-pressed','true')
    seek(0,{on:false})
-   play.focus()
+   const heart=article.querySelector('[data-detail="withHeart"][aria-pressed="true"]')
+   const clipped=play.getBoundingClientRect().bottom>article.getBoundingClientRect().bottom
+   const target=heart&&clipped?heart:play
+   target.focus()
  }
  update()
  return {
