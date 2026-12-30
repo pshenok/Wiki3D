@@ -458,7 +458,11 @@ for(const [round,t] of gateQuestions.entries()){
         if(moving){
           // The top view uses 15 pixels for half the channel width.
           // Compare its endpoints with the actual rotating gate leaves.
-          const {x,dy}=gatePlan(time)
+          const {x,dy,opening}=gatePlan(time)
+          close(opening,Math.max(0,(36-dy-1.5)-(6+dy+1.5)))
+          if(percent===0)assert.equal(opening,0)
+          if(percent===100)close(opening,27)
+          if(percent)assert.ok(opening>=gatePlan(gateResultTime(round,percent-1)).opening)
           const scale=15/Math.abs(gate.position.z)
           const length=gate.getObjectByName('leaf').geometry.parameters.width*scale
           close(x-36,length*Math.cos(gate.rotation.y))

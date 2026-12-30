@@ -128,7 +128,11 @@ export function gatePlan(time){
   const {distance,phase}=cycle(time)
   const angle=gateAngle(phase===2?6-distance:distance)
   const length=15*Math.hypot(r,back)/r
-  return {x:36+length*cos(angle),dy:length*Math.sin(angle)}
+  const dy=length*Math.sin(angle)
+  // Compare the gap between the leaves with the boat at the same scale.
+  // Keep the band inside the three-pixel gate strokes as they fold back.
+  const opening=Math.max(0,30-2*dy-3)
+  return {x:36+length*cos(angle),dy,opening}
 }
 export function gateHint(time,choice){
   const {phase}=cycle(time)
@@ -187,6 +191,7 @@ function gateChallenge(panel,controls,caption,refresh){
         <title>Gate leaves seen from above</title>
         <rect x="0" y="2" width="64" height="38" rx="5" fill="#104563"/>
         <path d="M2 5H62M2 37H62" stroke="#7a9bb1" stroke-width="3"/>
+        <rect class="plan-opening" x="2" width="60" fill="#51d9ff" opacity=".42"/>
         <g class="plan-gates">
           <path class="leaves" stroke="#ffd166" stroke-width="3" stroke-linecap="butt"/>
           <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
@@ -225,6 +230,7 @@ function gateChallenge(panel,controls,caption,refresh){
   const scrub=slider.parentElement
   const plan=scrub.querySelector('svg')
   const leaves=plan.querySelector('.leaves')
+  const passage=plan.querySelector('.plan-opening')
   const elevation=scrub.querySelector('.lock-height')
   const pool=elevation.querySelector('.pool')
   const boat=elevation.querySelector('.lock-boat')
@@ -264,7 +270,9 @@ function gateChallenge(panel,controls,caption,refresh){
     if(plan.hasAttribute('hidden')){
       drawLevels()
     }else{
-      const {x,dy}=gatePlan(time)
+      const {x,dy,opening}=gatePlan(time)
+      passage.setAttribute('y',21-opening/2)
+      passage.setAttribute('height',opening)
       leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
     }
     const text=(percent===0?'Right! ':'')+gateResultText(time)
