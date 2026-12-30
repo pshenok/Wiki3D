@@ -276,7 +276,13 @@ for(const w of [249,250,295,319])for(const sign of [-1,1]){
   assert.ok(Math.abs(dx-w/2)-46*factor>54)
   assert.ok(Math.min(dx,w-dx)>46*factor)
 }
-assert.ok(jawInset(320,194,490,1).factor<.7)
+// The horizontal tools leave both lower corners available at 320 × 480.
+for(const h of [190,194,205,217])for(const sign of [-1,1]){
+  const {factor,dx,dy}=jawInset(320,h,jawMotion.scale(320,h,true),sign)
+  assert.ok(factor>=.7&&dy-46*factor>50&&dy+63*factor<h-6)
+  assert.ok(Math.abs(dx-160)-46*factor>60)
+}
+assert.ok(jawInset(320,180,450,1).factor<.7)
 // On a 320 × 480 phone the open chin used to touch the Guides bar.
 for(const h of [194,203,235,267,361]){
   const y=jawMotion.fitChin(.437*h,320,h,h-57)

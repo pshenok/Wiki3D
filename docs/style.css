@@ -714,6 +714,12 @@ header #bodyReference{margin:0 auto;flex:none}
   .reading:has(.chin-marker) .stack{flex-direction:row}
   .reading:has(.chin-marker) .stack hr{display:none}
 }
+@media(min-width:320px) and (orientation:portrait) and (max-height:550px){
+  .reading:has(.chin-marker) #home{left:5px;top:5px;padding-inline:10px}
+  .reading:has(.chin-marker) .tools{right:5px;top:5px}
+  .reading:has(.chin-marker) .stack{flex-direction:row}
+  .reading:has(.chin-marker) .stack hr{display:none}
+}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){

@@ -143,7 +143,8 @@ export function jawInset(w,h,scale,sign,compactLandscape=false){
   if(compactLandscape&&w>=249&&w<320&&h>=250){
     return {factor:.7,dx:sign>0?w-37:37,dy:h-54}
   }
-  const compact=w>=320&&h>=218
+  // Short portrait phones put the zoom controls in a single row.
+  const compact=w>=320&&h>=(compactLandscape?218:190)
   const factor=Math.min(1.4,w/420,Math.max(compact ? .7 : 0,h/335))
   const reach=Math.max(compact?110:0,scale*.15)
   const dx=w/2+sign*Math.min(w/2-56*factor,reach)
