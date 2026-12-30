@@ -159,6 +159,15 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape,overview}
   if(left<=x-21&&row+half<=h-(compactLandscape?47:68)){
     return {tx:Math.max(left,x-offset,Math.min(x-26,w/2-offset)),ty:row,side:-1}
   }
+  // On very narrow landscape screens a long name can fit beside the
+  // bite by moving further above it, or below the squeeze arrows.
+  if(compactLandscape){
+    const edge=w-width-5
+    const shifted=y+(below?1:-1)*(half+14)
+    if(edge>=x+6&&shifted-half>=clearTop&&shifted+half<=h-47){
+      return {tx:edge,ty:shifted,side:1}
+    }
+  }
   return null
 }
 function segment(start,end){

@@ -883,6 +883,19 @@ for(const size of [140,180,258,640]){
   assert.ok(Math.hypot(x-a,y-b,gap)>=12-1e-8)
   if(size===640)assert.equal(gap,size*.008+3)
 }
+// A long esophagus label still clears the bite on a 360px landscape phone.
+{
+  const layout={w:187,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  for(const x of [90,94,97]){
+    const {tx,ty,side}=foodLabel(x,108,78,1,layout,true)
+    assert.equal(side,1)
+    assert.ok(tx+78<=layout.w-5&&ty>=130)
+  }
+  const stomach=foodLabel(106,143,62,1,layout)
+  assert.ok(stomach.ty<=121&&stomach.tx+62<=layout.w-5)
+  assert.equal(foodLabel(106,57,62,1,layout),null)
+  assert.equal(foodLabel(94,210,78,1,layout,true),null)
+}
 for(const [w,h,mobile,compactLandscape] of [
   [320,267,true,false],[390,362,true,false],[295,272,true,true],[760,740,false,false]
 ]){
