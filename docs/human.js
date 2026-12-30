@@ -565,6 +565,22 @@ function detailControls(){
    panel.className='lung-lobes'
    panel.setAttribute('role','group')
    panel.ariaLabel=ui.highlightLobe
+   // Follow the visible lobes from top to bottom. Keep Tab and Space
+   // available for moving focus and clearing a highlight independently.
+   panel.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const buttons=[...panel.querySelectorAll('[data-lobe]')]
+     const i=buttons.indexOf(e.target)
+     if(i<0)return
+     const positions={ArrowUp:i-1,ArrowLeft:i-1,ArrowDown:i+1,ArrowRight:i+1,
+       Home:0,End:buttons.length-1}
+     if(!Object.hasOwn(positions,e.key))return
+     e.preventDefault()
+     const target=buttons[positions[e.key]]
+     if(!target)return
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
    speed.after(panel)
    if(Object.hasOwn(lobes,selection)){
      const initial=selection
