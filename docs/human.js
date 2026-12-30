@@ -818,7 +818,9 @@ function size(){
      // In portrait the isolated spine fits beside Overview. Use the
      // extra height there, especially for individual vertebrae.
      const start=inBody||W<300?$('#home').getBoundingClientRect().bottom-top+5:6
-     const end=$('#bar').getBoundingClientRect().top-top-(inBody?4:7)
+     // Chrome can redirect taps just above the bar to the In body switch.
+     // Leave room for a fingertip beyond the lowest lumbar vertebra.
+     const end=$('#bar').getBoundingClientRect().top-top-(inBody?12:7)
      if(end>start){
        baseScale=Math.min(baseScale,(end-start)/sy)
        const half=baseScale*sy/2
