@@ -600,6 +600,14 @@ for(const key of ['small','colon']){
     const tube=urineLabel(1,screen,view)
     assert.ok(tube.tx>=tube.x+16&&tube.tx+59<=187)
     assert.equal(urineLabel(0,()=>[126,196],view),null)
+    // A 321px split still needs the ureter tag to anchor its animated cutaway.
+    for(const w of [167,177,184]){
+      const narrow=p=>project(p,{rot,center:[0,.98,0]},450,w/2,136)
+      const [organ,duct,sac]=[0,1,2].map(stage=>urineLabel(stage,narrow,{...view,w}))
+      assert.ok(organ.ty>organ.y+35&&organ.tx+48<=w)
+      assert.ok(duct.tx>=duct.x+16&&duct.tx+48<=w)
+      assert.ok(sac.tx>=sac.x+18&&sac.tx+55<=w)
+    }
   }
   for(const [w,h,scale,left] of [[320,268,470,true],[250,272,450,false],[780,700,1350,false]]){
     for(const yaw of [Math.PI-.15,0]){

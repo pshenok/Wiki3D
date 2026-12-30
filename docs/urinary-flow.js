@@ -226,10 +226,11 @@ export function urineLabel(stage,project,{w,h,scale,rot,left,topTools}){
   // In a narrow landscape pane the short Kidney and Ureter names
   // need less space than Bladder. Drop the kidney label below its
   // outer edge when the line would otherwise end inside the organ.
-  const reserve=!left&&w<240&&stage!==2?59:69
+  const narrow=!left&&w<185
+  const reserve=narrow?(stage===2?55:48):!left&&w<240&&stage!==2?59:69
   if(room<clearance+reserve){
     const row=y+.065*scale+15
-    if(stage===0&&reserve===59&&room>=reserve&&row<=h-66)
+    if(stage===0&&reserve<=59&&room>=reserve&&row<=h-66)
       return {x,y,tx:w-reserve,ty:row}
     return null
   }
@@ -420,6 +421,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
       guide.setAttribute('display',tag?'inline':'none')
       if(tag){
         const {x,y,tx,ty}=tag
+        label.style.fontSize=!left&&view.w<185?'12px':''
         wave(tag,progress,left,view)
         const name=ui.urineLabels[stage]
         if(label.textContent!==name)label.textContent=name
