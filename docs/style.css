@@ -287,6 +287,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .latin{font-size:14px}
   .arm-count,.pupil-study>div{margin-top:6px}
 }
+@container octopus-article (max-height:220px) and (min-width:265px){
+  #article h2[tabindex]:has(~ .arm-count){display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin:has(+ .arm-count){display:inline;font-size:13px}
+  .arm-count{margin-top:4px;row-gap:5px}
+}
 @container octopus-article (max-width:225px){
   .pupil-study button{font-size:14px;gap:3px}
   .pupil-study svg{max-width:18%}

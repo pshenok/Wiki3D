@@ -501,8 +501,11 @@ export function create(){
         choices.hidden=!counting
         refresh(true,counting?0:bodyTime)
       }
-      const draw=(t,shown)=>{
-        row.hidden=shown!=='arms'&&!counting
+      // Keep the toggle in both views so stopping the count preserves
+      // keyboard focus. Announce manual choices without narrating a loop.
+      const draw=(t,shown,playing)=>{
+        const live=playing?'off':'polite'
+        if(number.getAttribute('aria-live')!==live)number.setAttribute('aria-live',live)
         const current=counting?armIndex(t):-1
         if(previous===current)return
         previous=current
