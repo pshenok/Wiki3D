@@ -285,6 +285,11 @@ function lobeName(name){
  const [side,,position]=lobes[name]
  return ui.lobeNames[position]+' '+ui.lobeLocation[side]
 }
+function compactLobeName(tip,key){
+ const [side,,position]=lobes[key]
+ tip.textContent=ui.lungSide[side]+'\n'+ui.lobeNames[position]+' '+ui.lobe
+ tip.classList.add('lobe-side')
+}
 function lobeAt([x,y]){
  if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
  // The complete shell shares the article key and can intercept taps
@@ -1321,6 +1326,19 @@ function hoverAt(pt,touch=false){
  tip.hidden=false
  tip.classList.remove('lobe-side')
  tip.textContent=lobes[key]?lobeName(key):A[key].name
+ // In landscape the left margin holds the zoom rail. Use the free
+ // space beside Overview so a held name leaves the fissures visible.
+ if(lobes[key]&&compactLandscape.matches){
+   const room=space.getBoundingClientRect().right-$('#home').getBoundingClientRect().right
+   compactLobeName(tip,key)
+   if(room>=tip.offsetWidth+5){
+     tip.style.left=(W-tip.offsetWidth-3)+'px'
+     tip.style.top='4px'
+     return
+   }
+   tip.classList.remove('lobe-side')
+   tip.textContent=lobeName(key)
+ }
  // Keep the full pair visible while comparing lobes. Check the highest
  // projected corner of each lobe again after a tilt, pan or zoom.
  if(lobes[key]&&!mobile.matches){
@@ -1348,9 +1366,7 @@ function hoverAt(pt,touch=false){
    if(W>=300&&W<=440&&H<=380){
      const right=pt[0]<W/2
      const ceiling=right?$('#reset').getBoundingClientRect().bottom-origin+6:top
-     const [side,,position]=lobes[key]
-     tip.textContent=ui.lungSide[side]+'\n'+ui.lobeNames[position]+' '+ui.lobe
-     tip.classList.add('lobe-side')
+     compactLobeName(tip,key)
      const last=floor-tip.offsetHeight
      if(last>=ceiling){
        tip.style.left=(right?W-tip.offsetWidth-5:5)+'px'
