@@ -23,7 +23,8 @@ import { A } from './sections.js'
 import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
-const locator=createLocator(space)
+// Keep the ring off neighboring coronary branches at phone scale.
+const locator=createLocator(space,()=>focus==='heart'&&selection?clamp(scale*.007,5,9):9)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={

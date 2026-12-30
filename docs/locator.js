@@ -6,7 +6,8 @@ export function locatePart(point,section,target,camera){
 }
 
 // Keep the caption still as the part moves. Only the leader and ring track it.
-export function createLocator(space){
+export function createLocator(space,radiusFor=()=>9){
+  let radius=9
   const el=document.createElement('div')
   el.className='locator'
   el.hidden=true
@@ -26,7 +27,12 @@ export function createLocator(space){
   function pointAt(x,y,w,h){
     el.hidden=!(x>=0&&x<=w&&y>=0&&y<=h)
     if(el.hidden)return
-    if(x===lastX&&y===lastY&&w===width&&h===height)return
+    const nextRadius=radiusFor()
+    if(nextRadius===radius&&x===lastX&&y===lastY&&w===width&&h===height)return
+    if(nextRadius!==radius){
+      radius=nextRadius
+      ring.setAttribute('r',radius)
+    }
     lastX=x
     lastY=y
     if(w!==width||h!==height){
@@ -59,8 +65,8 @@ export function createLocator(space){
     line.style.display=label.hidden?'none':''
     line.setAttribute('x1',cx)
     line.setAttribute('y1',cy)
-    line.setAttribute('x2',x+9*dx/(d||1))
-    line.setAttribute('y2',y+9*dy/(d||1))
+    line.setAttribute('x2',x+radius*dx/(d||1))
+    line.setAttribute('y2',y+radius*dy/(d||1))
     ring.setAttribute('cx',x)
     ring.setAttribute('cy',y)
   }
