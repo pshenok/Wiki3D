@@ -553,15 +553,15 @@ function updateBowel(panel){
  const value=slider.valueAsNumber
  slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
  panel.querySelector('span').textContent=value+'%'
- bowelOpacity(items,value)
+ const visibilityChanged=bowelOpacity(items,value)
  const note=article.querySelector('.detail-note')
  bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
- if(inBody&&focus==='colon'){
-   if(value===0){anchor=null;locator.select('')}
-   else if(!anchor){
-     anchor=surfacePoint(items,focus,locatorHints[focus]||spots[focus])
-     locator.select(A[focus].name)
-   }
+ // At zero the only highlighted loops belong to the small intestine.
+ // Find a new surface point only when the colon disappears or returns.
+ if(inBody&&focus==='colon'&&visibilityChanged){
+   const target=value===0?'small':focus
+   anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
+   locator.select(A[target].name)
  }
  const copy=article.querySelector('.copyLink')
  const base=studySuffix(focus,selection,inBody&&sex)

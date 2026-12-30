@@ -8,7 +8,7 @@ export const ui = {
   biliaryView:'Compare liver and gallbladder',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineNote:'The {colon} frames the loops of the {small}.',
-  intestineHidden:'The {colon} is hidden. Move the slider right to reveal it.',
+  intestineHidden:'Slide right to reveal the {colon} around the {small}.',
   intestineInside:'Rotate to see the {small} through the {colon}.',
   kidneyStart:'Kidneys', bladderEnd:'Bladder', urinePosition:'Position along the ureters from kidneys to bladder',
   traceUrine:'Trace urine', resumeUrine:'Resume', replayUrine:'Replay',

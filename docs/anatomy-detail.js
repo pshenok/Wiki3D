@@ -296,11 +296,14 @@ export function bowelStudy(hash,key){
 }
 
 export function bowelOpacity(parts,value){
+  let visibilityChanged=false
   for(const part of parts){
     if(part.key!=='colon'||!part.cutaway)continue
+    if((part.style[2]===0)!==(value===0))visibilityChanged=true
     part.style[2]=value/100
     part.style[3]=value===100?0:1
   }
+  return visibilityChanged
 }
 
 // Draw the smaller organ first so it stays visible through the larger one.

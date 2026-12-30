@@ -566,8 +566,10 @@ for(const key of ['small','colon']){
   assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
   assert.notEqual(pair[0].style[1],pair[1].style[1])
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
-  for(const value of [0,61,100,28]){
-    bowelOpacity(cut,value)
+  // Only crossing zero needs a new in-body landmark.
+  for(const [value,changed] of [[0,true],[61,true],[100,false],[28,false]]){
+    assert.equal(bowelOpacity(cut,value),changed)
+    assert.equal(bowelOpacity(cut,value),false)
     assert.deepEqual(cut[1].style.slice(2),[value/100,value===100?0:1])
     assert.deepEqual(cut[0].style,pair[0].style)
     for(const sex of [undefined,'female','male']){
