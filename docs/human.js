@@ -843,6 +843,13 @@ function size(){
  }
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
+ // In landscape the zoom rail can cover the outer fissures. Shift the
+ // fitted view just enough to clear it, keeping both lungs at one scale.
+ const fitLungs=focus==='lungs'&&!inBody&&!breath?.active&&compactLandscape.matches
+ if(fitLungs){
+   const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+   cx+=clamp(edge+8-W*.16,0,W*.09)
+ }
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
@@ -855,7 +862,7 @@ function size(){
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
-   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
+   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys'||fitLungs)){
      const top=space.getBoundingClientRect().top
      const bottom=$('#bar').getBoundingClientRect().top-top-6
      // The tall combined view fits beside Overview. The pair can overlap it.
