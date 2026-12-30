@@ -269,6 +269,13 @@ for(const w of [320,360,390])for(const h of [218,220,234,250,275,299]){
     assert.ok(Math.min(dx,w-dx)>34&&dy+63*factor<h-6)
   }
 }
+// The narrow landscape viewer shares its lower edge with Guides.
+for(const w of [249,250,295,319])for(const sign of [-1,1]){
+  const {factor,dx,dy}=jawInset(w,272,jawMotion.scale(w,272,true),sign,true)
+  assert.ok(factor>=.7&&dy+63*factor<266)
+  assert.ok(Math.abs(dx-w/2)-46*factor>54)
+  assert.ok(Math.min(dx,w-dx)>46*factor)
+}
 assert.ok(jawInset(320,194,490,1).factor<.7)
 // On a 320 × 480 phone the open chin used to touch the Guides bar.
 for(const h of [194,203,235,267,361]){

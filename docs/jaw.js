@@ -137,7 +137,12 @@ export function glideArrow(progress){
 
 // A short phone still has space beside Guides for the magnified joint.
 // Keep the circle below the zoom buttons and its caption clear of the bar.
-export function jawInset(w,h,scale,sign){
+export function jawInset(w,h,scale,sign,compactLandscape=false){
+  // In split view the tools sit above the skull. Tuck the diagram
+  // beside Guides on either side, including a 480 px wide phone.
+  if(compactLandscape&&w>=249&&w<320&&h>=250){
+    return {factor:.7,dx:sign>0?w-37:37,dy:h-54}
+  }
   const compact=w>=320&&h>=218
   const factor=Math.min(1.4,w/420,Math.max(compact ? .7 : 0,h/335))
   const reach=Math.max(compact?110:0,scale*.15)
@@ -206,7 +211,7 @@ function jawGuide(viewer,sex){
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress,rot,w,h}){
+    draw(project,scale,{progress,rot,w,h,compactLandscape}){
       const side=rot[6]
       const opacity=Math.min(1,Math.max(0,(Math.abs(side)-.45)*4))
       group.setAttribute('opacity',opacity)
@@ -222,7 +227,7 @@ function jawGuide(viewer,sex){
       const radius=Math.max(9,.012*scale)
       const start=project([x,pivot.y,pivot.z]),now=project([x,pose.y,pose.z])
       const sign=Math.sign(side)
-      const {factor,dx,dy}=jawInset(w,h,scale,sign)
+      const {factor,dx,dy}=jawInset(w,h,scale,sign,compactLandscape)
       const distance=Math.hypot(dx-now[0],dy-now[1])
       const show=factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
         sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor

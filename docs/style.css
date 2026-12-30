@@ -708,6 +708,12 @@ header #bodyReference{margin:0 auto;flex:none}
   #article .brain-parts button{min-height:34px}
   #article .brain-parts{margin-block:2px;gap:2px;padding:1px}
 }
+/* Leave the lower corners free for the jaw diagram in either profile. */
+@media(min-width:478px) and (max-width:760px) and (orientation:landscape) and (max-height:510px){
+  .reading:has(.chin-marker) .tools{top:6px;left:auto;right:calc(48% + 6px);transform:none}
+  .reading:has(.chin-marker) .stack{flex-direction:row}
+  .reading:has(.chin-marker) .stack hr{display:none}
+}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){
