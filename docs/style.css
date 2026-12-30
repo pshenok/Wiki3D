@@ -687,11 +687,15 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing .breath-end,.breathing>div>span{position:absolute;bottom:100%;right:0;height:44px}
   .breathing>div>span{right:47px;line-height:44px;width:auto}
   #article .breathing .breath-guides{padding-inline:6px}
-  .breathing>span{line-height:1.2}
+  .breathing>span{line-height:1.2;min-height:3.6em}
   .breathing>div+div,.breathing .breath-compare{margin-block:1px}
   .breath-compare small:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .breath-compare small[aria-hidden]{display:block;font-size:12px}
   .breath-compare button{flex:1}
+}
+/* Keep Resume, Back and Step on one row in the narrowest split view. */
+@container breath-article (max-width:143px){
+  .breathing{margin-inline:-9px}
 }
 .windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
 .dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
