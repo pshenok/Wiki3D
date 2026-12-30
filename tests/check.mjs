@@ -1528,9 +1528,9 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
   // regardless of draw order, including when viewing from behind.
   const lung=['lobe85','lobe86'].map((name,i)=>({...triangle('heart',.1*i,.2),name,key:'lungs'}))
   for(const parts of [lung,lung.slice().reverse()]){
-    assert.equal(pick(parts,view,0,0,'lobes'),'lobe86')
-    assert.equal(pick(parts,{...view,rot:[-1,0,0,0,1,0,0,0,-1]},0,0,'lobes'),'lobe85')
-    assert.equal(pick(parts,view,.3,0,'lobes'),'')
+    assert.equal(pick(parts,view,0,0,'parts'),'lobe86')
+    assert.equal(pick(parts,{...view,rot:[-1,0,0,0,1,0,0,0,-1]},0,0,'parts'),'lobe85')
+    assert.equal(pick(parts,view,.3,0,'parts'),'')
     assert.equal(pick(parts,view,0,0,'organs'),'lungs')
   }
   const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))

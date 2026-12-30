@@ -289,7 +289,7 @@ function lobeAt([x,y]){
  if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
  // The complete shell shares the article key and can intercept taps
  // along the fissures. Pick the nearest lobe on either side instead.
- return pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'lobes')
+ return pick(items.filter(d=>lobes[d.name]),view,(x-cx)/scale,(H/2-y)/scale,'parts')
 }
 function lungYaw(side){
  return side==='l'?-1.32:side==='r'?1.32:angles('lungs')
