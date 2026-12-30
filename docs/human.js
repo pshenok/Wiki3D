@@ -1,6 +1,7 @@
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
+import {onSeekLimit} from './lesson-slider.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
@@ -497,6 +498,7 @@ function detailControls(){
    // shadows. Use the lighter preview only while dragging or repeating.
    let previousInput=-Infinity
    slider.onpointerdown=()=>{if(autoplay)spin(false)}
+   onSeekLimit(slider,slider.onpointerdown)
    slider.oninput=event=>{
      slider.dataset.opacity=slider.value
      if(slider.matches(':active')||event.timeStamp-previousInput<settleDelay)previewMotion()
