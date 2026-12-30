@@ -367,6 +367,18 @@ export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overvi
 // On large screens keep the section and its caption together as the
 // leader follows the bite. Reserve room for the arrows on both sides.
 export function throatDetail(origin,width,x,y,layout){
+  if(x<0||x>layout.w||y<0||y>layout.h)return null
+  // In the narrowest landscape pane the last bend moves underneath
+  // the name. Keep the cutaway still and carry the name below the bite.
+  if(layout.compactLandscape){
+    const tx=layout.w-width-5,cx=layout.w-32
+    const cy=Math.max((layout.overview?.bottom??43)+23,origin[1]-12)
+    const ty=y+23
+    if(tx<origin[0]+26&&tx>=53&&cx-x>=38&&x>=53&&y>=0&&
+       cy+30<=ty&&ty+8<=layout.h-47){
+      return {center:[cx,cy],scale:1,label:{tx,ty,side:1},below:true}
+    }
+  }
   const label=foodLabel(origin[0],origin[1],width,1,layout,true)
   if(!label)return null
   const {tx,ty,side}=label
@@ -551,6 +563,10 @@ function foodGuide(viewer){
       row.setAttribute('y',ty+5+(i-(count-1)/2)*16)
     })
     // Start beside the bite so the connecting line clears the pinch arrows.
+    if(detail?.below){
+      leader.setAttribute('d','M'+x+','+y+'L'+(tx+12)+','+(ty-9))
+      return
+    }
     const elbow=detail?.label?'H'+(x+side*Math.min(32,Math.abs(tx-x)-13)):''
     leader.setAttribute('d','M'+x+','+y+elbow+'L'+(tx-side*13)+','+ty+'H'+(tx-side*5))
   }}

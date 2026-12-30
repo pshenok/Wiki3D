@@ -945,6 +945,17 @@ assert.deepEqual(digestion.steps.map(s=>s.organ),[
   assert.equal(throatDetail([198,94],78,270,156,layout),null)
   assert.equal(throatDetail([198,94],78,198,156,{...layout,mobile:true}).scale,1)
 }
+// Follow the last bend without dropping the label or moving the section.
+for(const w of [167,177,187]){
+  const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  const origin=[w/2,75]
+  for(const [x,y] of [origin,[w/2,100],[w/2+10,141]]){
+    const detail=throatDetail(origin,74,x,y,layout)
+    assert.deepEqual(detail.center,[w-32,66])
+    assert.ok(detail.below&&detail.label.ty>=y+22&&detail.label.tx+74<=w-5)
+  }
+  assert.equal(throatDetail(origin,74,-5,100,layout),null)
+}
 // The wall widens around the bite and contracts just behind it.
 for(const t of [.12,.28])assert.equal(swallowInset(t),null)
 for(const t of [.14,.18,.22,.26,.18]){
