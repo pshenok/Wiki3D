@@ -203,6 +203,20 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.equal(through(new T.Vector3(0,-1,0)),0)
     assert.equal(through(p.clone().sub(new T.Vector3(0,2.3,0)).normalize()),id?0:-1)
   }
+  // At this angle arm 8 covers the end of arm 1. A tap just outside
+  // the silhouette should not jump to the hidden tip.
+  {
+    const mesh=limbs[0].children[0],n=mesh.geometry.parameters.radialSegments
+    const start=mesh.geometry.attributes.position.count-n-1
+    const center=point(mesh,start).lerp(point(mesh,start+n/2),.5).applyMatrix4(mesh.matrixWorld)
+    const direction=new T.Vector3(1,-.2,0).normalize()
+    const origin=center.addScaledVector(direction,-10)
+    assert.equal(octopus.pickArm(new T.Raycaster(origin,direction)),7)
+    origin.z-=.2
+    const near=new T.Raycaster(origin,direction)
+    assert.equal(octopus.pickArm(near),-1)
+    assert.equal(octopus.pickArm(near,.22),-1)
+  }
   const rest=limbs.map(tip),travel=limbs.map(()=>0)
   const pairWidth=cups=>{
     const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20

@@ -1,7 +1,7 @@
 import {patch,relief,pigmentControl,skinControl} from './skin.js'
 import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
-import {Color,ConeGeometry} from '../lib/three.module.min.js'
+import {Color,ConeGeometry,Raycaster} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
 import {tint,blend} from '../lib/animal-skin.js'
 const {sin,cos,PI}=Math
@@ -381,6 +381,14 @@ export function create(){
       opposite.fromBufferAttribute(attributes.position,start+n/2)
       tip.lerp(opposite,.5).applyMatrix4(mesh.matrixWorld)
       if(ray.ray.distanceToPoint(tip)>tolerance)continue
+      // A tap in empty space can be next to a tip hidden by another
+      // arm. Check the parallel sightline to the tip in this orthographic view.
+      const {origin,direction}=ray.ray
+      const depth=opposite.subVectors(tip,origin).dot(direction)
+      if(depth<ray.near||depth>ray.far)continue
+      const sight=new Raycaster(tip.addScaledVector(direction,-depth),direction,ray.near,depth)
+      const front=sight.intersectObjects(surfaces,false)[0]?.object.parent
+      if(front&&front!==arm&&front!==swivel[index].cups)continue
       if(selected!==-1)return -1
       selected=index
     }
