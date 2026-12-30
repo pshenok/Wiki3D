@@ -44,6 +44,11 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+const octopusResults = matches('octopuses', '', 'topics').slice(0, 20)
+assert.ok(
+  octopusResults.some(result => result.path === 'octopus'),
+  'Searching for octopuses should find the octopus model on the first page'
+)
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
   ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],
