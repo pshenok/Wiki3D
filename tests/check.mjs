@@ -667,6 +667,21 @@ for(const key of ['small','colon']){
           return b<=tag.y&&tag.y<=y&&Math.abs(tag.x-a-(x-a)*(tag.y-b)/(y-b))<1e-6
         })))
       }
+      if(w===250){
+        // Pan each organ under the horizontal toolbar. The ureter leader
+        // must follow the tube down to the new label row.
+        for(const stage of [0,1,2]){
+          const original=urineLabel(stage,screen,view)
+          const shifted=p=>{
+            const [x,y]=screen(p)
+            return [x,y-original.y+42]
+          }
+          const tag=urineLabel(stage,shifted,{...view,topTools:true})
+          assert.equal(tag.ty,68)
+          if(stage===1)assert.equal(tag.y,tag.ty)
+          assert.equal(urineLabel(stage,shifted,view).ty,42)
+        }
+      }
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){

@@ -188,13 +188,15 @@ const landmarks=[
   [urinePoint(0,.5),urinePoint(1,.5)],
   [[0,.887,.013]]
 ]
-export function urineLabel(stage,project,{w,h,scale,rot,left}){
+export function urineLabel(stage,project,{w,h,scale,rot,left,topTools}){
   if(Math.abs(rot[8])<.8||Math.abs(rot[7])>.4)return null
   const sign=left?-1:1
   const points=landmarks[stage].map(project)
   const side=points.length===2&&sign*(points[1][0]-points[0][0])>0?1:0
   let [x,y]=points[side]
-  const ty=Math.max(left?68:20,Math.min(h-66,y))
+  // Landscape phones can have a horizontal zoom bar above right-hand
+  // labels. Use the same clear row as the portrait Overview button.
+  const ty=Math.max(left||topTools?68:20,Math.min(h-66,y))
   if(stage===1&&ty!==y){
     // Intersect the projected tube with the nearest clear label row.
     // Extending a leader to the cropped midpoint can cross Overview.
