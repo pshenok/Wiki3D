@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,mixLens,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -815,6 +815,24 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.radius,0)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
+}
+// The moving bite stays connected to a stationary lens at phone scale.
+for(const [w,h] of [[187,272],[320,194],[390,362]]){
+  const layout={w,h,mobile:true,compactLandscape:w===187,overview:{right:115,bottom:43}}
+  const scale=digestion.scale(w,h)
+  const project=([x,y])=>[w/2+x*scale,h/2+(1.16-y)*scale]
+  let center
+  for(let i=29;i<43;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const label=stomachLabel(project,60,layout,scale,x,y)
+    assert.ok(label.tx>x&&label.ty<y)
+    const lens=mixLens(label,60,x,y,layout)
+    assert.ok(lens)
+    center??=lens
+    assert.deepEqual(lens,center)
+  }
+  assert.equal(stomachLabel(project,60,layout,scale,-1,100),null)
+  assert.equal(stomachLabel(project,60,layout,scale*3,100,100),null)
 }
 // The magnified flecks stay above the name and clear of the bite,
 // Overview and zoom tools even when the reader pans to an edge.
