@@ -307,11 +307,25 @@ export function create(){
   // Test the nearest surface, so a toe behind the ankle cannot win.
   // Pairs share pad materials. The claws share one mesh, so match
   // their lateral position to the three tips in anatomical order.
-  function pickToe(ray){
+  const tipPoint=new T.Vector3()
+  function pickToe(ray,tolerance=0){
     const hit=ray.intersectObjects(legs.children,false)[0]
-    if(!hit)return 0
-    const point=legs.worldToLocal(hit.point)
     const foot=pointers.find(p=>p.side===Math.sign(footView.center[2]))
+    if(!hit){
+      // A claw ends at a single vertex. Accept a near miss only on
+      // empty space and only when it points to one unambiguous tip.
+      if(!tolerance)return 0
+      const radius=Math.min(.08,tolerance)
+      let choice=0
+      for(const [i,tip] of foot.order.entries()){
+        tipPoint.fromArray(tip).applyMatrix4(legs.matrixWorld)
+        if(ray.ray.distanceSqToPoint(tipPoint)>radius*radius)continue
+        if(choice)return 0
+        choice=i+1
+      }
+      return choice
+    }
+    const point=legs.worldToLocal(hit.point)
     if(Math.sign(point.z)!==foot.side)return 0
     const {material}=hit.object
     if(material!==footClaw)return digits.legs.indexOf(material)+1
@@ -395,7 +409,7 @@ export function create(){
       }
       draw.pickButton=ray=>{
         if(choices.hidden)return
-        const toe=pickToe(ray)
+        const toe=pickToe(ray,ray.params.Points.threshold)
         if(toe)return choices.children[3-toe]
       }
       return draw

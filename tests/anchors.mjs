@@ -448,6 +448,11 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       for(const offset of [.065,.22]){
         assert.equal(rex.pickToe(downAt(tip.x+offset,tip.z)),tip.z<0?step%4:0)
       }
+      const near=downAt(tip.x-.03,tip.z)
+      assert.equal(rex.pickToe(near),0)
+      assert.equal(rex.pickToe(near,.04),tip.z<0?step%4:0)
+      assert.equal(rex.pickToe(near,.02),0)
+      assert.equal(rex.pickToe(downAt(tip.x-.1,tip.z),1),0)
       // Leave the whole ring in frame, including the two side claws.
       if(tip.z<0){
         ring.updateWorldMatrix(true,false)

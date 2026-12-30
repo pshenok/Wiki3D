@@ -347,6 +347,8 @@ export async function mount({$,openPart,icon,setPressed}){
   function pick(e){
     if(focus&&(!diagram?.pickButton||wholeModel&&!diagram.pickInWhole))return ''
     const box=space.getBoundingClientRect()
+    // Point targets use a screen-space allowance independent of zoom.
+    if(focus)ray.params.Points.threshold=(e.pointerType==='touch'?9:2)/zoom
     mouse.set((e.clientX-box.left)*2/width-1,1-(e.clientY-box.top)*2/height)
     ray.setFromCamera(mouse,camera)
     return focus?diagram.pickButton(ray):hitTarget(ray)
