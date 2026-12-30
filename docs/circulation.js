@@ -241,7 +241,7 @@ function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
  group.setAttribute('display','none')
- group.innerHTML='<g/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO₂</text>'
+ group.innerHTML='<g/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO<tspan font-size="10" dy="3">2</tspan></text>'
  svg.append(group)
  const [shaft,dot,label]=group.children
  const arrow=exchangeArrow(shaft,'#94f7ee')
@@ -447,7 +447,7 @@ function routeGuide(viewer){
  svg.innerHTML='<path stroke="#071524" stroke-width="5"/><path stroke="#ffd581" stroke-width="2" stroke-dasharray="4 4"/><path stroke="#fff" stroke-width="3"/><path fill="#ffdf83" stroke="#071524" stroke-width="1.8"/>'
  const cell=viewer.querySelector('.blood-cell')
  const oxygen=document.createElement('span')
- oxygen.textContent='O₂'
+ oxygen.innerHTML='O<sub>2</sub>'
  oxygen.hidden=true
  cell.append(oxygen)
  viewer.insertBefore(svg,cell)
