@@ -210,6 +210,7 @@ function jawGuide(viewer,sex){
           <circle r="46" fill="#102338" stroke="#ffda87" stroke-opacity=".65"/>
           <g>
             <path d="M14 -20L3 21" stroke="#95b2c5" stroke-width="2" stroke-dasharray="3 5"/>
+            <circle cx="14" cy="-20" r="11" stroke="#ffda87" stroke-width="1.5" stroke-dasharray="2 4"/>
             <path stroke="#ffda87" stroke-width="2.5"/>
             <g>
               <path d="M0 0V42" stroke="#5dd6ce" stroke-width="11"/>
@@ -217,7 +218,6 @@ function jawGuide(viewer,sex){
               <circle r="9" fill="#142839" stroke="#ffda87" stroke-width="3"/>
               <circle r="3" fill="#ffda87"/>
             </g>
-            <circle cx="14" cy="-20" r="11" stroke="#ffda87" stroke-width="1.5" stroke-dasharray="2 4"/>
             <path d="M-12 0H12M6 -6L12 0L6 6" stroke="#ffda87" stroke-width="3" stroke-linejoin="round"/>
           </g>
           <text y="63" fill="#ffda87" font-size="15" text-anchor="middle">Jaw joint</text>
@@ -229,7 +229,7 @@ function jawGuide(viewer,sex){
   const [rest,edge,ring,guide,detail]=group.children
   const [leader,dial]=detail.children
   const diagram=dial.children[1],slide=diagram.lastElementChild
-  const [,trail,lever]=diagram.children
+  const [,origin,trail,lever]=diagram.children
   const [path,link,arrow]=guide.children
   const connector=link.firstElementChild
   viewer.append(svg)
@@ -266,6 +266,9 @@ function jawGuide(viewer,sex){
         detail.setAttribute('opacity',jointOpacity)
         // Trace the glide from the resting pivot, behind the solid ring.
         // This remains visible when the arrow stops at the open pause.
+        // Reveal the resting outline as the pivot clears it. Keep it
+        // behind the moving joint so its dashes never cross the center.
+        origin.setAttribute('opacity',Math.min(1,Math.hypot(x-14,y+20)/11))
         trail.setAttribute('d',`M14 -20L${x} ${y}`)
         const glide=glideArrow(progress)
         slide.setAttribute('opacity',glide.opacity)
