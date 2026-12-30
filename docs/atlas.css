@@ -259,3 +259,11 @@ h1{max-width:6.4em;text-wrap:balance}
   #article .latin:has(+ .pulley-travel){display:inline;font-size:13px}
   .pulley-travel{margin:4px 0;font-size:14px}
 }
+/* Keep the comparison and its explanation together on short screens. */
+@media(max-width:460px) and (max-height:380px) and (orientation:landscape){
+  .reading #article:has(.pulley-travel){padding-inline:9px}
+  #article:has(.pulley-travel) .article-controls{padding-block:0}
+  #article:has(.pulley-travel) h2[tabindex]{font-size:19px;margin:0}
+  #article .latin:has(+ .pulley-travel){font-size:13px;line-height:17px}
+  .pulley-travel div{grid-template-columns:3.75em 1fr 2.25em}
+}
