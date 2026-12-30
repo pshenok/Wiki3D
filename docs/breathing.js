@@ -116,7 +116,7 @@ export function breathingControls(article,icon,initialBranches,change){
  compare.className='breath-compare'
  compare.setAttribute('role','group')
  compare.setAttribute('aria-label','Compare airflow at the same lung size')
- compare.innerHTML='<small></small><button>Inhale</button><button>Exhale</button>'
+ compare.innerHTML='<small></small><small aria-hidden="true"></small><button>Inhale</button><button>Exhale</button>'
  box.append(compare)
  const [inhale,exhale]=compare.querySelectorAll('button')
  inhale.onclick=()=>seek(compareBreath(phase,false))
@@ -137,7 +137,10 @@ export function breathingControls(article,icon,initialBranches,change){
    compare.hidden=!active
    const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
    const hint=comparisonLabel(phase)
-   if(compare.firstElementChild.textContent!==hint)compare.firstElementChild.textContent=hint
+   if(compare.firstElementChild.textContent!==hint){
+     compare.firstElementChild.textContent=hint
+     compare.children[1].textContent=direction?'At '+percent+'%':'Halfway'
+   }
    if(comparison!==direction){
      comparison=direction
      inhale.setAttribute('aria-pressed',String(direction==='in'))
