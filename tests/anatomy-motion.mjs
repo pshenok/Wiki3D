@@ -826,17 +826,17 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
 }
-// On a 360px landscape phone both names stay above the loops even
+// On narrow landscape phones both names stay above the loops even
 // when the descending colon passes the lower edge of the label area.
-{
-  const layout={w:187,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+for(const w of [166,167,177,187]){
+  const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
   const scale=digestion.scale(layout.w,layout.h)
-  const project=([x,y])=>[93.5+x*scale,136+(1.16-y)*scale]
+  const project=([x,y])=>[w/2+x*scale,136+(1.16-y)*scale]
   let first
   for(let i=43;i<90;i++){
     const [x,y]=project(foodPoint(i/100))
     const label=bowelLabel(project,61,layout,scale,x,y)
-    assert.ok(label&&label.tx+61<=182&&label.ty-16>=50&&label.ty+16<y)
+    assert.ok(label&&label.tx+61<=w-5&&label.ty-16>=50&&label.ty+16<y-20)
     first??=label
     assert.deepEqual(label,first)
   }

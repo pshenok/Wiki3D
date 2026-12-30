@@ -351,7 +351,9 @@ export function bowelLabel(project,width,layout,scale,x,y){
   if(!compactLandscape||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
   const {right,top}=routeCorner(project,bowelBends)
   const tx=w-width-5,ty=top-39
-  if(tx>=right+26||tx<right||ty-16<(overview?.bottom??43)+7||ty+16>h-47)return null
+  // The caption is above the entire route. On a split phone screen
+  // its left edge can safely extend over the outermost bend.
+  if(tx>=right+26||tx<right-14||ty-16<(overview?.bottom??43)+7||ty+16>h-47)return null
   return {tx,ty,side:1}
 }
 // The four flecks inside the bite can be just two pixels wide on a phone.
