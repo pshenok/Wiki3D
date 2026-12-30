@@ -157,6 +157,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-label>*{filter:drop-shadow(0 1px 2px #07121f)}
 .beat-arrow{position:absolute;top:0;left:0;width:24px;height:24px;filter:drop-shadow(0 1px 2px #07121f)}
 .beat-arrow svg{display:block;fill:none;stroke:white;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* Let the artery view take its own row when the heart panel is narrow. */
+.anatomy-detail:has([data-detail="isolated"]){flex-wrap:wrap}
+@container heart-article (max-width:176px){
+  .anatomy-detail button{font-size:13px}
+  .anatomy-detail [data-detail="trace"]{flex-grow:1.9}
+}
 .heartbeat{margin-top:16px;font-size:14px}
 .beat-controls{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
