@@ -291,21 +291,30 @@ export function chewing(t){
   const height=Math.min(gap/2,6-3*split)
   return {gap,height,spacing:2+7*split,radius:7-3.5*split,opacity:Math.min(1,(.10-t)/.02)}
 }
+// Fit the fully open jaw once so the teeth stay fixed while chewing.
+export function chewingInset({tx,ty,side},width,{w,h,mobile,compactLandscape}){
+  const x=tx+side*width/2
+  const top=ty+14
+  const right=mobile&&!compactLandscape&&top<137?w-52:w
+  const left=compactLandscape?50:0
+  const bottom=h-(compactLandscape?47:68)
+  const scale=Math.min(mobile?1.6:2,(x-left)/17,(right-x)/17,(bottom-top)/38)
+  return scale>=1?{x,y:top+8*scale,scale}:null
+}
 function chewingGuide(callout){
   const group=document.createElementNS(callout.namespaceURI,'g')
   const teeth='<path fill="#fff7e5" stroke="#132536" stroke-width="1.3" d="M-15 0V-6Q-10 -10 -5 -6V0Q-10 4 -15 0ZM-5 0V-6Q0 -10 5 -6V0Q0 4 -5 0ZM5 0V-6Q10 -10 15 -6V0Q10 4 5 0Z"/>'
   group.innerHTML=teeth+teeth+'<g fill="#ffb52e">'+('<ellipse/>').repeat(3)+'</g>'
   callout.append(group)
   const [,lower,pieces]=group.children
-  return (progress,{tx,ty,side},width,{w,h,mobile,compactLandscape})=>{
+  return (progress,label,width,layout)=>{
     const state=chewing(progress)
-    const x=tx+side*width/2,y=ty+22
-    const nearTools=mobile&&!compactLandscape&&y-10<137
-    const visible=state&&x>=17&&x<=w-(nearTools?72:17)&&y+30<h-(compactLandscape?47:68)
-    group.setAttribute('display',visible?'inline':'none')
-    if(!visible)return
+    const inset=state&&chewingInset(label,width,layout)
+    group.setAttribute('display',inset?'inline':'none')
+    if(!inset)return
+    const {x,y,scale}=inset
     const {gap,height,spacing,radius,opacity}=state
-    group.setAttribute('transform','translate('+x+' '+y+')')
+    group.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')')
     group.setAttribute('opacity',opacity)
     lower.setAttribute('transform','translate(0 '+(gap+4)+') scale(1 -1)')
     for(const [i,piece] of Array.from(pieces.children).entries()){

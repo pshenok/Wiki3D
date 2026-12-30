@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -782,6 +782,21 @@ export function checkSwallowMesh(vertices,indices){
   }
   assert.deepEqual(foodPoint(.08),mouth[1])
   assert.ok(foodPoint(.1)[1]<mouth[2][1])
+  // Size the diagram for the open jaw, including at the end of a chew.
+  for(const layout of [
+    {w:320,h:194,mobile:true},{w:167,h:272,mobile:true,compactLandscape:true},
+    {w:800,h:720,mobile:false}
+  ]){
+    const {w,h,mobile,compactLandscape}=layout
+    const label=foodLabel(w/2,58,46,1,layout)
+    const {x,y,scale}=chewingInset(label,46,layout)
+    assert.ok(scale>1&&scale<=(mobile?1.6:2))
+    assert.ok(x-17*scale>=(compactLandscape?50:0))
+    assert.ok(x+17*scale<=w-(mobile&&!compactLandscape?52:0))
+    assert.ok(y-8*scale>=label.ty+13)
+    assert.ok(y+30*scale<=h-(compactLandscape?47:68))
+    assert.equal(chewingInset({...label,ty:h-65},46,layout),null)
+  }
   const paused=chewing(.02)
   assert.equal(paused.gap,5)
   assert.equal(chewing(.06).gap,5)
