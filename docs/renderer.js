@@ -434,7 +434,12 @@ function nearest(items,o,dir,layer,background) {
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2
     for(let k=0;k<3;k++){
-      let d=dir[k]||.000001
+      const d=dir[k]
+      // A parallel ray on a box face stays on that face at every depth.
+      if(d===0){
+        if(o[k]<part.min[k]||o[k]>part.max[k])continue outer
+        continue
+      }
       const m=(part.min[k]-o[k])/d, M=(part.max[k]-o[k])/d
       start=Math.max(start,Math.min(m,M));end=Math.min(end,Math.max(m,M))
       if(start>end)continue outer

@@ -313,7 +313,7 @@ export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[])
     for(const box of controls){
       if(x>box.left-12&&x<box.right+12&&y>box.top-12&&y<box.bottom+12)return
     }
-    const slot=target==='small'?0:Math.floor(x*3/w)+3*Math.floor(y*3/h)
+    const slot=target==='small'?0:Math.floor(x*12/w)+12*Math.floor(y*12/h)
     const distance=(x-w/2)**2+(y-h/2)**2
     // A restored colon can sit behind the small intestine. Try the
     // closest surface in each region, then check which organ is in front.
@@ -329,7 +329,9 @@ export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[])
   }
   if(target==='small')return candidates[0]?.point??anchor
   const pair=parts.filter(d=>d.key==='small'||d.key==='colon')
-  for(const candidate of candidates.filter(Boolean).sort((a,b)=>a.distance-b.distance)){
+  // Bound ray tests even when the entire colon is hidden.
+  const nearest=candidates.filter(Boolean).sort((a,b)=>a.distance-b.distance)
+  for(const candidate of nearest.slice(0,32)){
     if(pick(pair,view,candidate.u,candidate.t,'organs')===target)return candidate.point
   }
   return anchor

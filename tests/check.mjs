@@ -576,6 +576,19 @@ for(const key of ['liver','gallbladder']){
   const restored=z=>bowelLandmark([patch('colon',0),cover(z)],view,50,160,320,194,outside,'colon')
   assert.equal(restored(1),outside)
   assert.deepEqual([...restored(-1)],[0,1,0])
+  // Two folds share the middle third of the screen. Only the deeper
+  // fold on the right is visible through the gap in the small intestine.
+  function fold(key,x,z,size){
+    const part=patch(key,z)
+    for(let i=0;i<part.vertices.length;i+=7){
+      part.vertices[i]=x+size*part.vertices[i]
+      part.vertices[i+1]*=size
+    }
+    return part
+  }
+  const folds=[fold('colon',-.75,.5,.125),fold('colon',.75,0,.125),fold('small',-.75,1,.25)]
+  const visible=bowelLandmark(folds,view,50,160,320,194,outside,'colon')
+  assert.ok(visible[0]>0&&visible[0]<1)
 }
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
