@@ -124,6 +124,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .anatomy-detail:has(+ .egg-context) button:nth-child(4){flex-basis:100%}
 }
 @media(max-width:430px) and (orientation:landscape){
+  /* Leave enough room for adjacent touch targets without adding a row. */
+  .anatomy-detail:has(+ .pelvic-key) button{min-width:40px;font-size:13px}
+  .anatomy-detail.vessel-regions button{padding-inline:3px}
+  .anatomy-detail.vessel-regions button:first-child{min-width:40px}
   .anatomy-detail.brain-parts{display:flex}
   .anatomy-detail:has(:is([data-detail=inside],[data-detail=trace],[data-detail=airways])) button:last-child{
     flex-basis:100%
