@@ -44,6 +44,18 @@ function shadeFoot(mesh,pad){
   material.userData.literalRGB=true
 }
 
+// The near leg is built first. Matching pads and claws share batches,
+// while each thigh and ankle is a separate mesh. Limit both drawing and
+// ray hits to the same triangles without duplicating the foot geometry.
+export function focusFoot(legs,close){
+  for(const {geometry:g,name} of legs.children){
+    const count=name==='hind limb'
+      ?(g.attributes.position.getZ(0)<0?g.index.count:0)
+      :g.index.count/2
+    g.setDrawRange(0,close?count:Infinity)
+  }
+}
+
 // Orbit the forward foot itself so its claws stay in view when turned.
 export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
@@ -277,6 +289,7 @@ export function create(){
   // advance the jaw nor skip the first digit when the article opens.
   const times={arms:0,legs:0,jaws:0}
   function timeForView(t,from,to){
+    if(from==='legs')focusFoot(legs,false)
     const track=id=>digits[id]?id:'jaws'
     times[track(from)]=t
     return times[track(to)]
@@ -343,8 +356,9 @@ export function create(){
         views.hidden=note.hidden=shown!=='legs'
         const focused=orbitCenter()===footView.center
         choices.hidden=views.hidden||!focused
-        if(views.hidden)return
+        if(views.hidden){close=undefined;return}
         if(close!==focused){
+          focusFoot(legs,focused)
           close=focused
           // The full legs shrink each toe to a few pixels on a phone.
           // Enlarge only the markers, keeping them clear of adjacent toes.
@@ -352,8 +366,7 @@ export function create(){
           views.firstChild.setAttribute('aria-pressed',String(!close))
           views.lastChild.setAttribute('aria-pressed',String(close))
         }
-        // The far foot can peek in beside the zoom buttons. Keep its
-        // gold line and tip markers together with its ring.
+        // Hide the far foot’s markers along with its geometry.
         if(focused)for(const {pointer,guide,side} of pointers){
           if(side!==Math.sign(footView.center[2]))pointer.visible=guide.visible=false
         }

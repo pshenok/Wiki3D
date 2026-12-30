@@ -342,7 +342,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each forward claw meets a toe pad along a closed ring. The close-up
 // frames all three tips and shows the extra reach of the middle toe.
 {
-  const {create,footView}=await import('../docs/trex/index.js')
+  const {create,footView,focusFoot}=await import('../docs/trex/index.js')
   const rex=create()
   // Each count resumes independently, even via the whole-model toggle.
   const bite=1.25*rex.interval
@@ -362,6 +362,17 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   camera.lookAt(target)
   camera.updateMatrixWorld()
   const parts=rex.targets.legs.children
+  // Every visible triangle must belong to the same foot as the quiz.
+  // Reopening the whole animal restores both legs, even after a zoom.
+  focusFoot(rex.targets.legs,true)
+  for(const {geometry:g} of parts){
+    const {count}=g.drawRange
+    assert.equal(count%3,0)
+    assert.ok(g.index.array.every((vertex,i)=>
+      (g.attributes.position.getZ(vertex)<0)===(i<count)))
+  }
+  rex.timeForView(0,'legs','')
+  assert.ok(parts.every(m=>m.geometry.drawRange.count===Infinity))
   const vertices=m=>{
     const p=m.geometry.attributes.position
     return Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
