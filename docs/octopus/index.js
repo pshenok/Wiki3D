@@ -1,3 +1,4 @@
+import {onSeekLimit} from '../lesson-slider.js'
 import {patch,relief,pigmentControl,skinControl} from './skin.js'
 import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
@@ -428,6 +429,10 @@ export function create(){
       // Keep the track still when the caption wraps during a drag.
       row.before(scrub)
       const slider=scrub.querySelector('input')
+      // Freeze the actual frame even when the thumb is already at Settled.
+      let frame=0
+      slider.onpointerdown=()=>refresh(true,frame)
+      onSeekLimit(slider,slider.onpointerdown)
       slider.oninput=()=>refresh(true,responseTime(previous,slider.valueAsNumber))
       const opening=row.querySelector('svg').lastElementChild
       let previous,lastOpening
@@ -437,6 +442,7 @@ export function create(){
         panel.classList.toggle('close-eye',shown==='eyes')
         // Light changes first. Describe the response until the aperture
         // reaches its resting shape, including when paused mid-change.
+        frame=t
         const {dim:low,openness}=pupilFrame(t)
         const percent=responsePercent(t)
         if(slider.valueAsNumber!==percent)slider.value=percent
