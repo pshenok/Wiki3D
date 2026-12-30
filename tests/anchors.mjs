@@ -86,7 +86,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,armKey,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
+  for(let i=0;i<8;i++){
+    assert.equal(armKey(i,'ArrowRight'),i===7?0:i+1)
+    assert.equal(armKey(i,'ArrowLeft'),i===0?7:i-1)
+    for(const key of ['ArrowUp','ArrowDown'])assert.equal(armKey(i,key),i<4?i+4:i-4)
+    assert.equal(armKey(i,'Home'),0)
+    assert.equal(armKey(i,'End'),7)
+    for(const key of ['Tab','Enter','Escape',' '])assert.equal(armKey(i,key),undefined)
+  }
   const octopus=create()
   // Preserve both paused stages and fractional progress across articles.
   const switchArticle=octopus.timeForArticle

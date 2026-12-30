@@ -129,6 +129,16 @@ export function armIndex(t){
   return Math.floor(t/interval)%8
 }
 
+// Left and right follow the ring. Up and down switch rows in the
+// four-column picker without changing the column.
+export function armKey(index,key){
+  if(key==='ArrowRight')return (index+1)%8
+  if(key==='ArrowLeft')return (index+7)%8
+  if(key==='ArrowUp'||key==='ArrowDown')return (index+4)%8
+  if(key==='Home')return 0
+  if(key==='End')return 7
+}
+
 // Preserve the mottling and restore the exact original colors on exit.
 function armHighlight(limb){
   const geometry=limb.geometry,skin=geometry.attributes.color
@@ -496,6 +506,17 @@ export function create(){
         choices.append(button)
         return button
       })
+      choices.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home End')
+      choices.onkeydown=e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+        const index=buttons.indexOf(e.target)
+        if(index<0)return
+        const next=armKey(index,e.key)
+        if(next===undefined)return
+        e.preventDefault()
+        buttons[next].focus()
+        buttons[next].click()
+      }
       let previous=-1
       toggle.onclick=()=>{
         counting=!counting

@@ -310,6 +310,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .pupil-study svg{max-width:18%}
 }
 .arm-count button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;background:#193044}
+.arm-count button:focus-visible{outline-offset:2px}
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article:has(.grip){container:grip-article / size}
 .grip{margin:12px 0 0;color:#d7e9fa;font-size:15px;line-height:1.35}
