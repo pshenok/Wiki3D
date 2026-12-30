@@ -90,11 +90,11 @@ export function create(){
   // These marks compare the two widths without implying a measured scale.
   const marks=group()
   marks.name='Enamel widths'
-  const ink=paint(0x064664,{roughness:1})
+  const ink=paint(0x0059ae,{roughness:1,emissive:0x003678,emissiveIntensity:.55})
   for(const [a,b] of [[31,30],[8,8]]){
     const start=outer.getPoint(a/44),end=inner.getPoint(b/44)
     const offset=end.clone().sub(start).normalize().multiplyScalar(.085)
-    const line=(p,q)=>tube(marks,[[p.x,p.y,.041],[q.x,q.y,.041]],.026,ink,1,8)
+    const line=(p,q)=>tube(marks,[[p.x,p.y,.041],[q.x,q.y,.041]],.036,ink,1,8)
     line(start,end)
     for(const p of [start,end]){
       line({x:p.x-offset.y,y:p.y+offset.x},{x:p.x+offset.y,y:p.y-offset.x})
