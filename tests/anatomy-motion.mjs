@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,chewing,stomachLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -905,6 +905,17 @@ for(const [w,h] of [[250,272],[295,272],[340,327],[410,380]]){
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
   'Mouth','Esophagus','Stomach','Small intestine','Large intestine','Rectum'
 ])
+// Keep the cutaway still throughout a swallow, scaling down near the top.
+{
+  const layout={w:396,h:518,mobile:false,overview:{right:151,bottom:74}}
+  const detail=throatDetail([198,94],78,198,156,layout)
+  assert.equal(detail.scale,2)
+  assert.deepEqual(throatDetail([198,94],78,201,218,layout),detail)
+  assert.equal(throatDetail([198,76],78,198,156,layout).scale,1.5)
+  assert.equal(throatDetail([198,20],78,198,156,layout),null)
+  assert.equal(throatDetail([198,94],78,270,156,layout),null)
+  assert.equal(throatDetail([198,94],78,198,156,{...layout,mobile:true}).scale,1)
+}
 // The wall widens around the bite and contracts just behind it.
 for(const t of [.12,.28])assert.equal(swallowInset(t),null)
 for(const t of [.14,.18,.22,.26,.18]){

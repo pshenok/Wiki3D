@@ -335,6 +335,27 @@ export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overvi
   if(Math.hypot(cx-x,cy-y)<36)return null
   return [cx,cy]
 }
+// On large screens keep the section and its caption together as the
+// leader follows the bite. Reserve room for the arrows on both sides.
+export function throatDetail(origin,width,x,y,layout){
+  const label=foodLabel(origin[0],origin[1],width,1,layout,true)
+  if(!label)return null
+  const {tx,ty,side}=label
+  if(layout.mobile){
+    const center=mixLens({...label,ty:Math.max(57,ty)},width,x,y,layout)
+    return center&&Math.abs(center[0]-x)>43?{center,scale:1}:null
+  }
+  const cx=tx+side*width/2
+  if(side*(tx-x)<40)return null
+  for(const scale of [2,1.5,1]){
+    const height=20*scale,cy=ty-height-15
+    if(cy-height<5)continue
+    const {overview}=layout
+    if(overview&&cx-11*scale<overview.right&&cy-height<overview.bottom+5)continue
+    return {center:[cx,cy],scale,label}
+  }
+  return null
+}
 // Use the same narrowing and bulge as the standalone swallowing model.
 // Keep the bite inside the cutaway as the wave runs down the tube.
 export function swallowInset(progress){
@@ -471,19 +492,16 @@ function foodGuide(viewer){
     // departing water drops when looking at the colon from behind.
     const below=stage.key==='esophagus'||(stage.key==='colon'&&layout.rot[0]>=0)
     const fixed=stage.key==='stomach'&&stomachLabel(xy,width,layout,scale,x,y)
-    const pos=fixed||foodLabel(x,y,width,count,layout,below)
+    const detail=stage.key==='esophagus'&&throatDetail(xy(stage.points[0]),width,x,y,layout)
+    const pos=detail?.label||fixed||foodLabel(x,y,width,count,layout,below)
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     chew(progress,pos,width,layout)
-    // Anchor the cutaway near the throat so only its contents travel.
-    const origin=stage.key==='esophagus'&&layout.mobile&&xy(stage.points[0])
-    const throat=origin&&foodLabel(origin[0],origin[1],width,1,layout,true)
-    const inset=throat&&mixLens({...throat,ty:Math.max(57,throat.ty)},width,x,y,layout)
-    const section=inset&&Math.abs(inset[0]-x)>43&&inset[1]+30<=pos.ty&&swallowInset(progress)
+    const section=detail&&detail.center[1]+20*detail.scale+10<=pos.ty&&swallowInset(progress)
     tube.setAttribute('display',section?'inline':'none')
     if(section){
       const {wall,y,opacity}=section
-      tube.setAttribute('transform','translate('+inset+')')
+      tube.setAttribute('transform','translate('+detail.center+') scale('+detail.scale+')')
       tube.setAttribute('opacity',opacity)
       const right='M'+wall.join('L'),left=wall.reverse().map(([u,v])=>[-u,v]).join('L')
       tube.firstChild.setAttribute('d',right+'L'+left+'Z')
@@ -502,6 +520,8 @@ function foodGuide(viewer){
       row.setAttribute('x',tx)
       row.setAttribute('y',ty+5+(i-(count-1)/2)*16)
     })
-    leader.setAttribute('d','M'+x+','+y+'L'+(tx-side*13)+','+ty+'H'+(tx-side*5))
+    // Start beside the bite so the connecting line clears the pinch arrows.
+    const elbow=detail?.label?'H'+(x+side*Math.min(32,Math.abs(tx-x)-13)):''
+    leader.setAttribute('d','M'+x+','+y+elbow+'L'+(tx-side*13)+','+ty+'H'+(tx-side*5))
   }}
 }
