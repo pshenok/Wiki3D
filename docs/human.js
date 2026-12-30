@@ -793,6 +793,14 @@ function size(){
  if(model.width!==cw)model.width=cw
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
+ if(mobile.matches&&demo?.active&&demo.motion.fitSwallow){
+   const box=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const top=home.right-box.left+baseScale*.04>=cx?home.bottom-box.top+5:5
+   const bottom=$('#bar').getBoundingClientRect().top-box.top-5
+   const fitted=demo.motion.fitSwallow(cy,baseScale,top,bottom)
+   cy=fitted.cy
+   baseScale=fitted.scale
+ }
  tagCache.clear()
  limit();request()
 }

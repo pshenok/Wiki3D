@@ -73,6 +73,13 @@ for(let width=166;width<=230;width++){
   assert.ok(width-47*size-width/2>72*size)
   assert.ok(width-90*size>width/2+26)
 }
+for(const [w,h,top,bottom] of [[167,272,48,226],[187,224,48,178],[320,194,5,132],[390,361,5,300]]){
+  const original=swallowMotion.scale(w,h,true)
+  const {cy,scale}=swallowMotion.fitSwallow(.437*h,original,top,bottom)
+  assert.ok(scale>0&&scale<=original)
+  assert.ok(cy+(swallowMotion.mid[1]-1.467)*scale>=top-1e-6)
+  assert.ok(cy+(swallowMotion.mid[1]-meshes.stomach.min[1])*scale<=bottom)
+}
 assert.equal(ringInsetSize(320,194,true,false),.86)
 assert.equal(ringInsetSize(900,800,false,false),1.55)
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[

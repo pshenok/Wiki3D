@@ -122,6 +122,15 @@ export function swallowScene(tube,stomach){
 export const swallowMotion={
   guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  // Keep the first bite below Overview and the stomach above Guides.
+  // Use the same framing for every step so the tube stays still.
+  fitSwallow(cy,scale,top,bottom){
+    if(bottom<=top)return {cy,scale}
+    const above=biteHeight(0)+biteRadius-this.mid[1]
+    const below=this.mid[1]-1.119 // lower edge of the stomach mesh
+    scale=Math.min(scale,(bottom-top)/(above+below))
+    return {cy:Math.max(top+above*scale,Math.min(cy,bottom-below*scale)),scale}
+  },
   // Follow the bite more closely at higher magnification. Keep the
   // opening view unchanged and some visible travel along the tube.
   target(point,zoom){
