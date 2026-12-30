@@ -1,4 +1,4 @@
-import {circulation,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -539,6 +539,12 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   assert.deepEqual(bloodPoint(start),bloodPoint(end))
 }
 {
+  const landscape={w:250,h:272}
+  const rail={left:6,right:45,top:84,bottom:198}
+  for(const point of [[-8,192],[40,192],[251,120],[150,-1],[150,273]])
+    assert.equal(cellVisible(point,landscape,rail),false)
+  for(const point of [[64,192],[40,205],[145,72]])
+    assert.equal(cellVisible(point,landscape,rail),true)
   const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
   const dock={left:341,right:380,top:12,bottom:126}
   assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])

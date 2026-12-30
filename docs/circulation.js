@@ -224,6 +224,13 @@ function exchangeArrow(group,color){
  }
 }
 
+// A pan can leave the gas arrows on screen after the cell has gone
+// behind the zoom buttons or beyond the edge of the viewer.
+export function cellVisible([x,y],{w,h},dock){
+ return x>=0&&x<=w&&y>=0&&y<=h&&
+   !(dock&&x>=dock.left&&x<=dock.right&&y>=dock.top&&y<=dock.bottom)
+}
+
 function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
@@ -232,8 +239,7 @@ function carbonGuide(svg){
  svg.append(group)
  const [shaft,dot,label]=group.children
  const arrow=exchangeArrow(shaft,'#94f7ee')
- return (progress,[x,y],layout,dock)=>{
-   const exchange=carbonExchange(progress)
+ return (exchange,[x,y],layout,dock)=>{
    group.setAttribute('display',exchange?'inline':'none')
    if(!exchange)return
    // Leave the horizontal path clear for oxygen and avoid the zoom buttons.
@@ -416,11 +422,12 @@ function routeGuide(viewer){
    const line='M'+leg.join('L')
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
-   exchange(progress,point,layout,dock)
+   const visible=cellVisible(point,layout,dock)
+   exchange(visible&&carbonExchange(progress),point,layout,dock)
    chamber(point,{...layout,...controls,dock},xy)
-   const offset=oxygenOffset(progress)
+   const offset=visible?oxygenOffset(progress):null
    oxygen.hidden=offset===null
-   const transfer=oxygenArrow(progress)
+   const transfer=visible&&oxygenArrow(progress)
    if(!transfer)arrow()
    if(offset!==null){
      const [dx,dy]=oxygenDirection(point,layout,dock)
