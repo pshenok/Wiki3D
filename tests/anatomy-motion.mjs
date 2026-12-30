@@ -604,6 +604,7 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
       assert.equal(cell.x,x)
       assert.ok(Math.abs(cell.y-(-8+15*f))<1e-9)
       assert.equal(cell.opacity,1)
+      assert.equal(cell.opening,f===0||f===1?0:1)
     }
     assert.ok(Math.abs(chamberCell((end+exit)/2,column+2).opacity-.5)<1e-9)
     assert.equal(chamberCell(exit,column+2).opacity,0)

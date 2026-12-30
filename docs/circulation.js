@@ -95,11 +95,11 @@ export const circulation={
  guide:routeGuide,
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
-  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',partner:.24,text:'Blood returning from the body fills the right atrium. A valve lets it flow into the right ventricle.'},
+  {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',partner:.24,text:'Blood fills the right atrium. The tricuspid valve opens to let blood into the right ventricle.'},
   {from:.23,at:.24,approachMs:1000,chamber:'Right ventricle',partner:.20,text:'Both ventricles squeeze. The right one pumps blood through the pulmonary artery to the lungs.'},
   {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,chamber:'Left atrium',partner:.60,text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium.'},
-  {from:.58,at:.60,approachMs:1200,chamber:'Left ventricle',partner:.55,text:'Blood passes through a valve into the left ventricle. This chamber pumps it into the aorta.'},
+  {from:.58,at:.60,approachMs:1200,chamber:'Left ventricle',partner:.55,text:'Blood passes through the mitral valve into the left ventricle, which pumps it into the aorta.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
   {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
@@ -337,7 +337,10 @@ export function chamberCell(t,active){
  const [start,end,exit]=oxygenated(t)?[.55,.60,.62]:[.20,.24,.27]
  const fraction=Math.max(0,Math.min(1,(t-start)/(end-start)))
  const opacity=Math.max(0,Math.min(1,(exit-t)/(exit-end)))
- return {x:active%2?7:-7,y:-8+15*fraction,opacity}
+ // Open the passage before the dot reaches the dividing line and
+ // close it behind the dot before the ventricles begin to squeeze.
+ const opening=Math.min(1,fraction*5,(1-fraction)*5)
+ return {x:active%2?7:-7,y:-8+15*fraction,opacity,opening}
 }
 function chamberGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
@@ -350,6 +353,11 @@ function chamberGuide(svg){
  key.innerHTML='<path d="M-2 -2H-15Q-17 -18 -2 -13Z"/><path d="M2 -2H15Q17 -18 2 -13Z"/>'+
    '<path d="M-2 2H-15Q-13 12 -2 15Z"/><path d="M2 2H15Q13 12 2 15Z"/>'
  const parts=Array.from(key.children)
+ // Show both atrioventricular valves as simple moving gates.
+ const valves=document.createElementNS(svg.namespaceURI,'g')
+ valves.innerHTML='<path fill="#142538" d="M-12 -3h8v6h-8Z M4 -3h8v6h-8Z"/>'+
+   '<path fill="none" stroke="#f3f8ff" stroke-linecap="round"/>'
+ key.append(valves)
  const dot=document.createElementNS(svg.namespaceURI,'circle')
  dot.setAttribute('r','3.1')
  dot.setAttribute('stroke','white')
@@ -369,6 +377,9 @@ function chamberGuide(svg){
    if(icon){
      key.setAttribute('transform','translate('+icon.x+' '+icon.y+')')
      const cell=chamberCell(layout.progress,icon.active)
+     const gap=4*cell.opening,drop=3*cell.opening
+     const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
+     valves.lastChild.setAttribute('d',gate(-8)+gate(8))
      dot.setAttribute('cx',cell.x)
      dot.setAttribute('cy',cell.y)
      dot.setAttribute('opacity',cell.opacity)
