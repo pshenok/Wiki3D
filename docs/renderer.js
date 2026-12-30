@@ -353,6 +353,18 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
+    // Only refine the two foreground organs. Reuse the same surfaces
+    // after a drag, and keep software rotation on the light body meshes.
+    if(items[0]?.surfaceKey==='female-intestines'){
+      if(moving)return engine.draw(gpu?items:referenceDetail(items,true),view,true)
+      selectSurface('female-intestines')
+      return engine.draw(items.map(d=>{
+        if(d.surfaceKey!=='female-intestines')return d
+        if(!surfaces.has(d.name))surfaces.set(d.name,subdivide(d))
+        const geo=surfaces.get(d.name)
+        return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      }),view,false)
+    }
     // In body views put the active organ first. Detect the female scene
     // by its motion records even when the selected organ has no preview.
     const largeReference=items.length>10&&items.some(d=>d.motion)

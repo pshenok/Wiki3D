@@ -272,6 +272,8 @@ export function structureContext(items,key,selection){
   if(comparing(key,selection)){
     const pair=digestivePairs.get(key)
     const frameParts=digestiveLayers(pair,items.filter(d=>d.key===pair.inner),items.filter(d=>d.key===pair.outer),selection)
+    // Only the coarser reference needs extra detail in this comparison.
+    if(pair===bowel)for(const d of frameParts)if(d.referenceGeo)d.surfaceKey='female-intestines'
     const background=items.filter(d=>d.key!==pair.inner&&d.key!==pair.outer)
     return {parts:[...frameParts,...background],frameParts}
   }

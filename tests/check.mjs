@@ -1380,8 +1380,13 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.ok(light<full*.4)
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
-  for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
-    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
+  const comparison=parts.filter(d=>['small_intestine','colon'].includes(d.name))
+    .map(d=>({...d,key:meshes[d.name].key,referenceGeo:{}}))
+  const loops=file==='female'?structureContext(comparison,'colon','inside').frameParts:[]
+  assert.ok(loops.every(d=>d.surfaceKey==='female-intestines'))
+  if(file==='female')assert.equal(loops.length,2)
+  for(const part of [...loops,...parts.filter(d=>referenceFor(d.key)||d.key==='bladder')]){
+    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2,small:1,colon:1})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){
