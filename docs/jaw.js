@@ -142,8 +142,12 @@ export function glideArrow(progress){
 // A short phone still has space beside Guides for the magnified joint.
 // Keep the circle below the zoom buttons and its caption clear of the bar.
 export function jawInset(w,h,scale,sign,compactLandscape=false){
-  // In split view the tools sit above the skull. Tuck the diagram
-  // beside Guides on either side, including a 480 px wide phone.
+  // A narrower panel has no room beside Guides. Fit the joint and
+  // its caption above the bar, just behind the lower jaw.
+  if(compactLandscape&&w>=187&&w<249&&h>=270){
+    return {factor:.62,dx:sign>0?w-33:33,dy:h-86,aboveBar:true}
+  }
+  // Wider split views have enough room beside Guides.
   if(compactLandscape&&w>=249&&w<320&&h>=250){
     return {factor:.7,dx:sign>0?w-37:37,dy:h-54}
   }
@@ -245,11 +249,15 @@ function jawGuide(viewer,sex){
       const radius=Math.max(9,.012*scale)
       const start=project([x,pivot.y,pivot.z]),now=project([x,pose.y,pose.z])
       const sign=Math.sign(side)
-      const {factor,dx,dy}=jawInset(w,h,scale,sign,compactLandscape)
+      const {factor,dx,dy,aboveBar}=jawInset(w,h,scale,sign,compactLandscape)
       const distance=Math.hypot(dx-now[0],dy-now[1])
       const jointOpacity=guideOpacity(now[0],now[1],w,h,0,radius)
-      const show=jointOpacity>0&&factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
-        sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor
+      // Above the bar the diagram sits diagonally below the joint.
+      // Allow less sideways clearance only while the skull fits at 1×.
+      const clearance=scale*(aboveBar?.025:.055)+42*factor
+      const fits=aboveBar?scale<=jawMotion.scale(w,h,true):factor>=.7
+      const show=jointOpacity>0&&fits&&Math.abs(side)>.78&&distance>radius+52*factor&&
+        sign*(dx-now[0])>clearance&&dy>now[1]+38*factor
       detail.setAttribute('display',show?'inline':'none')
       if(show){
         const {x,y,turn}=jointDetail(pose,pivot)
