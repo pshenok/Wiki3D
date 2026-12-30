@@ -862,6 +862,7 @@ function size(){
  }
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
+ if(breath?.active)drawAirflow.resize()
  // In landscape the zoom rail can cover the outer fissures. Shift the
  // fitted view just enough to clear it, keeping both lungs at one scale.
  const fitLungs=focus==='lungs'&&!inBody&&!breath?.active&&compactLandscape.matches

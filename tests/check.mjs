@@ -146,7 +146,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airflowOpacity,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 for(const phase of [0,.001,.499,.5,.501,.999]){
@@ -381,6 +381,14 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.equal(domeGuide(.25,front,140,340),null)
   assert.equal(domeGuide(.25,front,400,140),null)
 }
+// At high zoom Overview can cover just one of the bronchial arrows.
+const obstacles=[[6,6,115,43],[6,84,45,198]]
+const visibleFlow=(x,y)=>airflowOpacity({x,y,size:28,opacity:.8},obstacles)
+assert.equal(visibleFlow(109,35),0)
+assert.equal(visibleFlow(186,32),.8)
+assert.equal(visibleFlow(115,60),.4)
+assert.equal(visibleFlow(40,120),0)
+assert.equal(visibleFlow(65,120),.8)
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
 assert.equal(wind(.5),null)

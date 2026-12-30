@@ -396,18 +396,37 @@ function windpipeMarker(space){
  }
 }
 
+// Fade each arrow independently as a zoomed branch passes behind a control.
+// Keep the arrow on the airway even when only one branch remains visible.
+export function airflowOpacity({x,y,size,opacity},obstacles){
+ let clearance=Infinity
+ for(const [l,t,r,b] of obstacles){
+   clearance=Math.min(clearance,Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b)))
+ }
+ return opacity*Math.max(0,Math.min(1,(clearance-size/2)/6))
+}
+
 export function airflowMarker(space){
  const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
  const markers=[arrow(space),arrow(space),arrow(space)]
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
- return function draw(phase,showBranches,project,front,width,height,bottom,left){
+ let obstacles=[]
+ function draw(phase,showBranches,project,front,width,height,bottom,left){
    windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left):null)
    dome(project&&front?domeGuide(phase,project,width,height,split.matches,left):null)
-   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null)
+   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null,obstacles)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]
-   markers[1](pair[0])
-   markers[2](pair[1])
+   markers[1](pair[0],obstacles)
+   markers[2](pair[1],obstacles)
  }
+ draw.resize=()=>{
+   const bounds=space.getBoundingClientRect()
+   obstacles=['#home','.tools'].map(selector=>{
+     const box=document.querySelector(selector).getBoundingClientRect()
+     return [box.left-bounds.left,box.top-bounds.top,box.right-bounds.left,box.bottom-bounds.top]
+   })
+ }
+ return draw
 }
 function arrow(space){
  const marker=document.createElement('div')
@@ -416,11 +435,11 @@ function arrow(space){
  marker.hidden=true
  marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
  space.append(marker)
- return function drawArrow(point){
+ return function drawArrow(point,obstacles){
    marker.hidden=!point
    if(!point)return
-   const {x,y,angle,opacity,size}=point
+   const {x,y,angle,size}=point
    marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+angle+'rad) scale('+size/24+')'
-   marker.style.opacity=opacity
+   marker.style.opacity=airflowOpacity(point,obstacles)
  }
 }
