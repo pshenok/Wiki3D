@@ -168,6 +168,26 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       })
     }
   }
+  // A near miss at a curled tip should count only within the pointer
+  // allowance. Use the deformed ring so a fixed rest pose cannot pass.
+  limbs.forEach((limb,index)=>{
+    const mesh=limb.children[0],n=mesh.geometry.parameters.radialSegments
+    const start=mesh.geometry.attributes.position.count-n-1
+    const center=new T.Vector3()
+    for(let i=0;i<n;i++)center.add(point(mesh,start+i))
+    center.divideScalar(n).applyMatrix4(mesh.matrixWorld)
+    for(let j=0;j<12;j++){
+      const angle=j*Math.PI/6
+      const origin=center.clone().add(new T.Vector3(.26*Math.cos(angle),10,.26*Math.sin(angle)))
+      const ray=new T.Raycaster(origin,new T.Vector3(0,-1,0))
+      if(octopus.pickArm(ray)!==-1)continue
+      assert.equal(octopus.pickArm(ray,.25),-1)
+      assert.equal(octopus.pickArm(ray,.27),index)
+      assert.equal(octopus.pickArm(ray,10),-1)
+      return
+    }
+    assert.fail('Expected clear space beside arm '+(index+1))
+  })
   // Aim through the mantle at an arm. Only the isolated arms view
   // should accept this tap. A straight overhead tap works in both.
   for(const id of ['arms','']){

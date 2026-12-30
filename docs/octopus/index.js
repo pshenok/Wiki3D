@@ -362,13 +362,29 @@ export function create(){
   }
   // Pick the closest surface, including the cups on the underside.
   // A hit on the shared collar must not select an arm behind it.
-  function pickArm(ray){
+  function pickArm(ray,tolerance=0){
     // In Whole model the mantle can hide a far arm. Test only visible
     // surfaces so hidden body parts never block a close-up tap.
     const surfaces=[]
     root.traverseVisible(node=>{if(node.isMesh)surfaces.push(node)})
     const parent=ray.intersectObjects(surfaces,false)[0]?.object.parent
-    return swivel.findIndex(({arm,cups})=>parent===arm||parent===cups)
+    if(parent)return swivel.findIndex(({arm,cups})=>parent===arm||parent===cups)
+    if(!tolerance)return -1
+    // The curled tips can be only a pixel wide. On a miss, check the
+    // center of each moving end ring without reaching through the body.
+    const tip=V([0,0,0]),opposite=V([0,0,0])
+    let selected=-1
+    for(const [index,{arm}] of swivel.entries()){
+      const mesh=arm.children[0],{parameters,attributes}=mesh.geometry
+      const n=parameters.radialSegments,start=attributes.position.count-n-1
+      tip.fromBufferAttribute(attributes.position,start)
+      opposite.fromBufferAttribute(attributes.position,start+n/2)
+      tip.lerp(opposite,.5).applyMatrix4(mesh.matrixWorld)
+      if(ray.ray.distanceToPoint(tip)>tolerance)continue
+      if(selected!==-1)return -1
+      selected=index
+    }
+    return selected
   }
   let counting=false,lightTime=0,bodyTime=0
   function update(t=0,id='',aspect=1,article=id){
@@ -537,7 +553,7 @@ export function create(){
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
       draw.pickInWhole=true
-      draw.pickButton=ray=>counting?buttons[pickArm(ray)]:undefined
+      draw.pickButton=ray=>counting?buttons[pickArm(ray,ray.params.Points.threshold)]:undefined
       return draw
     }
     if(id==='mantle'||id==='siphon'){
