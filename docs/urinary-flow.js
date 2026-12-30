@@ -216,8 +216,18 @@ export function urineLabel(stage,project,{w,h,scale,rot,left,topTools}){
   }
   const room=left?x:w-x
   const clearance=stage===1?16:.041*scale
-  if(room<clearance+69||room>w||y<12||y>h-48)return null
-  const tx=x+sign*Math.min(room-69,clearance+Math.max(26,.04*scale))
+  if(room>w||y<12||y>h-48)return null
+  // In a narrow landscape pane the short Kidney and Ureter names
+  // need less space than Bladder. Drop the kidney label below its
+  // outer edge when the line would otherwise end inside the organ.
+  const reserve=!left&&w<240&&stage!==2?59:69
+  if(room<clearance+reserve){
+    const row=y+.065*scale+15
+    if(stage===0&&reserve===59&&room>=reserve&&row<=h-66)
+      return {x,y,tx:w-reserve,ty:row}
+    return null
+  }
+  const tx=x+sign*Math.min(room-reserve,clearance+Math.max(26,.04*scale))
   return {x,y,tx,ty}
 }
 

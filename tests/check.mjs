@@ -590,6 +590,17 @@ for(const key of ['small','colon']){
 // Keep the current organ name away from the zoom controls on either side.
 {
   const {transform,project}=await import('../docs/renderer.js')
+  // A 360px landscape split leaves 187px for the urinary tract.
+  // Drop the kidney name below the organ and clear the moving arrows.
+  for(const yaw of [0,Math.PI]){
+    const rot=transform(yaw,0),view={w:187,h:272,scale:450,rot,left:false}
+    const screen=p=>project(p,{rot,center:[0,.98,0]},450,93.5,136)
+    const kidney=urineLabel(0,screen,view)
+    assert.ok(kidney.tx>=kidney.x&&kidney.tx+59<=187&&kidney.ty>kidney.y+35)
+    const tube=urineLabel(1,screen,view)
+    assert.ok(tube.tx>=tube.x+16&&tube.tx+59<=187)
+    assert.equal(urineLabel(0,()=>[126,196],view),null)
+  }
   for(const [w,h,scale,left] of [[320,268,470,true],[250,272,450,false],[780,700,1350,false]]){
     for(const yaw of [Math.PI-.15,0]){
       const rot=transform(yaw,0)

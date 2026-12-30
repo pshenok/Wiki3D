@@ -560,6 +560,18 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article .latin{display:inline}
   #article .urine-flow p{margin-top:0}
 }
+/* On narrow landscape phones reserve a place beside the heading for
+   Exit. Keep Step in the same spot when Back appears during playback. */
+@container urinary-article (max-width:199px){
+  #article .eyebrow,#article .latin{display:none}
+  #article h2[tabindex]{display:flex;align-items:center;font-size:19px;line-height:22px;min-height:44px;margin:0 44px 0 0}
+  .urine-flow{position:relative}
+  .urine-flow button{min-width:40px;min-height:40px;padding-inline:1px;font-size:13px}
+  .urine-flow>div:first-child button:first-child{position:absolute;right:0;bottom:calc(100% + 2px)}
+  .urine-flow .urine-path{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0;margin-top:4px}
+  .urine-path input{grid-column:1/-1;grid-row:2;width:100%;height:36px}
+  #article .urine-flow p{margin-top:0;font-size:14px;line-height:1.3}
+}
 .breathing{margin-top:14px}
 .breathing>div{display:flex;gap:6px;flex-wrap:wrap}
 .breathing button{min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
