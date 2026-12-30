@@ -163,12 +163,20 @@ function placePicker(){
 }
 compactLandscape.addEventListener('change',placePicker)
 placePicker()
+let headPin
 for(const button of picker.children)button.onclick=()=>{
   // Freeze the jaw at the same point in its glide for comparison,
   // even when the other mesh still needs to load.
   if(demo?.active&&demo.motion.name==='jaw'){
     if(sex===button.dataset.reference)return
     demo.pause()
+  }
+  // Keep the selected landmark under the same pixel when the head
+  // proportions change. The next reference may still be downloading.
+  if(inBody&&headArticles.has(focus)&&selection&&selection!=='skull'&&
+     anchor&&cam.zoom>1&&sex!==button.dataset.reference){
+    camera()
+    headPin={cam,selection,point:project(anchor,view,scale,cx,H/2)}
   }
   sex=button.dataset.reference
   spin(false)
@@ -897,6 +905,15 @@ function size(){
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
  tagCache.clear()
+ if(headPin&&loadingReference.hidden){
+   if(headPin.cam===cam&&inBody&&selection===headPin.selection&&anchor&&cam.zoom>1){
+     camera()
+     const [x,y]=project(anchor,view,scale,cx,H/2)
+     cam.dx+=headPin.point[0]-x
+     cam.dy+=headPin.point[1]-y
+   }
+   headPin=null
+ }
  limit();request()
 }
 function camera(){
