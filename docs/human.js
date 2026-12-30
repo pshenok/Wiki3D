@@ -1,3 +1,4 @@
+import {sharedSpineCloseup} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
@@ -331,6 +332,11 @@ function detailControls(){
    group.ariaLabel=ui.heartView
    options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
  }else if(spine){
+   const closeup=sharedSpineCloseup(location.hash)
+   if(closeup){
+     sex=closeup.sex
+     selection=closeup.selection
+   }
    group.ariaLabel=ui.spineRegion
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
  }else if(eggPath){
@@ -559,7 +565,7 @@ function sync(){
  // Standalone shared lessons retain their authored coordinates.
  const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
  const displayLayer=!seam.hidden?'muscles':layer
- items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,focus==='spine'?sex:body)
  const pair=side?pairedContext(items,focus,side):null
  const hint=locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
@@ -673,6 +679,11 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
+ if(focus==='spine'&&!inBody){
+   // Fit the same vertebrae that were visible in the body.
+   frame=bounds(focus,items)
+   if(copy)copy.dataset.study='@'+sex+(selection?'-'+selection:'')
+ }
  const region=inBody&&structureContext(items,focus,selection)
  if(region){
    // Preserve the full article framing while marking the selected region.

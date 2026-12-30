@@ -17,6 +17,14 @@ const lobes={
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
+// Keep older region-only bookmarks valid alongside reference-specific views.
+export function sharedSpineCloseup(hash){
+  const match=/^#spine@(male|female)(?:-([a-z]+))?$/.exec(hash)
+  if(!match)return
+  const [,sex,selection='']=match
+  if(!selection||Object.hasOwn(spineRegions,selection))return {sex,selection}
+}
+
 // Study selected branches without cutting vessels at a screen boundary.
 // Keep the cross-region pulmonary and carotid meshes in All.
 export const vesselRegions={

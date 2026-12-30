@@ -1,3 +1,4 @@
+import {sharedSpineCloseup} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
 import {wristScene} from '../docs/wrist.js'
@@ -442,6 +443,8 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
   assert.ok(!whole.parts.some(rounds))
   for(const sex of ['female','male']){
+    assert.deepEqual(sharedSpineCloseup('#spine@'+sex),{sex,selection:''})
+    const closeup=sceneParts('skeleton','spine',false,sex)
     const body=sceneParts('skeleton','spine',true,sex)
     const all=detailView(body,'spine','',true).parts
     const painted=all.filter(d=>d.paintedBone)
@@ -454,8 +457,16 @@ for(const part of skullParts)for(let i=0;i<3;i++){
       assert.equal(bone.style[1],spineRegions[region])
       assert.equal(bone.vertices,body.find(d=>d.name===bone.name).vertices)
       assert.equal(!!bone.referenceGeo,sex==='female')
+      assert.deepEqual(sharedSpineCloseup('#spine@'+sex+'-'+region),{sex,selection:region})
+      const [isolated]=detailView(closeup,'spine',region,false).parts
+      assert.equal(isolated.vertices,bone.vertices)
+      assert.equal(isolated.indices,bone.indices)
+      assert.equal(rounds(isolated),1)
     }
     assert.ok(body.every(d=>!d.paintedBone))
+  }
+  for(const hash of ['#spine@female-legs','#spine@male-lumbar-extra','#spine@body-female','#spine@cervical']){
+    assert.equal(sharedSpineCloseup(hash),undefined)
   }
   assert.equal(sharedBody('#spine@body-female-legs','spine'),undefined)
   assert.equal(sharedBody('#spine@body-male-lumbar-extra','spine'),undefined)

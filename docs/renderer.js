@@ -352,7 +352,8 @@ export async function renderer(canvas,forceCPU=false) {
     // In body views put the active organ first. Detect the female scene
     // by its motion records even when the selected organ has no preview.
     const largeReference=items.length>10&&items.some(d=>d.motion)
-    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
+    const spineDetail=items[0]?.surfaceKey==='spine'&&items[0].referenceGeo
+    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!spineDetail&&!referenceFor(items[0].key)){
       selectSurface(null)
       if(!gpu&&largeReference)items=referenceDetail(items,moving)
       return engine.draw(items,view,moving)
@@ -374,7 +375,8 @@ export async function renderer(canvas,forceCPU=false) {
     const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
     const close=!(moving&&(dense||softwarePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
-    if(close)selectSurface(key)
+    // Both references use the same region names but different vertices.
+    if(close)selectSurface(spineDetail?'female-spine':key)
     engine.draw(items.map(d=>{
       // Mixed scenes must not pick a preview from the other reference.
       if(d.referenceGeo&&!close)return d
