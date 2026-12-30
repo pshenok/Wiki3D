@@ -1,6 +1,7 @@
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
+import {onSeekLimit} from './lesson-slider.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
@@ -513,16 +514,16 @@ function detailControls(){
      // and reserve the software preview for drags and held arrow keys.
      const holdAngle=()=>{if(autoplay)spin(false)}
      slider.onpointerdown=holdAngle
-     slider.onkeydown=event=>{
-       if(event.repeat&&event.key.startsWith('Arrow')&&engine&&!engine.gpu)previewMotion()
-     }
+     onSeekLimit(slider,holdAngle)
+     let previousInput=-Infinity
      const applyOpacity=()=>{
        holdAngle()
        updateBowel(panel,true)
        request()
      }
-     slider.oninput=()=>{
-       if(engine&&!engine.gpu&&slider.matches(':active'))previewMotion()
+     slider.oninput=event=>{
+       if(engine&&!engine.gpu&&(slider.matches(':active')||event.timeStamp-previousInput<settleDelay))previewMotion()
+       previousInput=event.timeStamp
        applyOpacity()
      }
      panel.lastElementChild.onclick=()=>{slider.value=initial;applyOpacity()}
@@ -906,13 +907,14 @@ function camera(){
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
 // dragging, then request a final frame at the exact settled camera pose.
+const settleDelay=135
 let settleTimer=0
 function previewMotion(){
  clearTimeout(settleTimer)
  settleTimer=setTimeout(()=>{
    settleTimer=0
    request()
- },135)
+ },settleDelay)
 }
 let slowFrames=0, pendingCPU=false
 function replaceEngine(next){
