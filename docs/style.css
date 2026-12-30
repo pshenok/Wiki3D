@@ -179,7 +179,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 @container motion-article (max-width:185px){
   #article .eyebrow:has(~ .bowel-opacity){display:none}
-  .anatomy-detail:has(+ .bowel-opacity){gap:2px;padding:1px}
+  .anatomy-detail:has(+ .bowel-opacity){display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:1px}
   .anatomy-detail:has(+ .bowel-opacity) button{font-size:13px}
   .bowel-opacity{gap:4px}
   .bowel-opacity button{font-size:13px;padding-inline:4px}
