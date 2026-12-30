@@ -214,17 +214,19 @@ export function create(){
       sheet(legs,toeSides,clawSteps,clawPoint,footClaw,true)
       tips.push(clawPoint(0,1))
     }
-    for(const tip of tips)oval(reach,tip,.017,gold,8)
+    const guide=group(reach)
+    for(const tip of tips)oval(guide,tip,.017,gold,8)
     const pointer=new T.Mesh(ring,ivoryRing)
     pointer.name='current toe'
     pointer.rotation.x=Math.PI/2
     root.add(pointer)
-    pointers.push({pointer,side:s,order:s<0?tips.slice().reverse():tips})
+    pointers.push({pointer,guide,side:s,order:s<0?tips.slice().reverse():tips})
     const [first,,last]=tips
     const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
     for(let j=0;j<8;j++){
-      tube(reach,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
+      tube(guide,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
     }
+    batch(guide)
     const z=.736*s
     tube(arms,[[-.965,2.394,z*.68],[-1.024,2.148,z*.91],[-1.031,1.88,z],[-1.346,1.754,z]],u=>.19-.11*u,hide,22,14)
     oval(arms,[-1.367,1.753,z],[.124,.088,.086],hide,14)
@@ -238,7 +240,6 @@ export function create(){
   }
   tube(jaws,frontUpper,.041,0x803c34,36,10)
   tube(lower,frontLower,.038,0x9a4940,36,10)
-  batch(reach)
   for(const node of [jaws,lower,arms,legs]){
     const surfaces=node.children.filter(o=>decorated.has(o))
     for(const surface of surfaces)node.remove(surface)
@@ -351,9 +352,10 @@ export function create(){
           views.firstChild.setAttribute('aria-pressed',String(!close))
           views.lastChild.setAttribute('aria-pressed',String(close))
         }
-        // The opposite ring can peek in beside the zoom buttons.
-        if(focused)for(const {pointer,side} of pointers){
-          if(side!==Math.sign(footView.center[2]))pointer.visible=false
+        // The far foot can peek in beside the zoom buttons. Keep its
+        // gold line and tip markers together with its ring.
+        if(focused)for(const {pointer,guide,side} of pointers){
+          if(side!==Math.sign(footView.center[2]))pointer.visible=guide.visible=false
         }
         const step=digitStep(t)%captions.length
         if(choices.hidden||playing||step!==guess)guess=0
@@ -419,7 +421,8 @@ export function create(){
   function update(t=0,id=''){
     const toe=id==='legs'?digitStep(t)%4:0
     reach.visible=toe===2
-    for(const {pointer,order} of pointers){
+    for(const {pointer,guide,order} of pointers){
+      guide.visible=true
       pointer.visible=toe>0
       if(toe)pointer.position.fromArray(order[toe-1])
     }

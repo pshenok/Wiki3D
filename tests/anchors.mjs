@@ -406,10 +406,14 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   }
   // The dashed comparison belongs to the second counting stop only.
   const guide=rex.root.getObjectByName('toe reach')
-  assert.equal(guide.children.length,1)
+  assert.equal(guide.children.length,2)
+  // Each foot can hide its own comparison line in a close-up. Returning
+  // to Both legs must restore both lines on the next frame.
+  guide.children[1].visible=false
   for(const step of [0,1,1.95,2,2.9,3,4,6]){
     rex.update(step*rex.interval,'legs')
     assert.equal(guide.visible,Math.floor(step)%4===2)
+    assert.ok(guide.children.every(foot=>foot.visible))
   }
   for(const id of ['','jaws','arms']){
     rex.update(2*rex.interval,id)
@@ -461,8 +465,11 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   pair.position.setFromSphericalCoords(100,Math.PI/2-both.pitch,both.yaw).add(pivot)
   pair.lookAt(pivot)
   pair.updateMatrixWorld()
-  const marks=vertices(guide.children[0])
   for(const side of [-1,1]){
+    const foot=guide.children[side<0?0:1]
+    assert.equal(foot.children.length,1)
+    const marks=vertices(foot.children[0])
+    assert.ok(marks.every(v=>v.z*side>0))
     const ends=claws.filter(v=>v.z*side>0&&v.y<.023)
     const [a,b,c]=[...new Map(ends.map(v=>[v.z,v])).values()].sort((u,v)=>u.z-v.z)
     for(const tip of [a,b,c])assert.ok(marks.some(v=>v.distanceTo(tip)<.018))
