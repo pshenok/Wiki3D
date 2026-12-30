@@ -122,6 +122,12 @@ export function urineDirection(side,progress,project){
   return Math.hypot(u-x,v-y)<1?null:Math.atan2(x-u,v-y)
 }
 
+// Leave a gap between the two arrowheads where the tubes converge.
+// Keep their centers on the actual paths, even in a foreshortened view.
+export function urineArrowScale([x,y],[u,v]){
+  return Math.max(.65,Math.min(1,Math.hypot(x-u,y-v)/20))
+}
+
 // A contraction travels behind each bolus. The chevrons are schematic.
 // https://pmc.ncbi.nlm.nih.gov/articles/pmid/24742475/
 export function urineSqueeze(side,progress,project,scale){
@@ -426,10 +432,12 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
         line.setAttribute('y2',y)
       }
       trail.setAttribute('display',active&&progress>0?'inline':'none')
+      const centers=active&&paths.map((_,i)=>project(urinePoint(i,progress)))
+      const arrowScale=active&&urineArrowScale(...centers)
       dots.forEach((dot,i)=>{
         dot.hidden=!active
         if(!active)return
-        const [x,y]=project(urinePoint(i,progress))
+        const [x,y]=centers[i]
         if(progress>0){
           const points=urineTrail(i,progress).map(point=>project(point).slice(0,2))
           trail.children[i].setAttribute('d','M'+points.join('L'))
@@ -440,7 +448,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
         if(pinch)mark.setAttribute('transform','translate('+pinch.x+' '+pinch.y+') rotate('+pinch.angle*180/Math.PI+')')
         const angle=urineDirection(i,progress,project)
         dot.classList.toggle('directed',angle!==null)
-        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad)'
+        dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad) scale('+(angle===null?1:arrowScale)+')'
       })
     }
   }

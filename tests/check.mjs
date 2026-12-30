@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {urineArrowScale,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -719,6 +719,11 @@ for(let percent=0;percent<=100;percent++){
   assert.equal(frame.progress,percent/100)
   assert.equal(frame.stage,percent===0?0:percent===100?2:1)
 }
+// Scale only for projected separation, including mirrored and tilted views.
+assert.equal(urineArrowScale([0,0],[21,0]),1)
+assert.equal(urineArrowScale([0,0],[0,0]),.65)
+assert.equal(urineArrowScale([12,9],[0,0]),.75)
+assert.equal(urineArrowScale([0,0],[12,9]),.75)
 // The cutaway stays open around the drop and narrows behind it.
 const pausedWave=ureterWave(.5)
 for(let percent=0;percent<=100;percent++){
