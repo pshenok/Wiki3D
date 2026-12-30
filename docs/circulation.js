@@ -325,14 +325,15 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
 }
 // A small four-chamber key keeps the upper and lower stops distinct
 // when the cell covers the whole heart. Mirror it with the body.
-export function chamberKey(step,{tx,ty,side},{rot,h,controlTop=h,overview,dock},cell){
+export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock},cell){
  const x=tx+side*26
  const column=step.chamber.startsWith('Right')!==(rot[0]<0)?0:1
  const active=column+(step.chamber.endsWith('ventricle')?2:0)
  // Make valve movement readable where space permits. Shrink in
  // place before moving the diagram to the other side of the caption.
  for(const direction of [1,-1]){
-   for(const radius of [28,24,18]){
+   for(const radius of [36,28,24,18]){
+     if(x-radius<3||x+radius>w-3)continue
      const y=ty+direction*(18+radius)
      if(y+radius>controlTop||y-radius<(overview?.bottom??0)+4)continue
      if(dock&&x+radius>dock.left&&x-radius<dock.right&&y+radius>dock.top&&y-radius<dock.bottom)continue

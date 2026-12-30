@@ -693,7 +693,7 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       const dock={top:icon.y-20,bottom:icon.y+20,left:icon.x-20,right:icon.x+20}
       assert.notEqual(chamberKey(step,label,{...layout,dock},point)?.y,icon.y)
       const radius=18*icon.scale
-      assert.equal(radius,28)
+      assert.equal(radius,36)
       assert.ok(icon.y+radius<=h&&icon.x>=radius&&icon.x<=w-radius)
       assert.ok(Math.abs(Math.abs(icon.y-label.ty)-18-radius)<1e-9)
       assert.equal(chamberKey(step,label,{...layout,controlTop:60,overview:{bottom:42}},point),null)
@@ -703,6 +703,16 @@ for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,t
       assert.ok(ty>=70&&ty<h-60)
       assert.equal(chamberLabel(step,[-1,0],layout),null)
     }
+  }
+}
+// At the outer edges shrink the key before the valve tips get clipped.
+for(const side of [-1,1]){
+  const layout={w:390,h:360,rot:transform(0,0)}
+  for(const [inset,radius] of [[39,36],[38,28],[30,24],[26,18]]){
+    const x=side===1?layout.w-inset:inset
+    const label={tx:x-side*26,ty:100,side}
+    const key=chamberKey(chambers[0],label,layout,[195,100])
+    assert.equal(key.scale*18,radius)
   }
 }
 // A 360px landscape split leaves only 187px for the entire route.
