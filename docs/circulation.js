@@ -198,9 +198,14 @@ export function carbonLabelOffset([x,y],{w,mobile,compactLandscape,overview},doc
 // Test the full 36 px transfer so the molecule never changes direction
 // halfway through the animation. A narrow strip beside the desktop tools
 // can leave room only for a near-vertical transfer.
-export function oxygenDirection([x,y],{w,h},dock){
- const blocked=dx=>dock&&y+11>dock.top&&y-11<dock.bottom&&
-   x+36*dx-11<dock.right&&x+36*dx+11>dock.left
+export function oxygenDirection([x,y],{w,h},dock,overlays=[]){
+ // A visible cell can still send oxygen underneath Overview or Guides.
+ // Check the whole horizontal sweep, including the space between endpoints.
+ const blocked=dx=>{
+   const left=dx<0?x-47:x,right=dx>0?x+47:x
+   const crosses=box=>box&&y+11>box.top&&y-11<box.bottom&&left<box.right&&right>box.left
+   return crosses(dock)||overlays.some(crosses)
+ }
  const side=x>w-60?-1:1
  if(!blocked(side))return [side,0]
  if(x-side*36>=11&&x-side*36<=w-11&&!blocked(-side))return [-side,0]
@@ -475,7 +480,7 @@ function routeGuide(viewer){
    const transfer=visible&&oxygenArrow(progress)
    if(!transfer)arrow()
    if(offset!==null){
-     const [dx,dy]=oxygenDirection(point,layout,dock)
+     const [dx,dy]=oxygenDirection(point,layout,dock,overlays)
      if(transfer){
        const [from,tip]=transfer
        const wing=tip+4*Math.sign(from-tip)

@@ -550,6 +550,14 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
     assert.equal(cellVisible(point,landscape,rail),false)
   for(const point of [[64,192],[40,205],[145,72]])
     assert.equal(cellVisible(point,landscape,rail),true)
+  // At 360px wide, a lung panned beside Overview needs a rightward
+  // oxygen path. Beside Guides there is only clearance above the cell.
+  const narrow={w:187,h:272}
+  const buttons=[overlays[0],{left:39,right:148,top:231,bottom:267}]
+  assert.deepEqual(oxygenDirection([131,25],narrow,rail,buttons),[1,0])
+  assert.deepEqual(oxygenDirection([23,249],narrow,rail,buttons),[0,-1])
+  assert.deepEqual(oxygenDirection([161,249],narrow,rail,buttons),[0,-1])
+  assert.deepEqual(oxygenDirection([131,62],narrow,rail,buttons),[-1,0])
   const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
   const dock={left:341,right:380,top:12,bottom:126}
   assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])
