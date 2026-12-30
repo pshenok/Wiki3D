@@ -230,7 +230,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawInset,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawMotion,jawInset,guideOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -259,6 +259,15 @@ for(const sex of ['male','female']){
     }
   }
 }
+// Panning any edge over the joint must not leave a floating diagram.
+for(const [x,y] of [[-1,100],[320,100],[160,0],[160,195]]){
+  assert.equal(guideOpacity(x,y,320,194,0,12),0)
+}
+for(const x of [6,314]){
+  assert.equal(guideOpacity(x,100,320,194,0,12),.5)
+  assert.equal(guideOpacity(x,100,320,194,6,12),0)
+}
+assert.equal(guideOpacity(160,100,320,194,0,12),1)
 // On short phones both profiles need space for the joint and its caption.
 for(const w of [320,360,390])for(const h of [218,220,234,250,275,299]){
   const scale=jawMotion.scale(w,h,true)

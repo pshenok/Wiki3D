@@ -157,6 +157,13 @@ export function chinOpacity(forward){
   return Math.max(0,Math.min(1,1+3*forward))
 }
 
+// Keep each guide tied to a visible landmark. Fade the joint diagram
+// and its leader together as the moving ring crosses a viewport edge.
+export function guideOpacity(x,y,w,h,padding,fade){
+  const margin=Math.min(x,w-x,y,h-y)
+  return Math.max(0,Math.min(1,(margin-padding)/fade))
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex){
@@ -230,11 +237,13 @@ function jawGuide(viewer,sex){
       const sign=Math.sign(side)
       const {factor,dx,dy}=jawInset(w,h,scale,sign,compactLandscape)
       const distance=Math.hypot(dx-now[0],dy-now[1])
-      const show=factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
+      const jointOpacity=guideOpacity(now[0],now[1],w,h,0,radius)
+      const show=jointOpacity>0&&factor>=.7&&Math.abs(side)>.78&&distance>radius+52*factor&&
         sign*(dx-now[0])>scale*.055+42*factor&&dy>now[1]+38*factor
       detail.setAttribute('display',show?'inline':'none')
       if(show){
         const {x,y,turn}=jointDetail(pose,pivot)
+        detail.setAttribute('opacity',jointOpacity)
         const glide=glideArrow(progress)
         slide.setAttribute('opacity',glide.opacity)
         slide.setAttribute('transform',`translate(-12 -31) rotate(${glide.turn})`)
@@ -254,8 +263,7 @@ function jawGuide(viewer,sex){
       link.setAttribute('transform',`translate(${cx} ${cy})`)
       connector.setAttribute('d',`M0 0H${-shift}`)
       // Fade the track as the moving arrow approaches the viewport edge.
-      const margin=Math.min(cx+shift,w-cx-shift,cy,h-cy)
-      guide.setAttribute('opacity',facing*Math.max(0,Math.min(1,(margin-6)/12)))
+      guide.setAttribute('opacity',facing*guideOpacity(cx+shift,cy,w,h,6,12))
       const [ax,ay]=project(chin(progress-.015))
       const [bx,by]=project(chin(progress+.015))
       const angle=Math.atan2(by-ay,bx-ax)*180/Math.PI
