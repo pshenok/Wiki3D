@@ -225,6 +225,13 @@ h1{max-width:6.4em;text-wrap:balance}
 @container lock-article (max-width:295px){
   .lock-gates>div{grid-template-columns:repeat(2,1fr)}
 }
+/* Reserve both lines while the playback state changes during a drag. */
+@container lock-article (max-width:265px){
+  .lock-quiz:has(.gate-scrub:not([hidden]))>strong{display:block;min-height:2.8em}
+}
+@container lock-article (max-height:305px) and (max-width:265px){
+  #article .latin:has(+ .lock-levels .lock-quiz:not([hidden])){display:none}
+}
 @container lock-article (max-height:305px) and (max-width:295px){
   #article .eyebrow:has(~ .lock-levels .lock-quiz:not([hidden])),
   #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}

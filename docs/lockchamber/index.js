@@ -242,8 +242,8 @@ function gateChallenge(panel,controls,caption,refresh){
   const line=elevation.querySelector('.chamber-level')
   const gap=elevation.querySelector('.level-gap')
   const match=elevation.querySelector('.match')
-  const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
-  const stages=['Fill','Upper gates','Drain','Lower gates']
+  const actions=['Fill the lock from the upper canal','Open the upper gates','Drain the lock into the lower canal','Open the lower gates']
+  const stages=['Fill from upper canal','Upper gates','Drain to lower canal','Lower gates']
   let round=-1,time,position=0
   function resultPrompt(playing){
     const state=playing?'Playing':position===100?'Play again':position===0?'Play or Step':'Paused'
@@ -281,10 +281,11 @@ function gateChallenge(panel,controls,caption,refresh){
       leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
     }
     const text=(percent===0?'Right! ':'')+gateResultText(time)
-    if(note.textContent!==text){
-      slider.setAttribute('aria-valuetext',text)
-      note.textContent=text
-    }
+    // The replay starts halfway through a lift or drop. The slider
+    // measures elapsed time, while the readout measures boat travel.
+    const value='Replay '+slider.value+'%. '+text
+    if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
+    if(note.textContent!==text)note.textContent=text
   }
   slider.onpointerdown=()=>refresh(true,time)
   slider.oninput=()=>{
