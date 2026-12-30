@@ -572,6 +572,10 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .urine-path input{grid-column:1/-1;grid-row:2;width:100%;height:36px}
   #article .urine-flow p{margin-top:0;font-size:14px;line-height:1.3}
 }
+/* Borrow the article gutters so Resume fits alongside two 40px controls. */
+@container urinary-article (max-width:143px){
+  .urine-flow>div:first-child{margin-inline:-8px}
+}
 .breathing{margin-top:14px}
 .breathing>div{display:flex;gap:6px;flex-wrap:wrap}
 .breathing button{min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
