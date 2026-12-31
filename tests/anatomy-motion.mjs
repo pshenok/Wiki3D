@@ -699,6 +699,19 @@ assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
   [undefined,'Hamstrings',undefined,'Quadriceps',undefined])
 for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
   const {anchor}=kneePull(t)
+  // On short phones the two profiles share the space below Overview.
+  for(const h of [193,212,227,234])for(const side of [1,-1]){
+    const scale=kneeMotion.scale(320,h)
+    const view={rot:transform(side*kneeMotion.yaw,0),center:kneeMotion.mid}
+    const [x,y]=project(anchor,view,scale,160,h*.437)
+    const [,joint]=project(kneePivot,view,scale,160,h*.437)
+    const dir=t===.25?side:-side
+    const tag=kneePullLabel(x,y,joint,dir,scale,{w:320,h,mobile:true})
+    assert.ok(tag&&dir*tag.dx>=12)
+    const edge=x+tag.dx+dir*(tag.font===12?71:76)
+    assert.ok(edge>=8&&edge<=266)
+    assert.ok(y+tag.dy>=60&&y+tag.dy<joint-18)
+  }
   assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
   assert.ok(anchor[1]>=.58)
   for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){

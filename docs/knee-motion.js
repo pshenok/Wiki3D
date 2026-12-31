@@ -79,17 +79,21 @@ export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
   return offset>=.05*scale+6?jx-side*offset:null
 }
 
+const shortPortrait=(mobile,h)=>mobile&&h>=193&&h<228
+
 // On short phones the muscle anchor can sit level with Overview.
 // Drop the label below the button without moving the anchor off the muscle.
 export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
   const ty=mobile?Math.max(60,py):py
-  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-32)return null
+  const short=shortPortrait(mobile,h)
+  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-(short?18:32))return null
   const edge=dir>0?w-(mobile&&ty<136?54:8):mobile?8:w*.0335+56
   const room=dir*(edge-px)
   const gap=.022*scale+10
   if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
-  if(!mobile||room<88||ty-py>18)return null
-  return {dx:dir*Math.min(gap,room-76),dy:ty-py,font:13}
+  if(!mobile||room<83||ty-py>(short?21:18))return null
+  const narrow=room<88
+  return {dx:dir*Math.min(gap,room-(narrow?71:76)),dy:ty-py,font:narrow?12:13}
 }
 
 // The arrow sweeps farther than the gold angle. Fit both at a fixed
@@ -154,8 +158,11 @@ function kneeGuide(viewer){
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
+      // Reserve a second row below the muscle name on short phones.
+      const stacked=muscles&&shortPortrait(mobile,h)&&!landscapePhone?.matches&&jy>78
       const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
         (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
+      if(stacked&&point)point.ty=Math.max(87,point.ty)
       const fits=point&&Math.abs(point.tx-x)>.024*scale
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
@@ -165,10 +172,11 @@ function kneeGuide(viewer){
         label.setAttribute('y',point.ty)
         label.setAttribute('text-anchor',side>0?'start':'end')
       }
-      const ax=kneeAngleX(jx,jy-10,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
+      const ay=stacked?Math.max(87,jy-10):jy-10
+      const ax=kneeAngleX(jx,ay,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
       angle.setAttribute('display',ax===null?'none':'inline')
       if(ax!==null)angle.setAttribute('x',ax)
-      angle.setAttribute('y',jy-10)
+      angle.setAttribute('y',ay)
       angle.setAttribute('text-anchor',side>0?'end':'start')
       const degrees=bendDegrees(radians)
       if(degrees!==angle.textContent)angle.textContent=degrees
