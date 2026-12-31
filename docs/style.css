@@ -178,8 +178,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container motion-article (max-height:310px){
   .anatomy-detail:has(+ .bowel-opacity){margin-block:3px}
 }
-@container motion-article (max-height:210px){
+/* Leave room for both color names below the opacity slider. */
+@container motion-article (max-height:245px){
   #article .eyebrow:has(~ .bowel-opacity){display:none}
+  #article .bowel-opacity + .detail-note{margin-top:3px;font-size:15px;line-height:1.3}
 }
 /* Fit all three layer choices beside the model in narrow split views. */
 @media(max-width:460px) and (orientation:landscape){
