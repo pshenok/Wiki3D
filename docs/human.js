@@ -572,7 +572,11 @@ function updateBowel(panel){
  const slider=panel.querySelector('input')
  const value=slider.valueAsNumber
  const lead=article.querySelector('.lead')
+ // Follow food replaces the comparison. Hide its instructions along
+ // with the slider until the reader returns to the saved view.
+ const note=article.querySelector('.detail-note')
  const compare=selection==='together'&&!demo?.active
+ note.hidden=panel.hidden&&!compare
  const summary=!panel.hidden&&value===0?ui.intestineQuestion:
    compare||!panel.hidden?ui.intestineComparison:A[focus].summary
  if(lead.textContent!==summary)lead.textContent=summary
@@ -580,7 +584,6 @@ function updateBowel(panel){
  slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
  panel.querySelector('span').textContent=value+'%'
  const visibilityChanged=bowelOpacity(items,value)
- const note=article.querySelector('.detail-note')
  bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
  // At zero the only highlighted loops belong to the small intestine.
  // Find a new surface point only when the colon disappears or returns.
