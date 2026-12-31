@@ -694,6 +694,18 @@ for(const [width,height] of [[167,272],[320,234],[390,361],[804,724]]){
     }
   }
 }
+// The landscape toolbar is on the left. Keep the muscle name above it
+// or clear of its right edge, and yield to the kneecap in tight views.
+{
+  const split={w:250,h:272,mobile:true,split:true}
+  const right=kneePullLabel(145,62,110,1,470,split)
+  assert.ok(right&&145+right.dx+76<=split.w-8)
+  const left=kneePullLabel(109,62,110,-1,470,split)
+  assert.ok(left&&109+left.dx-76>=8)
+  assert.equal(kneePullLabel(109,62,110,-1,470,{...split,capY:73}),null)
+  assert.equal(kneePullLabel(109,78,120,-1,470,split),null)
+  assert.equal(kneePullLabel(145,62,110,1,470,{...split,split:false}),null)
+}
 // The same knee angle needs a different cue on the way back.
 assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
   [undefined,'Hamstrings',undefined,'Quadriceps',undefined])

@@ -83,11 +83,15 @@ const shortPortrait=(mobile,h)=>mobile&&h>=193&&h<228
 
 // On short phones the muscle anchor can sit level with Overview.
 // Drop the label below the button without moving the anchor off the muscle.
-export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
+export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,split=false,capY=Infinity}){
   const ty=mobile?Math.max(60,py):py
   const short=shortPortrait(mobile,h)
   if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-(short?18:32))return null
-  const edge=dir>0?w-(mobile&&ty<136?54:8):mobile?8:w*.0335+56
+  // In landscape the zoom stack moves to the left. A short leader
+  // can use the space above it unless the kneecap already occupies it.
+  if(split&&capY<ty+26)return null
+  const left=split&&ty+12>h*.52-60?52:8
+  const edge=dir>0?w-(mobile&&!split&&ty<136?54:8):mobile?left:w*.0335+56
   const room=dir*(edge-px)
   const gap=.022*scale+10
   if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
@@ -188,10 +192,11 @@ function kneeGuide(viewer){
       if(Math.abs(speed)<.01)return
       const sign=Math.sign(speed)
       const active=muscles&&kneePull(t)
-      if(active&&!landscapePhone?.matches&&Math.abs(rot[6])>.9){
+      if(active&&Math.abs(rot[6])>.9){
         const [px,py]=project(active.anchor)
         const dir=-side*sign
-        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile})
+        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,
+          split:landscapePhone?.matches,capY:fits&&dir===side?point.ty:Infinity})
         if(tag){
           pull.style.display=''
           pull.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
