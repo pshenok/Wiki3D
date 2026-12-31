@@ -801,7 +801,17 @@ function sync(){
  skullSource=focus==='brain'&&selection==='skull'?items:null
  brainAnchor=skullSource&&inBody?anchor:null
  const opacity=article.querySelector('.skull-opacity')
- if(opacity)updateSkull(opacity)
+ if(opacity){
+   updateSkull(opacity)
+   // Keep the introduction in sync with the selected structure, including
+   // shared links. Changing the reference alone should not repeat it.
+   const lead=article.querySelector('.lead')
+   const text=selection==='brainstem'?ui.brainstemSummary:
+     selection==='cerebellum'?A.cerebellum.summary:
+     selection==='skull'?ui.skullOverlaySummary:A.brain.summary
+   lead.setAttribute('aria-live','polite')
+   if(lead.textContent!==text)lead.textContent=text
+ }
  if(region?.selected){
    // The in-body highlight is applied after the isolated article view.
    if(copy&&(focus==='brain'||focus==='skull'))copy.dataset.study=studySuffix(focus,selection,sex)
