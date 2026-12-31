@@ -638,7 +638,7 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
       const u=Math.max(0,Math.min(1,(4*(4-gap)+y*drop)/16))
       const distance=Math.hypot(4+u*(gap-4),y-u*drop)
       assert.ok(y>lastY&&radius>=2.39)
-      assert.ok(distance>radius+.5+.75)
+      assert.ok(distance>radius+.5+1) // white cell rim and dark leaflet outline
       lastY=y
     }
     // Follow the chamber wall through the squeeze. Include both the

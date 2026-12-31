@@ -414,7 +414,9 @@ function chamberGuide(svg){
  // Show both atrioventricular valves as simple moving gates.
  const valves=document.createElementNS(svg.namespaceURI,'g')
  valves.innerHTML='<path fill="#142538" d="M-12 -3h8v6h-8Z M4 -3h8v6h-8Z"/>'+
-   '<path fill="none" stroke="#f3f8ff" stroke-linecap="round"/>'
+   '<path fill="none" stroke="#091830" stroke-width="2" stroke-linecap="round"/>'+
+   '<path fill="none" stroke="#f3f8ff" stroke-width="1.25" stroke-linecap="round"/>'
+ const [,rim,leaflets]=valves.children
  key.append(valves)
  const dot=document.createElementNS(svg.namespaceURI,'circle')
  dot.setAttribute('stroke-width','1')
@@ -438,7 +440,10 @@ function chamberGuide(svg){
      const cell=chamberCell(layout.progress,icon.active,pulse[1])
      const {gap,drop}=valveTip(cell.opening)
      const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
-     valves.lastChild.setAttribute('d',gate(-8)+gate(8))
+     // Keep the open tips visible against the gold ventricle wall.
+     const gates=gate(-8)+gate(8)
+     rim.setAttribute('d',gates)
+     leaflets.setAttribute('d',gates)
      dot.setAttribute('r',cell.radius)
      dot.setAttribute('cx',cell.x)
      dot.setAttribute('cy',cell.y)
