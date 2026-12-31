@@ -152,7 +152,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .bowel-opacity,.bowel-opacity label{display:flex;align-items:center;gap:6px;font-size:13px}
 .bowel-opacity label,.bowel-opacity input{min-width:0;flex:1}
 .bowel-opacity input{appearance:auto;cursor:pointer;touch-action:pan-y;margin:0;height:44px;accent-color:var(--cyan)}
-.bowel-opacity span{width:4ch;font-variant-numeric:tabular-nums}
+.bowel-opacity span{width:calc(3ch + 1em);font-variant-numeric:tabular-nums}
 .bowel-opacity button{height:44px;padding:0 9px;border-radius:12px;background:#193044;color:var(--cyan)}
 /* Give the opacity track its own row on narrow article panels. */
 @container motion-article (max-width:300px){

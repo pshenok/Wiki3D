@@ -314,7 +314,8 @@ export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[])
     }
     if(preferred)return true
     const slot=target==='small'?0:Math.floor(x*12/w)+12*Math.floor(y*12/h)
-    const distance=(x-w/2)**2+(y-h/2)**2
+    // Prefer an upper fold so the leader from the caption stays short.
+    const distance=(x-w/2)**2+(y-h*(target==='colon'?.3:.5))**2
     // A restored colon can sit behind the small intestine. Try the
     // closest surface in each region, then check which organ is in front.
     const score=target==='small'?distance:-(a*r[6]+b*r[7]+d*r[8])

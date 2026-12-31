@@ -518,7 +518,7 @@ function detailControls(){
      let previousInput=-Infinity
      const applyOpacity=()=>{
        holdAngle()
-       updateBowel(panel,true)
+       updateBowel(panel)
        request()
      }
      slider.oninput=event=>{
@@ -551,7 +551,23 @@ function bowelCaption(note,caption){
    return label
  }))
 }
-function updateBowel(panel,adjust=false){
+// A narrow split view can put the initial marker behind the zoom
+// buttons even at 1x. Check after layout and when changing layers,
+// keeping the same anatomical point while rotating or dragging.
+let checkBowelAnchor=false
+function placeBowelAnchor(){
+ checkBowelAnchor=false
+ if(!anchor||!inBody||focus!=='colon'||selection!=='inside'||demo?.active)return
+ const target=article.querySelector('.bowel-opacity input').valueAsNumber===0?'small':'colon'
+ const area=space.getBoundingClientRect()
+ const controls=['#bar','#home','.tools'].map(selector=>{
+   const box=$(selector).getBoundingClientRect()
+   return {left:box.left-area.left,right:box.right-area.left,
+           top:box.top-area.top,bottom:box.bottom-area.top}
+ })
+ anchor=bowelLandmark(items,view,scale,cx,W,H,anchor,target,controls)
+}
+function updateBowel(panel){
  panel.hidden=selection!=='inside'||!!demo?.active
  if(panel.hidden)return
  const slider=panel.querySelector('input')
@@ -566,16 +582,7 @@ function updateBowel(panel,adjust=false){
  if(inBody&&focus==='colon'&&visibilityChanged){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
-   if(adjust&&cam.zoom>1){
-     camera()
-     const area=space.getBoundingClientRect()
-     const controls=['#bar','#home','.tools'].map(selector=>{
-       const box=$(selector).getBoundingClientRect()
-       return {left:box.left-area.left,right:box.right-area.left,
-               top:box.top-area.top,bottom:box.bottom-area.top}
-     })
-     anchor=bowelLandmark(items,view,scale,cx,W,H,anchor,target,controls)
-   }
+   checkBowelAnchor=true
    locator.select(A[target].name,bowelColor(target))
  }
  const copy=article.querySelector('.copyLink')
@@ -825,6 +832,7 @@ function size(){
  clearTimeout(settleTimer)
  settleTimer=0
  lastDraw=''
+ checkBowelAnchor=inBody&&focus==='colon'&&selection==='inside'
  W=space.clientWidth;H=space.clientHeight
  if(breath?.active||focus==='heart'){
    const bounds=space.getBoundingClientRect()
@@ -898,6 +906,7 @@ function camera(){
  // The canvas extends beyond the viewport when the model is off center.
  const splitAt=seam.hidden ? .5 : .5+(seamX-cx)/plotWidth
  view={rot,center,split:!seam.hidden,splitAt,extent:[2*scale/plotWidth,2*scale/H]}
+ if(checkBowelAnchor)placeBowelAnchor()
  if(motionScene?.marker&&motionScene.point){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
