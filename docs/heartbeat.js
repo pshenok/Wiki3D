@@ -65,7 +65,13 @@ export function advanceBeat(phase,ms,slow,once,rate=1){
   const next=phase+Math.max(0,Math.min(160,ms))*rate/(slow?slowBeatMs:850)
   return once?Math.min(1,next):next%1
 }
-export function beatFrame(phase){
+export function beatFrame(phase,playing=false){
+  // A stop ends one movement and starts the next in the same pose.
+  // On resume, start the dot and caption on the outgoing movement.
+  if(playing){
+    if(phase===0||phase===1)return flowFrame(true,0)
+    if(phase===squeezed)return flowFrame(false,0)
+  }
   const out=phase>0&&phase<=squeezed
   const t=out?phase/squeezed:(phase===0?1:(phase-squeezed)/(1-squeezed))
   const travel=(1-Math.cos(Math.PI*t))/2
@@ -336,16 +342,14 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         if(once&&phase===1)pause()
       }
       previous=running&&playing?time:undefined
-      const frame=beatFrame(phase)
+      const frame=beatFrame(phase,playing)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
         const action=syncBeatSlider(slider,phase)
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
       }
       const fast=playing&&!slow
-      // Phase zero is also the last filled pose. Avoid flashing the vein
-      // on the initial frame when a slow contraction is about to start.
-      const side=beatGuide(selected,out,studying&&!(playing&&phase===0),fast)
+      const side=beatGuide(selected,out,studying,fast)
       const point=vesselArrow(side,frame,fast,project,rot)
       const tag=point&&vesselLabel(side,point.centre,project([.024,1.365,.03]),viewport)
       marker.hidden=!point||(!selected&&!tag)

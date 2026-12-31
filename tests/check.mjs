@@ -1131,6 +1131,13 @@ for(let percent=0;percent<=100;percent++){
   const phase=percent/100
   assert.notEqual(beatFrame(phase).pulse,beatFrame(nextBeatStop(phase)).pulse)
 }
+for(const stop of [0,squeezed,1]){
+  const still=beatFrame(stop),resumed=beatFrame(stop,true)
+  assert.equal(resumed.pulse,still.pulse)
+  assert.equal(resumed.travel,0)
+  assert.equal(resumed.out,!still.out)
+  assert.equal(resumed.out,beatFrame(advanceBeat(stop,16,true,false)).out)
+}
 const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
 assert.equal(fullBeat.out,false)
 assert.equal(emptyBeat.out,true)
