@@ -120,6 +120,11 @@ export async function mount({$,openPart,icon,setPressed}){
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
+    if(diagram?.frameCenter){
+      const tools=$('.tools').getBoundingClientRect()
+      const box=space.getBoundingClientRect()
+      diagram.leftInset=tools.right<box.left+width/2?Math.max(0,(tools.right-box.left)/width):0
+    }
     if(current.category==='space')stars($('#stars'))
     for(const tag of tags)tag.width=0
     request()

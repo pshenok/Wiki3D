@@ -450,17 +450,18 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       const span=rex.view('legs').span/6
       const dx=span*Math.max(1,aspect)/2,dy=span*Math.max(1,1/aspect)/2
       const close=new T.OrthographicCamera(-dx,dx,dy,-dy,.01,300)
+      const leftInset=aspect<1.2?.15:0
       const centers=toeTips.map(tip=>{
         const aim=target.clone()
         nearRing.position.fromArray(tip)
         nearRing.updateWorldMatrix(true,false)
-        frameClaw(aim,toeTips,nearRing.position,turn,pitch,span,aspect)
+        frameClaw(aim,toeTips,nearRing.position,turn,pitch,span,aspect,leftInset)
         close.position.setFromSphericalCoords(100,Math.PI/2-pitch,turn).add(aim)
         close.lookAt(aim)
         close.updateMatrixWorld()
         for(const vertex of vertices(nearRing)){
           const p=vertex.applyMatrix4(nearRing.matrixWorld).project(close)
-          assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1)
+          assert.ok(p.x>2*leftInset-1&&p.x<1&&Math.abs(p.y)<1)
         }
         return aim
       })

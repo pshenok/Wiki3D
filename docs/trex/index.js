@@ -70,27 +70,29 @@ export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.
 
 // Keep the camera still between answers whenever all three rings fit.
 // On a tighter axis move only enough to show the selected claw.
-export function frameClaw(center,tips,selected,yaw,pitch,span,aspect){
+export function frameClaw(center,tips,selected,yaw,pitch,span,aspect,leftInset=0){
   const right=new T.Vector3(cos(yaw),0,-sin(yaw))
   const up=new T.Vector3(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch))
   const delta=new T.Vector3()
-  function fit(axis,size){
+  function fit(axis,size,inset=0){
     const room=size/2-.096 // outer ring radius plus a small margin
+    // On landscape phones the zoom toolbar covers part of the left edge.
+    const leftRoom=room-size*inset
     let low=-Infinity,high=Infinity
     for(const tip of tips){
       const distance=delta.fromArray(tip).sub(center).dot(axis)
       low=Math.max(low,distance-room)
-      high=Math.min(high,distance+room)
+      high=Math.min(high,distance+leftRoom)
     }
     if(low>high){
       if(!selected)return
       const distance=delta.subVectors(selected,center).dot(axis)
       low=distance-room
-      high=distance+room
+      high=distance+leftRoom
     }
     center.addScaledVector(axis,Math.max(low,Math.min(0,high)))
   }
-  fit(right,span*Math.max(1,aspect))
+  fit(right,span*Math.max(1,aspect),leftInset)
   fit(up,span*Math.max(1,1/aspect))
 }
 
@@ -461,7 +463,7 @@ export function create(){
       }
       const near=pointers.find(p=>p.side===Math.sign(footView.center[2]))
       draw.frameCenter=(center,yaw,pitch,span,aspect)=>{
-        if(close)frameClaw(center,near.order,near.pointer.visible?near.pointer.position:null,yaw,pitch,span,aspect)
+        if(close)frameClaw(center,near.order,near.pointer.visible?near.pointer.position:null,yaw,pitch,span,aspect,draw.leftInset)
       }
       draw.pickButton=ray=>{
         if(choices.hidden)return
