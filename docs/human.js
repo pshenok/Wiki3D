@@ -719,6 +719,15 @@ function sync(){
  }
  const panel=article.querySelector('.lung-lobes')
  const lobe=panel&&lungStudy(panel,inBody?'':visible.selection)
+ if(panel){
+   // The highlighted surface is the answer, including on a shared link.
+   // Restore the breathing introduction outside the single-lung view.
+   const lead=article.querySelector('.lead')
+   const clue=ui.lobeClues[lobe?lobes[lobe][2]:panel.dataset.side]
+   const text=panel.hidden?A.lungs.summary:clue
+   lead.setAttribute('aria-live',panel.hidden?'off':'polite')
+   if(lead.textContent!==text)lead.textContent=text
+ }
  const copy=article.querySelector('.copyLink')
  // The body overlay is added after the isolated article selection.
  const overlay=inBody&&(digestivePairs.has(focus)||focus==='trachea'||focus==='bronchi')
