@@ -131,6 +131,24 @@ export function visibleWristTrail(points,w,h,bar){
   return first?points.slice(first):points
 }
 
+// Follow a point nearer the elbow when the wrist leaves the viewer.
+// Fit the complete sweep so the arrow and angle share
+// a stable scale throughout both halves of the movement.
+export function elbowSweepRatio(sweep,x,y,w,barTop,mobile,landscape){
+  const left=landscape?53:mobile?9:w*.0335+59
+  const right=w-(mobile&&!landscape?59:9)
+  const top=mobile?56:9,bottom=barTop-9
+  if(x<=left||x>=right||y<=top||y>=bottom)return 1
+  let ratio=1
+  for(const [a,b] of sweep){
+    if(a<left)ratio=Math.min(ratio,(x-left)/(x-a))
+    if(a>right)ratio=Math.min(ratio,(right-x)/(a-x))
+    if(b<top)ratio=Math.min(ratio,(y-top)/(y-b))
+    if(b>bottom)ratio=Math.min(ratio,(bottom-y)/(b-y))
+  }
+  return ratio
+}
+
 export function elbowGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -187,19 +205,15 @@ export function elbowGuide(viewer){
       const offset=Math.max(18,scale*.035+7)
       const tx=x+side*offset
       const fits=side>0?tx+42<w:tx-42>(landscapePhone?.matches?52:0)
-      // At high zoom follow a point closer to the elbow. Use the full
-      // projected sweep so the radius stays fixed as the arm moves.
-      const sweep=path.map(project)
-      let guidePoint=project,ratio=1
-      if(landscapePhone?.matches&&side>0&&x>53){
-        const left=Math.min(...sweep.map(p=>p[0]))
-        if(left<53){
-          ratio=(x-53)/(x-left)
-          const inset=([a,b])=>[x+(a-x)*ratio,y+(b-y)*ratio]
-          guidePoint=p=>inset(project(p))
-          for(let i=0;i<sweep.length;i++)sweep[i]=inset(sweep[i])
-        }
+      if(!bar||bar.w!==w||bar.h!==h){
+        const bounds=viewer.getBoundingClientRect()
+        const rect=document.getElementById('bar').getBoundingClientRect()
+        bar={w,h,left:rect.left-bounds.left,right:rect.right-bounds.left,top:rect.top-bounds.top}
       }
+      const sweep=path.map(project)
+      const ratio=elbowSweepRatio(sweep,x,y,w,bar.top,mobile,landscapePhone?.matches)
+      const inset=([a,b])=>[x+(a-x)*ratio,y+(b-y)*ratio]
+      const guidePoint=ratio===1?project:p=>inset(project(p))
       // A narrow phone can still show the gold sweep when the number
       // only fits beside the slider.
       const radius=arcRadius*scale*ratio
@@ -217,12 +231,7 @@ export function elbowGuide(viewer){
         label.setAttribute('text-anchor',side>0?'start':'end')
         label.textContent=elbowMotion.measure(progress)
       }
-      trace.setAttribute('d','M'+sweep.join('L'))
-      if(!bar||bar.w!==w||bar.h!==h){
-        const bounds=viewer.getBoundingClientRect()
-        const rect=document.getElementById('bar').getBoundingClientRect()
-        bar={w,h,left:rect.left-bounds.left,right:rect.right-bounds.left,top:rect.top-bounds.top}
-      }
+      trace.setAttribute('d','M'+(ratio===1?sweep:sweep.map(inset)).join('L'))
       const points=visibleWristTrail(wristTrail(progress).map(guidePoint),w,h,bar)
       const last=points.length-1
       if(last<2){trail.setAttribute('opacity',0);return}

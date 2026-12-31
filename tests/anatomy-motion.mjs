@@ -176,7 +176,7 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,elbowSweepRatio,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
@@ -217,6 +217,20 @@ for(let i=0;i<=40;i++){
   assert.ok(distance(forearm,wristAt(.91*(1-Math.cos(2*Math.PI*t))))<1e-6)
   assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
   if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
+}
+// Keep the wrist arrow in frame at high zoom, even on the return trip.
+for(const [w,h,mobile,landscape] of [[320,234,true,false],[390,361,true,false],[167,272,true,true],[804,724,false,false]]){
+  const scale=elbowMotion.scale(w,h,mobile)*3
+  const view={rot:transform(elbowMotion.yaw,0),center:elbow}
+  const x=w/2,y=h*.437
+  const sweep=Array.from({length:41},(_,i)=>project(wristTrail(i/80).at(-1),view,scale,x,y))
+  const ratio=elbowSweepRatio(sweep,x,y,w,h-56,mobile,landscape)
+  assert.ok(ratio>0&&ratio<1)
+  for(const t of [.25,.5,.75]){
+    const trail=wristTrail(t).map(p=>project(p,view,scale*ratio,x,y))
+    assert.ok(trail.every(([a,b])=>a>=(landscape?52:8)&&b>=8&&b<h-64))
+    assert.ok(Math.hypot(trail[0][0]-trail.at(-1)[0],trail[0][1]-trail.at(-1)[1])>18)
+  }
 }
 const guideBar={left:103,right:217,top:211}
 const visibleTrail=points=>visibleWristTrail(points,320,267,guideBar)
