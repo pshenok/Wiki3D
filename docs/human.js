@@ -327,6 +327,7 @@ function detailControls(){
    group.ariaLabel=ui.brainView
    options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
  }else if(digestive){
+   group.classList.add('digestive-view')
    group.ariaLabel=digestive.surface==='biliary'?ui.biliaryView:ui.intestineView
    options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
@@ -872,6 +873,12 @@ function size(){
        room=Math.min(room,bottom-start)
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
+   }
+   // Leave space for the duct and the lowest loops above Rotate.
+   if(digestivePairs.has(focus)&&!inBody&&!demo?.active&&mobile.matches&&!compactLandscape.matches&&H<280){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-9
+     room=Math.min(room,Math.max(1,bottom-16))
+     cy=Math.min(cy,bottom-room/2)
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
