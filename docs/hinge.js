@@ -52,7 +52,7 @@ export const wrist=[.256,.886,.017]
 // Keep the lowest point of the fingertip or toe sweep above the 56 px
 // toolbar area, with space for the arrow shaft and its head.
 export function sweepScale(h,reach,arrow){
-  const room=Math.max(.2*h,.563*h-56-arrow-6)
+  const room=Math.max(.15*h,.563*h-56-arrow-6)
   return room/reach
 }
 

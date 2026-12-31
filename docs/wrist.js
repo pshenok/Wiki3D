@@ -125,12 +125,19 @@ function wristGuide(viewer){
       const gap=side*(24+scale*.04)
       const tx=x+gap
       let point=tx>46&&tx<w-46?{tx,ty:y-10}:null
-      if(landscapePhone?.matches){
-        // Keep the caption still through both bends. If zoom crops
-        // the flexed pose, use the current palm position instead.
+      // Keep the word still while its leader follows the palm. Fall
+      // back to the current landmark if zoom crops the flexed pose.
+      if(frame.mobile){
         const [fx,fy]=project(flexedPalm)
-        const fixed=fy>70&&fy<h-58&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
-        point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
+        const fits=fy>70&&fy<h-58
+        if(landscapePhone?.matches){
+          const fixed=fits&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
+          point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
+        }else if(fits){
+          const anchor=fx+gap
+          const right=side>0&&fy<160?w-90:w-46
+          if(anchor>46&&anchor<right)point={tx:anchor,ty:Math.max(68,fy-10)}
+        }
       }
       const visible=!close&&point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')

@@ -335,7 +335,7 @@ for(const [motion,joint,tip,rotation] of [
   [wristMotion,wrist,[.278,.733,.093],bend],
   [ankleMotion,ankle,[.117,.013,.135],tilt]
 ]){
-  for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
+  for(const [w,h] of [[320,193],[320,212],[320,234],[360,249],[320,267],[390,361]]){
     const scale=motion.scale(w,h,true)
     for(let i=0;i<=100;i++){
       for(const p of tipTrail(joint,tip,rotation,i/100,15/scale)){
