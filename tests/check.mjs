@@ -1166,7 +1166,7 @@ for(const [side,x] of [['Right',119],['Left',146]]){
   assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
 }
 assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
-for(const w of [167,187,217]){
+for(const w of [167,187,217,218,249]){
   const view={...beatPhone,w,split:true}
   for(const side of ['Right','Left']){
     const tag=vesselLabel(side,[76,92],vesselAnchor,view)

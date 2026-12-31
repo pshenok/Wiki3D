@@ -165,7 +165,7 @@ export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split,toolEdge=
   const ty=Math.max(right?78:56,cy)
   // Landscape phones put the zoom controls on the left. Route the
   // vein label above the model, clear of both the controls and Overview.
-  if(split&&w<218){
+  if(split&&w<250){
     if(w<165||x<54||x>w-16||y<56||y>h-60)return null
     return {tx:w-(right?12:60),ty:21,compact:true}
   }

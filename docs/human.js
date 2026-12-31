@@ -811,8 +811,10 @@ function size(){
    cy=H*.493
  }
  // Leave the zoom rail clear of the vena cava in narrow split views.
- if(focus==='heart'&&!inBody&&splitHeart.matches&&W<218){
-   cx+=20
+ // Ease the offset out as the panel widens so resizing by a pixel
+ // cannot make the heart jump under the controls.
+ if(focus==='heart'&&!inBody&&splitHeart.matches&&W<250){
+   cx+=Math.min(20,(250-W)/2)
    plotWidth=Math.ceil(2*cx)
    baseScale=Math.min(baseScale,(W-62)/(Math.max(frame.size[0],frame.size[2])+.008))
  }
