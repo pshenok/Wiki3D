@@ -165,8 +165,12 @@ export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split,toolEdge=
   const ty=Math.max(right?78:56,cy)
   // Landscape phones put the zoom controls on the left. Route the
   // vein label above the model, clear of both the controls and Overview.
+  if(split&&w<218){
+    if(w<165||x<54||x>w-16||y<56||y>h-60)return null
+    return {tx:w-(right?12:60),ty:21,compact:true}
+  }
   if(split&&right){
-    if(w<218||x<54||x>w-112||y<50||y>h-60)return null
+    if(x<54||x>w-112||y<50||y>h-60)return null
     return {tx:w-12,ty:21,above:true}
   }
   const gutter=mobile?10:Math.max(72,toolEdge+6)
@@ -355,7 +359,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         artery.setAttribute('display',right?'none':'inline')
         const text=right?vein:artery
         text.setAttribute('transform',`translate(${tx} ${ty})`)
-        const path=tag.above
+        const path=tag.compact
+          ?`M${tx+(right?-38:20)} ${right?42:32}L${x} ${y-point.size*.5}`
+          :tag.above
           ?`M${tx-76} ${ty+4}L${Math.max(123,x+point.size)} 49L${x+point.size*.4} ${y-point.size*.4}`
           :`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`
         leader.setAttribute('d',path)
