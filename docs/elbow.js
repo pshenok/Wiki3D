@@ -186,10 +186,21 @@ export function elbowGuide(viewer){
   const [trace,trail,gauge,pivot,pair]=svg.children
   const [sector,arc,label]=gauge.children
   const [line,arrow]=trail.children
+  // A shortened arrow crosses the forearm at high zoom. Draw just
+  // that arrow over the bones, with a dark edge against the turquoise.
+  const overlay=svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0;pointer-events:none'
+  line.id='elbow-trail'
+  arrow.id='elbow-tip'
+  overlay.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#071524" stroke-width="5"><use href="#elbow-trail"/><use href="#elbow-tip"/></g>
+    <g stroke="#83fff5" stroke-width="2.5"><use href="#elbow-trail"/><use href="#elbow-tip"/></g>
+  </g>`
+  viewer.append(overlay)
   let bar
   viewer.prepend(svg)
   return {
-    remove:()=>svg.remove(),
+    remove(){overlay.remove();svg.remove()},
     draw(project,scale,{progress,rot,w,h,mobile}){
       const [x,y]=project(elbow)
       const layout=muscleLayout(x,y,scale,{rot,w,h,mobile})
@@ -243,13 +254,19 @@ export function elbowGuide(viewer){
       trace.setAttribute('d','M'+(ratio===1?sweep:sweep.map(inset)).join('L'))
       const points=visibleWristTrail(wristTrail(progress).map(guidePoint),w,h,bar)
       const last=points.length-1
+      overlay.style.display='none'
       if(last<2){trail.setAttribute('opacity',0);return}
       const tip=Math.min(last-1,Math.round(last*.625))
       const [a,b]=points[tip-1],[c,d]=points[tip+1]
       const length=Math.hypot(c-a,d-b)*last/2
       // Fade out when the bend is seen edge-on or the arc is too short.
-      const opacity=Math.min(1,Math.max(0,(length-18)/18),Math.abs(rot[6])*3)
-      trail.setAttribute('opacity',opacity)
+      const fade=ratio<1?(length-10)/12:(length-18)/18
+      const opacity=Math.min(1,Math.max(0,fade),Math.abs(rot[6])*3)
+      trail.setAttribute('opacity',ratio<1?0:opacity)
+      if(ratio<1&&opacity){
+        overlay.style.display=''
+        overlay.setAttribute('opacity',opacity)
+      }
       if(!opacity)return
       line.setAttribute('d','M'+points.join('L'))
       const angle=Math.atan2(d-b,c-a)*180/Math.PI
