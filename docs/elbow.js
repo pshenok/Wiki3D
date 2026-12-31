@@ -85,7 +85,9 @@ export function musclePair(progress){
 // Keep both muscles outside the wrist sweep. On short phones the
 // angle fits between the drawings, opposite the moving forearm.
 export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.matches}){
-  if(Math.abs(rot[6])<=.72||h<=228)return null
+  if(Math.abs(rot[6])<=.72)return null
+  const compact=mobile&&!split&&w>=320&&h>=193
+  if(h<=228&&!compact)return null
   const reverse=rot[6]<0
   if(split){
     const room=reverse?x-52:w-x
@@ -100,7 +102,14 @@ export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.mat
   // Overview and the bottom bar. Retain clearance for the wrist sweep.
   const heightScale=mobile?Math.max(.84,h/320):h/320
   const size=Math.min(1.4,heightScale,((reverse?w-x:x)-.415*scale-gutter)/104)
-  if(size<=.82)return null
+  if(h<=228||size<=.82){
+    // Two compact rows fit below Overview and beside the bottom bar.
+    // The reverse profile leaves the angle on this side instead of the hand.
+    const clearance=reverse?Math.max(18,.035*scale+7)+42:.415*scale
+    const row=Math.min(.70,(x-clearance-8)/86)
+    if(!compact||row<.62)return null
+    return {cx:7+43*row,cy:Math.max(104,h*.52),size:row,offset:35}
+  }
   const inset=gutter+48*size
   return {cx:reverse?w-inset:inset,cy:h*.52,size,offset:41}
 }

@@ -315,6 +315,18 @@ for(const [w,h,x] of [[320,234,195],[360,249,217]]){
   assert.ok(pair.cx+43*pair.size<x-.415*scale)
   assert.equal(muscleLayout(x,h*.4,scale*2,layout),null)
 }
+// In the shortest portrait view both rows sit beside the bottom controls.
+// Reserve the width of the three-digit angle in the reverse profile.
+for(const [h,x,side] of [[193,189,1],[193,130,-1],[212,192,1],[212,127,-1],[234,124,-1]]){
+  const layout={w:320,h,mobile:true,split:false,rot:transform(side*elbowMotion.yaw,0)}
+  const scale=elbowMotion.scale(320,h,true)
+  const pair=muscleLayout(x,h*.4,scale,layout)
+  assert.ok(pair&&pair.cy-(pair.offset+17)*pair.size-15>48)
+  assert.ok(pair.cy+(pair.offset+23)*pair.size<h)
+  assert.ok(pair.cx-43*pair.size>=6)
+  assert.ok(pair.cx+43*pair.size<x-(side>0?.415*scale:60))
+  assert.equal(muscleLayout(105,h*.4,scale,layout),null)
+}
 // Landscape phones place the zoom toolbar on the left.
 for(const [w,x] of [[250,166],[333,208],[374,229]]){
   const layout={...profile,w,h:272,mobile:true,split:true,progress:.25}
