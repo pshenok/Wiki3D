@@ -233,6 +233,19 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
   }
   return particles
 }
+// At high zoom the camera follows the bite past the first two water
+// releases. Show one more drop on the visible bend when the earlier
+// release slides behind the zoom rail. It fades before the next pair.
+export function closeWaterDrop(stage,progress,xy,facing){
+  if(stage.key!=='colon'||facing<=.8)return null
+  const span=stage.end-stage.from
+  const age=((progress-stage.from)/span-.335)/(releases[2]-.335)
+  if(age<=0||age>=1)return null
+  const [prior]=xy(foodPoint(stage.from+span*releases[1]))
+  const opacity=Math.min(1,(facing-.8)*10,(railClearance-prior)/12,age*6,(1-age)*5)
+  if(opacity<=0)return null
+  return {point:foodPoint(stage.from+span*.335),dx:18*age,dy:-66*age,opacity}
+}
 // The two lessons use different clocks. Locate the same muscle contraction
 // by the bite's height, then turn the arrows across the projected tube.
 export function foodSqueeze(bite,xy,scale){
@@ -565,6 +578,10 @@ function foodGuide(viewer){
     }
     if(transfer.childElementCount){
       const particles=absorption(stage,progress,layout.rot[0],scale)
+      if(layout.compactLandscape){
+        const drop=closeWaterDrop(stage,progress,xy,layout.rot[0])
+        if(drop)particles.push(drop)
+      }
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
         node.setAttribute('opacity',particle?.opacity??0)

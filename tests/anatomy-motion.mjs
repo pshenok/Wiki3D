@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionOffset,absorption,closeWaterDrop,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -840,6 +840,24 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.radius,0)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
+}
+// The camera can carry the two earlier drops behind the zoom controls.
+{
+  const stage=digestion.steps[4]
+  const [a,b]=foodPoint(stage.at)
+  const screen=([x,y])=>[83+(x-a)*1300,142+(b-y)*1300]
+  const drop=closeWaterDrop(stage,stage.at,screen,1)
+  assert.equal(drop.opacity,1)
+  const [x,y]=screen(drop.point)
+  assert.ok(x>54&&x+drop.dx<83&&y+drop.dy<125)
+  assert.equal(closeWaterDrop(stage,stage.at,screen,-1),null)
+  assert.equal(closeWaterDrop(stage,stage.at,()=>[70,140],1),null)
+  for(let i=650;i<=900;i++){
+    const extra=closeWaterDrop(stage,i/1000,screen,1)
+    if(!extra)continue
+    assert.deepEqual(extra.point,drop.point)
+    assert.ok(absorption(stage,i/1000).length<3)
+  }
 }
 // The same caption position covers the full bowel route in front and
 // rear views, with room for particles between the marker and the label.
