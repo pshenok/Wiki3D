@@ -142,13 +142,13 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   viewer.prepend(svg)
   return {
     svg,trail,remove:()=>svg.remove(),
-    draw(project,scale,{rot,progress,w,h,mobile}){
+    draw(project,scale,{rot,progress,w,h,mobile},minLabelY=0){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
       const landscape=landscapePhone?.matches
       // Nudge the readout below the last zoom button when it just clears it.
-      const ty=mobile&&!landscape&&side>0&&jy>=132?Math.max(jy,140):jy
+      const ty=mobile&&!landscape&&side>0&&jy>=132?Math.max(jy,140):Math.max(jy,minLabelY)
       const left=landscape?52:mobile?6:w*.0335+56
       const right=w-(mobile&&!landscape&&ty<140?54:6)
       const edge=side>0?right:left

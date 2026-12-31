@@ -51,7 +51,10 @@ export const hipMotion={
 // https://openstax.org/books/anatomy-and-physiology/pages/9-6-anatomy-of-selected-synovial-joints
 export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapePhone?.matches}){
   const sign=Math.sign(rot[6])
-  const size=Math.min(w/396,h/330,split?.76:1.55)
+  // On short portrait screens the socket fits below Overview and
+  // beside the bottom controls. Keep a readable 60 px dial there.
+  const compact=mobile&&!split&&w>=320&&h>=193
+  const size=Math.min(w/396,Math.max(h/330,compact?.70:0),split?.76:1.55)
   if(size<=.69||Math.abs(rot[6])<=.78||x<0||x>w||y<0||y>h)return null
   // Leave room for Overview above the diagram and the zoom toolbar
   // beside it. Hide the cutaway when it would cover the leg's sweep.
@@ -150,10 +153,12 @@ function hipGuide(viewer){
           right:tools.left>box.left+w/2?tools.left-box.left-8:w-8,bottom:bar.top-box.top-8}
       }
       const ratio=hipGuideRatio(x,y,scale,rot,bounds.left,bounds.right,bounds.bottom)
+      // In the reverse profile the angle is on the Overview side.
+      const belowOverview=frame.mobile&&!landscapePhone?.matches&&rot[6]<0
       const points=guide.draw(ratio===1?project:p=>{
         const [a,b]=project(p)
         return [x+(a-x)*ratio,y+(b-y)*ratio]
-      },scale,frame)
+      },scale,frame,belowOverview?61:0)
       const close=ratio<1
       guide.trail.style.display=close?'none':''
       overlay.style.display=close?'':'none'

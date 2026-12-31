@@ -316,6 +316,16 @@ for(const [w,x] of [[250,166],[333,208],[374,229]]){
     assert.ok(socket.cx-43*socket.size>=52)
   }
 }
+// Short portrait phones still fit a socket below Overview, clear of Guides.
+for(const progress of [.25,.75]){
+  const layout={...profile,w:320,h:193,mobile:true,split:false,progress}
+  const dial=socketView([180,48],87,layout)
+  assert.ok(dial&&dial.size>=.70)
+  assert.ok(dial.cy-64*dial.size>=56)
+  assert.ok(dial.cx+43*dial.size<102&&dial.cy+43*dial.size<137)
+  assert.equal(socketView([120,48],87,layout),null)
+  assert.equal(socketView([180,48],87,{...layout,h:180}),null)
+}
 // A 568 × 320 phone leaves 296 × 272 for the moving leg.
 for(const progress of [.25,.50,.75]){
   const layout={...profile,w:296,h:272,mobile:true,split:true,progress}
