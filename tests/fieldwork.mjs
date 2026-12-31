@@ -18,6 +18,53 @@ import {create as pore} from '../docs/stoma/index.js'
 import {Box3,Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' vs '))
+// The optional marker must reach the hillside, join the displayed stream
+// and return to its starting sea position without changing the full overview.
+{
+  const {create,stopSeconds}=await import('../docs/watercycle/index.js')
+  const w=create(),marker=w.root.getObjectByName('guided water parcel')
+  assert.ok(marker,'the water cycle has a guided parcel')
+  const river=w.targets.runoff.children.find(o=>o.geometry?.type==='TubeGeometry').geometry.parameters.path
+  const at=t=>{w.update(t,'parcel');return marker.position.clone()}
+  w.update(17,'')
+  assert.equal(marker.visible,false)
+  const start=at(0),cloud=at(stopSeconds),rain=at(2*stopSeconds)
+  const land=at((2+.12+.88*.66)*stopSeconds),stream=at(3*stopSeconds)
+  assert.ok(start.x<-.9&&start.y<.4&&cloud.y>3&&rain.y>2.2&&land.y<rain.y-1)
+  close(rain.x,land.x);close(rain.z,land.z)
+  const ray=new Raycaster(new Vector3(land.x,10,land.z),new Vector3(0,-1,0))
+  w.root.updateMatrixWorld(true)
+  const hillside=ray.intersectObjects(w.root.children.filter(o=>o.geometry?.type==='BufferGeometry'))[0]
+  assert.ok(hillside&&Math.abs(land.y-hillside.point.y-.17)<.03)
+  close(stream.x,land.x);assert.ok(stream.z>land.z+.2)
+  const halfway=at(2.4*stopSeconds)
+  assert.ok(land.y<halfway.y&&halfway.y<rain.y)
+  // A route through the centre of an opaque cloud loses its only marker.
+  const {pitch,yaw}=w.view('parcel',1.4),towardViewer=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  for(let i=0;i<=32;i++){
+    const position=at((1+i/32)*stopSeconds)
+    w.root.updateMatrixWorld(true);ray.set(position,towardViewer)
+    assert.equal(ray.intersectObject(w.targets.condensation,true).length,0,'cloud hides the marker')
+  }
+  // At least half the final stop tracks the actual curve, not a straight
+  // chord that cuts across its meander. The samples must move downstream.
+  let hits=0,previousU=0
+  for(let i=0;i<=80;i++){
+    const point=at((3+i/80)*stopSeconds)
+    const u=(river.getPoint(0).x-point.x)/(river.getPoint(0).x-river.getPoint(1).x)
+    if(u<0||u>1)continue
+    const riverPoint=river.getPoint(u)
+    if(Math.abs(riverPoint.z-point.z)<.002&&point.y>riverPoint.y&&point.y-riverPoint.y<.3){
+      assert.ok(u>=previousU-1e-8);previousU=u;hits++
+    }
+  }
+  assert.ok(hits>40&&previousU>.94)
+  close(start.distanceTo(at(4*stopSeconds)),0)
+  assert.ok(start.distanceTo(at(4*stopSeconds-.001))<.012)
+  for(const id of ['', 'condensation', 'precipitation','runoff','evaporation']){
+    w.update(9,id);assert.equal(marker.visible,false)
+  }
+}
 for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)

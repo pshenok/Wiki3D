@@ -237,3 +237,9 @@ h1{max-width:6.4em;text-wrap:balance}
 .fret-compare>div{display:flex;gap:6px;margin-bottom:6px}
 .fret-compare button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
 .fret-compare button[aria-pressed=true]{background:var(--cyan);color:#041424}
+
+.parcel-stops{margin:8px 0 14px;color:#e5f1fc;font-size:15px;line-height:1.45}
+.parcel-stops strong{color:#ffcb66}
+#article .parcel-stops p{margin:3px 0 8px}
+.parcel-stops [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.parcel-stops button{min-height:42px;padding:5px 12px;border:1px solid #7992a4;border-radius:9px;background:#193044}

@@ -18,5 +18,16 @@ export const articles={
     name:'Runoff',subtitle:'Following the downhill route',
     body:'Trace the stream through the trees to the sea. Rain that flows over the land can join small streams, then larger rivers. Gravity carries it downhill.\n\nOnly part of the rain takes this visible route. Some soaks into the ground, some collects in pools, and some returns to the air.',
     source:'USGS · Surface Runoff and the Water Cycle',url:'https://www.usgs.gov/water-science-school/science/surface-runoff-and-water-cycle',related:['precipitation','evaporation']
+  },
+  parcel:{
+    name:'Follow the water',subtitle:'One route from sea to stream and back',
+    body:'The gold marker stands for a small amount of water, not a giant drop. Use Play to watch it travel, or choose the next stop to pause there. This is one possible route: some rain soaks into the ground instead of flowing into a stream.',
+    source:'USGS · Water Cycle',url:'https://www.usgs.gov/water-science-school/water-cycle',related:['evaporation','condensation','precipitation','runoff'],
+    guide:{back:'Previous stop',next:'Next stop',return:'Back to the sea',group:'Choose a water-cycle stop and pause',stops:[
+      ['1 of 4 · Sea to air','Sunlight warms the sea. Some liquid water leaves its surface as invisible water vapor. The marker lets you follow it.'],
+      ['2 of 4 · Inside the cloud','As damp air cools, some vapor condenses into tiny liquid droplets. Together the droplets make the cloud visible.'],
+      ['3 of 4 · Rain on the hillside','Liquid drops can join and grow in a cloud. Follow one large enough to fall: it lands on the hillside and runs into the stream.'],
+      ['4 of 4 · Down the stream','Liquid water runs down the hillside, joins the winding stream and returns to the sea.']
+    ]}
   }
 }
