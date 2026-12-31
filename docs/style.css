@@ -642,6 +642,12 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .lung-lobes:not([hidden]){margin-block:2px}
   .lung-lobes span{display:none}
 }
+/* Reserve the focus outline below the lower row on short phones. */
+@container breath-article (max-height:190px) and (min-width:275px){
+  #article h2[tabindex]:has(~ .lung-lobes){font-size:20px;margin-block:0}
+  .breathing:has(~ .lung-lobes){margin-top:2px}
+  .paired-context:has(+ .lung-speed) button,.lung-lobes button{min-height:40px}
+}
 /* Keep the heart, its step button and the explanation together on short phones. */
 @container breath-article (max-height:355px){
   #article h2:has(~ .lung-speed:not([hidden])){display:inline-block;margin-right:8px}
