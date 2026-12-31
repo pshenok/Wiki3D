@@ -342,8 +342,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 #article .fact p{color:#d3e3f2}
 #article .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
-.links button{color:#89ecef;border-radius:12px;background:#55dfe510;padding:9px 14px;font-size:14px;border:1px solid #55dfe525;text-align:left}
+.links button{overflow-wrap:anywhere;color:#89ecef;border-radius:12px;background:#55dfe510;padding:9px 14px;font-size:14px;border:1px solid #55dfe525;text-align:left}
 .links button:hover{background:#55dfe51f}
+@media(max-width:430px) and (orientation:landscape){
+  .links button{padding-inline:8px}
+  .links button svg{display:none}
+}
 .src{border-top:1px solid var(--line);padding-top:20px;margin-top:30px;font-size:14px;color:var(--muted)}
 .src a{display:inline-flex;align-items:center;gap:8px;margin-left:5px;color:#cedeee}
 .src svg{width:15px;height:15px}
