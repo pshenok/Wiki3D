@@ -397,7 +397,8 @@ function detailControls(){
    }
    button.onclick=()=>{
      const brainOverlay=focus==='brain'&&[selection,value].every(part=>!part||part==='skull')
-     if((brainOverlay||skull&&!inBody)&&selection===value)return
+     // A second tap on an isolated brain part must preserve its close-up.
+     if(selection===value&&(brainOverlay||!inBody&&(skull||focus==='brain')))return
      if(inBody&&brainOverlay){
        spin(false)
        selection=value
