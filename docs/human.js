@@ -569,9 +569,14 @@ function placeBowelAnchor(){
 }
 function updateBowel(panel){
  panel.hidden=selection!=='inside'||!!demo?.active
- if(panel.hidden)return
  const slider=panel.querySelector('input')
  const value=slider.valueAsNumber
+ const lead=article.querySelector('.lead')
+ const compare=selection==='together'&&!demo?.active
+ const summary=!panel.hidden&&value===0?ui.intestineQuestion:
+   compare||!panel.hidden?ui.intestineComparison:A[focus].summary
+ if(lead.textContent!==summary)lead.textContent=summary
+ if(panel.hidden)return
  slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
  panel.querySelector('span').textContent=value+'%'
  const visibilityChanged=bowelOpacity(items,value)

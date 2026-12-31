@@ -7,6 +7,8 @@ export const ui = {
   intestineView:'Compare intestines', alone:'Alone', together:'Both', seeThrough:'See through',
   biliaryView:'Compare liver and gallbladder',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
+  intestineQuestion:'Imagine uncoiling these loops. Which intestine would be longer?',
+  intestineComparison:'Compare the two tubes. The small intestine is narrower and much longer than the large intestine.',
   intestineNote:'The {colon} frames the loops of the {small}.',
   intestineHidden:'Slide right to reveal the {colon} around the {small}.',
   intestineInside:'Rotate to see the {small} through the {colon}.',
