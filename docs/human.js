@@ -168,7 +168,10 @@ function placePicker(){
 compactLandscape.addEventListener('change',placePicker)
 shortBrain.addEventListener('change',placePicker)
 placePicker()
-let headPin
+// Use the same tissue for camera alignment at every opacity. The ring
+// moves onto bone at 100%, but using that point to align the next head
+// would accumulate a pan each time a comparison spans both layers.
+let headPin,brainAnchor
 for(const button of picker.children)button.onclick=()=>{
   // Freeze the jaw at the same point in its glide for comparison,
   // even when the other mesh still needs to load.
@@ -178,10 +181,10 @@ for(const button of picker.children)button.onclick=()=>{
   }
   // Keep the selected landmark under the same pixel when the head
   // proportions change. The next reference may still be downloading.
-  if(inBody&&headArticles.has(focus)&&selection&&
+  if(inBody&&headArticles.has(focus)&&(selection||focus==='brain')&&
      anchor&&cam.zoom>1&&sex!==button.dataset.reference){
     camera()
-    headPin={cam,selection,point:project(anchor,view,scale,cx,H/2)}
+    headPin={cam,selection,point:project(brainAnchor??anchor,view,scale,cx,H/2)}
   }
   sex=button.dataset.reference
   spin(false)
@@ -614,7 +617,7 @@ function updateSkull(panel){
  if(inBody&&target!==previousTarget){
    // At full opacity mark the bone closest to the brain landmark.
    // The standalone skull's forehead can be off screen at 6× zoom.
-   anchor=surfacePoint(items,target,target==='skull'?anchor:spots.brain)
+   anchor=target==='skull'?surfacePoint(items,target,brainAnchor):brainAnchor
  }
  // The ring marks the brain beneath a translucent shell. Keep its
  // position fixed and only relabel it when the visible layers change.
@@ -796,6 +799,7 @@ function sync(){
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  skullSource=focus==='brain'&&selection==='skull'?items:null
+ brainAnchor=skullSource&&inBody?anchor:null
  const opacity=article.querySelector('.skull-opacity')
  if(opacity)updateSkull(opacity)
  if(region?.selected){
@@ -937,7 +941,7 @@ function size(){
  if(headPin&&loadingReference.hidden){
    if(headPin.cam===cam&&inBody&&selection===headPin.selection&&anchor&&cam.zoom>1){
      camera()
-     const [x,y]=project(anchor,view,scale,cx,H/2)
+     const [x,y]=project(brainAnchor??anchor,view,scale,cx,H/2)
      cam.dx+=headPin.point[0]-x
      cam.dy+=headPin.point[1]-y
    }
