@@ -603,16 +603,23 @@ function updateSkull(panel){
  const slider=panel.querySelector('input')
  const value=Number(slider.dataset.opacity??(inBody?36:24))
  slider.value=value
- const description=value===100?', brain hidden':value===0?', skull hidden':''
+ const description=value===100?', brain hidden':value===0?', skull hidden':', brain inside skull'
  slider.setAttribute('aria-valuetext',value+'%'+description)
  panel.querySelector('span').textContent=value+'%'
  const previousTarget=skullTarget(items)
+ const initial=items===skullSource
  items=skullLayer(skullSource,value)
  const target=skullTarget(items)
  // Recompute the landmark only when crossing the solid endpoint.
  if(inBody&&target!==previousTarget){
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
-   locator.select(A[target].name)
+ }
+ // The ring marks the brain beneath a translucent shell. Keep its
+ // position fixed and only relabel it when the visible layers change.
+ const label=value>0&&value<100?'Brain inside':A[target].name
+ if(inBody&&(initial||panel.dataset.landmark!==label)){
+   panel.dataset.landmark=label
+   locator.select(label)
  }
  const copy=article.querySelector('.copyLink')
  const prefix=(inBody?'@body-':'@')+sex+'-skull'
