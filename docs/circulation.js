@@ -352,7 +352,7 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
 }
 // A small four-chamber key keeps the upper and lower stops distinct
 // when the cell covers the whole heart. Mirror it with the body.
-export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock},cell){
+export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock,bar,mobile,compactLandscape},cell){
  const x=tx+side*26
  const column=step.chamber.startsWith('Right')!==(rot[0]<0)?0:1
  const active=column+(step.chamber.endsWith('ventricle')?2:0)
@@ -366,6 +366,18 @@ export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock
      if(dock&&x+radius>dock.left&&x-radius<dock.right&&y+radius>dock.top&&y-radius<dock.bottom)continue
      if(Math.abs(cell[0]-x)<radius+16&&Math.abs(cell[1]-y)<radius+15)continue
      return {x,y,active,scale:radius/18}
+   }
+ }
+ // On very short phones the space beside Guides is still usable.
+ // Keep the diagram under its caption, clear of both controls and the cell.
+ if(mobile&&!compactLandscape&&bar&&dock){
+   for(const radius of [24,18]){
+     const y=ty+18+radius
+     const cx=side>0?Math.max(x,bar.right+radius+3):Math.min(x,bar.left-radius-3)
+     if(Math.abs(cx-x)>24||cx-radius<3||cx+radius>w-3||y+radius>h-3)continue
+     if(cx+radius>dock.left-3&&cx-radius<dock.right+3&&y+radius>dock.top&&y-radius<dock.bottom)continue
+     if(Math.abs(cell[0]-cx)<radius+16&&Math.abs(cell[1]-y)<radius+15)continue
+     return {x:cx,y,active,scale:radius/18}
    }
  }
  return null
@@ -522,7 +534,7 @@ function routeGuide(viewer){
    const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    const visible=cellVisible(point,layout,dock,overlays)
-   const bounds={...layout,...controls,dock}
+   const bounds={...layout,...controls,dock,bar:overlays[1]}
    exchange(visible&&carbonExchange(progress),point,bounds,dock,overlays)
    chamber(point,bounds,xy)
    const offset=visible?oxygenOffset(progress):null

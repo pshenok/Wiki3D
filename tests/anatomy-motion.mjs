@@ -784,6 +784,27 @@ for(const yaw of [0,Math.PI]){
     }
   }
 }
+// At 320 × 440 neither row fits above Guides. Keep both valve crossings
+// visible beside the bar, with the same position for each pair of chambers.
+for(const yaw of [0,Math.PI]){
+  const bar={left:103,right:217},dock={left:271,right:311,top:12,bottom:126}
+  const layout={w:320,h:175,mobile:true,rot:transform(yaw,0),controlTop:119,overview:{bottom:48},bar,dock}
+  for(const pair of [chambers.slice(0,2),chambers.slice(2)]){
+    let previous
+    for(const step of pair){
+      const point=[160,54]
+      const label=chamberLabel(step,point,layout)
+      const key=chamberKey(step,label,layout,point)
+      const radius=18*key.scale
+      assert.ok(key.x+radius<bar.left||key.x-radius>bar.right)
+      assert.ok(key.x+radius<dock.left&&key.y+radius<layout.h)
+      assert.ok(key.y-radius>=label.ty+18)
+      previous??=[key.x,key.y]
+      assert.deepEqual([key.x,key.y],previous)
+      assert.equal(chamberKey(step,label,{...layout,bar:{left:0,right:320}},point),null)
+    }
+  }
+}
 // At 765 × 580 the right ventricle passes behind Guides on the way
 // to the lung. Its caption must clear both the bar and the zoom buttons.
 {
