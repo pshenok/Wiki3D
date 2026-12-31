@@ -487,6 +487,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  #bar button{height:32px;font-size:12px}
  .reading #space{left:0;right:48%}
  .reading #article{top:0;left:52%;height:100%;width:48%;padding:0 15px 28px;border-radius:0}
+ /* Keep long names such as Gallbladder whole in the narrow article pane. */
+ #article h2{font-size:clamp(20px,6vw,31px)}
  /* Make room for one row of lesson controls without shrinking tap targets. */
  .reading #article:has(.anatomy-motion){padding-inline:clamp(8px,24vw - 87px,15px)}
  .reading #bar{left:26%;bottom:5px}
@@ -537,6 +539,10 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
     #article .eyebrow:has(~ .anatomy-motion:not([hidden])),
     #article .latin:has(+ .anatomy-motion:not([hidden])){display:none}
     #article h2[tabindex]:has(~ .anatomy-motion:not([hidden])){display:block;font-size:18px;margin:2px 34px 3px 0}
+    @container motion-article (width < 161px){
+      .anatomy-motion>div:first-child>span{width:auto}
+      #article h2[tabindex]:has(~ .anatomy-motion:not([hidden])){font-size:16px;letter-spacing:-.045em;margin-right:28px}
+    }
     /* The shorter Follow food heading replaces the organ name at playback.
        Only that heading needs room for the counter. */
     #article h2[tabindex]:has(+ .latin + [data-motion=digestion]){margin-right:0}
