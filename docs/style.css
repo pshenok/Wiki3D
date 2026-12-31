@@ -603,6 +603,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article .eyebrow:has(~ .lung-lobes){display:none}
 }
 @media(max-height:610px) and (orientation:portrait){
+  .reading #bar:has(#breathAirways:not([hidden])){bottom:calc(var(--sheet) + 5px)}
   .reading:has(.lung-lobes) #home .icon{display:none}
   .reading:has(.lung-lobes) #home{left:6px;padding-inline:8px}
 }

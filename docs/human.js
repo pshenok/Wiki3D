@@ -899,6 +899,12 @@ function size(){
      room=Math.min(room,Math.max(1,bottom-12))
      cy=Math.min(cy,bottom-room/2)
    }
+   // On short phones, lift the breathing scene without shrinking
+   // the bronchi below the minimum length for their flow arrows.
+   if(breath?.active&&mobile.matches&&!compactLandscape.matches){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     cy=Math.min(cy,bottom-room/2-5)
+   }
    // Keep the full windpipe below Overview and leave room for the
    // diaphragm to descend without changing scale during inhalation.
    if(breath?.active&&compactLandscape.matches){

@@ -363,7 +363,7 @@ function diaphragmMarker(space){
 // turning points lung size is momentarily steady and airflow stops.
 export function flowGuide(phase,project,width,height,split=false,left=0){
  const [top,bottom]=airway.map(project)
- const y=Math.max(split?50:66,(top[1]+bottom[1])/2)
+ const y=Math.max(split?50:height<210?60:66,(top[1]+bottom[1])/2)
  // When zoom crops the top of the windpipe, keep the words below
  // Overview and angle the leader up to the visible tube above the fork.
  const lift=Math.max(0,y-bottom[1]+(split?0:4))
