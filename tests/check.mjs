@@ -747,6 +747,19 @@ for(const [w,h,tx,ty,left,mobile] of [
   assert.equal(ureterInset(tag,left,{...layout,zoom:2}),null)
   assert.equal(ureterInset({tx,ty:h-40},left,layout),null)
 }
+// Keep the wave visible to the left of the label on short phones.
+for(const h of [175,193]){
+  const layout={w:320,h,mobile:true,zoom:1}
+  const tag={tx:107,ty:68}
+  const {x,y,scale}=ureterInset(tag,true,layout)
+  assert.ok(x-16*scale>=4&&x+16*scale<=tag.tx-56)
+  assert.ok(y-33*scale>=55&&y+33*scale<=h-58)
+  const narrow=ureterInset({...tag,tx:80},true,layout)
+  if(h===175)assert.equal(narrow,null)
+  else assert.equal(narrow.x,52)
+  assert.equal(ureterInset(tag,true,{...layout,h:150}),null)
+  assert.equal(ureterInset(tag,true,{...layout,zoom:2}),null)
+}
 // The cutaway stays open around the drop and narrows behind it.
 const pausedWave=ureterWave(.5)
 for(let percent=0;percent<=100;percent++){

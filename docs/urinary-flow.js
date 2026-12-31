@@ -258,7 +258,14 @@ export function ureterInset(tag,left,{w,h,zoom,mobile}){
   const x=tag.tx+(left?-28:28),top=tag.ty+16
   const bottom=h-(left?58:mobile?44:8)
   const scale=Math.min(mobile?1.25:1.6,(bottom-top)/66,(Math.min(x,w-x)-2)/16)
-  return scale>=.75?{x,y:top+33*scale,scale}:null
+  const below=scale>=.75?{x,y:top+33*scale,scale}:null
+  // On short portrait phones the cutaway fits beside the word Ureter.
+  // Keep it below Overview and leave room for both contraction arrows.
+  if(scale>=1||!left||!mobile||tag.ty>bottom)return below
+  const start=55,space=tag.tx-56
+  const beside=Math.min(1.25,(bottom-start)/66,(space-4)/32)
+  if(beside<.75||beside<=scale)return below
+  return {x:space-16*beside,y:start+33*beside,scale:beside}
 }
 
 function waveGuide(guide){
