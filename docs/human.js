@@ -367,6 +367,13 @@ function detailControls(){
      if(!target)return
      target.focus({preventScroll:true})
      target.click()
+     // A scrolled article can hide the next row under its sticky toolbar.
+     const row=target.getBoundingClientRect()
+     const panel=article.getBoundingClientRect()
+     const toolbar=article.querySelector('.article-controls').getBoundingClientRect()
+     const top=Math.max(panel.top,toolbar.bottom)+8,bottom=panel.bottom-8
+     if(row.top<top)article.scrollTop+=row.top-top
+     else if(row.bottom>bottom)article.scrollTop+=row.bottom-bottom
    }
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
  }else if(eggPath){
