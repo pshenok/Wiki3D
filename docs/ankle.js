@@ -76,30 +76,82 @@ export function ankleLabel(x,y,side,scale,w,h){
   return {...other,side:-side}
 }
 
+const toes=[.117,.013,.135]
+// Keep the toe and heel arrows on opposite sides of the ankle even
+// when the natural end of either arc leaves the phone viewport.
+const sweepCache=[]
+export function ankleSweep(points,project,scale,frame,isHeel=false){
+  const {w,h,compactLandscape,rot,mobile}=frame
+  if(!mobile||Math.abs(rot[6])<.8||scale<=ankleMotion.scale(w,h,true))return null
+  const [x,y]=project(ankle)
+  const left=compactLandscape?53:10,right=w-10,bottom=h-62
+  if(x<left||x>right||y<56||y>bottom)return null
+  const index=Number(isHeel)
+  if(sweepCache[index]?.scale!==scale){
+    const first=isHeel?0:tilt(.25)
+    const arc=tipArc(ankle,isHeel?heel:toes,first,first-tilt(.75),(isHeel?14:15)/scale)
+    sweepCache[index]={scale,arc}
+  }
+  let fit=1
+  for(const p of sweepCache[index].arc){
+    const [u,v]=project(p)
+    if(u<left)fit=Math.min(fit,(x-left)/(x-u))
+    if(u>right)fit=Math.min(fit,(right-x)/(u-x))
+    if(v>bottom)fit=Math.min(fit,(bottom-y)/(v-y))
+  }
+  if(fit===1)return null
+  const reach=scale*(isHeel?.062:.17)+(isHeel?14:15)
+  const factor=Math.min(fit,(isHeel?54:78)/reach)
+  if(factor*reach<32)return null
+  return points.map(([u,v])=>[x+(u-x)*factor,y+(v-y)*factor])
+}
+
 // Follow the highlighted muscle only while its shape is readable in profile.
 function ankleGuide(viewer){
-  const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose,.11)
+  const guide=restGuide(viewer,ankle,toes,tilt,ankleMotion.pose,.11)
   const lift=guide.trail.cloneNode(true)
   guide.svg.append(lift)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
     '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'+
     '<circle r="3" fill="#ffcfb9" stroke="#421a21"/>'
-  // The sweep arcs sit behind the mesh. Only a leader crossing the
-  // lower leg needs to be drawn in front of it.
+  // Keep close-up arrows readable against the blue foot bones.
   const overlay=guide.svg.cloneNode(false)
   overlay.style.cssText='position:absolute;inset:0'
+  const nearToes=guide.trail.cloneNode(true),nearHeel=guide.trail.cloneNode(true)
+  for(const [i,arrow] of [nearToes,nearHeel].entries()){
+    arrow.id='ankle-arrow-'+i
+    const outline=document.createElementNS(overlay.namespaceURI,'use')
+    outline.setAttribute('href','#'+arrow.id)
+    outline.setAttribute('stroke','#071524')
+    outline.setAttribute('stroke-width',5)
+    const group=document.createElementNS(overlay.namespaceURI,'g')
+    group.setAttribute('stroke','#83fff5')
+    group.setAttribute('stroke-width',2.5)
+    arrow.removeAttribute('stroke')
+    arrow.removeAttribute('stroke-width')
+    group.append(arrow)
+    overlay.append(outline,group)
+  }
   viewer.append(overlay)
   guide.svg.append(callout)
   const [line,label,pin]=callout.children
   return {
     remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
-      guide.draw(project,scale,frame)
+      const toePath=guide.draw(project,scale,frame)
       const {progress:t,rot,muscles,w,h}=frame
       const rising=t>.5&&Math.abs(rot[6])>.8
-      lift.style.display=rising?'':'none'
-      if(rising)drawTrail(lift,heelTrail(t,14/scale).map(project),t)
+      const heelPath=rising&&heelTrail(t,14/scale).map(project)
+      const toeArc=ankleSweep(toePath,project,scale,frame)
+      const heelArc=rising&&ankleSweep(heelPath,project,scale,frame,true)
+      guide.trail.style.display=toeArc?'none':''
+      lift.style.display=rising&&!heelArc?'':'none'
+      nearToes.style.display=toeArc?'':'none'
+      nearHeel.style.display=heelArc?'':'none'
+      if(toeArc)drawTrail(nearToes,toeArc,t)
+      if(heelArc)drawTrail(nearHeel,heelArc,t)
+      else if(rising)drawTrail(lift,heelPath,t)
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)
