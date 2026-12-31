@@ -240,8 +240,10 @@ h1{max-width:6.4em;text-wrap:balance}
 @container lock-article (max-width:195px) and (max-height:245px){
   #article .latin:has(+ .lock-levels .lock-quiz){display:none}
   #article h2[tabindex]:has(~ .lock-levels .lock-quiz){font-size:20px;margin:0}
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])){display:none}
   .lock-quiz{line-height:1.25}
-  .lock-quiz output{min-height:3.75em}
+  .lock-quiz [role=group] button{font-size:12.5px}
+  .lock-quiz output{min-height:5em}
 }
 /* Reserve both lines while the playback state changes during a drag. */
 @container lock-article (max-width:265px){

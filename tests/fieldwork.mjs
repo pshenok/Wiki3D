@@ -411,7 +411,12 @@ for(const time of gateQuestions){
     if(correct==='Neither'){
       assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
       assert.match(hint,time<6?/Rising/:/Falling/)
-    }else assert.match(hint,correct==='Upper'?/top/:/bottom/)
+    }else{
+      if(choice==='Neither'){
+        assert.match(hint,correct==='Upper'?/top/:/bottom/)
+        assert.match(hint,/One end matches/)
+      }else assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+    }
   }
 }
 // Resume at the scrubbed position, stop exactly at the outcome and replay.

@@ -136,8 +136,8 @@ export function gatePlan(time){
 }
 export function gateHint(time,choice){
   const {phase}=cycle(time)
-  if(phase===0)return 'At the bottom. One end matches.'
-  if(phase===2)return 'At the top. One end matches.'
+  if(phase===0)return choice==='Upper'?'Still below the upper canal.':'At the bottom. One end matches.'
+  if(phase===2)return choice==='Lower'?'Still above the lower canal.':'At the top. One end matches.'
   return (phase===1?'Rising. ':'Falling. ')+(choice==='Upper'?
     'Still below the upper canal.':'Still above the lower canal.')
 }
