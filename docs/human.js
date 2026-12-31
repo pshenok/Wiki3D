@@ -178,7 +178,7 @@ for(const button of picker.children)button.onclick=()=>{
   }
   // Keep the selected landmark under the same pixel when the head
   // proportions change. The next reference may still be downloading.
-  if(inBody&&headArticles.has(focus)&&selection&&selection!=='skull'&&
+  if(inBody&&headArticles.has(focus)&&selection&&
      anchor&&cam.zoom>1&&sex!==button.dataset.reference){
     camera()
     headPin={cam,selection,point:project(anchor,view,scale,cx,H/2)}
@@ -612,7 +612,9 @@ function updateSkull(panel){
  const target=skullTarget(items)
  // Recompute the landmark only when crossing the solid endpoint.
  if(inBody&&target!==previousTarget){
-   anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
+   // At full opacity mark the bone closest to the brain landmark.
+   // The standalone skull's forehead can be off screen at 6× zoom.
+   anchor=surfacePoint(items,target,target==='skull'?anchor:spots.brain)
  }
  // The ring marks the brain beneath a translucent shell. Keep its
  // position fixed and only relabel it when the visible layers change.
