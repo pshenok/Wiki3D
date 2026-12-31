@@ -673,6 +673,12 @@ function sync(){
    frame=bounds(focus,items.filter(d=>d.key===focus))
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
+ if(focus==='heart'){
+   const lead=article.querySelector('.lead')
+   const summary=ui.coronarySummary[selection]??A.heart.summary
+   lead.setAttribute('aria-live','polite')
+   if(lead.textContent!==summary)lead.textContent=summary
+ }
  motionScene?.guide?.remove()
  motionScene?.marker?.remove()
  motionScene=null

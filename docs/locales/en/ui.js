@@ -3,6 +3,10 @@ export const ui = {
   lang:'en', language:'Language', site:'Wiki3D — The open 3D encyclopedia',
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
+  coronarySummary:{
+    trace:'How does the heart get the oxygen it needs to beat? The gold vessels carry oxygen-rich blood to the heart muscle.',
+    isolated:'Find a spot where one artery divides. The smaller branches carry blood to different parts of the heart muscle.'
+  },
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
   intestineView:'Compare intestines', alone:'Alone', together:'Together', seeThrough:'See through',
   biliaryView:'Compare liver and gallbladder',
