@@ -154,7 +154,11 @@ function armHighlight(limb){
       }
     }
     const color=on?highlight:skin
-    if(geometry.attributes.color!==color)geometry.setAttribute('color',color)
+    if(geometry.attributes.color===color)return
+    geometry.setAttribute('color',color)
+    // Keep the selected arm visible in the mantle's shadow. Each tinted
+    // limb owns its material, so the other seven keep their natural light.
+    limb.material.emissive.setHex(on?0x007076:0)
   }
 }
 
