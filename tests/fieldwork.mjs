@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateStep,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateChoiceKey,gateStep,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -382,6 +382,13 @@ for(const i of [1,2]){
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
 // The challenge must hide the answer in the gate pose, even at equal levels.
+for(const i of [0,1,2]){
+  assert.equal(gateChoiceKey(i,'Home'),0)
+  assert.equal(gateChoiceKey(i,'End'),2)
+  assert.equal(gateChoiceKey(i,'ArrowLeft'),[2,0,1][i])
+  assert.equal(gateChoiceKey(i,'ArrowRight'),[1,2,0][i])
+  for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(gateChoiceKey(i,key),undefined)
+}
 const closedPose=gateQuestions.map(t=>{
   canal.update(t,'water')
   assert.ok(canal.status(t)<4)

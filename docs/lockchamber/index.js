@@ -90,6 +90,15 @@ function draftComparison(panel,measure){
     if(note.textContent!==text)note.textContent=text
   }
 }
+// Moving between answers leaves the water and the last hint in place.
+// Only Enter, Space or a click should submit a guess.
+export function gateChoiceKey(index,key){
+  if(key==='Home')return 0
+  if(key==='End')return 2
+  if(key==='ArrowLeft')return (index+2)%3
+  if(key==='ArrowRight')return (index+1)%3
+}
+
 // Stop before either pair swings, so an open gate never gives away the answer.
 export const gateQuestions=[3,4.5,9,10.5]
 export function matchingGate(time){
@@ -362,6 +371,16 @@ function gateChallenge(panel,controls,caption,refresh){
     panel.scrollIntoView({block:'nearest'})
   }
   next.onclick=()=>show((round+1)%gateQuestions.length)
+  group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+  group.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const index=[...choices].indexOf(e.target)
+    if(index<0)return
+    const target=gateChoiceKey(index,e.key)
+    if(target===undefined)return
+    e.preventDefault()
+    choices[target].focus()
+  }
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
     const correct=button.textContent===answer
