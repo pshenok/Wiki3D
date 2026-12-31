@@ -391,8 +391,11 @@ export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overvi
     return [cx,cy]
   }
   const center=tx+side*width/2,cy=ty-34
-  const cx=Math.min(center,w-(compactLandscape?23:73))
-  if(cy<23||cx<(compactLandscape?72:23)||center-cx>width/2)return null
+  // The two-line caption sits above the bowel in a narrow split view.
+  // Slide its lens beside Overview while keeping it over the caption.
+  const minX=compactLandscape&&lines===2&&overview?overview.right+24:0
+  const cx=Math.min(Math.max(center,minX),w-(compactLandscape?23:73))
+  if(cy<23||cx<(compactLandscape?72:23)||Math.abs(center-cx)>width/2)return null
   if(overview&&cx<overview.right+23&&cy<overview.bottom+23)return null
   if(Math.hypot(cx-x,cy-y)<36)return null
   return [cx,cy]
@@ -589,7 +592,7 @@ function foodGuide(viewer){
     }
     // Reuse the same flecks and pigment as the marker. During absorption
     // keep the lens beside the loops, away from the departing drops.
-    const magnify=stage.key==='stomach'?(layout.mobile||fixed):fixed&&!layout.compactLandscape
+    const magnify=fixed||(stage.key==='stomach'&&layout.mobile)
     const center=mix&&magnify&&mixLens(pos,width,x,y,layout,count)
     lens.setAttribute('display',center?'inline':'none')
     if(center){

@@ -874,13 +874,24 @@ for(const w of [166,167,177,187]){
   const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
   const scale=digestion.scale(layout.w,layout.h)
   const project=([x,y])=>[w/2+x*scale,136+(1.16-y)*scale]
-  let first
+  let first,center
   for(let i=43;i<90;i++){
     const [x,y]=project(foodPoint(i/100))
     const label=bowelLabel(project,61,layout,scale,x,y)
     assert.ok(label&&label.tx+61<=w-5&&label.ty-16>=50&&label.ty+16<y-20)
     first??=label
     assert.deepEqual(label,first)
+    if(i<65)continue
+    const lens=mixLens(label,61,x,y,layout,2)
+    assert.ok(lens&&lens[0]-22>layout.overview.right&&lens[0]+22<w)
+    assert.ok(lens[1]-22>0&&lens[1]+22<label.ty-16)
+    center??=lens
+    assert.deepEqual(lens,center)
+    for(const drop of absorption(digestion.steps[4],i/100,1,scale)){
+      const [a,b]=project(drop.point)
+      const [dx,dy]=absorptionOffset(drop,a,b,layout)
+      assert.ok(Math.hypot(lens[0]-a-dx,lens[1]-b-dy)>29)
+    }
   }
   assert.equal(bowelLabel(project,61,layout,scale*2,94,100),null)
   assert.equal(bowelLabel(project,61,layout,scale,-1,100),null)
