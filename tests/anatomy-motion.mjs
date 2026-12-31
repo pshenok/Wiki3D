@@ -8,7 +8,7 @@ import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene
 import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
-import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+import {ankleLabel,tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 // Keep the normal distance when possible, then reserve the last 34 px
 // for the angle. Never push the text over the bones to make it fit.
@@ -345,6 +345,14 @@ for(const [motion,joint,tip,rotation] of [
     }
   }
 }
+// Keep the label on the muscle side when possible. A narrow panel
+// needs a line across the calf, with room for the label beyond the shin.
+assert.equal(ankleLabel(165,108,1,380,250,272).side,1)
+const calfLabel=ankleLabel(140,100,1,325,167,272)
+assert.equal(calfLabel.side,-1)
+assert.ok(calfLabel.tx>=84&&calfLabel.tx<96)
+assert.equal(ankleLabel(140,100,1,1200,167,272),null)
+assert.equal(ankleLabel(180,100,1,325,167,272),null)
 // Both ankle arrows need room beside the landscape zoom stack.
 for(const [w,h] of [[167,272],[187,272],[210,350],[250,312],[295,272],[364,442]]){
   const edge=45

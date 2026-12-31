@@ -64,6 +64,18 @@ export function heelTrail(t,extra=0){
   return tipArc(ankle,heel,angle,angle-(t>.75?tilt(.75):0),extra)
 }
 
+// On narrow screens the ankle shifts toward the article to clear the
+// zoom tools. Use the open side for the label and mark the far endpoint.
+export function ankleLabel(x,y,side,scale,w,h){
+  if(x<6||x>w-6)return null
+  const gap=16+.02*scale
+  const direct=landscapeLabel(x,x+side*gap,y-5,side,32,w,h)
+  if(direct)return {...direct,side}
+  const other=landscapeLabel(x,x-side*(gap+.105*scale),y-16,-side,32,w,h)
+  if(!other||Math.abs(other.tx-x)<.105*scale+10||other.ty<60)return null
+  return {...other,side:-side}
+}
+
 // Follow the highlighted muscle only while its shape is readable in profile.
 function ankleGuide(viewer){
   const guide=restGuide(viewer,ankle,[.117,.013,.135],tilt,ankleMotion.pose,.11)
@@ -71,11 +83,17 @@ function ankleGuide(viewer){
   guide.svg.append(lift)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffb4a0" stroke-width="1.5"/>'+
-    '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'
+    '<text fill="#ffcfb9" font-size="14" font-weight="600"/>'+
+    '<circle r="3" fill="#ffcfb9" stroke="#421a21"/>'
+  // The sweep arcs sit behind the mesh. Only a leader crossing the
+  // lower leg needs to be drawn in front of it.
+  const overlay=guide.svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  viewer.append(overlay)
   guide.svg.append(callout)
-  const [line,label]=callout.children
+  const [line,label,pin]=callout.children
   return {
-    remove:guide.remove,
+    remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
       guide.draw(project,scale,frame)
       const {progress:t,rot,muscles,w,h}=frame
@@ -85,15 +103,20 @@ function ankleGuide(viewer){
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)
-      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-5,side,32,w,h):
-        (side>0?tx+38<w-48:tx>48)?{tx,ty:y-5}:null
+      const point=landscapePhone?.matches?ankleLabel(x,y,side,scale,w,h):
+        (side>0?tx+38<w-48:tx>48)?{tx,ty:y-5,side}:null
       const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
-      line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
+      const layer=point.side===side?guide.svg:overlay
+      if(callout.parentNode!==layer)layer.append(callout)
+      pin.setAttribute('display',point.side===side?'none':'inline')
+      pin.setAttribute('cx',x)
+      pin.setAttribute('cy',y)
+      line.setAttribute('d','M'+[x,y]+'L'+[point.tx-point.side*4,point.ty-4])
       label.setAttribute('x',point.tx)
       label.setAttribute('y',point.ty)
-      label.setAttribute('text-anchor',side>0?'start':'end')
+      label.setAttribute('text-anchor',point.side>0?'start':'end')
       const name=front?'Shin':'Calf'
       if(label.textContent!==name)label.textContent=name
     }
