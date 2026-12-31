@@ -1026,6 +1026,23 @@ assert.deepEqual(digestion.steps.map(s=>s.organ),[
   assert.equal(throatDetail([198,94],78,270,156,layout),null)
   assert.equal(throatDetail([198,94],78,198,156,{...layout,mobile:true}).scale,1)
 }
+// The cutaway needs room above the label even during the first squeeze.
+for(const h of [175,193]){
+  const layout={w:320,h,mobile:true,overview:{right:121,bottom:49}}
+  const scale=digestion.scale(320,h)
+  const cy=digestion.centerY(.437*h,scale,h-56)
+  const project=([x,y])=>[160+x*scale,cy+(digestion.mid[1]-y)*scale]
+  const origin=project(foodPoint(.12))
+  let previous
+  for(let i=13;i<=27;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const detail=throatDetail(origin,77,x,y,layout)
+    const label=detail.label??foodLabel(x,y,77,1,layout,true)
+    assert.ok(detail.center[1]+30<=label.ty&&label.ty+8<=h-68)
+    previous??=detail.center
+    assert.deepEqual(detail.center,previous)
+  }
+}
 // Follow the last bend without dropping the label or moving the section.
 for(const w of [167,177,187]){
   const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}

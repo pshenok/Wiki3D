@@ -429,7 +429,14 @@ export function throatDetail(origin,width,x,y,layout){
   const {tx,ty,side}=label
   if(layout.mobile){
     const center=mixLens({...label,ty:Math.max(57,ty)},width,x,y,layout)
-    return center&&Math.abs(center[0]-x)>43?{center,scale:1}:null
+    if(!center||Math.abs(center[0]-x)<=43)return null
+    // When the cutaway reaches the top edge, hold the caption below
+    // it until the descending bite takes the caption farther down.
+    if(!layout.compactLandscape&&ty<57&&y+12<57&&layout.h-68>=57+8){
+      const moving=foodLabel(x,y,width,1,layout,true)
+      if(moving&&moving.ty<57)return {center,scale:1,label:{...moving,ty:57}}
+    }
+    return {center,scale:1}
   }
   const cx=tx+side*width/2
   if(side*(tx-x)<40)return null
@@ -621,7 +628,7 @@ function foodGuide(viewer){
       leader.setAttribute('d','M'+x+','+y+'L'+(tx+12)+','+(ty-9))
       return
     }
-    const elbow=detail?.label?'H'+(x+side*Math.min(32,Math.abs(tx-x)-13)):''
+    const elbow=detail?.label&&!layout.mobile?'H'+(x+side*Math.min(32,Math.abs(tx-x)-13)):''
     leader.setAttribute('d','M'+x+','+y+elbow+'L'+(tx-side*13)+','+ty+'H'+(tx-side*5))
   }}
 }
