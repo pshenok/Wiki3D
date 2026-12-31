@@ -375,6 +375,11 @@ for(const [w,h] of [[167,272],[187,272],[205,332],[250,312],[295,272],[364,442]]
   const {scale,shift}=wristMotion.landscapeFrame(w,h,edge)
   const view={rot:transform(wristMotion.yaw,0),center:wristMotion.mid}
   assert.equal(scale,wristMotion.scale(w,h,true))
+  const [jointX]=project(wrist,view,scale,w/2+shift,h*.437)
+  const room=w-6-jointX
+  const offset=gaugeOffset(room,.05*scale,true)
+  assert.ok(offset!==null&&offset+29<=room)
+  assert.ok(offset>=6+.75*.05*scale)
   if(w>=250)assert.equal(shift,0)
   for(let i=0;i<=100;i++){
     for(const p of tipTrail(wrist,[.278,.733,.093],bend,i/100,15/scale)){
