@@ -652,6 +652,13 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 
 
 const {flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
+// A zoomed sweep must stop before the toolbar on either side.
+for(const side of [-1,1]){
+  const tools=side<0?{left:341,right:380}:{left:10,right:49}
+  const ratio=kneeGuideRatio(195,140,390,305,side,2200,tools)
+  const edge=195-side*.158*2200*ratio
+  assert.ok(Math.abs(edge-(side<0?332:58))<1e-6)
+}
 // Keep the knee arrow in view at every stop, in either profile.
 for(const [width,height] of [[167,272],[320,234],[390,361],[804,724]]){
   for(const side of [-1,1]){

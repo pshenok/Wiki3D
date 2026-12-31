@@ -89,8 +89,11 @@ export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
 // The arrow sweeps farther than the gold angle. Fit both at a fixed
 // radius through the bend and return, even when the ankle is off screen.
 const sectorRadius=.14,arrowGap=.018
-export function kneeGuideRatio(x,y,w,barTop,side,scale){
-  const room=Math.min(barTop-y-9,(side<0?w-x:x)-9)
+export function kneeGuideRatio(x,y,w,barTop,side,scale,tools){
+  let edge=side<0?w:0
+  if(tools&&side<0&&tools.left>x)edge=tools.left
+  if(tools&&side>0&&tools.right<x)edge=tools.right
+  const room=Math.min(barTop-y-9,Math.abs(edge-x)-9)
   return room>0?Math.min(1,room/((sectorRadius+arrowGap)*scale)):1
 }
 
@@ -102,11 +105,19 @@ function kneeGuide(viewer){
   svg.innerHTML='<g stroke="#ffda87" stroke-width="1.6" fill="none">'+
     '<path stroke-dasharray="3 4"/><path fill="#ffda87" fill-opacity=".14"/><path/></g>'+
     '<g stroke="#a5fffa" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-    '<path/><path d="M-6 -5L0 0L-6 5"/></g>'+
+    '<g id="knee-arrow"><path/><path d="M-6 -5L0 0L-6 5"/></g></g>'+
     '<g fill="#ffda87" font-size="14" font-weight="600"><text>Kneecap</text><text/></g>'
   const [line,arc,leader]=svg.firstElementChild.children
   const trail=svg.children[1]
-  const [curve,arrow]=trail.children
+  const [curve,arrow]=trail.firstElementChild.children
+  // When the arc moves closer to the joint, the shin can completely
+  // cover it. Redraw the same path above the model with a dark outline.
+  const overlay=svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  overlay.innerHTML='<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+    '<use href="#knee-arrow" stroke="#071524" stroke-width="6"/>'+
+    '<use href="#knee-arrow" stroke="#a5fffa" stroke-width="3"/></g>'
+  viewer.append(overlay)
   const [label,angle]=svg.lastElementChild.children
   const pull=document.createElementNS(svg.namespaceURI,'g')
   pull.innerHTML='<path fill="none" stroke="#ffbea6" stroke-width="1.5"/>'+
@@ -116,7 +127,7 @@ function kneeGuide(viewer){
   let bar
   viewer.prepend(svg)
   return {
-    remove:()=>svg.remove(),
+    remove(){svg.remove();overlay.remove()},
     draw(project,scale,{progress:t,rot,w,h,muscles,mobile}){
       const side=-Math.sign(rot[6])
       const [x,y]=project(tipArc(knee,front,glide(t)).at(-1))
@@ -124,12 +135,15 @@ function kneeGuide(viewer){
       const tx=x+side*(.038*scale+12)
       const visible=Math.abs(rot[6])>.77&&y>50&&y<h-50
       svg.setAttribute('display',visible?'inline':'none')
+      overlay.style.display='none'
       if(!visible)return
       if(!bar||bar.w!==w||bar.h!==h){
         const top=document.getElementById('bar').getBoundingClientRect().top
-        bar={w,h,top:top-viewer.getBoundingClientRect().top}
+        const tools=document.querySelector('.tools').getBoundingClientRect()
+        const bounds=viewer.getBoundingClientRect()
+        bar={w,h,top:top-bounds.top,left:tools.left-bounds.left,right:tools.right-bounds.left}
       }
-      const ratio=kneeGuideRatio(jx,jy,w,bar.top,side,scale)
+      const ratio=kneeGuideRatio(jx,jy,w,bar.top,side,scale,bar)
       const tip=[knee[0],knee[1]-sectorRadius*ratio,knee[2]]
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
@@ -154,7 +168,8 @@ function kneeGuide(viewer){
       if(degrees!==angle.textContent)angle.textContent=degrees
       // The same bend occurs twice. Show the direction of the next movement.
       const speed=Math.sin(2*Math.PI*t)
-      trail.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+      const opacity=Math.min(1,Math.abs(speed)*2)
+      trail.setAttribute('opacity',ratio<1?0:opacity)
       pull.style.display='none'
       if(Math.abs(speed)<.01)return
       const sign=Math.sign(speed)
@@ -181,6 +196,10 @@ function kneeGuide(viewer){
       if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
         trail.setAttribute('opacity',0)
         return
+      }
+      if(ratio<1){
+        overlay.style.display=''
+        overlay.style.opacity=opacity
       }
       const [a,b]=points[11],[c,d]=points[12]
       curve.setAttribute('d','M'+points.join('L'))
