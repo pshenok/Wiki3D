@@ -874,7 +874,8 @@ function size(){
  if(breath?.active)drawAirflow.resize()
  // In landscape the zoom rail can cover the outer fissures. Shift the
  // fitted view just enough to clear it, keeping both lungs at one scale.
- const fitLungs=focus==='lungs'&&!inBody&&!breath?.active&&compactLandscape.matches
+ const lungStudyOpen=focus==='lungs'&&!inBody&&!breath?.active
+ const fitLungs=lungStudyOpen&&compactLandscape.matches
  if(fitLungs){
    const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
    cx+=clamp(edge+8-W*.16,0,W*.09)
@@ -891,6 +892,13 @@ function size(){
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
+   // On short portrait screens the lower lobes can slip behind Rotate.
+   // Keep the apices beside Overview and leave room for the rounded bases.
+   if(lungStudyOpen&&mobile.matches&&!compactLandscape.matches&&H<280){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-6
+     room=Math.min(room,Math.max(1,bottom-12))
+     cy=Math.min(cy,bottom-room/2)
+   }
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys'||fitLungs)){
      const top=space.getBoundingClientRect().top
      const bottom=$('#bar').getBoundingClientRect().top-top-6

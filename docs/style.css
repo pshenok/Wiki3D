@@ -602,6 +602,10 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @container breath-article (max-height:300px){
   #article .eyebrow:has(~ .lung-lobes){display:none}
 }
+@media(max-height:610px) and (orientation:portrait){
+  .reading:has(.lung-lobes) #home .icon{display:none}
+  .reading:has(.lung-lobes) #home{left:6px;padding-inline:8px}
+}
 /* Leave room beside Overview for a held lobe name. Keep the Latin
    name on the title row so all three lobe buttons fit below it. */
 @media (width < 360px) and (orientation:landscape){
