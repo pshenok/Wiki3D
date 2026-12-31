@@ -238,12 +238,18 @@ h1{max-width:6.4em;text-wrap:balance}
 @media(max-width:460px) and (orientation:landscape){
   .reading #article:has(.lock-quiz){padding-inline:8px}
 }
+/* Share spare width after measuring the words. Neither needs more
+   room than Upper or Lower, including when the focus ring is visible. */
+@container lock-article (max-width:195px){
+  .lock-quiz [role=group]{margin-inline:-2px}
+  .lock-quiz [role=group] button{flex:1 1 auto;font-size:12.5px}
+  .lock-quiz [role=group] button:focus-visible:not([aria-describedby]){outline-offset:0}
+}
 @container lock-article (max-width:195px) and (max-height:245px){
   #article .latin:has(+ .lock-levels .lock-quiz){display:none}
   #article h2[tabindex]:has(~ .lock-levels .lock-quiz){font-size:20px;margin:0}
   #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])){display:none}
   .lock-quiz{line-height:1.25}
-  .lock-quiz [role=group] button{font-size:12.5px}
   .lock-quiz output{min-height:5em}
 }
 /* Reserve both lines while the playback state changes during a drag. */
