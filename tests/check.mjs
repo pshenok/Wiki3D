@@ -202,6 +202,9 @@ for(const starting of [true,false]){
   assert.equal(timeAt(rest,{once:false,starting}),0)
   assert.equal(timeAt(.75,{once:true,starting}),7500)
 }
+assert.equal(previousStep(0,{starting:true}),null)
+assert.equal(previousStep(0,{starting:false}),.75)
+assert.equal(nextStep(0),.25)
 assert.equal(breathPosition(0,false,true,true,0).suffix,'-in-once')
 assert.equal(breathPosition(0,false,true,true,breathEnd).suffix,'-out-once')
 for(const key of ['kidneys','bladder']){

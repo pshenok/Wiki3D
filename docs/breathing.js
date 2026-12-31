@@ -75,7 +75,10 @@ export function breathStage(phase){
 export function nextStep(phase){
  return ((breathStage(phase)+1)%4)/4
 }
-export function previousStep(phase){
+export function previousStep(phase,{starting=false}={}){
+ // Rest also represents the end of a breath. Only the initial pose
+ // of a single breath has no earlier step.
+ if(starting)return null
  return (breathStage(phase)-1)/4
 }
 export const breathingParts=['lungs','diaphragm','trachea','bronchi']
@@ -145,6 +148,7 @@ export function breathingControls(article,icon,initialBranches,change){
    }
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
    const starting=once&&elapsed===0
+   if(back.ariaDisabled!==String(starting))back.ariaDisabled=String(starting)
    const stage=starting?1:breathStage(phase)
    const position=stage+'/4'
    if(count.textContent!==position)count.textContent=position
@@ -205,7 +209,10 @@ export function breathingControls(article,icon,initialBranches,change){
  }
  bar.onpointerdown=pause
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
- back.onclick=()=>seek(previousStep(phase),{starting:true})
+ back.onclick=()=>{
+   const previousPhase=previousStep(phase,{starting:once&&elapsed===0})
+   if(previousPhase!==null)seek(previousPhase,{starting:true})
+ }
  step.onclick=()=>seek(active?nextStep(phase):.25)
  guides.onclick=()=>{
    guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))

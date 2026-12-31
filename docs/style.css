@@ -560,6 +560,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .breathing button{min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:#193044;font-size:14px}
 .breathing .breath-play{color:var(--cyan);flex:1}
 .breathing>div>span{align-self:center;width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.breathing .breath-back[aria-disabled=true]{opacity:.45;cursor:default}
 .breathing .breath-back,.breathing .breath-end{min-width:44px}
 .breathing>div+div{margin-block:5px}
 .breathing input{flex:1;min-width:0;appearance:auto;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
