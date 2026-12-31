@@ -233,6 +233,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   function markStudy(){studying=true}
   panel.addEventListener('click',markStudy)
   slider.addEventListener('input',markStudy)
+  let revealNote=false
   for(const route of routes)route.onclick=()=>{
     const out=beatFrame(phase).out
     const from=beatGuide(selected,out,studying&&!playing,false)
@@ -241,6 +242,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     if(selected)locate(to,from,true)
     else if(to&&to!==from)locate(to,from)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
+    revealNote=!!selected
     redraw()
   }
   function describe(side,out,fast){
@@ -248,6 +250,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       ?'One beat complete. Both ventricles have filled again.'
       :flowNote(side,out,fast)
     if(note.textContent!==text)note.textContent=text
+    // Measure the new caption after it wraps. Reveal it only on a
+    // deliberate path selection, never on each phase of a beat.
+    if(revealNote){
+      revealNote=false
+      note.scrollIntoView({block:'nearest'})
+    }
   }
   function update(){
     previous=undefined

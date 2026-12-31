@@ -164,6 +164,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .reading:has([data-detail="isolated"]) #home{font-size:12px;padding-inline:6px}
   .reading:has([data-detail="isolated"]) #home .icon{display:none}
 }
+/* Fit two rows of playback controls above the selected path and its caption. */
+@container heart-article (max-width:224px) and (max-height:260px){
+  .heartbeat .beat-controls button,.heartbeat .beat-route{min-height:40px}
+}
 @container heart-article (max-width:176px){
   .anatomy-detail button{font-size:13px}
   .anatomy-detail [data-detail="trace"]{flex-grow:1.9}
