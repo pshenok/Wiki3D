@@ -217,6 +217,22 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .beat-controls button{padding-inline:8px}
   .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}
 }
+/* Keep the scrubber in the title row and clear of the sticky toolbar. */
+@media (orientation:portrait){
+  @container heart-article (max-height:395px){
+    #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
+    #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:40px}
+    .beat-scrub{bottom:calc(100% + 2px)}
+    .beat-scrub input{outline-offset:0}
+  }
+  @container heart-article (max-height:190px){
+    #article .article-controls:has(~ .heartbeat:not([hidden])){padding-block:0}
+    .beat-scrub{bottom:calc(100% + 4px)}
+    .beat-scrub input{height:40px}
+    .beat-controls button{min-height:40px}
+    .beat-route{min-height:36px;outline-offset:-2px}
+  }
+}
 /* Leave enough space for the flow arrows and both circuit names when
    the article shares a landscape phone screen with the model. */
 @container heart-article (max-width:320px){
