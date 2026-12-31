@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {absorptionOffset,absorption,closeWaterDrop,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionVisibility,absorptionOffset,absorption,closeWaterDrop,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -840,6 +840,14 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.radius,0)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
+}
+// A zoomed drop fades before it clips against the landscape controls.
+{
+  const view={w:167,h:272,compactLandscape:true}
+  assert.deepEqual([45,48,51,54,70].map(x=>absorptionVisibility(x,120,view)),[0,0,.5,1,1])
+  assert.deepEqual([1,10,225,228,240].map(y=>absorptionVisibility(68,y,view)),[0,1,1,.5,0])
+  assert.equal(absorptionVisibility(164,120,view),0)
+  assert.equal(absorptionVisibility(40,120,{...view,compactLandscape:false}),1)
 }
 // The camera can carry the two earlier drops behind the zoom controls.
 {

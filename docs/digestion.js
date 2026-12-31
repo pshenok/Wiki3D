@@ -207,6 +207,13 @@ export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
   }
   return [dx,dy]
 }
+// Fade the symbol and its arrow together as a close-up carries the
+// release point behind the camera controls or the edge of the viewer.
+export function absorptionVisibility(x,y,{w,h,compactLandscape}){
+  if(!compactLandscape)return 1
+  const clearance=Math.min(x-railClearance,w-10-x,y-10,h-47-y)
+  return Math.max(0,Math.min(1,1+clearance/6))
+}
 const absorptionReach=scale=>Math.max(22,.14*scale)
 export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
@@ -584,10 +591,13 @@ function foodGuide(viewer){
       }
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
-        node.setAttribute('opacity',particle?.opacity??0)
-        if(!particle)continue
+        if(!particle){
+          node.setAttribute('opacity',0)
+          continue
+        }
         const [px,py]=xy(particle.point)
         const [dx,dy]=absorptionOffset(particle,px,py,layout)
+        node.setAttribute('opacity',particle.opacity*absorptionVisibility(px+dx,py+dy,layout))
         node.setAttribute('transform','translate('+(px+dx)+' '+(py+dy)+')')
         node.firstElementChild.setAttribute('d','M0 0L'+(-dx)+' '+(-dy))
         // Leave a direction cue at the reading stop. Rotate only the
