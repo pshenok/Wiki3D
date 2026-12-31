@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineArrowScale,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -732,6 +732,21 @@ assert.equal(urineArrowScale([0,0],[21,0]),1)
 assert.equal(urineArrowScale([0,0],[0,0]),.65)
 assert.equal(urineArrowScale([12,9],[0,0]),.75)
 assert.equal(urineArrowScale([0,0],[12,9]),.75)
+// Even a short split view can show both contraction arrows. The cutaway
+// grows below a stationary label as more space becomes available.
+for(const [w,h,tx,ty,left,mobile] of [
+  [167,272,119,140,false,true],[320,234,106,88,true,true],
+  [390,361,135,150,true,true],[804,724,510,300,false,false]
+]){
+  const layout={w,h,mobile,zoom:1},tag={tx,ty}
+  const {x,y,scale}=ureterInset(tag,left,layout)
+  assert.ok(x-16*scale>=2&&x+16*scale<=w-2)
+  assert.ok(Math.abs(y-33*scale-ty-16)<1e-8)
+  assert.ok(y+33*scale<=h-(left?58:mobile?44:8)+1e-8)
+  assert.ok(scale>=1)
+  assert.equal(ureterInset(tag,left,{...layout,zoom:2}),null)
+  assert.equal(ureterInset({tx,ty:h-40},left,layout),null)
+}
 // The cutaway stays open around the drop and narrows behind it.
 const pausedWave=ureterWave(.5)
 for(let percent=0;percent<=100;percent++){

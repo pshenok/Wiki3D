@@ -251,22 +251,30 @@ export function ureterWave(progress){
   return {wall,y,pinch,opacity:Math.min(1,progress*10,(1-progress)*10)}
 }
 
+// Use the free space beneath the name. Reserve room for both squeeze
+// arrows and keep the whole cutaway above the lower controls.
+export function ureterInset(tag,left,{w,h,zoom,mobile}){
+  if(zoom>1)return null
+  const x=tag.tx+(left?-28:28),top=tag.ty+16
+  const bottom=h-(left?58:mobile?44:8)
+  const scale=Math.min(mobile?1.25:1.6,(bottom-top)/66,(Math.min(x,w-x)-2)/16)
+  return scale>=.75?{x,y:top+33*scale,scale}:null
+}
+
 function waveGuide(guide){
   const group=document.createElementNS(guide.namespaceURI,'g')
   group.innerHTML='<path fill="#102338"/><path stroke="#f3bb85" stroke-width="3" fill="none"/>'+
     '<ellipse rx="5" ry="7" fill="#ffce53" stroke="white"/>'+
     '<path d="M-15 -4L-6 0L-15 4ZM15 -4L6 0L15 4Z" fill="#75fff2" stroke="#102030"/>'
   guide.append(group)
-  return (tag,progress,left,{w,h,zoom,mobile})=>{
-    const scale=mobile?.75:1.25
-    const x=tag.tx+(left?-28:28)
-    const bottom=h-(left?58:mobile?44:8)
-    const fits=progress>0&&progress<1&&zoom<=1&&x>16*scale&&x<w-16*scale&&tag.ty+16+66*scale<=bottom
-    group.setAttribute('display',fits?'inline':'none')
-    if(!fits)return
+  return (tag,progress,left,view)=>{
+    const inset=progress>0&&progress<1&&ureterInset(tag,left,view)
+    group.setAttribute('display',inset?'inline':'none')
+    if(!inset)return
+    const {x,y:cy,scale}=inset
     const {wall,y,pinch,opacity}=ureterWave(progress)
     const right=wall.join('L'),other=wall.reverse().map(([u,v])=>[-u,v]).join('L')
-    group.setAttribute('transform','translate('+x+' '+(tag.ty+16+33*scale)+') scale('+scale+')')
+    group.setAttribute('transform','translate('+x+' '+cy+') scale('+scale+')')
     group.setAttribute('opacity',opacity)
     const [inside,edges,drop,arrows]=group.children
     inside.setAttribute('d','M'+right+'L'+other+'Z')
