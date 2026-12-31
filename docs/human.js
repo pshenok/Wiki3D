@@ -970,7 +970,7 @@ function renderFrame(t,autoplay){
    if(running&&!autoplay)beatTimer=setTimeout(()=>{if(showsHeartbeat())request()},26)
  }
  placeTags()
- $('#zin').disabled=cam.zoom>=5.999
+ $('#zin').disabled=cam.zoom>=(flow?.zoomLimit()??6)-.001
  $('#zout').disabled=cam.zoom<=.501
 }
 let rear=false,rows
@@ -1116,7 +1116,8 @@ function zoomAtMarker(factor){
  }
  if(flow){
    camera()
-   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),clamp(cam.zoom*factor,.5,6)))
+   const next=clamp(cam.zoom*factor,.5,factor>1?Math.max(cam.zoom,flow.zoomLimit()):6)
+   return zoomBy(next/cam.zoom,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),next))
  }
  if(breath?.active){
    camera()

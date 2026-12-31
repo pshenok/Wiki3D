@@ -70,6 +70,12 @@ function markerCentre(progress,project){
   const [a,b]=paths.map((_,side)=>project(urinePoint(side,progress)))
   return [(a[0]+b[0])/2,(a[1]+b[1])/2]
 }
+// At the widest bend the two paths are about 78 mm apart. Leave room
+// for arrowheads on both sides and the vertical tools on narrow screens.
+export function urineZoomLimit(width,baseScale,topTools){
+  const available=width-(topTools?0:52)-32
+  return Math.max(1,Math.min(6,available/(.08*baseScale)))
+}
 export function urineZoomOrigin(progress,project,{w,h,zoom},nextZoom){
   const [x,y]=markerCentre(progress,project)
   if(x<0||x>w||y<0||y>h)return []
@@ -390,12 +396,24 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   }
   controls()
   return {
+    zoomLimit(){
+      if(!active||!landscape.matches)return 6
+      const {w,scale,zoom,topTools}=viewport()
+      return urineZoomLimit(w,scale/zoom,topTools)
+    },
     zoomOrigin(project,nextZoom){
       // During playback the next pan starts at the last displayed markers.
       if(!active)return []
       const view=viewport()
-      return urineZoomOrigin(urineFrame(elapsed).progress,project,view,
+      const origin=urineZoomOrigin(urineFrame(elapsed).progress,project,view,
         view.mobile&&!landscape.matches?nextZoom:undefined)
+      if(origin.length&&landscape.matches&&!view.topTools&&view.zoom!==nextZoom){
+        // Move into the clear lane beside the tools. Undo the same
+        // translation when zooming out, including a partial final step.
+        const offset=z=>26*Math.min(1,Math.max(0,z-1))
+        origin[0]+=(offset(nextZoom)-offset(view.zoom))/(1-nextZoom/view.zoom)
+      }
+      return origin
     },
     get position(){return active?{percent:position(),suffix:'-flow'}:{suffix:'urinary'}},
     // A local return can preserve time within the initial three-second hold.

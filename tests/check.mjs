@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -712,6 +712,17 @@ for(const key of ['small','colon']){
     }
   }
 }
+// Keep both arrowheads inside the clear part of a landscape viewer.
+for(const [width,topTools] of [[167,false],[187,false],[239,true],[320,true]]){
+  const scale=460
+  const zoom=urineZoomLimit(width,scale,topTools)
+  assert.ok(zoom>1&&zoom<=6)
+  for(let i=0;i<=100;i++){
+    const gap=Math.abs(urinePoint(0,i/100)[0]-urinePoint(1,i/100)[0])
+    assert.ok(gap*scale*zoom+32<=width-(topTools?0:52))
+  }
+}
+assert.equal(urineZoomLimit(320,460,true),6)
 // Both paths start at kidney height and finish at the bladder.
 assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
 assert.equal(urineFrame(5500).progress,.5)
