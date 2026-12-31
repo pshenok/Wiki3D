@@ -151,7 +151,7 @@ export function glideArrow(progress){
 export function jawInset(w,h,scale,sign,compactLandscape=false){
   // A narrower panel has no room beside Guides. Fit the joint and
   // its caption above the bar, just behind the lower jaw.
-  if(compactLandscape&&w>=187&&w<249&&h>=270){
+  if(compactLandscape&&w>=166&&w<249&&h>=270){
     return {factor:.62,dx:sign>0?w-33:33,dy:h-86,aboveBar:true}
   }
   // Wider split views have enough room beside Guides.

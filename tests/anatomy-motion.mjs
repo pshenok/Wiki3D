@@ -287,8 +287,8 @@ for(const w of [320,360,390])for(const h of [218,220,234,250,275,299]){
     assert.ok(Math.min(dx,w-dx)>34&&dy+63*factor<h-6)
   }
 }
-// At 360–478px across, reserve the whole bottom strip for Guides.
-for(const w of [187,208,229,248])for(const sign of [-1,1]){
+// At 320–478px across, reserve the whole bottom strip for Guides.
+for(const w of [166,167,177,187,208,229,248])for(const sign of [-1,1]){
   const {factor,dx,dy,aboveBar}=jawInset(w,272,jawMotion.scale(w,272,true),sign,true)
   assert.ok(aboveBar&&factor>=.6)
   assert.ok(sign*(dx-w/2)>46*factor)
