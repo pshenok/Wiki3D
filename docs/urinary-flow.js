@@ -295,6 +295,11 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     '</div>'+
     '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
   group.before(box)
+  const lead=group.closest('#article').querySelector('.lead')
+  const summary=lead.textContent
+  function hint(text){
+    if(lead.textContent!==text)lead.textContent=text
+  }
   const [end,play,back,step]=box.querySelectorAll('button'),note=box.lastElementChild
   const slider=box.querySelector('input')
   const guide=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -341,6 +346,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     // The trace can open or close without rebuilding the article.
     const changed=back.hidden===active
     slider.parentElement.hidden=note.hidden=end.hidden=back.hidden=!active
+    if(!active)hint(summary)
     if(changed)syncLessonKeys()
     note.setAttribute('aria-live',playing?'off':'polite')
     request()
@@ -401,7 +407,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
       controls()
       play.focus({preventScroll:true})
     },
-    remove(){guide.remove();trail.remove();box.remove();dots.forEach(dot=>dot.remove())},
+    remove(){hint(summary);guide.remove();trail.remove();box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
     draw(time,running,project){
       if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
@@ -419,6 +425,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
       lastProgress=active?progress:undefined
       const percent=position()
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+      if(active)hint(ui.urineHints[stage])
       const text=ui.urineStages[stage]
       const description=percent+'%. '+text
       if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
