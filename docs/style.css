@@ -244,6 +244,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article h2[tabindex]{display:inline-block;font-size:20px;margin:0 7px 0 0}
   #article .latin{display:inline;font-size:13px}
 }
+/* Leave room for the focus outline without scrolling the title under the toolbar. */
+@container toe-article (max-height:195px) and (min-width:250px){
+  #article .article-controls{padding-block:0}
+  #article .bite-views{margin-top:3px}
+  #article .bite-stage{font-size:14px;line-height:1.2;min-height:2.4em}
+}
 @container toe-article (max-width:215px){
   .bite-views button{font-size:13px}
 }
