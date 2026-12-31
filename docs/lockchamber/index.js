@@ -328,7 +328,11 @@ function gateChallenge(panel,controls,caption,refresh){
     seek(gateStep(position))
     return time
   }
+  function clearAttempt(){
+    for(const choice of choices)choice.removeAttribute('aria-describedby')
+  }
   function show(index){
+    clearAttempt()
     scrub.append(elevation)
     replaying=false
     round=index
@@ -361,6 +365,7 @@ function gateChallenge(panel,controls,caption,refresh){
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
     const correct=button.textContent===answer
+    clearAttempt()
     next.hidden=!correct
     if(correct){
       group.hidden=true
@@ -392,6 +397,7 @@ function gateChallenge(panel,controls,caption,refresh){
       elevation.removeAttribute('hidden')
       drawLevels(button.textContent)
       note.textContent=gateHint(time,button.textContent)
+      button.setAttribute('aria-describedby',note.id)
     }
   }
   // Before an answer, Play and Step use the full cycle. After a

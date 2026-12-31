@@ -212,6 +212,7 @@ h1{max-width:6.4em;text-wrap:balance}
 .lock-levels:has(.lock-quiz),.lock-quiz{scroll-margin-block:62px 6px}
 .lock-quiz>div{display:flex;gap:5px;margin-top:5px}
 .lock-quiz button{flex:1}
+.lock-quiz button[aria-describedby="lock-clue"]{color:#ffd166;box-shadow:0 0 0 2px currentColor}
 .lock-quiz .gate-scrub{align-items:center;gap:8px}
 .lock-quiz svg{flex:none;width:64px;height:44px}
 .lock-quiz .lock-feedback{align-items:center}
