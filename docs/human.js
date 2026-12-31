@@ -803,6 +803,13 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
+ // Keep the apex above Rotate throughout the beat. All three layers
+ // use the same heart bounds so the arteries stay aligned when switching.
+ if(focus==='heart'&&!inBody&&mobile.matches&&!compactLandscape.matches&&controlTop>20){
+   const height=frame.size[1]+.008
+   baseScale=Math.min(baseScale,(controlTop-20)/height)
+   cy=Math.min(cy,controlTop-7-baseScale*height/2)
+ }
  // Keep a 27 cm window between the toolbars at 1× on short phones.
  // Use the same framing for the heart wall and coronary branches.
  if(inBody&&focus==='heart'&&mobile.matches){
