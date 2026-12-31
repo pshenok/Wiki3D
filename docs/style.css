@@ -727,6 +727,14 @@ header #bodyReference{margin:0 auto;flex:none}
   #article .brain-parts button{min-height:34px}
   #article .brain-parts{margin-block:2px;gap:2px;padding:1px}
 }
+/* On short, wide phones keep the reference switch above the fold
+   without shortening the skull opacity slider or its touch targets. */
+@media (orientation:landscape){
+  @container brain-article (width > 275px) and (max-height:275px){
+    #article .brain-parts{grid-template-columns:repeat(4,auto);gap:2px}
+    #article .brain-parts button{font-size:13px;white-space:nowrap}
+  }
+}
 /* Keep zoom controls off the face and the jaw diagram in either profile. */
 @media(min-width:320px) and (max-width:477px) and (orientation:landscape){
   .reading:is(.jaw-lesson,:has(.brain-parts,[data-detail=jaws])) #home{font-size:12px;padding-inline:6px}
