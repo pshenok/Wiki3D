@@ -654,7 +654,7 @@ function sync(){
  stage.classList.toggle('fitted',full)
  // Hiding the SVG guides must not move the zoom buttons over the jaw.
  stage.classList.toggle('jaw-lesson',!!demo?.active&&demo.motion.name==='jaw')
- stage.classList.toggle('head-study',!inBody&&(focus==='brain'||focus==='skull'))
+ stage.classList.toggle('head-study',!inBody&&headArticles.has(focus))
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
  $('#context').hidden=!focus||!!breath?.active

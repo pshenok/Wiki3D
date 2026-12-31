@@ -737,8 +737,9 @@ header #bodyReference{margin:0 auto;flex:none}
 }
 /* Keep zoom controls off the face and the jaw diagram in either profile. */
 @media(min-width:320px) and (max-width:477px) and (orientation:landscape){
-  .reading:is(.jaw-lesson,:has(.brain-parts,[data-detail=jaws])) #home{font-size:12px;padding-inline:6px}
-  .reading:is(.jaw-lesson,:has(.brain-parts,[data-detail=jaws])) #home .icon{display:none}
+  .reading:is(.jaw-lesson,.head-study,:has(.brain-parts,[data-detail=jaws])) #home{font-size:12px;padding-inline:6px}
+  .reading:is(.jaw-lesson,.head-study,:has(.brain-parts,[data-detail=jaws])) #home .icon{display:none}
+  #article:has(.latin + #bodyReference) h2{font-size:clamp(18px,5.6vw,24px)}
   /* Leave room for Cerebellum beside Overview in the body view. */
   .reading:has(.brain-parts,[data-detail=jaws]) .locator span{padding-inline:5px}
   .reading:is(.jaw-lesson,.head-study) .tools button{width:min(37px,17vw - 28px)}
