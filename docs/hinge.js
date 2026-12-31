@@ -192,6 +192,7 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       // Leave a small screen-space gap between the arc and the bones.
       const points=tipTrail(joint,tip,rotation,progress,15/scale).map(project)
       drawTrail(trail,points,progress)
+      return points
     }
   }
 }

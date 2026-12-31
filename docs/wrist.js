@@ -1,4 +1,4 @@
-import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,drawTrail,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -60,18 +60,59 @@ export function palmAt(t){
   return tipArc(wrist,[.258,.823,.055],bend(t)).at(-1)
 }
 
+// When zoom crops the fingertips, show the same sweep closer to
+// the wrist. A single scale about the joint preserves the direction
+// and the projected curvature even when the model is turned around.
+const fingertips=[.278,.733,.093]
+let arcScale,arc
+export function wristSweep(points,project,scale,{w,h,compactLandscape,rot,mobile=true}){
+  if(!mobile||scale<=wristMotion.scale(w,h,true))return null
+  const [x,y]=project(wrist)
+  const left=compactLandscape?52:10,bottom=h-62
+  if(Math.abs(rot[6])<.8||x<left||x>w-10||y<56||y>bottom)return null
+  // Fit both extremes together so the arrow stays on one arc when
+  // passing from flexion through neutral to extension.
+  if(arcScale!==scale){
+    arcScale=scale
+    arc=tipArc(wrist,fingertips,bend(.25),bend(.25)-bend(.75),15/scale)
+  }
+  let fit=1
+  for(const p of arc){
+    const [u,v]=project(p)
+    if(u<left)fit=Math.min(fit,(x-left)/(x-u))
+    if(u>w-10)fit=Math.min(fit,(w-10-x)/(u-x))
+    if(v>bottom)fit=Math.min(fit,(bottom-y)/(v-y))
+  }
+  if(fit===1)return null
+  const reach=.17*scale+15
+  const factor=Math.min(fit,72/reach)
+  if(factor*reach<34)return null
+  return points.map(([u,v])=>[x+(u-x)*factor,y+(v-y)*factor])
+}
+
 function wristGuide(viewer){
   const flexedPalm=palmAt(.25)
-  const guide=restGuide(viewer,wrist,[.278,.733,.093],bend,wristMotion.pose)
+  const guide=restGuide(viewer,wrist,fingertips,bend,wristMotion.pose)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffeecc" stroke-width="1.5"/>'+
     '<text fill="#ffeecc" font-size="14" font-weight="600">Palm</text>'
   guide.svg.append(callout)
+  const overlay=guide.svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  const sweep=guide.trail.cloneNode(true)
+  sweep.style.filter='drop-shadow(0 0 2px #071524)'
+  sweep.setAttribute('stroke-width',3)
+  overlay.append(sweep)
+  viewer.append(overlay)
   const [line,label]=callout.children
   return {
-    remove:guide.remove,
+    remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
-      guide.draw(project,scale,frame)
+      const points=guide.draw(project,scale,frame)
+      const close=wristSweep(points,project,scale,frame)
+      sweep.setAttribute('display',close?'inline':'none')
+      guide.trail.setAttribute('display',close?'none':'inline')
+      if(close)drawTrail(sweep,close,frame.progress)
       const {progress,rot,w,h}=frame
       const [x,y]=project(palmAt(progress))
       const side=-Math.sign(rot[6])
@@ -85,7 +126,7 @@ function wristGuide(viewer){
         const fixed=fy>70&&fy<h-58&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
         point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
       }
-      const visible=point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
+      const visible=!close&&point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
       line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])

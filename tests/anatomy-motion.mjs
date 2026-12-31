@@ -3,7 +3,7 @@ import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
-import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
+import {bend,palmAt,wristSweep,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
@@ -385,6 +385,30 @@ for(const [w,h] of [[167,272],[187,272],[205,332],[250,312],[295,272],[364,442]]
     for(const p of tipTrail(wrist,[.278,.733,.093],bend,i/100,15/scale)){
       const [x]=project(p,view,scale,w/2+shift,h*.437)
       assert.ok(x>=edge+5&&x<=w-5,'wrist arrow at '+w+' / '+i+'%')
+    }
+  }
+}
+// A cropped fingertip trail moves toward the wrist as a unit. Its
+// scale must stay constant across both bends and reversed seeks.
+for(const [w,h,compactLandscape] of [[167,272,true],[187,272,true],[390,361,false]]){
+  const {scale,shift}=compactLandscape?wristMotion.landscapeFrame(w,h,45):
+    {scale:wristMotion.scale(w,h,true),shift:0}
+  for(const zoom of [1,2,4,6]){
+    const rot=transform(wristMotion.yaw,0)
+    const view={rot,center:wristMotion.target(null,zoom)}
+    const xy=p=>project(p,view,scale*zoom,w/2+shift,h*.437)
+    const [x,y]=xy(wrist)
+    let ratio
+    for(let i=0;i<=100;i++){
+      const path=tipTrail(wrist,[.278,.733,.093],bend,i/100,15/(scale*zoom)).map(xy)
+      const short=wristSweep(path,xy,scale*zoom,{w,h,compactLandscape,rot})
+      if(zoom===1){assert.equal(short,null);continue}
+      for(const [j,[u,v]] of short.entries()){
+        assert.ok(u>=(compactLandscape?51:9)&&u<=w-9&&v<=h-61)
+        const [a,b]=path[j]
+        ratio??=(v-y)/(b-y)
+        assert.ok(Math.abs(u-x-ratio*(a-x))<1e-6&&Math.abs(v-y-ratio*(b-y))<1e-6)
+      }
     }
   }
 }
