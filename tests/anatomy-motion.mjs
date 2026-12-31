@@ -563,6 +563,16 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])
   assert.deepEqual(oxygenDirection([306,148],layout,dock),[1,0])
   assert.deepEqual(oxygenDirection([220,34],layout,dock),[1,0])
+  const phone={...layout,h:361}
+  const bars=[{left:12,right:120,top:12,bottom:48},{left:138,right:252,top:305,bottom:349}]
+  for(const y of [0,3,11,350,358,361]){
+    const x=y<12?199:66
+    const [dx,dy]=oxygenDirection([x,y],phone,dock,bars)
+    assert.equal(dx,0)
+    assert.ok(y+dy*36>=12&&y+dy*36<=phone.h-12)
+  }
+  assert.deepEqual(oxygenDirection([66,3],phone,dock,bars),[1,0])
+  assert.deepEqual(oxygenDirection([199,358],phone,dock,bars),[1,0])
   const desktop={w:804,h:724},tools={left:40,right:90,top:254,bottom:469}
   const [dx,dy]=oxygenDirection([5,276],desktop,tools)
   assert.ok(5+36*dx>=11&&5+36*dx<tools.left-11)

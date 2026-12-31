@@ -212,9 +212,21 @@ export function oxygenDirection([x,y],{w,h},dock,overlays=[]){
    const crosses=box=>box&&y+11>box.top&&y-11<box.bottom&&left<box.right&&right>box.left
    return crosses(dock)||overlays.some(crosses)
  }
+ // When panned against a horizontal edge, bring the oxygen label
+ // into the viewer. Keep the vertical path clear of the control bars.
+ const edge=(y<12||y>h-12)&&x>=12&&x<=w-12
+ if(edge){
+   const dir=y<12?1:-1
+   const top=dir>0?y:y-48,bottom=dir>0?y+48:y
+   const crosses=box=>box&&top<box.bottom&&bottom>box.top&&x-12<box.right&&x+12>box.left
+   if(!crosses(dock)&&!overlays.some(crosses))return [0,dir]
+ }
  const side=x>w-60?-1:1
  if(!blocked(side))return [side,0]
  if(x-side*36>=11&&x-side*36<=w-11&&!blocked(-side))return [-side,0]
+ // In the gap outside a bar, keep the label beside the cell rather
+ // than sending it completely behind the bar.
+ if(edge)return [side,0]
  return [Math.max(0,Math.min(.4,(15-x)/36)),y<h-48?1:-1]
 }
 
