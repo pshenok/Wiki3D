@@ -345,6 +345,22 @@ for(const [motion,joint,tip,rotation] of [
     }
   }
 }
+// Both ankle arrows need room beside the landscape zoom stack.
+for(const [w,h] of [[167,272],[187,272],[210,350],[250,312],[295,272],[364,442]]){
+  const edge=45
+  const {scale,shift}=ankleMotion.landscapeFrame(w,h,edge)
+  const view={rot:transform(ankleMotion.yaw,0),center:ankleMotion.mid}
+  for(let i=0;i<=100;i++){
+    const t=i/100
+    const trail=tipTrail(ankle,[.117,.013,.135],tilt,t,15/scale)
+    if(t>.5)trail.push(...heelTrail(t,14/scale))
+    for(const point of trail){
+      const [x]=project(point,view,scale,w/2+shift,h*.437)
+      assert.ok(x>=edge+5&&x<=w-5,'ankle arrow at '+w+' / '+t+' x='+x)
+    }
+  }
+  if(w>=295)assert.equal(shift,0)
+}
 // Button zoom must keep the pivot in frame even as the limb swings
 // away from the centre of the opening view.
 for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wrist],[ankleMotion,ankle]]){

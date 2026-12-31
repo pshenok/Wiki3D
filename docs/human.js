@@ -744,7 +744,6 @@ function size(){
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
  cy=H/2
- plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
    const {size}=frame
    const [sx,sy,sz]=size
@@ -787,6 +786,13 @@ function size(){
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
+ if(demo?.active&&demo.motion.landscapeFrame&&compactLandscape.matches){
+   const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+   const layout=demo.motion.landscapeFrame(W,H,edge)
+   baseScale=layout.scale
+   cx+=layout.shift
+ }
+ plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
  const cw=Math.round(plotWidth*ratio),ch=Math.round(H*ratio)

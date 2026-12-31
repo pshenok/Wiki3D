@@ -28,10 +28,21 @@ export function ankleScene(parts,lowerLeg=[]){
   }
 }
 
+// Reserve 22 px for the toe and heel arrows beyond the foot on
+// either side. Shift only as far as needed to clear the zoom stack.
+function ankleFrame(width,height,toolsRight){
+  const normal=ankleMotion.scale(width,height,true)
+  if(width<=toolsRight+44)return {scale:normal,shift:0}
+  const scale=Math.min(normal,(width-toolsRight-44)/.24)
+  const shift=Math.max(0,toolsRight+22+.12*scale-width/2)
+  return {scale,shift}
+}
+
 export const ankleMotion={
   hasMuscles:true,
   pose:t=>poseName(tilt(t),'Toes up','Toes down'),
   measure:t=>bendDegrees(tilt(t)),
+  landscapeFrame:ankleFrame,
   guide:ankleGuide,name:'ankle',label:'Tilt foot',mid:[.09,.183,.03],yaw:-1.53,
   scale:(w,h,mobile)=>Math.min(w/.42,mobile?Math.min(h*1.26,sweepScale(h,.234,11)):h*1.43),
   target:jointTarget(ankle),
