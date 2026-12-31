@@ -289,7 +289,16 @@ function gateChallenge(panel,controls,caption,refresh){
   }
   let replaying=false
   slider.onpointerdown=()=>refresh(true,time)
-  slider.oninput=()=>{
+  // At a range limit the browser emits no input event. Pause even then,
+  // snapping a fractional first frame back to the displayed zero.
+  slider.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+    const keys=slider.value==='0'?['Home','ArrowLeft','ArrowDown','PageDown']:
+      slider.value==='100'?['End','ArrowRight','ArrowUp','PageUp']:null
+    if(keys?.includes(e.key))scrubToSlider()
+  }
+  slider.oninput=scrubToSlider
+  function scrubToSlider(){
     replaying=false
     note.setAttribute('aria-live','off')
     seek(slider.valueAsNumber)
