@@ -21,6 +21,13 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+export function toeKey(index,key){
+  if(key==='ArrowRight')return (index+1)%3
+  if(key==='ArrowLeft')return (index+2)%3
+  if(key==='Home')return 0
+  if(key==='End')return 2
+}
+
 // Draw inward from both side claws, then hold the completed comparison.
 // Pausing, stepping and answering always show the full measuring line.
 export function showReach(guide,elapsed,playing){
@@ -411,6 +418,18 @@ export function create(){
           refresh(true,index*interval)
         }
         choices.append(button)
+      }
+      choices.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+      choices.onkeydown=e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+        const index=[...choices.children].indexOf(e.target)
+        if(index<0)return
+        const next=toeKey(index,e.key)
+        if(next===undefined)return
+        e.preventDefault()
+        const target=choices.children[next]
+        target.focus()
+        target.click()
       }
       article.querySelector('.latin').after(views,note,choices)
       let close,lastGuess

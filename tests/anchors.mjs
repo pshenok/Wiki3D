@@ -342,7 +342,14 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each forward claw meets a toe pad along a closed ring. The close-up
 // frames all three tips and shows the extra reach of the middle toe.
 {
-  const {create,footView,focusFoot,showReach,frameClaw}=await import('../docs/trex/index.js')
+  const {create,footView,focusFoot,showReach,frameClaw,toeKey}=await import('../docs/trex/index.js')
+  for(const i of [0,1,2]){
+    assert.equal(toeKey(i,'ArrowRight'),[1,2,0][i])
+    assert.equal(toeKey(i,'ArrowLeft'),[2,0,1][i])
+    assert.equal(toeKey(i,'Home'),0)
+    assert.equal(toeKey(i,'End'),2)
+    for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(toeKey(i,key),undefined)
+  }
   const rex=create()
   // Each count resumes independently, even via the whole-model toggle.
   const bite=1.25*rex.interval
