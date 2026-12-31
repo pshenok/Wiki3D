@@ -79,6 +79,14 @@ export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
   return offset>=.05*scale+6?jx-side*offset:null
 }
 
+// When the full name would sit above the zoom buttons, use the space
+// beside them instead. Measure the resting pose so the label stays put
+// as the kneecap glides and the quadriceps label appears above it.
+export function compactKneecap(restX,jy,h){
+  if(restX<107||restX>=127||jy<108||jy+31>h-64)return null
+  return {tx:101,ty:jy+31}
+}
+
 const shortPortrait=(mobile,h)=>mobile&&h>=193&&h<228
 
 // On short phones the muscle anchor can sit level with Overview.
@@ -164,10 +172,12 @@ function kneeGuide(viewer){
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
       // Reserve a second row below the muscle name on short phones.
       const stacked=muscles&&shortPortrait(mobile,h)&&!landscapePhone?.matches&&jy>78
-      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
+      const compact=landscapePhone?.matches&&side<0&&muscles&&compactKneecap(project(front)[0],jy,h)
+      const point=landscapePhone?.matches?compact||landscapeLabel(x,tx,y-8,side,61,w,h):
         (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
       if(stacked&&point)point.ty=Math.max(87,point.ty)
-      const fits=point&&Math.abs(point.tx-x)>.024*scale
+      const fits=point&&(!!compact||Math.abs(point.tx-x)>.024*scale)
+      label.setAttribute('font-size',compact?12:14)
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
       if(fits){

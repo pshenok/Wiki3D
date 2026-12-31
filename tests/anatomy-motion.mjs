@@ -651,7 +651,7 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 }
 
 
-const {flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
+const {compactKneecap,flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
 // Keep the kneecap landmark clear of the landscape zoom stack for
 // the complete glide without following it back and forth on playback.
 assert.equal(kneeMotion.target(null,1,true),kneeMotion.mid)
@@ -698,6 +698,12 @@ for(const [width,height] of [[167,272],[320,234],[390,361],[804,724]]){
 // or clear of its right edge, and yield to the kneecap in tight views.
 {
   const split={w:250,h:272,mobile:true,split:true}
+  const cap=compactKneecap(108,110,272)
+  assert.ok(cap.tx-51>=50&&cap.ty<272-64)
+  assert.ok(kneePullLabel(102,62,110,-1,470,{...split,capY:cap.ty}))
+  assert.equal(compactKneecap(102,110,272),null)
+  assert.equal(compactKneecap(130,110,272),null)
+  assert.equal(compactKneecap(108,185,272),null)
   const right=kneePullLabel(145,62,110,1,470,split)
   assert.ok(right&&145+right.dx+76<=split.w-8)
   const left=kneePullLabel(109,62,110,-1,470,split)
