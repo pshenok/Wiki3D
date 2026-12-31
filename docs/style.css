@@ -153,6 +153,16 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .reading:has(.digestive-view) #home{left:6px;padding-inline:8px}
   .reading:has(.digestive-view) #home .icon{display:none}
 }
+/* Keep the bile explanation beside the model when comparing both organs. */
+#article:has(.digestive-view + .detail-note){container:biliary-article / size}
+@container biliary-article (max-height:260px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{display:none}
+  #article h2[tabindex]{display:inline-block;font-size:21px;margin:2px 7px 2px 0}
+  #article .latin{display:inline;font-size:13px}
+  .digestive-view{margin-block:5px}
+  #article .digestive-view + .detail-note{margin-top:0;font-size:15px;line-height:1.35}
+}
 .bowel-opacity,.bowel-opacity label{display:flex;align-items:center;gap:6px;font-size:13px}
 .bowel-opacity label,.bowel-opacity input{min-width:0;flex:1}
 .bowel-opacity input{appearance:auto;cursor:pointer;touch-action:pan-y;margin:0;height:44px;accent-color:var(--cyan)}
