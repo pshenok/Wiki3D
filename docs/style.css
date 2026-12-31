@@ -517,6 +517,14 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article:has([data-motion=digestion]) h2[tabindex]{font-size:17px}
   #article .anatomy-motion[data-motion=digestion] p{min-height:3lh}
 }
+/* Reserve the longest food caption so the playback options stay
+   under the same fingertip when a new stage begins. */
+@container motion-article (max-width:190px) and (max-height:280px){
+  #article .anatomy-motion[data-motion=digestion] p{min-height:4lh}
+}
+@container motion-article (max-width:138px) and (max-height:280px){
+  #article .anatomy-motion[data-motion=digestion] p{min-height:5lh}
+}
 /* Keep the full food caption visible below the slider on short split screens. */
 @container motion-article (max-width:160px) and (max-height:280px){
   .anatomy-motion[data-motion=digestion]>div:first-child button{min-height:40px}
