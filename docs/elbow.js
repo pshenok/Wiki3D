@@ -13,7 +13,19 @@ export function elbowScene(parts){
   return hingeScene(arm,'humerus',elbow,bendAngle,[.19,.70,-.09],[.33,1.46,.40])
 }
 
+// In the opening profile the fingertips swing left of centre while
+// the upper arm stays on the right. Leave space beside the zoom buttons.
+function elbowFrame(width,height,toolsRight){
+  const normal=elbowMotion.scale(width,height,true)
+  const room=width-toolsRight-10
+  if(room<=0)return {scale:normal,shift:0}
+  const scale=Math.min(normal,room/.40)
+  const shift=Math.max(0,toolsRight+5+.205*scale-width/2)
+  return {scale,shift}
+}
+
 export const elbowMotion={
+  landscapeFrame:elbowFrame,
   measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
