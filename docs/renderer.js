@@ -113,7 +113,9 @@ function webgl(canvas, gl) {
         geo={dynamic:true,rest:d.rest,vertices:d.vertices,indices:d.indices,pose:d.pose}
         upload(geo)
         animated.set(d,geo)
-      }else if(geo.pose!==d.pose){
+      // The upper dental arch owns a lesson-only index buffer but
+      // shares its fixed vertices with the rest pose throughout.
+      }else if(geo.pose!==d.pose&&d.vertices!==d.rest){
         gl.bindBuffer(gl.ARRAY_BUFFER,geo.vertexBuffer)
         gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
         geo.pose=d.pose

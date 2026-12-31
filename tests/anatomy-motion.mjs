@@ -624,6 +624,15 @@ export function checkJawMesh(name,raw,indices){
   }
   const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
   const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+  if(name==='teeth'){
+    const [lower,upper]=scene.items
+    assert.deepEqual(lower.indices,part.indices.filter(i=>mask[i]))
+    assert.deepEqual(upper.indices,part.indices.filter(i=>!mask[i]))
+    assert.equal(upper.vertices,upper.rest)
+    assert.equal(upper.vertices,part.vertices)
+    assert.equal(lower.paintedBone,true)
+    assert.notEqual(lower.style,part.style)
+  }
   const rest=moved.slice()
   assert.deepEqual(scene.items[0].rest,rest)
   assert.notEqual(scene.items[0].rest,moved)

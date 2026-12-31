@@ -51,7 +51,7 @@ export function jawSurface(part,mask=jawMask(part)){
 export function jawScene(parts){
   const pivot=parts[0]?.referenceGeo?female:standard
   const groups=[]
-  const items=parts.map(d=>{
+  const items=parts.flatMap(d=>{
     if(d.name!=='mandible'&&d.name!=='teeth')return d
     let mask=jawMask(d)
     const moved={...d,dynamic:true,min:[-.055,1.46,-.05],max:[.055,1.59,.09]}
@@ -67,6 +67,15 @@ export function jawScene(parts){
     moved.rest=source
     moved.vertices=source.slice()
     groups.push({source,vertices:moved.vertices,mask})
+    if(d.name==='teeth'){
+      // Each connected component belongs to one arch. Keep the upper
+      // teeth ivory and tint the moving row a lighter shade of the jaw.
+      moved.indices=d.indices.filter(i=>mask[i])
+      moved.paintedBone=true
+      moved.style=[1,'9efbf1',1,0]
+      const upper={...d,dynamic:true,rest:d.vertices,indices:d.indices.filter(i=>!mask[i])}
+      return [moved,upper]
+    }
     return moved
   })
   return {
