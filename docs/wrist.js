@@ -90,6 +90,14 @@ export function wristSweep(points,project,scale,{w,h,compactLandscape,rot,mobile
   return points.map(([u,v])=>[x+(u-x)*factor,y+(v-y)*factor])
 }
 
+// Reserve a gap between the palm leader and the shortened arrow.
+// Use the full palm radius so the label stays put throughout a bend.
+export function closePalmLabel(scale,wristY,height,flexedY){
+  const reach=Math.min(72,height-62-wristY)
+  if(.074*scale+14>reach)return null
+  return Math.max(68,flexedY-30)
+}
+
 function wristGuide(viewer){
   const flexedPalm=palmAt(.25)
   const guide=restGuide(viewer,wrist,fingertips,bend,wristMotion.pose)
@@ -130,7 +138,12 @@ function wristGuide(viewer){
       if(frame.mobile){
         const [fx,fy]=project(flexedPalm)
         const fits=fy>70&&fy<h-58
-        if(landscapePhone?.matches){
+        if(close){
+          const ty=closePalmLabel(scale,project(wrist)[1],h,fy)
+          const anchor=fx+gap
+          const right=side>0&&ty<160?w-90:w-46
+          point=!frame.compactLandscape&&ty!==null&&anchor>46&&anchor<right?{tx:anchor,ty}:null
+        }else if(landscapePhone?.matches){
           const fixed=fits&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
           point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
         }else if(fits){
@@ -139,7 +152,7 @@ function wristGuide(viewer){
           if(anchor>46&&anchor<right)point={tx:anchor,ty:Math.max(68,fy-10)}
         }
       }
-      const visible=!close&&point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
+      const visible=point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
       line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])

@@ -3,7 +3,7 @@ import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
-import {bend,palmAt,wristSweep,wristMotion,wristScene} from '../docs/wrist.js'
+import {bend,palmAt,closePalmLabel,wristSweep,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
 import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
@@ -388,6 +388,11 @@ for(const [w,h] of [[167,272],[187,272],[205,332],[250,312],[295,272],[364,442]]
     }
   }
 }
+// At close range, protect both the toolbar above and the arrow below.
+assert.equal(closePalmLabel(325,78,193,91),68)
+assert.equal(closePalmLabel(600,125,320,160),130)
+assert.equal(closePalmLabel(850,125,320,160),null)
+assert.equal(closePalmLabel(325,105,193,120),null)
 // A cropped fingertip trail moves toward the wrist as a unit. Its
 // scale must stay constant across both bends and reversed seeks.
 for(const [w,h,compactLandscape] of [[167,272,true],[187,272,true],[390,361,false]]){
