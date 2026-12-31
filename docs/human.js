@@ -882,7 +882,6 @@ function size(){
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
  cy=H/2
- plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
    const {size}=frame
    const [sx,sy,sz]=size
@@ -907,9 +906,16 @@ function size(){
        room=Math.min(room,end-start)
        cy=clamp(cy,start+room/2,end-room/2)
      }
-   }else if(mobile.matches&&focus==='skull'&&!inBody&&!demo?.active){
-     const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+   }else if(mobile.matches&&!inBody&&!demo?.active&&(focus==='skull'||focus==='brain')){
+     const box=space.getBoundingClientRect()
+     const barTop=$('#bar').getBoundingClientRect().top-box.top
      cy=Math.min(cy,barTop-room/2-6)
+     // On short phones, clear Rotate below the brainstem and leave
+     // space for Overview beside the forehead without shrinking the brain.
+     if(focus==='brain'&&(!selection||selection==='skull')&&cy-room/2<$('#home').getBoundingClientRect().bottom-box.top){
+       const right=$('.tools').getBoundingClientRect().left-box.left
+       cx+=clamp(right-cx-room/2-8,0,20)
+     }
    }
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
@@ -946,6 +952,7 @@ function size(){
  post.hidden=!!engine||!!focus||layer!=='all'||full
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
+ plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
  const cw=Math.round(plotWidth*ratio),ch=Math.round(H*ratio)
  if(model.width!==cw)model.width=cw
