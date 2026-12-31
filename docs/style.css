@@ -257,6 +257,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 /* Extend the shin to the edge of the close-up and keep the claws above Step. */
 #stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{top:0;left:0;margin-right:0}
+/* Keep Whole model clear of the outer toe on narrow portrait screens. */
+@media(max-width:390px) and (orientation:portrait){
+  .reading:has(.toe-choices:not([hidden])) #home{left:6px;padding-inline:8px}
+  .reading:has(.toe-choices:not([hidden])) #home .icon{display:none}
+}
 /* Reserve the zoom strip so the outer claw stays tappable. */
 @media(max-width:760px) and (orientation:landscape) and (max-height:510px){
   #stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{left:clamp(0px,80px - 13vw,46px)}
