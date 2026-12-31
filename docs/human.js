@@ -446,6 +446,7 @@ function detailControls(){
      // A reader who rotated the organ can keep inspecting that same side.
      const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
        cam.pitch===(selection?digestive.pitch:0)
+     const beatPanelChanges=heart&&!!value!==!!selection
      selection=value
      inBody=false
      // Fit the new extent without losing the viewing angle.
@@ -455,6 +456,12 @@ function detailControls(){
        if(preset)cam.pitch=selection?digestive.pitch:0
      }else if(!keepPose)reset()
      sync()
+     // The beat controls appear above the selected layer. Keep the
+     // focused row in view and restore the title when the controls fold.
+     if(beatPanelChanges){
+       const bottom=group.getBoundingClientRect().bottom-article.getBoundingClientRect().bottom
+       article.scrollTop=Math.max(0,article.scrollTop+bottom+6)
+     }
    }
    group.append(button)
  }

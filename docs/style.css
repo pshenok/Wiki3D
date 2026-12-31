@@ -231,6 +231,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
     .beat-scrub input{height:40px}
     .beat-controls button{min-height:40px}
     .beat-route{min-height:36px;outline-offset:-2px}
+    .beat-note{font-size:14px;line-height:1.25;min-height:2.5em}
+    .heartbeat:not([hidden]) + .anatomy-detail{margin-top:3px;padding:1px}
   }
 }
 /* Leave enough space for the flow arrows and both circuit names when
