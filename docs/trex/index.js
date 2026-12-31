@@ -68,6 +68,32 @@ export function focusFoot(legs,close){
 // Orbit the forward foot itself so its claws stay in view when turned.
 export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
+// Keep the camera still between answers whenever all three rings fit.
+// On a tighter axis move only enough to show the selected claw.
+export function frameClaw(center,tips,selected,yaw,pitch,span,aspect){
+  const right=new T.Vector3(cos(yaw),0,-sin(yaw))
+  const up=new T.Vector3(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch))
+  const delta=new T.Vector3()
+  function fit(axis,size){
+    const room=size/2-.096 // outer ring radius plus a small margin
+    let low=-Infinity,high=Infinity
+    for(const tip of tips){
+      const distance=delta.fromArray(tip).sub(center).dot(axis)
+      low=Math.max(low,distance-room)
+      high=Math.min(high,distance+room)
+    }
+    if(low>high){
+      if(!selected)return
+      const distance=delta.subVectors(selected,center).dot(axis)
+      low=distance-room
+      high=distance+room
+    }
+    center.addScaledVector(axis,Math.max(low,Math.min(0,high)))
+  }
+  fit(right,span*Math.max(1,aspect))
+  fit(up,span*Math.max(1,1/aspect))
+}
+
 export const jawViews={
   side:{yaw:0,pitch:0,zoom:1.08},
   front:{yaw:-Math.PI/2,pitch:0,zoom:1.28}
@@ -432,6 +458,10 @@ export function create(){
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
         if(note.textContent!==text)note.textContent=text
+      }
+      const near=pointers.find(p=>p.side===Math.sign(footView.center[2]))
+      draw.frameCenter=(center,yaw,pitch,span,aspect)=>{
+        if(close)frameClaw(center,near.order,near.pointer.visible?near.pointer.position:null,yaw,pitch,span,aspect)
       }
       draw.pickButton=ray=>{
         if(choices.hidden)return

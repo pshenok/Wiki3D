@@ -143,6 +143,7 @@ export async function mount({$,openPart,icon,setPressed}){
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
     const center=point.fromArray(cam.center??pose.center)
+    if(cam.center)diagram?.frameCenter?.(center,yaw,pitch,pose.span/cam.zoom,aspect)
     camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1

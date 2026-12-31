@@ -342,7 +342,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each forward claw meets a toe pad along a closed ring. The close-up
 // frames all three tips and shows the extra reach of the middle toe.
 {
-  const {create,footView,focusFoot,showReach}=await import('../docs/trex/index.js')
+  const {create,footView,focusFoot,showReach,frameClaw}=await import('../docs/trex/index.js')
   const rex=create()
   // Each count resumes independently, even via the whole-model toggle.
   const bite=1.25*rex.interval
@@ -437,6 +437,36 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.equal(rex.pickToe(downAt(-2,0)),0)
   const rings=rex.root.getObjectsByProperty('name','current toe')
   assert.equal(rings.length,2)
+  // At maximum zoom keep the chosen ring inside each edge. When all
+  // three fit, changing the answer must leave the camera stationary.
+  rex.update(rex.interval,'legs')
+  const nearRing=rings.find(r=>r.position.z<0)
+  const toeTips=[1,2,3].map(i=>{
+    rex.update(i*rex.interval,'legs')
+    return nearRing.position.toArray()
+  })
+  for(const aspect of [.67,1,1.12,1.7]){
+    for(const turn of [yaw,yaw+.7,yaw-1.1]){
+      const span=rex.view('legs').span/6
+      const dx=span*Math.max(1,aspect)/2,dy=span*Math.max(1,1/aspect)/2
+      const close=new T.OrthographicCamera(-dx,dx,dy,-dy,.01,300)
+      const centers=toeTips.map(tip=>{
+        const aim=target.clone()
+        nearRing.position.fromArray(tip)
+        nearRing.updateWorldMatrix(true,false)
+        frameClaw(aim,toeTips,nearRing.position,turn,pitch,span,aspect)
+        close.position.setFromSphericalCoords(100,Math.PI/2-pitch,turn).add(aim)
+        close.lookAt(aim)
+        close.updateMatrixWorld()
+        for(const vertex of vertices(nearRing)){
+          const p=vertex.applyMatrix4(nearRing.matrixWorld).project(close)
+          assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1)
+        }
+        return aim
+      })
+      if(aspect===1.7&&turn===yaw)assert.ok(centers.every(c=>c.equals(centers[0])))
+    }
+  }
   // A side view can put the inner claw behind the middle toe. Moving
   // the pointer just beyond the silhouette must not reveal the answer.
   {
