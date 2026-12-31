@@ -86,6 +86,14 @@ export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
   return {dx:dir*Math.min(gap,room-76),dy:ty-py,font:13}
 }
 
+// The arrow sweeps farther than the gold angle. Fit both at a fixed
+// radius through the bend and return, even when the ankle is off screen.
+const sectorRadius=.14,arrowGap=.018
+export function kneeGuideRatio(x,y,w,barTop,side,scale){
+  const room=Math.min(barTop-y-9,(side<0?w-x:x)-9)
+  return room>0?Math.min(1,room/((sectorRadius+arrowGap)*scale)):1
+}
+
 function kneeGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
@@ -105,6 +113,7 @@ function kneeGuide(viewer){
     '<circle r="3" fill="#ffbea6"/><text fill="#ffbea6" font-size="14" font-weight="600" y="5"/>'
   svg.append(pull)
   const [pointer,,name]=pull.children
+  let bar
   viewer.prepend(svg)
   return {
     remove:()=>svg.remove(),
@@ -116,7 +125,12 @@ function kneeGuide(viewer){
       const visible=Math.abs(rot[6])>.77&&y>50&&y<h-50
       svg.setAttribute('display',visible?'inline':'none')
       if(!visible)return
-      const tip=[knee[0],knee[1]-.14,knee[2]]
+      if(!bar||bar.w!==w||bar.h!==h){
+        const top=document.getElementById('bar').getBoundingClientRect().top
+        bar={w,h,top:top-viewer.getBoundingClientRect().top}
+      }
+      const ratio=kneeGuideRatio(jx,jy,w,bar.top,side,scale)
+      const tip=[knee[0],knee[1]-sectorRadius*ratio,knee[2]]
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
@@ -162,7 +176,7 @@ function kneeGuide(viewer){
         }
       }
       const begin=radians-sign*.21
-      const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,.018).map(project)
+      const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,arrowGap*ratio).map(project)
       // A clipped arrowhead leaves a line with no direction.
       if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
         trail.setAttribute('opacity',0)

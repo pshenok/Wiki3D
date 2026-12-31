@@ -651,6 +651,28 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 }
 
 
+const {flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
+// Keep the knee arrow in view at every stop, in either profile.
+for(const [width,height] of [[167,272],[320,234],[390,361],[804,724]]){
+  for(const side of [-1,1]){
+    const x=width*.48,y=height*.4,barTop=height-56
+    const scale=kneeMotion.scale(width,height)
+    assert.equal(kneeGuideRatio(x,y,width,barTop,side,scale),1)
+    const zoomed=scale*3
+    const ratio=kneeGuideRatio(x,y,width,barTop,side,zoomed)
+    assert.ok(ratio>0&&ratio<1)
+    const view={rot:transform(-side*kneeMotion.yaw,0),center:kneePivot}
+    const tip=[kneePivot[0],kneePivot[1]-.14,kneePivot[2]]
+    for(let step=1;step<100;step++){
+      const angle=kneeFlex(step/100)
+      const sign=step<50?1:-1
+      for(const point of tipArc(kneePivot,tip,angle-sign*.56,-sign*.35,.018)){
+        const [a,b]=project(point,view,zoomed*ratio,x,y)
+        assert.ok(a>8&&a<width-8&&b>8&&b<barTop-8)
+      }
+    }
+  }
+}
 // The same knee angle needs a different cue on the way back.
 assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
   [undefined,'Hamstrings',undefined,'Quadriceps',undefined])
