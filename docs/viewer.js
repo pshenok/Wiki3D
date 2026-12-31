@@ -158,7 +158,9 @@ export async function mount({$,openPart,icon,setPressed}){
     // Bring a newly chosen arm into view without changing the angle
     // or zoom. Leave direct panning and pinch gestures in control.
     const number=diagram?.locatorNumber
-    if(number&&(number===cam.trackedNumber||cam.zoom>1)){
+    // Remember the arm even at 1× so the first pinch or wheel event
+    // keeps the point under the fingers or cursor.
+    if(number){
       camera.updateMatrixWorld()
       const target=world.targets[focus]
       target.updateWorldMatrix(true,false)
@@ -169,15 +171,15 @@ export async function mount({$,openPart,icon,setPressed}){
       if(number===cam.trackedNumber){
         cam.x-=(point.x-cam.trackedX)*offset
         cam.y+=(point.y-cam.trackedY)*offset
-      }else{
+      }else if(cam.zoom>1){
         cam.x=-point.x*offset
         cam.y=point.y*offset
       }
       cam.trackedX=point.x
       cam.trackedY=point.y
       cam.trackedNumber=number
-    }else if(cam.trackedNumber&&!number){
-      cam.x=cam.y=0
+    }else if(cam.trackedNumber){
+      if(cam.zoom>1)cam.x=cam.y=0
       cam.trackedNumber=null
     }
     camera.left=(-width/2-cam.x)/zoom
