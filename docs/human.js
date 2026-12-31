@@ -335,6 +335,22 @@ function detailControls(){
    options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
  }else if(heart){
    group.ariaLabel=ui.heartView
+   // Compare coronary layers without changing the viewing angle.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('button')
+     if(!button)return
+     let target
+     if(e.key==='ArrowLeft')target=button.previousElementSibling??group.lastElementChild
+     else if(e.key==='ArrowRight')target=button.nextElementSibling??group.firstElementChild
+     else if(e.key==='Home')target=group.firstElementChild
+     else if(e.key==='End')target=group.lastElementChild
+     else return
+     e.preventDefault()
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
    options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
  }else if(spine){
    group.ariaLabel=ui.spineRegion
