@@ -1,6 +1,6 @@
 import {male,female,prostateBytes} from './reference-data.js'
 import {jawSurface,studyJaw} from './jaw.js'
-import {rounds,subdivide} from './anatomy-surface.js'
+import {rounds,subdivide,femaleBrainSurface} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
@@ -374,13 +374,14 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // Refine only the isolated female brain. Preserve the source folds
     // during rotation and reuse the same surfaces across opacity changes.
-    const brainPart=d=>(d.surfaceKey??d.key)==='brain'
-    if(items[0]?.referenceGeo&&items.every(brainPart)){
+    const brainKey=items[0]?.surfaceKey??items[0]?.key
+    if(items[0]?.referenceGeo&&(brainKey==='brain'||brainKey==='cerebellum')&&
+       items.every(d=>(d.surfaceKey??d.key)===brainKey)){
       selectSurface('female-brain')
       return engine.draw(items.map(d=>{
         const jaw=d.name==='mandible'
         if(!jaw&&(moving||!rounds(d)))return d
-        if(!surfaces.has(d.name))surfaces.set(d.name,jaw?jawSurface(d):subdivide(d))
+        if(!surfaces.has(d.name))surfaces.set(d.name,jaw?jawSurface(d):femaleBrainSurface(d))
         const geo=surfaces.get(d.name)
         return gpu?{...d,previewGeo:geo}:{...d,...geo}
       }),view,moving)
