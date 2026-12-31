@@ -207,6 +207,7 @@ export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
   }
   return [dx,dy]
 }
+const absorptionReach=scale=>Math.max(22,.14*scale)
 export function absorption(stage,progress,facing=1,scale=Infinity){
   if(stage.key!=='small'&&stage.key!=='colon')return []
   const span=stage.end-stage.from
@@ -220,7 +221,7 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
     // On small screens a fixed drift can carry a drop below the pelvis.
     // Ease into a shorter path without slowing the initial separation.
     const reach=Math.hypot(dx,dy)
-    const limit=Math.max(22,.14*scale)
+    const limit=absorptionReach(scale)
     const distance=age*reach
     const length=reach<=limit||distance<=15?distance:
       15+(limit-15)*(1-((reach-distance)/(reach-15))**((reach-15)/(limit-15)))
@@ -367,9 +368,12 @@ export function bowelLabel(project,width,layout,scale,x,y){
     const belowTools=137+16
     const tight=layout.mobile&&h-62>=belowTools+16&&h-68<belowTools+16
     const ty=tight?belowTools:Math.min((top+bottom)/2,h-84)
-    const margin=layout.mobile&&ty<belowTools?56:10
+    const margin=layout.mobile&&ty<belowTools?54:10
     const tx=Math.min(w-width-margin,Math.max(right+54,w/2+Math.min(w*.23,145)))
-    if(tx<right+54||ty<24||overview&&tx<overview.right+6&&ty-16<overview.bottom+7)return null
+    // In short portrait views the arrows shrink with the model. Keep
+    // eight pixels beyond their reach for the drop and its outline.
+    const clearance=layout.mobile?Math.min(54,absorptionReach(scale)+8):54
+    if(tx<right+clearance||ty<24||overview&&tx<overview.right+6&&ty-16<overview.bottom+7)return null
     return {tx,ty,side:1}
   }
   const tx=w-width-5,ty=top-39

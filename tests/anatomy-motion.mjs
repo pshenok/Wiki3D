@@ -843,7 +843,7 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
 }
 // The same caption position covers the full bowel route in front and
 // rear views, with room for particles between the marker and the label.
-for(const [w,h] of [[320,234],[320,258],[390,361],[804,724]])for(const side of [1,-1]){
+for(const [w,h] of [[320,176],[320,194],[320,212],[320,234],[320,258],[390,361],[804,724]])for(const side of [1,-1]){
   const layout={w,h,mobile:w<500,overview:{right:121,bottom:48}}
   const scale=digestion.scale(w,h)
   const project=([x,y])=>[w/2+side*x*scale,h/2+(1.188-y)*scale]
@@ -851,7 +851,13 @@ for(const [w,h] of [[320,234],[320,258],[390,361],[804,724]])for(const side of [
   for(let i=430;i<900;i++){
     const [x,y]=project(foodPoint(i/1000))
     const label=bowelLabel(project,61,layout,scale,x,y)
-    assert.ok(label&&label.tx>=x+54&&label.tx+61<=w-10&&label.ty+16<=h-62)
+    assert.ok(label&&label.tx>=x+(h<230?30:54)&&label.tx+61<=w-10&&label.ty+16<=h-62)
+    if(h<230)assert.ok(label.tx+61<=w-54)
+    for(const particle of absorption(digestion.steps[i<650?3:4],i/1000,side,scale)){
+      const [a,b]=project(particle.point)
+      const [dx]=absorptionOffset(particle,a,b,layout)
+      assert.ok(a+dx+7<label.tx)
+    }
     first??=label
     assert.deepEqual(label,first)
     if(i<650)continue
