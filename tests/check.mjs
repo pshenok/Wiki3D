@@ -389,6 +389,17 @@ assert.equal(visibleFlow(186,32),.8)
 assert.equal(visibleFlow(115,60),.4)
 assert.equal(visibleFlow(40,120),0)
 assert.equal(visibleFlow(65,120),.8)
+// Moving one branch out of the frame must leave the opposite arrow intact.
+for(const width of [167,390,804])for(const size of [12,20,28]){
+  const opacity=x=>airflowOpacity({x,y:180,size,opacity:.8},[],width)
+  for(const edge of [d=>d,d=>width-d]){
+    assert.equal(opacity(edge(-2)),0)
+    assert.equal(opacity(edge(size/2)),0)
+    assert.equal(opacity(edge(size/2+3)),.4)
+    assert.equal(opacity(edge(size/2+6)),.8)
+    assert.equal(opacity(edge(60)),.8)
+  }
+}
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
 assert.equal(wind(.5),null)

@@ -398,8 +398,10 @@ function windpipeMarker(space){
 
 // Fade each arrow independently as a zoomed branch passes behind a control.
 // Keep the arrow on the airway even when only one branch remains visible.
-export function airflowOpacity({x,y,size,opacity},obstacles){
- let clearance=Infinity
+export function airflowOpacity({x,y,size,opacity},obstacles,width=Infinity){
+ // A pan can clip just the arrowhead and leave a misleading white dash.
+ // Fade at either side without moving the arrow off the bronchus.
+ let clearance=Math.min(x,width-x)
  for(const [l,t,r,b] of obstacles){
    clearance=Math.min(clearance,Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b)))
  }
@@ -414,10 +416,10 @@ export function airflowMarker(space){
  function draw(phase,showBranches,project,front,width,height,bottom,left){
    windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left):null)
    dome(project&&front?domeGuide(phase,project,width,height,split.matches,left):null)
-   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null,obstacles)
+   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null,obstacles,width)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]
-   markers[1](pair[0],obstacles)
-   markers[2](pair[1],obstacles)
+   markers[1](pair[0],obstacles,width)
+   markers[2](pair[1],obstacles,width)
  }
  draw.resize=()=>{
    const bounds=space.getBoundingClientRect()
@@ -435,11 +437,11 @@ function arrow(space){
  marker.hidden=true
  marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
  space.append(marker)
- return function drawArrow(point,obstacles){
+ return function drawArrow(point,obstacles,width){
    marker.hidden=!point
    if(!point)return
    const {x,y,angle,size}=point
    marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+angle+'rad) scale('+size/24+')'
-   marker.style.opacity=airflowOpacity(point,obstacles)
+   marker.style.opacity=airflowOpacity(point,obstacles,width)
  }
 }
