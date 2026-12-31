@@ -719,7 +719,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 /* Keep Resume, Back and Step on one row in the narrowest split view. */
 @container breath-article (max-width:143px){
-  .breathing{margin-inline:-9px}
+  /* Borrow only enough padding to fit the 146px control row. */
+  .breathing{margin-inline:clamp(-9px,50% - 73px,0px)}
 }
 .windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
 .dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
