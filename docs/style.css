@@ -428,7 +428,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  #expand{display:none}
  .call{font-size:clamp(12px,3vw,14px);font-weight:610;letter-spacing:-.25px}
  .call .orb::before{width:13px;height:13px}.call .orb::after{width:6px;height:6px}
- .reading #article{left:0;width:100%;height:var(--sheet);top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);padding:0 6vw 44px;border-radius:20px 20px 0 0}
+ .reading #article{scroll-padding-block:62px 6px;left:0;width:100%;height:var(--sheet);top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);padding:0 6vw 44px;border-radius:20px 20px 0 0}
  .reading #space{top:0;right:0;bottom:var(--sheet)}
  .reading{--cx:50%}
  .reading #field{background:radial-gradient(ellipse 90% 38% at 50% 22%,#16314e,#060d17)}
