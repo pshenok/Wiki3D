@@ -478,7 +478,7 @@ function detailControls(){
          return
        }
      }
-     if(!inBody&&(paired||eggPath)&&value===selection)return
+     if(!inBody&&(paired||eggPath||airway)&&value===selection)return
      if(lungs&&!inBody&&[selection,value].some(side=>side==='l'||side==='r'))return selectLung(value)
      if(inBody&&paired&&['','l','r'].includes(value)){
        spin(false)
