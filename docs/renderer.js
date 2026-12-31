@@ -378,13 +378,15 @@ export async function renderer(canvas,forceCPU=false) {
     // Keep its surface beside the brain cache while the slider moves.
     const jaw=studyJaw(items)
     if(jaw){
-      const jawOnly=jaw.surfaceKey!=='brain'
+      // The female brain uses its source geometry. Draw it here so the
+      // reference fallback below cannot discard the jaw before upload.
+      const refineBrain=jaw.surfaceKey==='brain'&&!jaw.referenceGeo
       const key=jaw.referenceGeo?'female-jaw':'male-jaw'
-      selectSurface(jawOnly?key:'brain')
+      selectSurface(refineBrain?'brain':key)
       if(!surfaces.has(key))surfaces.set(key,jawSurface(jaw))
       const geo=surfaces.get(key)
       items=items.map(d=>d!==jaw?d:gpu?{...d,previewGeo:geo}:{...d,...geo})
-      if(jawOnly)return engine.draw(items,view,moving)
+      if(!refineBrain)return engine.draw(items,view,moving)
     }
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
