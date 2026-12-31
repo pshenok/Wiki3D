@@ -765,6 +765,26 @@ for(const yaw of [0,Math.PI]){
     assert.ok(key&&key.y+18*key.scale<=layout.controlTop)
   }
 }
+// On a 360 × 320 phone the camera follows the cell at five zoom clicks.
+// Keep the diagram in place as the cell crosses either valve.
+{
+  const layout={w:187,h:272,rot:transform(0,0),mobile:true,compactLandscape:true,controlTop:231,overview:{bottom:43}}
+  const scale=circulation.scale(187,272,true,231,45),zoom=1.27**5
+  for(const [start,end] of [[20,25],[55,61]]){
+    let position
+    for(let i=start;i<=end;i++){
+      const t=i/100,step=circulation.steps.findLast(s=>s.from<=t)
+      const center=circulation.target(bloodPoint(t),zoom,layout.rot,(231-272*.437-18)/scale)
+      const xy=time=>project(bloodPoint(time),{rot:layout.rot,center},scale*zoom,93.5,272*.437)
+      const label=chamberLabel(step,xy(step.at),layout,xy(t),xy(step.partner))
+      assert.ok(label&&label.ty-xy(t)[1]>=34)
+      const key=chamberKey(step,label,layout,xy(t))
+      assert.ok(key&&key.y+key.scale*18<=231)
+      position??=[key.x,key.y,key.scale]
+      assert.deepEqual([key.x,key.y,key.scale],position)
+    }
+  }
+}
 // At 320 × 480 keep the chamber key visible between Overview and Guides
 // while following the cell at maximum zoom.
 {

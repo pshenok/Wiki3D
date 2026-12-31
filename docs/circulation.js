@@ -313,8 +313,8 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  // without the diagram jumping underneath it. At high zoom keep
  // distant chambers independent and follow the visible one.
  const anchorX=x
+ const distance=partner?Math.hypot(partner[0]-x,partner[1]-y):0
  if(partner){
-   const distance=Math.hypot(partner[0]-x,partner[1]-y)
    const weight=Math.min(.5,Math.max(0,(112-distance)/112))
    x=x*(1-weight)+partner[0]*weight
    y=y*(1-weight)+partner[1]*weight
@@ -325,9 +325,16 @@ export function chamberLabel(step,[x,y],{w,h,rot,mobile,compactLandscape,overvie
  // In a very narrow split view neither side has room beside the heart.
  // Drop the two lines below both chambers so the key stays in place
  // while the cell crosses the valve, even when the body is mirrored.
- if(compactLandscape&&right-x<88&&x-left<88&&right-left>=61){
-   const row=Math.max(top,y+42)
-   if(row<=bottom&&row-cellY>=34)return {side:1,tx:right-61,ty:row}
+ const clearance=88+Math.min(16,distance/2)
+ if(compactLandscape&&right-x<clearance&&x-left<clearance&&right-left>=61){
+   // Follow the lower of the chamber pair and the moving cell. At high
+   // zoom the ventricle can move below the midpoint as the camera pans.
+   const row=Math.max(top,y+42,cellY+34)
+   // Once the chamber spacing exceeds the marker radius, reserve a
+   // stable 48 px diagram. Limit the leader as the camera moves away.
+   const fixed=Math.min(bottom,controlTop-66,row+32)
+   const caption=distance>10?Math.max(row,fixed):row
+   if(caption<=bottom)return {side:1,tx:right-61,ty:caption}
  }
  for(const side of [preferred,-preferred]){
    const space=side===1?right-x:x-left
