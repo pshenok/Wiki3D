@@ -34,6 +34,13 @@ export const wristMotion={
   pose:t=>poseName(bend(t)),
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
+  landscapeFrame(width,height,toolsRight){
+    const scale=wristMotion.scale(width,height,true)
+    // At full flexion the projected fingertips sweep about 10 cm to
+    // the left. Reserve the trail and arrowhead for the entire cycle.
+    const reach=.10*scale+16
+    return {scale,shift:Math.max(0,toolsRight+reach-width/2)}
+  },
   name:'wrist',label:'Bend wrist',mid:[.25,.852,.048],yaw:-1.16,
   scale:(w,h,mobile)=>Math.min(w/.44,mobile?Math.min(h*1.95,sweepScale(h,.137,15)):h*2.14),
   target:jointTarget(wrist),
@@ -54,6 +61,7 @@ export function palmAt(t){
 }
 
 function wristGuide(viewer){
+  const flexedPalm=palmAt(.25)
   const guide=restGuide(viewer,wrist,[.278,.733,.093],bend,wristMotion.pose)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffeecc" stroke-width="1.5"/>'+
@@ -67,10 +75,17 @@ function wristGuide(viewer){
       const {progress,rot,w,h}=frame
       const [x,y]=project(palmAt(progress))
       const side=-Math.sign(rot[6])
-      const tx=x+side*(24+scale*.04)
-      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-10,side,34,w,h):
-        tx>46&&tx<w-46?{tx,ty:y-10}:null
-      const visible=point&&Math.abs(rot[6])>.77&&y>56&&y<h-58
+      const gap=side*(24+scale*.04)
+      const tx=x+gap
+      let point=tx>46&&tx<w-46?{tx,ty:y-10}:null
+      if(landscapePhone?.matches){
+        // Keep the caption still through both bends. If zoom crops
+        // the flexed pose, use the current palm position instead.
+        const [fx,fy]=project(flexedPalm)
+        const fixed=fy>70&&fy<h-58&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
+        point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
+      }
+      const visible=point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
       line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])

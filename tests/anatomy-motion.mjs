@@ -369,6 +369,20 @@ for(const [w,h] of [[167,272],[187,272],[210,350],[250,312],[295,272],[364,442]]
   }
   if(w>=295)assert.equal(shift,0)
 }
+// At maximum wrist flexion even the arrowhead must clear the rail.
+for(const [w,h] of [[167,272],[187,272],[205,332],[250,312],[295,272],[364,442]]){
+  const edge=45
+  const {scale,shift}=wristMotion.landscapeFrame(w,h,edge)
+  const view={rot:transform(wristMotion.yaw,0),center:wristMotion.mid}
+  assert.equal(scale,wristMotion.scale(w,h,true))
+  if(w>=250)assert.equal(shift,0)
+  for(let i=0;i<=100;i++){
+    for(const p of tipTrail(wrist,[.278,.733,.093],bend,i/100,15/scale)){
+      const [x]=project(p,view,scale,w/2+shift,h*.437)
+      assert.ok(x>=edge+5&&x<=w-5,'wrist arrow at '+w+' / '+i+'%')
+    }
+  }
+}
 // Button zoom must keep the pivot in frame even as the limb swings
 // away from the centre of the opening view.
 for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wrist],[ankleMotion,ankle]]){
