@@ -922,6 +922,24 @@ for(const [w,h] of [[167,272],[187,272],[320,194],[390,362],[396,518],[804,724]]
   assert.equal(stomachLabel(project,60,layout,scale,-1,100),null)
   assert.equal(stomachLabel(project,60,layout,scale*3,100,100),null)
 }
+// Use the actual raised camera on short portrait phones. The caption
+// stays next to the stomach while the lens clears the top of the viewer.
+for(const h of [175,180,193]){
+  const layout={w:320,h,mobile:true,overview:{right:120,bottom:48}}
+  const scale=digestion.scale(320,h)
+  const cy=digestion.centerY(.437*h,scale,h-56)
+  const project=([x,y])=>[160+x*scale,cy+(digestion.mid[1]-y)*scale]
+  let previous
+  for(let t=29;t<43;t++){
+    const [x,y]=project(foodPoint(t/100))
+    const label=stomachLabel(project,60,layout,scale,x,y)
+    const lens=mixLens(label,60,x,y,layout)
+    assert.ok(lens&&lens[1]>=23&&lens[0]<=247)
+    assert.ok(label.ty+8<=h-68&&label.tx>x+20)
+    previous??=lens
+    assert.deepEqual(lens,previous)
+  }
+}
 // The magnified flecks stay above the name and clear of the bite,
 // Overview and zoom tools even when the reader pans to an edge.
 {

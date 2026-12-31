@@ -343,6 +343,11 @@ export function stomachLabel(project,width,layout,scale,x,y){
   if(scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
   const {right,top}=routeCorner(project,stomachBends)
   const pos=foodLabel(right,top,width,1,layout)
+  // A short portrait viewport can push the lens through the top edge.
+  // Keep 23 px above its center and 34 px between it and the caption.
+  if(pos?.side===1&&layout.mobile&&!layout.compactLandscape&&pos.ty<57&&h-68>=57+8){
+    return {...pos,ty:57}
+  }
   // A very narrow pane can fit the lens above the bend even when
   // there is no room for the name beside the moving bite.
   if(!pos&&layout.compactLandscape){
