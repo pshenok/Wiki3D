@@ -21,6 +21,15 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+// Draw inward from both side claws, then hold the completed comparison.
+// Pausing, stepping and answering always show the full measuring line.
+export function showReach(guide,elapsed,playing){
+  const mesh=guide.children[0].geometry
+  const pairs=playing?Math.min(4,1+Math.floor(Math.max(0,elapsed)/.18)):4
+  const hidden=(4-pairs)*2*guide.userData.dashSize
+  mesh.setDrawRange(0,mesh.index.count-hidden)
+}
+
 const toeSides=14,padSteps=30,clawSteps=8
 const padFold=(top,v)=>Math.max(0,top)*sin(9*Math.PI*v)**4
 
@@ -235,8 +244,10 @@ export function create(){
     pointers.push({pointer,guide,side:s,order:s<0?tips.slice().reverse():tips})
     const [first,,last]=tips
     const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
-    for(let j=0;j<8;j++){
-      tube(guide,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
+    // Batch in reveal order so both renderers can use the same index range.
+    for(const j of [0,7,1,6,2,5,3,4]){
+      const dash=tube(guide,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
+      guide.userData.dashSize=dash.geometry.index.count
     }
     batch(guide)
     const z=.736*s
@@ -413,6 +424,10 @@ export function create(){
           reach.visible=true
           text=guess===2?'Yes! The middle claw passes the gold line.':
             (guess===1?'Inner':'Outer')+' claw on the line. Which passes it?'
+        }
+        if(reach.visible){
+          const elapsed=t-digitStep(t)*interval
+          for(const {guide} of pointers)showReach(guide,elapsed,playing)
         }
         const live=playing?'off':'polite'
         if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)

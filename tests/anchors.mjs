@@ -342,7 +342,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each forward claw meets a toe pad along a closed ring. The close-up
 // frames all three tips and shows the extra reach of the middle toe.
 {
-  const {create,footView,focusFoot}=await import('../docs/trex/index.js')
+  const {create,footView,focusFoot,showReach}=await import('../docs/trex/index.js')
   const rex=create()
   // Each count resumes independently, even via the whole-model toggle.
   const bite=1.25*rex.interval
@@ -499,6 +499,17 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   for(const side of [-1,1]){
     const foot=guide.children[side<0?0:1]
     assert.equal(foot.children.length,1)
+    // Each beat adds a symmetric pair. The three tip dots stay visible
+    // from the start and a paused comparison always has all eight dashes.
+    const geo=foot.children[0].geometry
+    const size=foot.userData.dashSize
+    assert.ok(size>0&&size%3===0)
+    for(const [time,pairs] of [[0,1],[.2,2],[.4,3],[.6,4],[1.7,4],[0,1]]){
+      showReach(foot,time,true)
+      assert.equal(geo.drawRange.count,geo.index.count-(4-pairs)*2*size)
+    }
+    showReach(foot,0,false)
+    assert.equal(geo.drawRange.count,geo.index.count)
     const marks=vertices(foot.children[0])
     assert.ok(marks.every(v=>v.z*side>0))
     const ends=claws.filter(v=>v.z*side>0&&v.y<.023)
@@ -508,6 +519,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.ok(line.length>0&&line.every(v=>Math.abs(v.x-a.x)<.007&&Math.abs(v.y-a.y)<.007))
     assert.equal(a.x,c.x)
     assert.ok(b.x<a.x)
+    const indices=geo.index.array
+    for(let i=0;i<8;i++){
+      const start=indices.length-(8-i)*size
+      const zs=indices.slice(start,start+size)
+      const center=zs.reduce((sum,j)=>sum+geo.attributes.position.getZ(j),0)/size
+      const fraction=(center-a.z)/(c.z-a.z)
+      const distance=(Math.floor(i/2)+.5)/8
+      assert.ok(Math.abs(fraction-(i%2?1-distance:distance))<1e-5)
+    }
     const [left,mid,right]=[a,b,c].map(tip=>tip.clone().project(pair))
     assert.ok(Math.abs(left.y-right.y)<1e-6)
     assert.ok(left.y-mid.y>.035&&mid.y>-.9)
