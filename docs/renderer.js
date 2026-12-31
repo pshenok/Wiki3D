@@ -372,15 +372,26 @@ export async function renderer(canvas,forceCPU=false) {
   }
   return {gpu,canvas,restore,draw(items,view,moving){
     if(gpu&&gl.isContextLost())return
+    // Refine only the isolated female brain. Preserve the source folds
+    // during rotation and reuse the same surfaces across opacity changes.
+    const brainPart=d=>(d.surfaceKey??d.key)==='brain'
+    if(items[0]?.referenceGeo&&items.every(brainPart)){
+      selectSurface('female-brain')
+      return engine.draw(items.map(d=>{
+        const jaw=d.name==='mandible'
+        if(!jaw&&(moving||!rounds(d)))return d
+        if(!surfaces.has(d.name))surfaces.set(d.name,jaw?jawSurface(d):subdivide(d))
+        const geo=surfaces.get(d.name)
+        return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      }),view,moving)
+    }
     // Match the isolated jaw to the opening frame of Move jaw. Keep
     // the two references separate even when changing via a shared link.
     // The isolated brain overlay also needs the jaw without the hyoid.
     // Keep its surface beside the brain cache while the slider moves.
     const jaw=studyJaw(items)
     if(jaw){
-      // The female brain uses its source geometry. Draw it here so the
-      // reference fallback below cannot discard the jaw before upload.
-      const refineBrain=jaw.surfaceKey==='brain'&&!jaw.referenceGeo
+      const refineBrain=jaw.surfaceKey==='brain'
       const key=jaw.referenceGeo?'female-jaw':'male-jaw'
       selectSurface(refineBrain?'brain':key)
       if(!surfaces.has(key))surfaces.set(key,jawSurface(jaw))

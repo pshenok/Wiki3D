@@ -577,6 +577,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)
   }
   const femaleOverlay=detailView(femaleBrain,'brain','skull',false).parts
+  assert.deepEqual(femaleOverlay.filter(rounds).map(d=>d.name).sort(),['brain','brainstem'])
   const {studyJaw}=await import('../docs/jaw.js')
   for(const study of [skull,enclosed,femaleHead,femaleOverlay]){
     const original=study.map(d=>d.style.slice())
@@ -1405,6 +1406,26 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     // Keep all source triangles around the eye sockets, jaw and teeth.
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)
+    }
+    // Check every child triangle before smoothing the female brain folds.
+    for(const name of ['brain','brainstem']){
+      const mesh={...parts.find(d=>d.name===name),key:'brain'}
+      const smooth=subdivide(mesh)
+      assert.deepEqual(smooth.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
+      assert.ok(smooth.vertices.every(Number.isFinite))
+      let offset=0
+      for(let j=0;j<mesh.indices.length;j+=3){
+        const parent=faceNormal(mesh,j)
+        const [a,b,c]=mesh.indices.subarray(j,j+3)
+        const cut=(u,v)=>splitEdge(name,mesh.vertices,u,v)
+        const children=1+cut(a,b)+cut(b,c)+cut(c,a)
+        for(let i=0;i<children;i++,offset+=3){
+          const child=faceNormal(smooth,offset)
+          const dot=parent.reduce((sum,x,k)=>sum+x*child[k],0)
+          assert.ok(dot>0||parent.every(x=>x===0),name+' reversed or collapsed face')
+        }
+      }
+      assert.equal(offset,smooth.indices.length)
     }
     // In the female reference both dental arches share one mesh.
     // Move the lower arch rigidly with the chin, leaving the upper fixed.

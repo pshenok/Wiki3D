@@ -7,6 +7,9 @@ const levels={uterus:1,tubes:1,ovaries:2,prostate:2,
 const guarded=new Set([...limbBones,'uterus','tubes','ovaries','prostate','brain','lungs','cerebellum','diaphragm','esophagus','trachea','bronchi','aorta','heartAttachment','veins','heart','liver','pancreas'])
 
 export function rounds(part,view){
+  // Some very thin faces in the female cerebellum reverse on subdivision.
+  // Keep the source folds even when grouped under the whole brain.
+  if(part?.referenceGeo&&part.name==='cerebellum')return 0
   // Refine opaque lungs when a 25 cm span fills the viewport height.
   // Keep the translucent airway cutaway and moving breaths lightweight.
   if(part?.surfaceKey==='breathing'&&part.key==='lungs'){
