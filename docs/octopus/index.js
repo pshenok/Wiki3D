@@ -561,6 +561,7 @@ export function create(){
         draw.locatorNumber=counting?current+1:null
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
+      draw.holdFrame=t=>counting&&previous===armIndex(t)
       draw.pickInWhole=true
       draw.pickButton=ray=>counting?buttons[pickArm(ray,ray.params.Points.threshold)]:undefined
       return draw

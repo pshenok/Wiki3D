@@ -100,7 +100,14 @@ export async function mount({$,openPart,icon,setPressed}){
     return {id,target,el,line:el.querySelector('line'),dot:el.querySelector('circle')}
   })
 
+  // Input and resize always redraw, even during a stationary lesson step.
+  let timer,dirty=true
   function request(){
+    dirty=true
+    clearTimeout(timer)
+    schedule()
+  }
+  function schedule(){
     if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)
   }
   function setResolution(ratio){
@@ -125,6 +132,12 @@ export async function mount({$,openPart,icon,setPressed}){
     const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
     if(running)time+=last?Math.min(.125,(now-last)/1000):0
     last=now
+    // Keep ticking below the 125 ms time cap without redrawing a held pose.
+    if(running&&!dirty&&diagram?.holdFrame?.(time)){
+      timer=setTimeout(schedule,75)
+      return
+    }
+    dirty=false
     const shown=wholeModel?'':focus
     // Thin retinal branches can fall between pixels on a small canvas.
     // The software renderer reuses its buffer while the size is unchanged.
@@ -182,7 +195,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24
       // Keep a slow CPU renderer from monopolizing the UI thread.
-      setTimeout(request,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
+      timer=setTimeout(schedule,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
     }
   }
 
