@@ -746,6 +746,10 @@ header #bodyReference{margin:0 auto;flex:none}
   .reading.jaw-lesson .stack{flex-direction:row}
   .reading.jaw-lesson .stack hr{display:none}
 }
+/* Hold the playback buttons still as the jaw captions wrap. */
+@container motion-article (max-width:200px){
+  .jaw-lesson #article .anatomy-motion p{min-height:3lh}
+}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){
