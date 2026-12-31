@@ -117,7 +117,7 @@ export const jawMotion={
     {from:0.15,at:.25,text:'The chin drops as the jaw pivots and slides forward.'},
     {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'In side view, the joint moves past the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
-    {from:1,at:1,text:'The lower jaw returns to its starting position.'}
+    {from:1,at:1,text:'The lower teeth moved with the jaw. The upper teeth stayed still.'}
   ]
 }
 
