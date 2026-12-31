@@ -1,5 +1,5 @@
 import {male,female,prostateBytes} from './reference-data.js'
-import {jawSurface} from './jaw.js'
+import {jawSurface,studyJaw} from './jaw.js'
 import {rounds,subdivide} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
@@ -374,12 +374,17 @@ export async function renderer(canvas,forceCPU=false) {
     if(gpu&&gl.isContextLost())return
     // Match the isolated jaw to the opening frame of Move jaw. Keep
     // the two references separate even when changing via a shared link.
-    const jaw=items.length<=3&&items.find(d=>d.name==='mandible'&&!d.cutaway&&!d.dynamic)
+    // The isolated brain overlay also needs the jaw without the hyoid.
+    // Keep its surface beside the brain cache while the slider moves.
+    const jaw=studyJaw(items)
     if(jaw){
-      selectSurface(jaw.referenceGeo?'female-jaw':'male-jaw')
-      if(!surfaces.has('mandible'))surfaces.set('mandible',jawSurface(jaw))
-      const geo=surfaces.get('mandible')
-      return engine.draw(items.map(d=>d!==jaw?d:gpu?{...d,previewGeo:geo}:{...d,...geo}),view,moving)
+      const jawOnly=jaw.surfaceKey!=='brain'
+      const key=jaw.referenceGeo?'female-jaw':'male-jaw'
+      selectSurface(jawOnly?key:'brain')
+      if(!surfaces.has(key))surfaces.set(key,jawSurface(jaw))
+      const geo=surfaces.get(key)
+      items=items.map(d=>d!==jaw?d:gpu?{...d,previewGeo:geo}:{...d,...geo})
+      if(jawOnly)return engine.draw(items,view,moving)
     }
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.

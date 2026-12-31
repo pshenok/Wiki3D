@@ -36,6 +36,13 @@ export function jawPose(progress,pivot=standard){
 
 // The source bundles the separate hyoid with the mandible. Keep it
 // in body views but exclude it from the static and moving jaw studies.
+export function studyJaw(items){
+  // Only isolated brain overlays mark the bones with a brain surface key.
+  // https://www.ncbi.nlm.nih.gov/books/NBK607450/
+  return items.find(d=>d.name==='mandible'&&!d.dynamic&&
+    (d.surfaceKey==='brain'||items.length<=3&&!d.cutaway))
+}
+
 export function jawSurface(part,mask=jawMask(part)){
   const jaw={...part,key:'mandible',indices:part.indices.filter(i=>mask[i])}
   return subdivide(subdivide(jaw),.000125)

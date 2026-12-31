@@ -577,10 +577,13 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)
   }
   const femaleOverlay=detailView(femaleBrain,'brain','skull',false).parts
+  const {studyJaw}=await import('../docs/jaw.js')
   for(const study of [skull,enclosed,femaleHead,femaleOverlay]){
     const original=study.map(d=>d.style.slice())
     for(const percent of [0,1,24,36,83,99,100,99,0,100]){
       const layer=skullLayer(study,percent)
+      const jaw=study===skull||study===femaleOverlay?layer.find(d=>d.name==='mandible'):undefined
+      assert.equal(studyJaw(layer),jaw)
       const target=skullTarget(layer)
       assert.equal(target,percent===100?'skull':'brain')
       assert.ok(layer.some(d=>d.key===target&&d.style[2]===1))
