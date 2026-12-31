@@ -419,7 +419,7 @@ export function create(){
       if(arms.visible)bend(t)
       for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
-    const front=swivel[0].cups,marked=!id&&selected?selected:swivel[6]
+    const front=swivel[0].cups,marked=selected||swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
     arms.userData.anchor=marked.anchor.clone().applyQuaternion(marked.arm.quaternion).toArray()
     const jet=Math.max(0,rate)

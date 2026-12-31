@@ -118,6 +118,7 @@ export async function mount({$,openPart,icon,setPressed}){
     width=Math.max(1,space.clientWidth)
     height=Math.max(1,space.clientHeight)
     aspect=width/height
+    if(cam.trackedNumber)cam.trackedNumber=null
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
@@ -154,6 +155,22 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.lookAt(center)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
     zoom=Math.min(width,height)*cam.zoom*factor/pose.span
+    // Bring a newly chosen arm into view without changing the angle
+    // or zoom. Leave direct panning and pinch gestures in control.
+    const number=diagram?.locatorNumber
+    if(number&&number!==cam.trackedNumber&&cam.zoom>1){
+      camera.updateMatrixWorld()
+      const target=world.targets[focus]
+      target.updateWorldMatrix(true,false)
+      point.fromArray(target.userData.anchor).applyMatrix4(target.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+      const offset=zoom*(1-1/(cam.zoom*cam.zoom))
+      cam.x=-point.x*offset
+      cam.y=point.y*offset
+      cam.trackedNumber=number
+    }else if(cam.trackedNumber&&!number){
+      cam.x=cam.y=0
+      cam.trackedNumber=null
+    }
     camera.left=(-width/2-cam.x)/zoom
     camera.right=(width/2-cam.x)/zoom
     camera.top=(height/2+cam.y)/zoom
@@ -342,7 +359,11 @@ export async function mount({$,openPart,icon,setPressed}){
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
   function zoomAtMarker(factor){
-    zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
+    if(diagram?.locatorNumber){
+      cam.trackedNumber=null
+      zoomBy(factor)
+      if(cam.zoom<=1)cam.x=cam.y=0
+    }else zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
     wholeModel=!wholeModel
