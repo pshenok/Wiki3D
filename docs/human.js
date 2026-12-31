@@ -328,6 +328,21 @@ function detailControls(){
    options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
  }else if(digestive){
    group.classList.add('digestive-view')
+   // Scope the shortcuts to the layer buttons so the opacity slider
+   // keeps its native arrow and endpoint keys.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const index=[...group.children].indexOf(e.target)
+     if(index<0)return
+     const count=group.childElementCount
+     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
+     if(!Number.isInteger(next))return
+     e.preventDefault()
+     const button=group.children[next]
+     button.focus()
+     if(button.getAttribute('aria-pressed')!=='true')button.click()
+   }
    group.ariaLabel=digestive.surface==='biliary'?ui.biliaryView:ui.intestineView
    options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
