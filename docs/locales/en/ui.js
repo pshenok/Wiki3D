@@ -4,7 +4,7 @@ export const ui = {
   description:'Explore the human body, space, the natural world and machines in a connected 3D encyclopedia.',
   subjects:'Sections', search:'Search Wiki3D', searchHint:'Search across all sections', saved:'Bookmarks', help:'Help and credits',
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
-  intestineView:'Compare intestines', alone:'Alone', together:'Together', seeThrough:'See through',
+  intestineView:'Compare intestines', alone:'Alone', together:'Both', seeThrough:'See through',
   biliaryView:'Compare liver and gallbladder',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineNote:'The {colon} frames the loops of the {small}.',
