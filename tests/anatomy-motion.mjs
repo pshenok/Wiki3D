@@ -623,6 +623,8 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
     for(const f of [0,.25,.5,.75,1,.5,0]){
       const cell=chamberCell(start+(end-start)*f,column+(f>.5?2:0))
       assert.equal(cell.x,x)
+      const expected=f===.5?.5:f<.5?0:1
+      assert.ok(Math.abs(cell.lower-expected)<1e-9)
       assert.ok(Math.abs(cell.y-(-8+16*f*f*(3-2*f)))<1e-9)
       assert.equal(cell.opacity,1)
       assert.equal(cell.opening,f===0||f===1?0:1)

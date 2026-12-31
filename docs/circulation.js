@@ -390,7 +390,10 @@ export function chamberCell(t,active,ventricle=chamberPulse(t)[1]){
  // Keep the fading dot inside the shrinking ventricle. Scale its
  // white rim as part of the circle while keeping the marker round.
  const x=(active%2?8:-8)*chamberWidth(ventricle)
- return {x,y:(-8+16*travel)*ventricle,radius:radius*ventricle,opacity,opening}
+ // Hand the gold highlight to the lower chamber as the cell crosses
+ // the valve. Derive it from the pose so reverse seeks match playback.
+ const lower=Math.max(0,Math.min(1,(travel-.25)*2))
+ return {x,y:(-8+16*travel)*ventricle,radius:radius*ventricle,opacity,opening,lower}
 }
 // Swing each leaflet around its hinge without shortening it mid-turn.
 export function valveTip(opening){
@@ -418,7 +421,7 @@ function chamberGuide(svg){
  dot.setAttribute('stroke','white')
  key.append(dot)
  group.append(key)
- let active,last
+ let active,last,lower
  return (point,layout,xy)=>{
    const step=circulation.steps.findLast(s=>layout.progress>=s.from)
    const anchor=step.chamber?xy(bloodPoint(step.at)):point
@@ -445,10 +448,13 @@ function chamberGuide(svg){
      for(const [i,part] of parts.entries()){
        const size=pulse[i<2?0:1]
        part.setAttribute('transform','scale('+chamberWidth(size)+' '+size+')')
-       if(active===icon.active)continue
-       part.setAttribute('fill',i===icon.active?'#ffbd49':'#142538')
+       if(active===icon.active&&lower===cell.lower)continue
+       const gold=i%2!==icon.active%2?0:i<2?1-cell.lower:cell.lower
+       part.setAttribute('fill',gold===0?'#142538':gold===1?'#ffbd49':
+         'rgb('+(20+235*gold)+','+(37+152*gold)+','+(56+17*gold)+')')
        part.setAttribute('stroke',i===icon.active?'#fff4ce':'#90a6bc')
      }
+     lower=cell.lower
      active=icon.active
    }
    if(last!==step){
