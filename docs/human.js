@@ -722,7 +722,13 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
- if(focus==='spine')article.querySelector('#spineReference').value=sex
+ if(focus==='spine'){
+   article.querySelector('#spineReference').value=sex
+   const lead=article.querySelector('.lead')
+   const summary=ui.spineSummary[selection]??A.spine.summary
+   lead.setAttribute('aria-live','polite')
+   if(lead.textContent!==summary)lead.textContent=summary
+ }
  if(focus==='spine'&&!inBody){
    // Fit the same vertebrae that were visible in the body.
    frame=bounds(focus,items)

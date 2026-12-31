@@ -32,6 +32,11 @@ export const ui = {
   vesselParts:{head:'Head',chest:'Chest',abdomen:'Abdomen',pelvis:'Pelvis',arms:'Arms',legs:'Legs'},
   skullView:'Skull parts', wholeSkull:'Skull', jaws:'Jaws', teeth:'Teeth',
   spineRegion:'Spine region', allRegions:'All',
+  spineSummary:{
+    cervical:'Seven vertebrae in your neck help you nod and turn your head.',
+    thoracic:'Your ribs attach to these twelve vertebrae. Rotate the model to see how the spine curves here.',
+    lumbar:'Five vertebrae in your lower back help support your weight when you carry a backpack.'
+  },
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
