@@ -251,6 +251,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .beat-route i:last-of-type{grid-area:2/3;margin-left:5px}
 }
 @container heart-article (max-width:154px){
+  /* Match the path width so Play, Slow and Back stay on one row. */
+  .beat-controls,.beat-note{margin-inline:-10px}
+  .beat-controls button{outline-offset:1px}
   .beat-route{margin-inline:-10px;width:calc(100% + 20px);letter-spacing:-.2px}
   .beat-route:first-of-type strong{margin-right:3px}
 }
