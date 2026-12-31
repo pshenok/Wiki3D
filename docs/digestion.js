@@ -326,13 +326,14 @@ function chewingGuide(callout){
   }
 }
 function routeCorner(project,bends){
-  let right=-Infinity,top=Infinity
+  let right=-Infinity,top=Infinity,bottom=-Infinity
   for(const point of bends){
     const [x,y]=project(point)
     right=Math.max(right,x)
     top=Math.min(top,y)
+    bottom=Math.max(bottom,y)
   }
-  return {right,top}
+  return {right,top,bottom}
 }
 // Keep the lens still while the bite loops around the stomach. Rounded
 // bends remain inside their original corners, so only project those.
@@ -357,8 +358,20 @@ export function stomachLabel(project,width,layout,scale,x,y){
 // above the loops so the name stays visible all the way to the rectum.
 export function bowelLabel(project,width,layout,scale,x,y){
   const {w,h,compactLandscape,overview}=layout
-  if(!compactLandscape||scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
-  const {right,top}=routeCorner(project,bowelBends)
+  if(scale>digestion.scale(w,h)||x<0||x>w||y<0||y>h)return null
+  const {right,top,bottom}=routeCorner(project,bowelBends)
+  // Keep both names in one reading position while the bite winds through
+  // the loops. Leave space for the longest outward absorption arrow.
+  if(!compactLandscape){
+    // On short phones the two lines fit just below the zoom controls.
+    const belowTools=137+16
+    const tight=layout.mobile&&h-62>=belowTools+16&&h-68<belowTools+16
+    const ty=tight?belowTools:Math.min((top+bottom)/2,h-84)
+    const margin=layout.mobile&&ty<belowTools?56:10
+    const tx=Math.min(w-width-margin,Math.max(right+54,w/2+Math.min(w*.23,145)))
+    if(tx<right+54||ty<24||overview&&tx<overview.right+6&&ty-16<overview.bottom+7)return null
+    return {tx,ty,side:1}
+  }
   const tx=w-width-5,ty=top-39
   // The caption is above the entire route. On a split phone screen
   // its left edge can safely extend over the outermost bend.

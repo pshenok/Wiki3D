@@ -841,6 +841,22 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(previous.fill,'rgb(120,71,42)')
   assert.deepEqual(colonMix(.74),paused)
 }
+// The same caption position covers the full bowel route in front and
+// rear views, with room for particles between the marker and the label.
+for(const [w,h] of [[320,234],[320,258],[390,361],[804,724]])for(const side of [1,-1]){
+  const layout={w,h,mobile:w<500,overview:{right:121,bottom:48}}
+  const scale=digestion.scale(w,h)
+  const project=([x,y])=>[w/2+side*x*scale,h/2+(1.188-y)*scale]
+  let first
+  for(let i=430;i<900;i++){
+    const [x,y]=project(foodPoint(i/1000))
+    const label=bowelLabel(project,61,layout,scale,x,y)
+    assert.ok(label&&label.tx>=x+54&&label.tx+61<=w-10&&label.ty+16<=h-62)
+    first??=label
+    assert.deepEqual(label,first)
+  }
+  assert.equal(bowelLabel(project,61,layout,scale*2,w/2,h/2),null)
+}
 // On narrow landscape phones both names stay above the loops even
 // when the descending colon passes the lower edge of the label area.
 for(const w of [166,167,177,187]){
