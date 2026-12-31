@@ -157,6 +157,7 @@ export async function mount({$,openPart,icon,setPressed}){
       if(name!==locatorText){
         locatorText=name
         locator.select(name)
+        locator.select.setNumber(diagram?.locatorNumber)
       }
       locatePart(point,section,world.targets[focus],camera)
       locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)

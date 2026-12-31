@@ -558,6 +558,7 @@ export function create(){
         previous=current
         number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
         draw.locatorText=number.textContent
+        draw.locatorNumber=counting?current+1:null
         buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
       }
       draw.pickInWhole=true
