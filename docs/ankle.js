@@ -155,8 +155,11 @@ function ankleGuide(viewer){
       const front=t<.5,side=Math.sign(rot[6])*(front?-1:1)
       const [x,y]=project(front?[.095,.24,.002]:[.08,.24,-.075])
       const tx=x+side*(16+.02*scale)
+      // A left-facing callout can reach under Overview in either profile.
+      // Leave space for the 14 px text above its SVG baseline.
+      const ty=frame.mobile&&side<0&&tx<158?Math.max(68,y-5):y-5
       const point=landscapePhone?.matches?ankleLabel(x,y,side,scale,w,h):
-        (side>0?tx+38<w-48:tx>48)?{tx,ty:y-5,side}:null
+        (side>0?tx+38<w-48:tx>48)?{tx,ty,side}:null
       const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
