@@ -414,6 +414,28 @@ for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wr
     }
   }
 }
+// Both ends of the swing must clear the zoom stack and the bottom bar.
+const {hipGuideRatio}=await import('../docs/hip.js')
+for(const [w,h] of [[167,272],[203,272],[295,272],[320,234],[390,361],[804,724]]){
+  const split=w<320,mobile=w<760
+  const frame=split?hipMotion.landscapeFrame(w,h,45):{scale:hipMotion.scale(w,h,mobile),shift:0}
+  const left=split?53:mobile?8:99,right=w-(mobile&&!split?57:8),bottom=h-64
+  for(const zoom of [1,1.28,2,3,4,6]){
+    const scale=frame.scale*zoom
+    const view={rot:transform(hipMotion.yaw,0),center:hipMotion.target(null,zoom)}
+    const screen=p=>project(p,view,scale,w/2+frame.shift,h*(mobile?.437:.46))
+    const [x,y]=screen(hip)
+    const ratio=hipGuideRatio(x,y,scale,1,left,right,bottom)
+    if(zoom===1)assert.ok(ratio>.85)
+    for(let i=0;i<=100;i++){
+      for(const point of tipTrail(hip,hipHeel,swing,i/100,15/scale)){
+        const [a,b]=screen(point)
+        const u=x+(a-x)*ratio,v=y+(b-y)*ratio
+        assert.ok(u>=left&&u<=right&&v<=bottom,'hip arrow at '+w+' / '+zoom+' / '+i)
+      }
+    }
+  }
+}
 const stride=hipScene([pelvis,thigh,knee,foot])
 assert.deepEqual(hipMotion.steps.map(({at})=>hipMotion.measure(at)),['0°','42°','0°','12°','0°'])
 for(let i=0;i<=100;i++){

@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,jointTarget,restGuide,heel,landscapePhone} from './hinge.js'
+import {drawTrail,bendDegrees,poseName,hingeScene,jointTarget,restGuide,heel,landscapePhone} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
@@ -17,7 +17,19 @@ export function hipScene(parts){
   return hingeScene(parts,'pelvis',hip,swing,[.03,-.03,-.27],[.18,.93,.72])
 }
 
+// The forward toes and returning heel span about 0.90 m in profile.
+// Leave room beyond the heel for the arrowhead and beside the zoom tools.
+function hipFrame(width,height,toolsRight){
+  const normal=hipMotion.scale(width,height,true)
+  const room=width-toolsRight-18
+  if(room<=0)return {scale:normal,shift:0}
+  const scale=Math.min(normal,room/.90)
+  const shift=Math.max(0,toolsRight+7+.455*scale-width/2)
+  return {scale,shift}
+}
+
 export const hipMotion={
+  landscapeFrame:hipFrame,
   pose:t=>poseName(swing(t)),
   measure:t=>bendDegrees(swing(t)),
   guide:hipGuide,
@@ -57,6 +69,16 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
   return !view&&split&&sign>0?fit(Math.min(size,.70),54):view
 }
 
+// Fit the guide to the entire leg swing so its radius stays constant
+// through flexion and extension, even when zoom crops the heel.
+export function hipGuideRatio(x,y,scale,side,left,right,bottom){
+  const forward=side>0?x-left:right-x
+  const back=side>0?right-x:x-left
+  const radius=Math.hypot(heel[1]-hip[1],heel[2]-hip[2])*scale+15
+  const space=Math.min(bottom-y,forward/.65,back/.28)
+  return space>0?Math.min(1,space/radius):1
+}
+
 function hipGuide(viewer){
   const guide=restGuide(viewer,hip,heel,swing,hipMotion.pose,.08)
   const detail=document.createElementNS('http://www.w3.org/2000/svg','g')
@@ -92,11 +114,44 @@ function hipGuide(viewer){
   const sweep=shaft.nextElementSibling
   const [outline,arc,tip]=sweep.children
   guide.svg.append(detail)
+  // The shortened trail can cross the shin. Keep its tip readable
+  // above the bones without drawing the entire sector over the leg.
+  const overlay=guide.svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  overlay.innerHTML='<use href="#hip-arrow" stroke="#071524" stroke-width="5"/>'
+  overlay.setAttribute('stroke','#83fff5')
+  overlay.setAttribute('stroke-width',2.5)
+  const arrow=guide.trail.cloneNode(true)
+  arrow.id='hip-arrow'
+  arrow.removeAttribute('stroke')
+  arrow.removeAttribute('stroke-width')
+  overlay.append(arrow)
+  viewer.append(overlay)
+  let bounds
   return {
-    remove:guide.remove,
+    remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
-      guide.draw(project,scale,frame)
       const [x,y]=project(hip)
+      const {w,h,rot}=frame
+      if(!bounds||bounds.w!==w||bounds.h!==h){
+        const box=viewer.getBoundingClientRect()
+        const tools=document.querySelector('.tools').getBoundingClientRect()
+        const bar=document.getElementById('bar').getBoundingClientRect()
+        bounds={w,h,left:tools.right<box.left+w/2?tools.right-box.left+8:8,
+          right:tools.left>box.left+w/2?tools.left-box.left-8:w-8,bottom:bar.top-box.top-8}
+      }
+      const ratio=hipGuideRatio(x,y,scale,rot[6],bounds.left,bounds.right,bounds.bottom)
+      const points=guide.draw(ratio===1?project:p=>{
+        const [a,b]=project(p)
+        return [x+(a-x)*ratio,y+(b-y)*ratio]
+      },scale,frame)
+      const close=ratio<1
+      guide.trail.style.display=close?'none':''
+      overlay.style.display=close?'':'none'
+      if(close){
+        overlay.setAttribute('opacity',guide.svg.getAttribute('opacity'))
+        drawTrail(arrow,points,frame.progress)
+      }
       const view=socketView([x,y],scale,frame)
       detail.setAttribute('display',view?'inline':'none')
       if(!view)return
