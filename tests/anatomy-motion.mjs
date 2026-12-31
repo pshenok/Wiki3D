@@ -652,6 +652,20 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 
 
 const {flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
+// Keep the kneecap landmark clear of the landscape zoom stack for
+// the complete glide without following it back and forth on playback.
+assert.equal(kneeMotion.target(null,1,true),kneeMotion.mid)
+assert.equal(kneeMotion.target(null,6,false),kneeMotion.mid)
+for(const width of [167,203,295]){
+  for(const zoom of [1,2,3,4,5,6]){
+    const scale=kneeMotion.scale(width,272)*zoom
+    const view={rot:transform(kneeMotion.yaw,0),center:kneeMotion.target(null,zoom,true)}
+    for(const p of tipArc(kneePivot,[.082,.46,.012],kneeFlex(.5)*.45)){
+      const [x,y]=project(p,view,scale,width/2,272*.437)
+      assert.ok(x>52&&x<width-8&&y>50&&y<216)
+    }
+  }
+}
 // A zoomed sweep must stop before the toolbar on either side.
 for(const side of [-1,1]){
   const tools=side<0?{left:341,right:380}:{left:10,right:49}

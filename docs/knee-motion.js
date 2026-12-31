@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
+import {jointTarget,bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -37,7 +37,13 @@ export function kneeScene(parts,thigh=[]){
   }
 }
 
+// In landscape the zoom tools sit directly over the kneecap at 6×.
+// Aim between its path and the hinge, keeping the camera still on replay.
+const kneeCloseup=jointTarget([.081,.46,.002])
 export const kneeMotion={
+  target(point,zoom,landscape=landscapePhone?.matches){
+    return landscape?kneeCloseup.call(this,point,zoom):this.mid
+  },
   hasMuscles:true,
   name:'knee',label:'Bend knee',keywords:'thigh hamstrings quadriceps kneecap patella flexion extension shin',
   mid:[.08,.46,-.024],yaw:-1.45,
@@ -150,10 +156,10 @@ function kneeGuide(viewer){
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
       const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
         (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
-      const fits=!!point
+      const fits=point&&Math.abs(point.tx-x)>.024*scale
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
-      if(point){
+      if(fits){
         leader.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
         label.setAttribute('x',point.tx)
         label.setAttribute('y',point.ty)
@@ -190,8 +196,11 @@ function kneeGuide(viewer){
           if(name.textContent!==active.name)name.textContent=active.name
         }
       }
-      const begin=radians-sign*.21
-      const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,arrowGap*ratio).map(project)
+      // Extend the tail on very short arcs so the head still reads as
+      // an arrow when the kneecap fills the left side of the screen.
+      const radius=(sectorRadius+arrowGap)*scale*ratio
+      const span=ratio<1?Math.min(.7,Math.max(.35,21/radius)):.35
+      const points=tipArc(knee,tip,radians-sign*.56,-sign*span,arrowGap*ratio).map(project)
       // A clipped arrowhead leaves a line with no direction.
       if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
         trail.setAttribute('opacity',0)
