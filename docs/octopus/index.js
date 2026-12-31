@@ -519,7 +519,7 @@ export function create(){
     if(id==='arms'){
       const row=document.createElement('div')
       row.className='arm-count'
-      row.innerHTML='<button aria-pressed="false">Count arms</button><span aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
+      row.innerHTML='<button aria-pressed="false">Count arms</button><span role="status" aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
       article.querySelector('.latin').after(row)
       const [toggle,number,choices]=row.children
       const buttons=swivel.map((_,index)=>{
@@ -541,8 +541,12 @@ export function create(){
         buttons[next].focus()
         buttons[next].click()
       }
+      // Count distinct highlights, including taps made out of order.
+      const seen=new Set()
       let previous=-1
       toggle.onclick=()=>{
+        seen.clear()
+        previous=null
         counting=!counting
         toggle.setAttribute('aria-pressed',String(counting))
         choices.hidden=!counting
@@ -556,10 +560,17 @@ export function create(){
         const current=counting?armIndex(t):-1
         if(previous===current)return
         previous=current
-        number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
-        draw.locatorText=number.textContent
+        if(counting)seen.add(current)
+        draw.locatorText=counting?'Arm '+(current+1)+' of '+buttons.length:''
+        const complete=seen.size===buttons.length
+        const progress=complete?'All 8 seen!':'Seen '+seen.size+' of '+buttons.length
+        if(!counting||number.textContent!==progress)number.textContent=counting?progress:''
         draw.locatorNumber=counting?current+1:null
-        buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
+        buttons.forEach((button,i)=>{
+          button.setAttribute('aria-pressed',String(i===current))
+          button.toggleAttribute('data-seen',seen.has(i))
+          button.setAttribute('aria-label','Arm '+(i+1)+(seen.has(i)?', seen':''))
+        })
       }
       draw.holdFrame=t=>counting&&previous===armIndex(t)
       draw.pickInWhole=true

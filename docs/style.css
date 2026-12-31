@@ -326,6 +326,8 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .arm-count>div{gap:4px}
   .arm-count>div button{padding:0}
 }
+.arm-count button[data-seen]{position:relative}
+.arm-count button[data-seen]::after{content:"";position:absolute;right:7px;top:6px;width:4px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .arm-count button:focus-visible{outline-offset:2px}
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article:has(.grip){container:grip-article / size}
