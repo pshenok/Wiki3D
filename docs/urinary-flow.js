@@ -76,6 +76,14 @@ export function urineZoomLimit(width,baseScale,topTools){
   const available=width-(topTools?0:52)-32
   return Math.max(1,Math.min(6,available/(.08*baseScale)))
 }
+// A partial step at the panel limit changes the zoom sequence. Stop at
+// the original framing before a further press shrinks the whole trace.
+export function urineZoomStep(zoom,factor,limit){
+  const next=zoom*factor
+  if(factor>1)return Math.min(next,Math.max(zoom,limit))
+  if(zoom>1&&next<1)return 1
+  return Math.max(.5,next)
+}
 export function urineZoomOrigin(progress,project,{w,h,zoom},nextZoom){
   const [x,y]=markerCentre(progress,project)
   if(x<0||x>w||y<0||y>h)return []

@@ -2,7 +2,7 @@ import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
-import {sharedUrinaryBody,urinaryBodySuffix} from './urinary-flow.js'
+import {sharedUrinaryBody,urinaryBodySuffix,urineZoomStep} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
@@ -1116,7 +1116,7 @@ function zoomAtMarker(factor){
  }
  if(flow){
    camera()
-   const next=clamp(cam.zoom*factor,.5,factor>1?Math.max(cam.zoom,flow.zoomLimit()):6)
+   const next=urineZoomStep(cam.zoom,factor,flow.zoomLimit())
    return zoomBy(next/cam.zoom,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),next))
  }
  if(breath?.active){

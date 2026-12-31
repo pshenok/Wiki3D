@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomStep,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -717,6 +717,17 @@ for(const [width,topTools] of [[167,false],[187,false],[239,true],[320,true]]){
   const scale=460
   const zoom=urineZoomLimit(width,scale,topTools)
   assert.ok(zoom>1&&zoom<=6)
+  for(const factor of [1.2,1.27]){
+    let z=1,steps=0
+    while(z<zoom&&steps<12){
+      z=urineZoomStep(z,factor,zoom)
+      steps++
+    }
+    assert.equal(z,zoom)
+    for(let i=0;i<steps;i++)z=urineZoomStep(z,1/factor,zoom)
+    assert.ok(Math.abs(z-1)<1e-10)
+    assert.equal(urineZoomStep(1,1/factor,zoom),1/factor)
+  }
   for(let i=0;i<=100;i++){
     const gap=Math.abs(urinePoint(0,i/100)[0]-urinePoint(1,i/100)[0])
     assert.ok(gap*scale*zoom+32<=width-(topTools?0:52))
