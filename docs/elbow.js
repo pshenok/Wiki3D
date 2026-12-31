@@ -61,11 +61,13 @@ export function wristTrail(progress){
 
 // Measure rotation about the hinge, independent of camera perspective.
 // Draw in the plane perpendicular to the hinge through the elbow.
+const arcFraction=.55
+const arcRadius=arcFraction*Math.hypot(wrist[1]-elbow[1],wrist[2]-elbow[2])
 export function bendArc(progress){
   const angle=bendAngle(progress)
   return Array.from({length:21},(_,i)=>{
     const [,y,z]=wristAt(angle*i/20)
-    return [elbow[0],elbow[1]+.55*(y-elbow[1]),elbow[2]+.55*(z-elbow[2])]
+    return [elbow[0],elbow[1]+arcFraction*(y-elbow[1]),elbow[2]+arcFraction*(z-elbow[2])]
   })
 }
 
@@ -185,13 +187,19 @@ export function elbowGuide(viewer){
       const offset=Math.max(18,scale*.035+7)
       const tx=x+side*offset
       const fits=side>0?tx+42<w:tx-42>(landscapePhone?.matches?52:0)
+      // A narrow phone can still show the gold sweep when the number
+      // only fits beside the slider. Reserve its full radius toward the
+      // forearm so it stays visible throughout the bend and return.
+      const radius=arcRadius*scale
+      const sweepFits=landscapePhone?.matches&&side>0&&x-radius>52&&x<w-12&&y-radius>44&&y+radius<h-56
       // A foreshortened sector is misleading when viewed along the arm.
-      const visible=fits&&y>12&&y<h-12&&Math.abs(rot[6])>.72
+      const visible=(fits||sweepFits)&&y>12&&y<h-12&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
       if(visible){
         const curve=bendArc(progress).map(project).join('L')
         sector.setAttribute('d','M'+x+','+y+'L'+curve+'Z')
         arc.setAttribute('d','M'+curve)
+        label.setAttribute('display',fits?'inline':'none')
         label.setAttribute('x',tx)
         label.setAttribute('y',y)
         label.setAttribute('text-anchor',side>0?'start':'end')
