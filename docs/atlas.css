@@ -267,6 +267,13 @@ h1{max-width:6.4em;text-wrap:balance}
   .lock-levels:has(.lock-quiz)>span{min-height:2.8em;margin-bottom:5px}
 }
 @container lock-article (max-height:190px) and (min-width:275px){
+  /* Keep the last row visible when the side view appears after a guess. */
+  #article .article-controls:has(~ .lock-levels .lock-quiz){padding-block:0}
+  .lock-levels:has(.lock-quiz){margin-top:0;line-height:1.25}
+  .lock-levels:has(.lock-quiz)>div{margin-bottom:4px}
+  .lock-quiz>div{margin-top:3px}
+  .lock-quiz .lock-feedback{min-height:40px}
+  .lock-quiz .lock-feedback svg{height:40px}
   #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])),
   #article .latin:has(+ .lock-levels .lock-quiz:not([hidden])){display:none}
 }
