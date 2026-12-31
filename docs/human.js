@@ -876,7 +876,7 @@ function size(){
  // fitted view just enough to clear it, keeping both lungs at one scale.
  const lungStudyOpen=focus==='lungs'&&!inBody&&!breath?.active
  const fitLungs=lungStudyOpen&&compactLandscape.matches
- if(fitLungs){
+ if(fitLungs||breath?.active&&compactLandscape.matches){
    const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
    cx+=clamp(edge+8-W*.16,0,W*.09)
  }
@@ -898,6 +898,13 @@ function size(){
      const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-6
      room=Math.min(room,Math.max(1,bottom-12))
      cy=Math.min(cy,bottom-room/2)
+   }
+   // Keep the full windpipe below Overview and leave room for the
+   // diaphragm to descend without changing scale during inhalation.
+   if(breath?.active&&compactLandscape.matches){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     room=Math.min(room,Math.max(1,bottom-66))
+     cy=clamp(cy,48+room/2,bottom-18-room/2)
    }
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys'||fitLungs)){
      const top=space.getBoundingClientRect().top
