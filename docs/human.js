@@ -421,6 +421,8 @@ function detailControls(){
        }
        return
      }
+     // Tapping Alone again should leave a close-up at its current zoom.
+     if(digestive&&value===selection)return
      const samePair=digestive&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
