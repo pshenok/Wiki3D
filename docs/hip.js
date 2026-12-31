@@ -21,10 +21,10 @@ export function hipScene(parts){
 // Leave room beyond the heel for the arrowhead and beside the zoom tools.
 function hipFrame(width,height,toolsRight){
   const normal=hipMotion.scale(width,height,true)
-  const room=width-toolsRight-18
+  const room=width-toolsRight-26
   if(room<=0)return {scale:normal,shift:0}
   const scale=Math.min(normal,room/.90)
-  const shift=Math.max(0,toolsRight+7+.455*scale-width/2)
+  const shift=Math.max(0,toolsRight+13+.45*scale-width/2)
   return {scale,shift}
 }
 
@@ -71,12 +71,21 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
 
 // Fit the guide to the entire leg swing so its radius stays constant
 // through flexion and extension, even when zoom crops the heel.
-export function hipGuideRatio(x,y,scale,side,left,right,bottom){
-  const forward=side>0?x-left:right-x
-  const back=side>0?right-x:x-left
-  const radius=Math.hypot(heel[1]-hip[1],heel[2]-hip[2])*scale+15
-  const space=Math.min(bottom-y,forward/.65,back/.28)
-  return space>0?Math.min(1,space/radius):1
+const heelRadius=Math.hypot(heel[1]-hip[1],heel[2]-hip[2])
+const heelAngle=Math.atan2(heel[2]-hip[2],hip[1]-heel[1])
+const swingEnds=[.25,.75].map(t=>Math.sin(heelAngle+swing(t)))
+export function hipGuideRatio(x,y,scale,rot,left,right,bottom){
+  const radius=heelRadius*scale+15
+  if(x<=left||x>=right||y>=bottom)return 1
+  let ratio=Math.min(1,(bottom-y)/radius)
+  // Project both heel extremes. The near and far profiles have
+  // different clearances beside the zoom buttons.
+  for(const end of swingEnds){
+    const dx=rot[0]*(heel[0]-hip[0])*scale+rot[2]*radius*end
+    if(x+dx<left)ratio=Math.min(ratio,(left-x)/dx)
+    if(x+dx>right)ratio=Math.min(ratio,(right-x)/dx)
+  }
+  return ratio
 }
 
 function hipGuide(viewer){
@@ -140,7 +149,7 @@ function hipGuide(viewer){
         bounds={w,h,left:tools.right<box.left+w/2?tools.right-box.left+8:8,
           right:tools.left>box.left+w/2?tools.left-box.left-8:w-8,bottom:bar.top-box.top-8}
       }
-      const ratio=hipGuideRatio(x,y,scale,rot[6],bounds.left,bounds.right,bounds.bottom)
+      const ratio=hipGuideRatio(x,y,scale,rot,bounds.left,bounds.right,bounds.bottom)
       const points=guide.draw(ratio===1?project:p=>{
         const [a,b]=project(p)
         return [x+(a-x)*ratio,y+(b-y)*ratio]

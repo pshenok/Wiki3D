@@ -420,18 +420,18 @@ for(const [w,h] of [[167,272],[203,272],[295,272],[320,234],[390,361],[804,724]]
   const split=w<320,mobile=w<760
   const frame=split?hipMotion.landscapeFrame(w,h,45):{scale:hipMotion.scale(w,h,mobile),shift:0}
   const left=split?53:mobile?8:99,right=w-(mobile&&!split?57:8),bottom=h-64
-  for(const zoom of [1,1.28,2,3,4,6]){
+  for(const yaw of [hipMotion.yaw,1.55])for(const zoom of [1,1.28,2,3,4,6]){
     const scale=frame.scale*zoom
-    const view={rot:transform(hipMotion.yaw,0),center:hipMotion.target(null,zoom)}
+    const view={rot:transform(yaw,0),center:hipMotion.target(null,zoom)}
     const screen=p=>project(p,view,scale,w/2+frame.shift,h*(mobile?.437:.46))
     const [x,y]=screen(hip)
-    const ratio=hipGuideRatio(x,y,scale,1,left,right,bottom)
-    if(zoom===1)assert.ok(ratio>.85)
+    const ratio=hipGuideRatio(x,y,scale,view.rot,left,right,bottom)
+    if(zoom===1&&split)assert.equal(ratio,1,w+' '+yaw)
     for(let i=0;i<=100;i++){
       for(const point of tipTrail(hip,hipHeel,swing,i/100,15/scale)){
         const [a,b]=screen(point)
         const u=x+(a-x)*ratio,v=y+(b-y)*ratio
-        assert.ok(u>=left&&u<=right&&v<=bottom,'hip arrow at '+w+' / '+zoom+' / '+i)
+        assert.ok(u>=left-1e-6&&u<=right+1e-6&&v<=bottom,'hip arrow at '+w+' / '+zoom+' / '+i)
       }
     }
   }
