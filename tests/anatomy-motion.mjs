@@ -558,6 +558,12 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   assert.deepEqual(oxygenDirection([23,249],narrow,rail,buttons),[0,-1])
   assert.deepEqual(oxygenDirection([161,249],narrow,rail,buttons),[0,-1])
   assert.deepEqual(oxygenDirection([131,62],narrow,rail,buttons),[-1,0])
+  for(const point of [[16,202],[26,212]]){
+    const bounds={...narrow,controlTop:231}
+    assert.deepEqual(oxygenDirection(point,bounds,rail,buttons),[0,1])
+    assert.deepEqual(carbonLabelOffset(point,bounds,rail,buttons),[56,6])
+  }
+  assert.deepEqual(oxygenDirection([35,212],narrow,rail,buttons),[1,0])
   const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
   const dock={left:341,right:380,top:12,bottom:126}
   assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])

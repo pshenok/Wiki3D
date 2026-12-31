@@ -181,8 +181,16 @@ export function flowArrows(points,cell){
  return arrows
 }
 
+// Below Reset on short screens the diagonal arrow can disappear under
+// the button. Use the gap beside Guides for oxygen and point CO₂ right.
+function belowReset(x,y,w,h,dock,overlays){
+ return dock&&dock.left<w/2&&x>=12&&x<dock.right&&x+67<=w&&
+   y>=dock.bottom&&y<dock.bottom+26&&y+48<=h&&
+   overlays.some(box=>box.top>y+14&&box.top<y+49&&x+12<=box.left)
+}
 // Flip the whole exchange below the cell when panning a lung under Overview.
-export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,controlTop=h},dock){
+export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,controlTop=h},dock,overlays=[]){
+ if(belowReset(x,y,w,h,dock,overlays))return [56,6]
  // A cell panned just below the zoom toolbar can send the arrow back
  // through Reset. Flip it only if the lower controls leave room.
  if(dock&&y>=dock.bottom&&y<dock.bottom+49&&y+49<=controlTop){
@@ -205,6 +213,7 @@ export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,co
 // halfway through the animation. A narrow strip beside the desktop tools
 // can leave room only for a near-vertical transfer.
 export function oxygenDirection([x,y],{w,h},dock,overlays=[]){
+ if(belowReset(x,y,w,h,dock,overlays))return [0,1]
  // A visible cell can still send oxygen underneath Overview or Guides.
  // Check the whole horizontal sweep, including the space between endpoints.
  const blocked=dx=>{
@@ -263,11 +272,11 @@ function carbonGuide(svg){
  svg.append(group)
  const [shaft,dot,label]=group.children
  const arrow=exchangeArrow(shaft,'#94f7ee')
- return (exchange,[x,y],layout,dock)=>{
+ return (exchange,[x,y],layout,dock,overlays)=>{
    group.setAttribute('display',exchange?'inline':'none')
    if(!exchange)return
-   // Leave the horizontal path clear for oxygen and avoid the zoom buttons.
-   const [dx,dy]=carbonLabelOffset([x,y],layout,dock)
+   // Keep the two gas paths separate and clear of the zoom buttons.
+   const [dx,dy]=carbonLabelOffset([x,y],layout,dock,overlays)
    const {outward,phase}=exchange
    group.setAttribute('transform','translate('+x+' '+y+')')
    label.setAttribute('x',dx)
@@ -514,7 +523,7 @@ function routeGuide(viewer){
    const arrows=flowArrows(leg,point)
    const visible=cellVisible(point,layout,dock,overlays)
    const bounds={...layout,...controls,dock}
-   exchange(visible&&carbonExchange(progress),point,bounds,dock)
+   exchange(visible&&carbonExchange(progress),point,bounds,dock,overlays)
    chamber(point,bounds,xy)
    const offset=visible?oxygenOffset(progress):null
    oxygen.hidden=offset===null
