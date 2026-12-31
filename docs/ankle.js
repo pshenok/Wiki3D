@@ -69,10 +69,15 @@ export function heelTrail(t,extra=0){
 export function ankleLabel(x,y,side,scale,w,h){
   if(x<6||x>w-6)return null
   const gap=16+.02*scale
-  const direct=landscapeLabel(x,x+side*gap,y-5,side,32,w,h)
+  // At close range the muscle can sit just below Overview. Keep the
+  // label below the button while the line still ends on the muscle.
+  const direct=landscapeLabel(x,x+side*gap,Math.max(66,y-5),side,32,w,h)
   if(direct)return {...direct,side}
-  const other=landscapeLabel(x,x-side*(gap+.105*scale),y-16,-side,32,w,h)
-  if(!other||Math.abs(other.tx-x)<.105*scale+10||other.ty<60)return null
+  const other=landscapeLabel(x,x-side*(gap+.105*scale),Math.max(66,y-16),-side,32,w,h)
+  if(!other||other.ty<60)return null
+  // The space above the zoom stack can fit a longer line across the calf.
+  if(side>0&&other.ty<=h*.52-68)other.tx=Math.max(40,x-gap-.105*scale)
+  if(Math.abs(other.tx-x)<.105*scale+10)return null
   return {...other,side:-side}
 }
 
@@ -157,10 +162,10 @@ function ankleGuide(viewer){
       const tx=x+side*(16+.02*scale)
       // A left-facing callout can reach under Overview in either profile.
       // Leave space for the 14 px text above its SVG baseline.
-      const ty=frame.mobile&&side<0&&tx<158?Math.max(68,y-5):y-5
+      const ty=frame.mobile&&(y<=50||side<0&&tx<158)?Math.max(68,y-5):y-5
       const point=landscapePhone?.matches?ankleLabel(x,y,side,scale,w,h):
         (side>0?tx+38<w-48:tx>48)?{tx,ty,side}:null
-      const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>50&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
+      const visible=muscles&&point&&Math.abs(rot[6])>.8&&y>(frame.mobile?44:50)&&y<h-50&&Math.abs(Math.sin(t*2*Math.PI))>.35
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
       const layer=point.side===side?guide.svg:overlay

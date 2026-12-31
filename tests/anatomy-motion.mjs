@@ -348,6 +348,14 @@ for(const [motion,joint,tip,rotation] of [
 // Keep the label on the muscle side when possible. A narrow panel
 // needs a line across the calf, with room for the label beyond the shin.
 assert.equal(ankleLabel(165,108,1,380,250,272).side,1)
+// Two zoom steps bring the landmarks just below Overview at 321 × 320.
+for(const [x,side] of [[103,-1],[143,1]]){
+  const point=ankleLabel(x,50,side,524,167,272)
+  assert.equal(point.side,-1)
+  assert.ok(point.ty>=66&&point.ty<272*.52-68)
+  assert.ok(point.tx>=40&&point.tx<=84)
+  if(side===1)assert.ok(x-point.tx>=.105*524+10)
+}
 const calfLabel=ankleLabel(140,100,1,325,167,272)
 assert.equal(calfLabel.side,-1)
 assert.ok(calfLabel.tx>=84&&calfLabel.tx<96)
