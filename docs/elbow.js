@@ -187,16 +187,28 @@ export function elbowGuide(viewer){
       const offset=Math.max(18,scale*.035+7)
       const tx=x+side*offset
       const fits=side>0?tx+42<w:tx-42>(landscapePhone?.matches?52:0)
+      // At high zoom follow a point closer to the elbow. Use the full
+      // projected sweep so the radius stays fixed as the arm moves.
+      const sweep=path.map(project)
+      let guidePoint=project,ratio=1
+      if(landscapePhone?.matches&&side>0&&x>53){
+        const left=Math.min(...sweep.map(p=>p[0]))
+        if(left<53){
+          ratio=(x-53)/(x-left)
+          const inset=([a,b])=>[x+(a-x)*ratio,y+(b-y)*ratio]
+          guidePoint=p=>inset(project(p))
+          for(let i=0;i<sweep.length;i++)sweep[i]=inset(sweep[i])
+        }
+      }
       // A narrow phone can still show the gold sweep when the number
-      // only fits beside the slider. Reserve its full radius toward the
-      // forearm so it stays visible throughout the bend and return.
-      const radius=arcRadius*scale
+      // only fits beside the slider.
+      const radius=arcRadius*scale*ratio
       const sweepFits=landscapePhone?.matches&&side>0&&x-radius>52&&x<w-12&&y-radius>44&&y+radius<h-56
       // A foreshortened sector is misleading when viewed along the arm.
       const visible=(fits||sweepFits)&&y>12&&y<h-12&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
       if(visible){
-        const curve=bendArc(progress).map(project).join('L')
+        const curve=bendArc(progress).map(guidePoint).join('L')
         sector.setAttribute('d','M'+x+','+y+'L'+curve+'Z')
         arc.setAttribute('d','M'+curve)
         label.setAttribute('display',fits?'inline':'none')
@@ -205,13 +217,13 @@ export function elbowGuide(viewer){
         label.setAttribute('text-anchor',side>0?'start':'end')
         label.textContent=elbowMotion.measure(progress)
       }
-      trace.setAttribute('d','M'+path.map(project).join('L'))
+      trace.setAttribute('d','M'+sweep.join('L'))
       if(!bar||bar.w!==w||bar.h!==h){
         const bounds=viewer.getBoundingClientRect()
         const rect=document.getElementById('bar').getBoundingClientRect()
         bar={w,h,left:rect.left-bounds.left,right:rect.right-bounds.left,top:rect.top-bounds.top}
       }
-      const points=visibleWristTrail(wristTrail(progress).map(project),w,h,bar)
+      const points=visibleWristTrail(wristTrail(progress).map(guidePoint),w,h,bar)
       const last=points.length-1
       if(last<2){trail.setAttribute('opacity',0);return}
       const tip=Math.min(last-1,Math.round(last*.625))
