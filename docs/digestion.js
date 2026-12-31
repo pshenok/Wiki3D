@@ -380,7 +380,9 @@ export function bowelLabel(project,width,layout,scale,x,y){
 }
 // The four flecks inside the bite can be just two pixels wide on a phone.
 // Place a magnified view above the label, clear of the bite and controls.
-export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overview}){
+export function mixLens({tx,ty,side},width,x,y,{w,mobile,compactLandscape,overview},lines=1){
+  // Leave the handle clear of both lines of the intestinal caption.
+  ty-=(lines-1)*10
   if(!mobile){
     // Allow for the handle at the lower right of the enlarged lens.
     const cx=Math.min(tx+side*width/2,w-39),cy=ty-48
@@ -585,11 +587,16 @@ function foodGuide(viewer){
       tube.children[1].setAttribute('d',right+'M'+left)
       tube.lastChild.setAttribute('cy',y)
     }
-    const center=stage.key==='stomach'&&mix&&(layout.mobile||fixed)&&mixLens(pos,width,x,y,layout)
+    // Reuse the same flecks and pigment as the marker. During absorption
+    // keep the lens beside the loops, away from the departing drops.
+    const magnify=stage.key==='stomach'?(layout.mobile||fixed):fixed&&!layout.compactLandscape
+    const center=mix&&magnify&&mixLens(pos,width,x,y,layout,count)
     lens.setAttribute('display',center?'inline':'none')
     if(center){
       lens.setAttribute('transform','translate('+center+') scale('+(layout.mobile?1:1.6)+')')
-      lens.setAttribute('opacity',Math.min(mix.contrast,(stage.end-progress)*60))
+      lens.children[1].setAttribute('fill',mix.fill??'#da7509')
+      const fadeIn=stage.key==='colon'?(progress-stage.from)*60:mix.contrast
+      lens.setAttribute('opacity',Math.min(1,fadeIn,(stage.end-progress)*60))
     }
     const {tx,ty,side}=pos
     label.setAttribute('text-anchor',side>0?'start':'end')
