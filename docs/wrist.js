@@ -100,8 +100,14 @@ function wristGuide(viewer){
   const overlay=guide.svg.cloneNode(false)
   overlay.style.cssText='position:absolute;inset:0'
   const sweep=guide.trail.cloneNode(true)
-  sweep.style.filter='drop-shadow(0 0 2px #071524)'
-  sweep.setAttribute('stroke-width',3)
+  // The turquoise hand bones can hide the arrowhead. Outline the
+  // moving path with a second stroke that follows the same geometry.
+  overlay.setAttribute('stroke','#83fff5')
+  overlay.setAttribute('stroke-width',3)
+  overlay.innerHTML='<use href="#wrist-arrow" stroke="#071524" stroke-width="5.5"/>'
+  sweep.id='wrist-arrow'
+  sweep.removeAttribute('stroke')
+  sweep.removeAttribute('stroke-width')
   overlay.append(sweep)
   viewer.append(overlay)
   const [line,label]=callout.children
