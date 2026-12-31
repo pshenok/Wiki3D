@@ -323,6 +323,12 @@ for(const progress of [.25,.75]){
   assert.ok(dial&&dial.size>=.70)
   assert.ok(dial.cy-64*dial.size>=56)
   assert.ok(dial.cx+43*dial.size<102&&dial.cy+43*dial.size<137)
+  const reverse={...layout,rot:[0,0,0,0,0,0,-1]}
+  const mirrored=socketView([140,48],87,reverse)
+  assert.ok(mirrored&&mirrored.cx-43*mirrored.size>124)
+  assert.ok(mirrored.cx+43*mirrored.size<=320-68)
+  assert.ok(mirrored.cy-64*mirrored.size>=12&&mirrored.cy+43*mirrored.size<100)
+  assert.equal(socketView([200,48],87,reverse),null)
   assert.equal(socketView([120,48],87,layout),null)
   assert.equal(socketView([180,48],87,{...layout,h:180}),null)
 }

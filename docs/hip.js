@@ -69,6 +69,9 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
   // If the left toolbar narrows the gap, try a smaller diagram with
   // the same leg clearance and minimum 13 px title before hiding it.
   const view=fit(size,mobile?56:79)
+  // The reverse profile leaves the top right free beside Overview.
+  // Lift the socket clear of the swinging foot before hiding it.
+  if(!view&&compact&&sign<0)return fit(size,12)
   return !view&&split&&sign>0?fit(Math.min(size,.70),54):view
 }
 
