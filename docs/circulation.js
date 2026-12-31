@@ -372,7 +372,8 @@ export function chamberPulse(t){
 }
 // Trace the same cell in the key when the projected distance between
 // chambers is smaller than the marker. Fade as the cell leaves the heart.
-export function chamberCell(t,active){
+const chamberWidth=size=>1-.55*(1-size)
+export function chamberCell(t,active,ventricle=chamberPulse(t)[1]){
  const [start,end,exit]=oxygenated(t)?[.55,.60,.62]:[.20,.24,.27]
  const fraction=Math.max(0,Math.min(1,(t-start)/(end-start)))
  // The left atrium caption appears during the return from the lung.
@@ -386,7 +387,10 @@ export function chamberCell(t,active){
  // Narrow the dot in transit to keep its white rim off both leaflets.
  const travel=fraction*fraction*(3-2*fraction)
  const radius=3.1-.7*Math.min(1,4*fraction,4*(1-fraction))
- return {x:active%2?8:-8,y:-8+16*travel,radius,opacity,opening}
+ // Keep the fading dot inside the shrinking ventricle. Scale its
+ // white rim as part of the circle while keeping the marker round.
+ const x=(active%2?8:-8)*chamberWidth(ventricle)
+ return {x,y:(-8+16*travel)*ventricle,radius:radius*ventricle,opacity,opening}
 }
 // Swing each leaflet around its hinge without shortening it mid-turn.
 export function valveTip(opening){
@@ -402,7 +406,7 @@ function chamberGuide(svg){
  const key=document.createElementNS(svg.namespaceURI,'g')
  key.setAttribute('stroke-width','1.5')
  key.innerHTML='<path d="M-2 -2H-15Q-17 -18 -2 -13Z"/><path d="M2 -2H15Q17 -18 2 -13Z"/>'+
-   '<path d="M-2 2H-15Q-13 12 -2 15Z"/><path d="M2 2H15Q13 12 2 15Z"/>'
+   '<path d="M-2 2H-15Q-14.5 14.5 -2 15Z"/><path d="M2 2H15Q14.5 14.5 2 15Z"/>'
  const parts=Array.from(key.children)
  // Show both atrioventricular valves as simple moving gates.
  const valves=document.createElementNS(svg.namespaceURI,'g')
@@ -427,7 +431,8 @@ function chamberGuide(svg){
    key.setAttribute('display',icon?'inline':'none')
    if(icon){
      key.setAttribute('transform','translate('+icon.x+' '+icon.y+') scale('+icon.scale+')')
-     const cell=chamberCell(layout.progress,icon.active)
+     const pulse=chamberPulse(layout.progress)
+     const cell=chamberCell(layout.progress,icon.active,pulse[1])
      const {gap,drop}=valveTip(cell.opening)
      const gate=x=>'M'+(x-4)+' 0L'+(x-gap)+' '+drop+'M'+(x+4)+' 0L'+(x+gap)+' '+drop
      valves.lastChild.setAttribute('d',gate(-8)+gate(8))
@@ -436,10 +441,10 @@ function chamberGuide(svg){
      dot.setAttribute('cy',cell.y)
      dot.setAttribute('opacity',cell.opacity)
      dot.setAttribute('fill',oxygenated(layout.progress)?'#e62a22':'#841032')
-     const pulse=chamberPulse(layout.progress)
+     dot.setAttribute('stroke-width',pulse[1])
      for(const [i,part] of parts.entries()){
        const size=pulse[i<2?0:1]
-       part.setAttribute('transform','scale('+(1-.55*(1-size))+' '+size+')')
+       part.setAttribute('transform','scale('+chamberWidth(size)+' '+size+')')
        if(active===icon.active)continue
        part.setAttribute('fill',i===icon.active?'#ffbd49':'#142538')
        part.setAttribute('stroke',i===icon.active?'#fff4ce':'#90a6bc')

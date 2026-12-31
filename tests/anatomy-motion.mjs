@@ -639,6 +639,21 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
       assert.ok(distance>radius+.5+.75)
       lastY=y
     }
+    // Follow the chamber wall through the squeeze. Include both the
+    // white rim of the dot and the outline of the curved outer wall.
+    for(let i=0;i<=50;i++){
+      const t=end+(exit-end)*i/50
+      const {x,y,radius}=chamberCell(t,column+2)
+      const height=chamberPulse(t)[1],width=1-.55*(1-height)
+      assert.equal(Math.sign(x),column?1:-1)
+      assert.ok(y-radius-.5*height>2*height)
+      for(let j=0;j<=50;j++){
+        const u=j/50,v=1-u
+        const px=(15*v*v+29*u*v+2*u*u)*width
+        const py=(2*v*v+29*u*v+15*u*u)*height
+        assert.ok(Math.hypot(px-Math.abs(x),py-y)>radius+.5*height+.75*width)
+      }
+    }
     assert.ok(Math.abs(chamberCell((end+exit)/2,column+2).opacity-.5)<1e-9)
     assert.equal(chamberCell(exit,column+2).opacity,0)
   }
