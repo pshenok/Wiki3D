@@ -709,6 +709,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .windpipe-guide{color:#fff;border-top:0}
 .windpipe-guide::before{content:"";display:block;border-top:1px solid;transform-origin:left top;transform:skewY(var(--slope,0rad))}
 .windpipe-guide span{top:-9px}
+.windpipe-guide.right span{right:auto;left:100%;padding:0 0 0 4px;font-size:12px}
 .dome-guide b{display:inline-block;width:13px;font-size:17px}
 .dome-guide i span{top:-10px;color:#ffda91;font-style:normal}
 .dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}

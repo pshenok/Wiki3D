@@ -383,13 +383,21 @@ export function flowGuide(phase,project,width,height,split=false,left=0,homeRigh
  // Overview and angle the leader up to the visible tube above the fork.
  const lift=Math.max(0,y-bottom[1]+(split?0:4))
  const span=bottom[1]-top[1]
+ const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ // On short portrait screens the diaphragm caption is already
+ // just below Overview. Use the gap to the right of the windpipe.
+ if(!split&&height<190&&span>=20&&top[1]>=10&&bottom[1]<=60){
+   const mid=(top[0]+bottom[0])/2
+   if(mid>homeRight+12&&mid+96<=width-52){
+     return {left:mid+12,y:(top[1]+bottom[1])/2,width:18,text,lift:0,right:true}
+   }
+ }
  if(span<20||lift>26||split&&lift)return null
  const x=top[0]+(bottom[0]-top[0])*(y-lift-top[1])/span
  const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
    Math.max(left+104,project([-.16,1.43,0])[0])
  const gap=split?edge-x:x-edge
  if((split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
- const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
  // On a narrow split screen the tube has no space for a side label.
  // Use the clear strip beside Overview while the windpipe is below it.
  if(gap<36){
@@ -413,6 +421,7 @@ function windpipeMarker(space){
    line.hidden=!point
    if(!point)return
    line.classList.toggle('above',!!point.above)
+   line.classList.toggle('right',!!point.right)
    line.style.transform='translate('+point.left+'px,'+point.y+'px)'
    line.style.width=point.width+'px'
    line.style.setProperty('--slope',Math.atan2(-point.lift,point.width)+'rad')
