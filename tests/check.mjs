@@ -1805,12 +1805,42 @@ for(const route of routes){
 console.log(routes.length+' journeys, prompts, deep links and quizzes OK')
 
 
-import {filterJourneys,routeSubjects,nextUnfinished} from '../docs/journeys.js'
+import {filterJourneys,routeSubjects,nextUnfinished,progress} from '../docs/journeys.js'
 const start = new Map()
+const storage={getItem:k=>start.get(k)??null}
 const oldStore=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
-Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>start.get(k)??null}, configurable:true})
+Object.defineProperty(globalThis,'localStorage',{value:storage, configurable:true})
 try {
   assert.deepEqual(filterJourneys('', 'new'), routes)
+  // Broken progress should offer Start, without losing another valid journey.
+  const [malformed,outdated,valid]=routes
+  const checkNew=r=>{
+    const p=progress(r)
+    assert.deepEqual(p,{done:false,resume:false,at:0,action:ui.journeys.start},r.id)
+    assert.equal(stepURL(r,p.at),stepURL(r,0),r.id)
+    assert.ok(filterJourneys('','new').includes(r),r.id)
+    assert.ok(!filterJourneys('','resume').includes(r),r.id)
+    assert.ok(!filterJourneys('','done').includes(r),r.id)
+  }
+  start.set('wiki3d-route-'+malformed.id,'{broken')
+  start.set('wiki3d-route-'+outdated.id,JSON.stringify({path:'missing/stop',done:true}))
+  start.set('wiki3d-route-'+valid.id,JSON.stringify({path:valid.steps[1]}))
+  const checkResume=()=>{
+    assert.deepEqual(progress(valid),{done:false,resume:true,at:1,action:ui.journeys.resume})
+    assert.deepEqual(filterJourneys('','resume'),[valid])
+  }
+  checkNew(malformed)
+  checkNew(outdated)
+  checkResume()
+  const read=storage.getItem
+  try {
+    storage.getItem=()=>{throw new Error('Storage blocked')}
+    checkNew(valid)
+  } finally {
+    storage.getItem=read
+  }
+  checkResume()
+  start.clear()
   assert.deepEqual(nextUnfinished(routes.at(-1)),{route:routes[0],at:0})
   start.set('wiki3d-route-'+routes[1].id, JSON.stringify({path:routes[1].steps[0],done:true}))
   start.set('wiki3d-route-'+routes[2].id, JSON.stringify({path:routes[2].steps[1]}))
