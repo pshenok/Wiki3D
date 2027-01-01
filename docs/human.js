@@ -1,3 +1,4 @@
+import {spineSideCaption} from './locator.js'
 import {sharedSpineCloseup,spineAt} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
@@ -846,7 +847,8 @@ function size(){
      const top=space.getBoundingClientRect().top
      // In portrait the isolated spine fits beside Overview. Use the
      // extra height there, especially for individual vertebrae.
-     const start=inBody||W<300?$('#home').getBoundingClientRect().bottom-top+5:6
+     const side=inBody&&spineSideCaption(W,H)
+     const start=side?10:inBody||W<300?$('#home').getBoundingClientRect().bottom-top+5:6
      // Chrome can redirect taps just above the bar to the In body switch.
      // Leave room for a fingertip beyond the lowest lumbar vertebra.
      const end=$('#bar').getBoundingClientRect().top-top-(inBody?12:7)

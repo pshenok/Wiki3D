@@ -5,6 +5,13 @@ export function locatePart(point,section,target,camera){
   return point.project(camera)
 }
 
+// Short portrait views have room for a caption under Overview.
+// Leave the full centre column free for the cervical vertebrae.
+export function spineSideCaption(w,h){
+  if(w<320||w>760||h<170||h>240)return null
+  return {x:w*.21,y:h*.46,width:Math.min(132,w*.36)}
+}
+
 // Keep the caption still as the part moves. Only the leader and ring track it.
 export function createLocator(space){
   const el=document.createElement('div')
@@ -50,9 +57,11 @@ export function createLocator(space){
       const right=(tools.left>home.right?Math.min(box.right,tools.left):box.right)-box.left-6
       cx=Math.max(w/2,(left+right)/2)
       cy=home.top-box.top+home.height/2
+      const side=shortName?spineSideCaption(w,h):null
+      if(side){cx=side.x;cy=side.y}
       label.style.left=cx+'px'
       label.style.top=cy+'px'
-      const available=Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))
+      const available=side?.width??Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))
       label.hidden=false
       // Use the matching plain-language region name when the longest
       // word would split beside Overview. Recheck on orientation changes.
