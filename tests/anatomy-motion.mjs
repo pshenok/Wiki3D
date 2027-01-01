@@ -232,6 +232,13 @@ assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
 const {jawTurnWidth,jawMotion,jawInset,jointRadius,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+const {guideCaption}=await import('../docs/anatomy-motion.js')
+for(const step of [jawMotion.steps[0],jawMotion.steps[2]]){
+  assert.match(guideCaption(step,true,true,'turn'),/sideways/)
+  assert.equal(guideCaption(step,false,true,'turn'),step.plain)
+  assert.equal(guideCaption(step,true,true,'cropped'),step.plain)
+  assert.equal(guideCaption(step,true,true,'profile'),step.text)
+}
 // The rear corner sweeps a wider arc than the front teeth. Ignore
 // the unused vertex even when it lies outside the visible arch.
 const arch=[1,1,3,0,0,0,0,4,3,6,0,0,0,0,12,0,0,0,0,0,0]

@@ -143,9 +143,9 @@ export const jawMotion={
   },
   keywords:'opening closing mouth chewing',
   steps:[
-    {from:0,at:0,plain:'Watch the lower jaw move beneath the skull.',text:'The ring marks the joint. The dot tracks the chin.'},
+    {from:0,at:0,turn:'Turn the skull sideways to see the jaw joint.',plain:'Watch the lower jaw move beneath the skull.',text:'The ring marks the joint. The dot tracks the chin.'},
     {from:0.15,at:.25,text:'The chin drops as the jaw pivots and slides forward.'},
-    {from:0.38,at:.5,plain:'The jaw joint slides forward as the mouth opens.',text:'In side view, the joint moves past the dotted ring.'},
+    {from:0.38,at:.5,turn:'Turn the skull sideways to see the joint slide.',plain:'The jaw joint slides forward as the mouth opens.',text:'In side view, the joint moves past the dotted ring.'},
     {from:0.56,at:.75,text:'The chin rises as the joints slide back.'},
     {from:1,at:1,text:'The lower teeth moved with the jaw. The upper teeth stayed still.'}
   ]
@@ -222,7 +222,7 @@ export function jointRadius(scale,portraitHeight=Infinity){
 
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
-function jawGuide(viewer,sex){
+function jawGuide(viewer,sex,setView){
   const pivot=sex==='female'?female:standard
   const chin=t=>chinAt(t,pivot)
   const chinPath=Array.from({length:21},(_,i)=>chin(i/40))
@@ -288,6 +288,7 @@ function jawGuide(viewer,sex){
       marker.setAttribute('cy',cy)
       const facing=chinOpacity(rot[8])
       marker.setAttribute('opacity',facing*Math.max(opacity,Math.min(1,rot[8]*2)))
+      if(opacity<.5||facing<.5)setView?.('turn')
       if(!opacity)return
       const x=Math.sign(side)*.045,pose=jawPose(progress,pivot)
       const radius=jointRadius(scale,mobile&&!compactLandscape?h:undefined)
@@ -296,6 +297,10 @@ function jawGuide(viewer,sex){
       const {factor,dx,dy,aboveBar}=jawInset(w,h,scale,sign,compactLandscape)
       const distance=Math.hypot(dx-now[0],dy-now[1])
       const jointOpacity=guideOpacity(now[0],now[1],w,h,0,radius)
+      if(opacity>=.5&&facing>=.5){
+        const chinVisible=guideOpacity(cx,cy,w,h,0,5)>=.5
+        setView?.(jointOpacity>=.5&&(progress>=jawMotion.steps[1].from||chinVisible)?'profile':'cropped')
+      }
       // Above the bar the diagram sits diagonally below the joint.
       // Allow less sideways clearance only while the skull fits at 1×.
       const clearance=scale*(aboveBar?.025:.055)+42*factor

@@ -61,7 +61,7 @@ const demonstrations=[
     const items=eggPathParts().filter(d=>!d.name.endsWith('_r'))
     return {items,marker,move:eggPoint}
   }},
-  {...jawMotion,articles:['mandible','skull'],guide:viewer=>jawMotion.guide(viewer,sex),
+  {...jawMotion,articles:['mandible','skull'],guide:viewer=>jawMotion.guide(viewer,sex,view=>demo.setGuideView(view)),
     target:(point,zoom)=>jawMotion.target(point,zoom,sex,
       mobile.matches&&!compactLandscape.matches?H:undefined,cy,baseScale),
     scene:()=>jawScene(sceneParts('skeleton','skull',false,sex))},
