@@ -1204,6 +1204,15 @@ for(const side of ['Right','Left']){
   assert.deepEqual(vesselZoomOrigin(side,face,front,320,267),[])
   assert.deepEqual(vesselZoomOrigin(side,centered,[...front.slice(0,8),-1],320,267),[])
   const zoomed=p=>centered(p).map((x,i)=>origin[i]+5*(x-origin[i]))
+  // Zoom before the first Step. Its pan should match zooming directly
+  // around the first highlighted vessel, on either side of the heart.
+  const pivot=[160,130]
+  const whole=p=>centered(p).map((v,i)=>pivot[i]+5*(v-pivot[i]))
+  const firstPan=vesselStepPan('',side,whole,front,5,pivot)
+  const first=p=>whole(p).map((v,i)=>v+firstPan[i])
+  const firstOrigin=vesselZoomOrigin(side,first,front,320,267)
+  assert.equal(firstOrigin.length,2)
+  origin.forEach((v,i)=>assert.ok(Math.abs(firstOrigin[i]-v)<1e-8))
   for(const phase of [0,.2,.4,.7,1]){
     const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
     assert.ok(x>0&&x<320&&y>0&&y<267)

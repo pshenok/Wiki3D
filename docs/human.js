@@ -1369,8 +1369,8 @@ function vesselViewport(){
 }
 function locateVessel(side,from,pinned=false){
  camera()
- if(from){
-   const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom)
+ if(from||!pinned){
+   const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom,[cx,cy])
    cam.dx+=dx
    cam.dy+=dy
    limit()
