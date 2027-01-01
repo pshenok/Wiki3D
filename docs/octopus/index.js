@@ -77,6 +77,15 @@ function flexArm(line,limb,cups,rows,phase){
   return {bend,anchor}
 }
 
+// Only move the article in response to a stage selection, never during playback.
+function revealDiagram(article,figure){
+  const panel=article.getBoundingClientRect()
+  const bounds=figure.getBoundingClientRect()
+  const top=article.querySelector('.article-controls').getBoundingClientRect().bottom
+  const overflow=bounds.bottom-panel.bottom
+  if(overflow>0 && bounds.top>top) article.scrollTop+=Math.min(overflow+4,bounds.top-top)
+}
+
 // Slow the pump for reading. Step samples the latter part of each
 // stroke so the mantle widths differ and the jet is still visible.
 const interval=3
@@ -581,27 +590,38 @@ export function create(){
       draw.pickButton=ray=>counting?buttons[pickArm(ray,ray.params.Points.threshold)]:undefined
       return draw
     }
-    if(id==='mantle'||id==='siphon'){
-      const draw=jetDiagram(article,out=>refresh(true,out?0:interval))
-      let time=0,panel
-      if(id==='mantle'){
-        texture=.35
-        pigment=.5
-        panel=skinControl(article,(height,amount)=>{
-          texture=height
-          pigment=amount
-          refresh(true,time)
-        })
-      }
-      return (t,shown)=>{
-        time=t
-        if(panel)panel.hidden=shown!=='mantle'
-        draw(pumpFrame(t))
-      }
+    if(id!=='mantle'&&id!=='siphon'&&id!=='suckers')return
+    let picked=false,previous,panel
+    function choose(time){
+      picked=true
+      refresh(true,time)
     }
-    if(id!=='suckers')return
-    const draw=gripDiagram(article,index=>refresh(true,index*interval))
-    return t=>draw(t/interval)
+    const suction=id==='suckers'
+    const draw=suction
+      ?gripDiagram(article,index=>choose(index*interval))
+      :jetDiagram(article,out=>choose(out?0:interval))
+    const figure=article.querySelector('.grip')
+    const caption=figure.querySelector('figcaption span')
+    if(id==='mantle'){
+      texture=.35
+      pigment=.5
+      panel=skinControl(article,(height,amount)=>{
+        texture=height
+        pigment=amount
+        refresh(true,previous??0)
+      })
+    }
+    return (time,shown,playing)=>{
+      if(panel)panel.hidden=shown!=='mantle'
+      const live=playing?'off':'polite'
+      if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+      draw(suction?time/interval:pumpFrame(time))
+      // Measure after the caption wraps. Step changes time while paused,
+      // and a direct choice can select the same instant again.
+      if(!playing&&(picked||(previous!==undefined&&previous!==time)))revealDiagram(article,figure)
+      previous=time
+      picked=false
+    }
   }
   return {root,targets,update,view,interval,status,articleDiagram,timeForArticle,pickArm,
     nextStep:(t,id,article)=>nextStep(t,counting?'arms':id,article)}

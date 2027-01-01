@@ -1,5 +1,3 @@
-import {revealDiagram} from './grip.js'
-
 // Side view of the mantle cavity. Exaggerate its change in width for
 // readability while keeping the funnel and the head fixed.
 export function jetDiagram(article,pauseAt){
@@ -43,12 +41,8 @@ export function jetDiagram(article,pauseAt){
   const [header,svg]=figure.children
   const [controls,caption]=header.children
   const [refill,squeeze]=controls.children
-  function select(out){
-    pauseAt(out)
-    revealDiagram(article,figure)
-  }
-  refill.onclick=()=>select(false)
-  squeeze.onclick=()=>select(true)
+  refill.onclick=()=>pauseAt(false)
+  squeeze.onclick=()=>pauseAt(true)
   const [,water,wall]=svg.children
   const [jet,intake,outLabel,inLabel]=Array.from(svg.children).slice(-4)
   let last
