@@ -812,8 +812,12 @@ for(const [i,side] of ['l','r'].entries()){
   }
   // Crossing the foreshortening threshold should never jump a pixel
   // or flash the chevrons on a slow scrub through a bend.
-  for(const scale of [340,1200]){
+  for(const scale of [274,340,1200]){
     const xy=([x,y,z])=>[(-x*Math.cos(.15)+z*Math.sin(.15))*scale,-y*scale]
+    const mark=urineSqueeze(i,.5,xy,scale)
+    assert.ok(mark.opacity>.7)
+    if(scale===274)assert.ok(mark.size>=.7&&mark.size<.8)
+    if(scale===1200)assert.equal(mark.size,1)
     let prev
     for(let tick=0;tick<=1000;tick++){
       const next=urineSqueeze(i,tick/1000,xy,scale)

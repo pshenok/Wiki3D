@@ -159,11 +159,17 @@ export function urineSqueeze(side,progress,project,scale){
     ;[x,y]=project(urinePoint(side,t))
   }
   const [u,v]=project(urinePoint(1-side,t))
-  // Fade when looking down the tube or when both tubes overlap.
-  const opacity=Math.min(1,t*distance/6,(1-progress)*distance/6,
-    (Math.hypot(x-a,y-b)-12)/4,(Math.hypot(x-u,y-v)-18)/5)
+  // Shrink the paired chevrons before fading them. On a short phone
+  // the tubes can be only 17 pixels apart at the halfway stop.
   const angle=urineDirection(side,t,project)
-  return opacity>0&&angle!==null?{x,y,angle,opacity}:null
+  if(angle===null)return null
+  // Measure across the tube. A height difference alone does not
+  // separate the arrows when the paths line up in a side view.
+  const separation=Math.abs((x-u)*Math.cos(angle)+(y-v)*Math.sin(angle))
+  const size=Math.max(.7,Math.min(1,separation/22))
+  const opacity=Math.min(1,t*distance/6,(1-progress)*distance/6,
+    (Math.hypot(x-a,y-b)-12)/4,(separation-13)/4)
+  return opacity>0?{x,y,angle,opacity,size}:null
 }
 
 // Seek by distance so every slider movement advances the dots.
@@ -495,7 +501,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
         const pinch=urineSqueeze(i,progress,project,view.scale)
         const mark=squeezes[i]
         mark.setAttribute('opacity',pinch?.opacity??0)
-        if(pinch)mark.setAttribute('transform','translate('+pinch.x+' '+pinch.y+') rotate('+pinch.angle*180/Math.PI+')')
+        if(pinch)mark.setAttribute('transform','translate('+pinch.x+' '+pinch.y+') rotate('+pinch.angle*180/Math.PI+') scale('+pinch.size+')')
         const angle=urineDirection(i,progress,project)
         dot.classList.toggle('directed',angle!==null)
         dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle??0)+'rad) scale('+(angle===null?1:arrowScale)+')'
