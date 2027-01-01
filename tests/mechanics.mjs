@@ -326,6 +326,26 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
     assert.ok(Math.abs(load.position.y-height)<tolerance)
     assert.ok(Math.abs(pullAt(pulley.nextStep(returning))-(Math.ceil(units)-1))<tolerance)
   }
+  // At the same height on opposite strokes the arrows should reverse.
+  // Compare the free end with the actual grip motion, including after seeks.
+  const directions=pulley.root.getObjectByName('Fixed pulley rope directions')
+  for(const returning of [false,true]){
+    for(let tick=0;tick<=20;tick++){
+      const time=pullTime(tick/5,returning)
+      pulley.update(time,'fixed')
+      assert.equal(directions.visible,tick>0&&tick<20)
+      if(!directions.visible)continue
+      const [support,free]=directions.children.map(a=>new Vector3(0,1,0).applyQuaternion(a.quaternion).y)
+      const y=rope.userData.anchor[1]
+      pulley.update(time+.001,'fixed')
+      assert.equal(Math.sign(rope.userData.anchor[1]-y),free)
+      assert.equal(support,-free)
+    }
+  }
+  for(const part of ['','rope','load','moving']){
+    pulley.update(pullTime(2),part)
+    assert.equal(directions.visible,false)
+  }
   // Step past the currently displayed reading even between slider ticks.
   for(const [position,expected] of [[1.8,2],[1.95,3],[3.99,3]]){
     assert.ok(Math.abs(pullAt(pulley.nextStep(pullTime(position)))-expected)<tolerance)

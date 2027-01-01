@@ -74,9 +74,10 @@ function nextStep(t){
 }
 
 function articleDiagram(article,id,refresh){
-  if(id==='fixed'||article.classList.contains('guided'))return
+  if(article.classList.contains('guided'))return
   const panel=document.createElement('section')
   panel.className='pulley-travel'
+  if(id==='fixed')panel.classList.add('fixed-wheel')
   panel.innerHTML=`<div><em>Grip</em><i></i><b></b></div><div><em>Crate</em><i></i><b></b></div>
     <input type="range" min="0" max="4" step="0.2" aria-label="Pull the grip down in model units">
     <span></span>`
@@ -122,6 +123,12 @@ function articleDiagram(article,id,refresh){
     const units=n=>n+(n===1?' unit':' units')
     slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift)+
       (returning?'. Next the crate falls.':'. Next the crate rises.'))
+    if(id==='fixed'){
+      hint.textContent=pull===0?'Pull down. Which way does the other side go?':
+        pull===4?'The wheel turned. Its axle stayed still.':
+        returning?'Grip side up, other side down.':'Grip side down, other side up.'
+      return
+    }
     hint.textContent=pull===0?'Pull down 4 units. How far will the crate rise?':
       pull===4?'Crate up 2 units. Each strand shortened by 2.':
       returning?'Let the grip rise. The crate falls half as far.':
@@ -155,7 +162,24 @@ export function create(){
   const gripOrigin=-.52
   const L=top-2*bottom+2*arc+2*Y-gripOrigin
   const stripes=Array.from({length:17},(_,i)=>cyl(rope,i===8?red:ink,.077,.068,0,0,0,12,'y'))
-  function update(t=0){
+  // The two sides of the blue wheel carry the same rope in opposite
+  // directions. Keep the arrows beside the strands so the bands stay visible.
+  const arrows=group(root)
+  arrows.name='Fixed pulley rope directions'
+  const cyan=paint(0x65efff,0,.6)
+  for(const x of [-.33,2*R+.33]){
+    const arrow=group(arrows,null,x,Y-.49,0)
+    cyl(arrow,cyan,.045,.49,0,-.11,0,12,'y')
+    cyl(arrow,cyan,.15,.26,0,.23,0,16,'y',0)
+  }
+  function update(t=0,id=''){
+    const pull=measuredPull(t)
+    arrows.visible=id==='fixed'&&pull>0&&pull<4
+    if(arrows.visible){
+      const returning=lowering(t,pull)
+      arrows.children[0].rotation.z=returning?Math.PI:0
+      arrows.children[1].rotation.z=returning?0:Math.PI
+    }
     const shift=.077+unit*(pullAt(t)/2-1)
     const y=bottom+shift,end=gripOrigin-2*shift
     moving.position.y=load.position.y=bend.position.y=y
