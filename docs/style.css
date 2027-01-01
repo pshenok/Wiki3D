@@ -744,7 +744,10 @@ header #bodyReference{margin:0 auto;flex:none}
   }
 }
 /* Put head close-ups between the controls on short portrait screens. */
-@media(min-width:320px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
+@media(min-width:300px) and (max-width:319px) and (orientation:portrait){
+  .reading #article:has(#bodyReference){padding-inline:10px}
+}
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
   .reading:not(.jaw-lesson):has(#article #bodyReference) #home{left:5px;top:5px;padding-inline:8px}
   .reading:not(.jaw-lesson):has(#article #bodyReference) #home .icon,.reading:not(.jaw-lesson):has(#article #bodyReference) #bar .divider{display:none}
   .reading:not(.jaw-lesson):has(#article #bodyReference) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 6px)}
@@ -764,11 +767,15 @@ header #bodyReference{margin:0 auto;flex:none}
   .reading:is(.jaw-lesson,.head-study) .stack{flex-direction:row}
   .reading:is(.jaw-lesson,.head-study) .stack hr{display:none}
 }
-@media(min-width:320px) and (orientation:portrait) and (max-height:550px){
+@media(min-width:300px) and (orientation:portrait) and (max-height:550px){
   .reading.jaw-lesson #home{left:5px;top:5px;padding-inline:10px}
   .reading.jaw-lesson .tools{right:5px;top:5px}
   .reading.jaw-lesson .stack{flex-direction:row}
   .reading.jaw-lesson .stack hr{display:none}
+}
+@media(min-width:300px) and (max-width:345px) and (orientation:portrait) and (max-height:550px){
+  .reading.jaw-lesson #home .icon{display:none}
+  .reading.jaw-lesson .tools button{width:calc(16vw - 18px)}
 }
 /* Leave room for Teeth and its focus outline beside Jaws. */
 @media(max-width:360px) and (orientation:landscape){

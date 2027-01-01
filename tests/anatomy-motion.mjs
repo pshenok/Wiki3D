@@ -327,11 +327,12 @@ for(const w of [249,250,295,319])for(const sign of [-1,1]){
   assert.ok(Math.abs(dx-w/2)-46*factor>54)
   assert.ok(Math.min(dx,w-dx)>46*factor)
 }
-// The horizontal tools leave both lower corners available at 320 × 440 and taller.
+// The horizontal tools leave both lower corners available at 300 × 440 and taller.
+for(const w of [300,310,319,320])
 for(const h of [175,176,180,190,194,205,217])for(const sign of [-1,1]){
-  const {factor,dx,dy}=jawInset(320,h,jawMotion.scale(320,h,true),sign)
+  const {factor,dx,dy}=jawInset(w,h,jawMotion.scale(w,h,true),sign)
   assert.ok(factor>=.7&&dy-46*factor>50&&dy+63*factor<h-6)
-  assert.ok(Math.abs(dx-160)-46*factor>60)
+  assert.ok(Math.abs(dx-w/2)-46*factor>60)
 }
 assert.ok(jawInset(320,174,450,1).factor<.7)
 // Landscape zoom controls sit over the crown at the default camera angle.
