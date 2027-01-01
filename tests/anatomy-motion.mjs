@@ -828,10 +828,10 @@ export function checkSwallowMesh(vertices,indices){
   const stage=digestion.steps[3]
   const paused=absorption(stage,stage.at)
   assert.equal(paused.length,2)
-  assert.ok(paused[0].wall[0]<-3&&paused[1].wall[0]>3)
+  assert.ok(paused[0].inset[0]<-3&&paused[1].inset[0]>3)
   const last=new Map()
   for(let i=430;i<650;i++){
-    for(const {wall:[x,y],point} of absorption(stage,i/1000)){
+    for(const {inset:[x,y],point} of absorption(stage,i/1000)){
       assert.ok(Math.hypot(x,y)+4<=16.5)
       const key=point.join(',')
       if(last.has(key))assert.ok(x<last.get(key))
@@ -840,6 +840,20 @@ export function checkSwallowMesh(vertices,indices){
   }
   assert.equal(last.size,4)
   assert.deepEqual(absorption(stage,stage.at),paused)
+}
+{
+  const stage=digestion.steps[4]
+  const last=new Map()
+  for(let i=650;i<900;i++){
+    const drops=absorption(stage,i/1000)
+    for(const {inset:[x,y],point} of drops){
+      const key=point.join(',')
+      assert.ok(Math.hypot(x,y)+5.6<=17.4)
+      if(last.has(key))assert.ok(Math.abs(x)>last.get(key))
+      last.set(key,Math.abs(x))
+    }
+  }
+  assert.equal(last.size,4)
 }
 for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
 {

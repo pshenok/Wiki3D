@@ -240,7 +240,8 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
     particles.push({
       // In the inset each nutrient crosses the wall on its own row.
       // Use the same release age so a paused or reversed seek stays aligned.
-      wall:stage.key==='small'?[10-20*age,i%2?7:-7]:null,
+      inset:stage.key==='small'?[10-20*age,i%2?7:-7]:
+        [(i%2?1:-1)*(2+9*age),i%2?4:-4],
       point:foodPoint(time),dx:dx*facing*travel,dy:dy*travel,
       opacity:Math.min(1,age*6,(1-age)*5)
     })
@@ -537,7 +538,9 @@ function foodGuide(viewer){
     '<path d="M-3 -16H3V16H-3Z" fill="#ffae94"/>'+
     '<path d="M10 0H-10M-6 -3L-10 0L-6 3" stroke="#ffdc53" stroke-width="2"/>'+
     '<circle r="3.5" fill="#ffdc53" stroke="#402618" stroke-width="1.2"/>'.repeat(3)
-  lens.append(wall)
+  const water=document.createElementNS(svg.namespaceURI,'g')
+  water.innerHTML='<path d="M0 -5Q-7 4 0 4Q7 4 0 -5Z" fill="#51d9ff" stroke="#092036" stroke-width="1.2"/>'.repeat(3)
+  lens.append(wall,water)
   callout.append(lens)
   const tube=document.createElementNS(svg.namespaceURI,'g')
   tube.innerHTML='<path fill="#311e2a"/><path stroke="#ffac96" stroke-width="3"/>'+
@@ -626,11 +629,10 @@ function foodGuide(viewer){
       }
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
-        if(stage.key==='small'){
-          const dot=wall.children[3+i]
-          dot.setAttribute('opacity',particle?.opacity??0)
-          if(particle)dot.setAttribute('transform','translate('+particle.wall+')')
-        }
+        // A replacement drop at high zoom has no separate release in the lens.
+        const dot=stage.key==='small'?wall.children[3+i]:water.children[i]
+        dot.setAttribute('opacity',particle?.inset?particle.opacity:0)
+        if(particle?.inset)dot.setAttribute('transform','translate('+particle.inset+')')
         if(!particle){
           node.setAttribute('opacity',0)
           continue
@@ -681,6 +683,7 @@ function foodGuide(viewer){
     lens.setAttribute('display',center?'inline':'none')
     if(center){
       lens.setAttribute('transform','translate('+center+') scale('+(layout.mobile?1:1.6)+')')
+      water.setAttribute('display',stage.key==='colon'?'inline':'none')
       wall.setAttribute('display',nutrients?'inline':'none')
       lens.children[2].setAttribute('display',nutrients?'none':'inline')
       lens.children[1].setAttribute('fill',nutrients?'#172c43':mix.fill??'#da7509')
