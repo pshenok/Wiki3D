@@ -207,6 +207,19 @@ export function ringPointerOpacity(x,y,radius,controls){
   return opacity
 }
 
+// After a pan, keep both arrows together and move the caption to
+// whichever side has room. The controls stay fixed over the model.
+export function squeezeLayout(left,right,y,start,end,controls){
+  for(const box of controls){
+    if(y<box.top-12||y>box.bottom+12)continue
+    if(box.right<=left)start=Math.max(start,box.right+2)
+    else if(box.left>=right)end=Math.min(end,box.left-2)
+    else return null
+  }
+  if(left<=start||right>=end)return null
+  return right+76<end?'right':left>start+76?'left':'arrows'
+}
+
 export function swallowGuide(viewer){
   const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -288,20 +301,21 @@ export function swallowGuide(viewer){
       const [sx,sy]=project(point)
       const gap=Math.max(8,scale*.008+3)
       const left=sx-gap-18,right=sx+gap+18
-      const clear=!visible||left>cx+43*size||right<cx-43*size||sy<cy-47*size||sy>cy+68*size
-      const show=opacity>0&&clear&&left>gutter&&right<w-8&&sy>16&&sy<h-16
+      const besideRing=visible&&sy>=cy-43*size-12&&sy<=cy+64*size+12
+      const start=besideRing&&!rightInset?cx+43*size:gutter
+      const end=besideRing&&rightInset?cx-43*size:w-8
+      const show=opacity>0&&sy>16&&sy<h-16&&
+        squeezeLayout(left,right,sy,start,end,controls)
       squeeze.style.display=show?'':'none'
       if(show){
         squeeze.setAttribute('opacity',opacity)
         squeeze.setAttribute('transform',`translate(${sx} ${sy})`)
         arrows.firstElementChild.setAttribute('transform',`translate(${-gap} 0)`)
         arrows.lastElementChild.setAttribute('transform',`translate(${gap} 0)`)
-        const limit=rightInset&&visible?cx-43*size:w-(mobile&&sy<132?58:0)
-        const start=visible&&!rightInset?cx+43*size:gutter
-        const onLeft=right+76>=limit&&left>start+76&&(!mobile||sy>64)
+        const onLeft=show==='left'
         label.setAttribute('text-anchor',onLeft?'end':'start')
         label.setAttribute('x',onLeft?-gap-23:gap+23)
-        label.style.display=onLeft||right+76<limit?'':'none'
+        label.style.display=show==='arrows'?'none':''
       }
       if(!visible)return
       if(size!==lastSize){
