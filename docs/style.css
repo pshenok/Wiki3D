@@ -718,18 +718,23 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  }
 }
 .breath-compare small[aria-hidden]{display:none}
-/* In a narrow split view the step count and exit fit beside Lungs.
-   Keep the expansion track wide enough to compare both directions. */
+/* Stack the count below the title so even Diaphragm clears the exit
+   button. Keep both lines within the original 44px control row. */
 @container breath-article (max-width:190px){
   #article:has(.breathing:not([hidden])) :is(.eyebrow,.latin){display:none}
   #article h2[tabindex]:has(~ .breathing:not([hidden])){font-size:20px;line-height:44px;margin:0}
+  #article h2[tabindex]:has(~ .breathing .breath-back:not([hidden])){
+    display:block;font-size:clamp(17px,12cqw,19px);line-height:24px;padding-bottom:20px;
+    margin-inline:clamp(-9px,50% - 73px,0px) 44px
+  }
   .breathing{position:relative;margin-top:0}
   .breathing>div{gap:3px}
   #article .breathing button{min-height:40px;padding-inline:1px}
   .breathing :is(.breath-step,.breath-back){min-width:40px}
   .breathing .breath-once{flex:1}
   .breathing .breath-end,.breathing>div>span{position:absolute;bottom:100%;right:0;height:44px}
-  .breathing>div>span{right:47px;line-height:44px;width:auto}
+  .breathing>div>span{left:0;right:auto;height:18px;line-height:16px;width:auto;color:#9eb4c8}
+  .breathing>div>span::before{content:"Step "}
   #article .breathing .breath-guides{padding-inline:6px}
   .breathing>span{line-height:1.2;min-height:3.6em}
   .breathing>div+div,.breathing .breath-compare{margin-block:1px}
