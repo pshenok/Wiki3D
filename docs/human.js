@@ -486,6 +486,24 @@ function detailControls(){
  // it so a second tap at the same position advances the lesson.
  const controls=article.querySelector('.anatomy-motion')??article.querySelector('.latin')
  controls.after(group)
+ if(focus==='brain'||skull){
+   // Follow the reading order in both the one-row and two-row layouts.
+   // Keep Tab available for the opacity slider and reference switch.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('[data-detail]')
+     if(!button)return
+     const first=group.firstElementChild,last=group.lastElementChild
+     const targets={ArrowLeft:button.previousElementSibling??last,
+       ArrowRight:button.nextElementSibling??first,Home:first,End:last}
+     if(!Object.hasOwn(targets,e.key))return
+     e.preventDefault()
+     const target=targets[e.key]
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
+ }
  if(focus==='brain'){
    const panel=document.createElement('div')
    panel.className='skull-opacity'
