@@ -340,6 +340,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .arm-count button:focus-visible{outline-offset:2px}
 .arm-count button[aria-pressed=true]{background:var(--cyan);color:#071824}
 #article:has(.grip){container:grip-article / size}
+/* Leave the entire sucker or jet diagram visible before the first step. */
+@media(min-width:761px) and (max-height:344px){
+  #article:has(.grip){padding-top:clamp(0px,100vh - 320px,24px)}
+}
 .grip{margin:12px 0 0;color:#d7e9fa;font-size:15px;line-height:1.35}
 .grip-stages:has(button:nth-child(4)) button{flex:1 0 auto;font-size:14px}
 @container grip-article (max-width:300px){
