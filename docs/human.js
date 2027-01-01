@@ -1296,6 +1296,10 @@ function applyZoom(f,x,y){
  }
 }
 function limit(){
+ // Keyboard movement and resizing can move a different lobe under a
+ // stationary pointer. Drop the preview and any queued pick, keeping
+ // the reader's selected lobe in the article.
+ if(focus==='lungs')highlight('')
  const z=cam.zoom
  cam.pitch=clamp(cam.pitch,-1.48,1.48)
  if(focus){
