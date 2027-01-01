@@ -185,13 +185,19 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 /* Fit all three layer choices beside the model in narrow split views. */
 @media(max-width:460px) and (orientation:landscape){
-  .reading #article:has(.bowel-opacity){padding-inline:6px}
+  .reading #article:has(.digestive-view){padding-inline:6px}
+  #article:has(.digestive-view) .article-controls{margin-inline:-6px;gap:0}
+  #article:has(.digestive-view) .cat{padding-inline:6px}
 }
 /* Leave two full words beside Overview when the intestine label
    switches between the small and large intestine. */
 @media(max-width:380px) and (orientation:landscape){
   #stage:has(.bowel-opacity):has(#context[aria-pressed=true]) #home{padding-inline:8px}
   #stage:has(.bowel-opacity):has(#context[aria-pressed=true]) #home .icon{display:none}
+}
+@container biliary-article (max-width:185px){
+  .digestive-view{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:1px}
+  .digestive-view button{font-size:12px}
 }
 @container motion-article (max-width:185px){
   #article .eyebrow:has(~ .bowel-opacity){display:none}
