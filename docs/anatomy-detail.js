@@ -378,7 +378,7 @@ export function skullLayer(parts,percent){
   // In the female reference the forehead and temples cross the brain
   // surface slightly. Give only the translucent cranium a small depth
   // allowance in model metres. Keep the jaw and both endpoints exact.
-  const bias=percent<100?.004:0
+  const bias=percent<100?.006:0
   const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
   return visible.map(d=>bone(d)
     ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1],

@@ -596,7 +596,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
         if(!d.cutaway)return assert.equal(d,source)
         const biased=(study===femaleHead||study===femaleOverlay)&&d.name==='skull'&&percent>0&&percent<100
         assert.equal(d.frontShell,percent<100)
-        assert.equal(d.depthBias,biased?.004:0)
+        assert.equal(d.depthBias,biased?.006:0)
         assert.equal(d.style[2],percent/100)
         assert.equal(d.style[3],percent===100?0:1)
         assert.equal(d.vertices,source.vertices)
@@ -2184,7 +2184,10 @@ console.log('Subject and progress filters OK')
     }
     assert.deepEqual(drawShell(-.003,null,moving),bare)
     assert.deepEqual(drawShell(-.003,{},moving),front)
-    assert.deepEqual(drawShell(-.005,{},moving),bare)
+    // The forehead still shows a small patch of exposed tissue with
+    // a 5 mm allowance. Check both sides of the 6 mm cutaway limit.
+    assert.deepEqual(drawShell(-.005,{},moving),front)
+    assert.deepEqual(drawShell(-.007,{},moving),bare)
   }
   const airway={...plane,key:'trachea'}
   engine.draw([airway],view)
