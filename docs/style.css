@@ -683,7 +683,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .breathing button{font-size:13px;padding-inline:5px}
   .breathing>div>span{width:3ch}
 }
-/* Keep Step in place and both airflow comparisons visible on short phones. */
+/* Use the space above the article toolbar for the Inhale and Exhale row.
+   Keep Step in place as the breathing lesson opens. */
+@media(min-width:761px) and (max-height:340px){
+  #article:has(.breathing){padding-top:clamp(4px,100vh - 312px,24px)}
+}
 @media (orientation:portrait){
  @container breath-article (max-height:300px){
    #article h2[tabindex]{display:inline-block;font-size:22px;margin:0 8px 0 0}
