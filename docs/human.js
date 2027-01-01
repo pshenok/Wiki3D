@@ -792,20 +792,23 @@ function size(){
    baseScale=layout.scale
    cx+=layout.shift
  }
- // In the top view the longest toes extend past the depth midpoint.
- // Keep them above the Rotate bar without moving the ankle lesson.
- if(focus==='feet'&&!inBody&&!demo?.active&&mobile.matches&&!compactLandscape.matches){
-   const bounds=space.getBoundingClientRect()
+ // Keep static limb studies clear of Rotate. Widely spaced pairs
+ // need the whole strip below Overview. A single limb can sit beside it.
+ if(demo?.motion.measure&&!demo.active&&!inBody&&pairedArticles.has(focus)&&mobile.matches&&!compactLandscape.matches){
+   const bounds=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
    const bottom=$('#bar').getBoundingClientRect().top-bounds.top-6
-   if(bottom>0){
-     const depth=articleSize[2]+.008
-     const room=Math.min(baseScale*depth,bottom*.75)
-     baseScale=room/depth
-     cy=Math.min(cy,bottom-room*.60)
-     // The outer heel in the paired view can touch Overview.
-     if(!selection){
-       const edge=$('#home').getBoundingClientRect().right-bounds.left
-       cx+=clamp(edge+room*.50-cx,0,12)
+   const feet=focus==='feet'
+   const wide=!selection&&['hands','forearm','upperarm','humerus','patella'].includes(focus)
+   const top=wide?home.bottom-bounds.top+4:6
+   if(bottom>top){
+     // Feet are viewed from above, so depth sets their vertical span.
+     const span=articleSize[feet?2:1]+.008
+     const room=Math.min(baseScale*span,wide?bottom-top:bottom*(feet?.75:.83))
+     baseScale=room/span
+     cy=clamp(cy,top+room/2,bottom-room*(feet?.60:.5))
+     if(!wide&&cy-room/2<home.bottom-bounds.top){
+       const half=feet?room*.5:articleSize[0]*baseScale/2
+       cx+=clamp(home.right-bounds.left+half+4-cx,0,20)
      }
    }
  }
