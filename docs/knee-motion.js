@@ -75,7 +75,9 @@ export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
   const right=w-(mobile&&!compactLandscape&&y<140?54:8)
   if(jx<left||jx>right)return null
   const room=(side>0?jx-left:right-jx)-30
-  const offset=Math.min(.07*scale+12,room)
+  // Below the muscle name, keep the angle beyond the fully bent shin.
+  const clearance=mobile&&!compactLandscape&&h<193?56:0
+  const offset=Math.min(Math.max(clearance,.07*scale+12),room)
   return offset>=.05*scale+6?jx-side*offset:null
 }
 
@@ -87,14 +89,15 @@ export function compactKneecap(restX,jy,h){
   return {tx:101,ty:jy+31}
 }
 
-const shortPortrait=(mobile,h)=>mobile&&h>=193&&h<228
+const shortPortrait=(mobile,h)=>mobile&&h>=165&&h<228
 
 // On short phones the muscle anchor can sit level with Overview.
 // Drop the label below the button without moving the anchor off the muscle.
 export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,split=false,capY=Infinity}){
   const ty=mobile?Math.max(60,py):py
-  const short=shortPortrait(mobile,h)
-  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-(short?18:32))return null
+  const short=shortPortrait(mobile,h)&&(!split||h>=193)
+  const tiny=short&&h<193
+  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-(tiny?6:short?18:32))return null
   // In landscape the zoom stack moves to the left. A short leader
   // can use the space above it unless the kneecap already occupies it.
   if(split&&capY<ty+26)return null
@@ -103,7 +106,7 @@ export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,split=false,capY=In
   const room=dir*(edge-px)
   const gap=.022*scale+10
   if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
-  if(!mobile||room<83||ty-py>(short?21:18))return null
+  if(!mobile||room<(tiny?77:83)||ty-py>(tiny?26:short?21:18))return null
   const narrow=room<88
   return {dx:dir*Math.min(gap,room-(narrow?71:76)),dy:ty-py,font:narrow?12:13}
 }
@@ -171,7 +174,7 @@ function kneeGuide(viewer){
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
       // Reserve a second row below the muscle name on short phones.
-      const stacked=muscles&&shortPortrait(mobile,h)&&!landscapePhone?.matches&&jy>78
+      const stacked=muscles&&shortPortrait(mobile,h)&&!landscapePhone?.matches&&jy>66
       const compact=landscapePhone?.matches&&side<0&&muscles&&compactKneecap(project(front)[0],jy,h)
       const point=landscapePhone?.matches?compact||landscapeLabel(x,tx,y-8,side,61,w,h):
         (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
@@ -186,7 +189,7 @@ function kneeGuide(viewer){
         label.setAttribute('y',point.ty)
         label.setAttribute('text-anchor',side>0?'start':'end')
       }
-      const ay=stacked?Math.max(87,jy-10):jy-10
+      const ay=stacked?Math.max(h<193?83:87,jy-10):jy-10
       const ax=kneeAngleX(jx,ay,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
       angle.setAttribute('display',ax===null?'none':'inline')
       if(ax!==null)angle.setAttribute('x',ax)

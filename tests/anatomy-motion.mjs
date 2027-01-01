@@ -24,6 +24,7 @@ assert.equal(kneeAngleX(160,80,-1,3000,narrowKnee),null)
 assert.equal(Math.round(kneeAngleX(160,80,1,1300,narrowKnee)),57)
 assert.equal(kneeAngleX(160,80,1,1300,{...narrowKnee,compactLandscape:true}),82)
 assert.equal(kneeAngleX(160,220,1,500,narrowKnee),null)
+for(const side of [1,-1])assert.equal(kneeAngleX(150,83,side,315,{w:300,h:166,mobile:true}),150-side*56)
 const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
 assert.ok(kneecap.tx>=69&&kneecap.ty>=60&&kneecap.ty<80)
 assert.deepEqual(landscapeLabel(110,65,105,-1,34,250,272),{tx:86,ty:105})
@@ -718,17 +719,18 @@ assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
 for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
   const {anchor}=kneePull(t)
   // On short phones the two profiles share the space below Overview.
-  for(const h of [193,212,227,234])for(const side of [1,-1]){
-    const scale=kneeMotion.scale(320,h)
+  for(const h of [165,166,184,192,193,212,227,234])for(const side of [1,-1]){
+    const w=h<193?300:320
+    const scale=kneeMotion.scale(w,h)
     const view={rot:transform(side*kneeMotion.yaw,0),center:kneeMotion.mid}
-    const [x,y]=project(anchor,view,scale,160,h*.437)
-    const [,joint]=project(kneePivot,view,scale,160,h*.437)
+    const [x,y]=project(anchor,view,scale,w/2,h*.437)
+    const [,joint]=project(kneePivot,view,scale,w/2,h*.437)
     const dir=t===.25?side:-side
-    const tag=kneePullLabel(x,y,joint,dir,scale,{w:320,h,mobile:true})
-    assert.ok(tag&&dir*tag.dx>=12)
+    const tag=kneePullLabel(x,y,joint,dir,scale,{w,h,mobile:true})
+    assert.ok(tag&&dir*tag.dx>=(h<193?6:12))
     const edge=x+tag.dx+dir*(tag.font===12?71:76)
-    assert.ok(edge>=8&&edge<=266)
-    assert.ok(y+tag.dy>=60&&y+tag.dy<joint-18)
+    assert.ok(edge>=8&&edge<=w-54)
+    assert.ok(y+tag.dy>=60&&y+tag.dy<joint-(h<193?6:18))
   }
   assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
   assert.ok(anchor[1]>=.58)
