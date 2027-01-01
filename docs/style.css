@@ -735,6 +735,11 @@ header #bodyReference{margin:0 auto;flex:none}
     #article .brain-parts button{font-size:12.5px;padding-inline:1px;min-height:40px;white-space:nowrap}
   }
 }
+/* The slider and Reset reach the bottom edge on short portrait phones.
+   Draw keyboard focus inside both targets without shrinking either. */
+@container brain-article (max-height:160px){
+  .skull-opacity :is(input,button):focus-visible{outline-offset:-2px}
+}
 /* On short, wide phones keep the reference switch above the fold
    without shortening the skull opacity slider or its touch targets. */
 @media (orientation:landscape){
