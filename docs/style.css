@@ -727,6 +727,14 @@ header #bodyReference{margin:0 auto;flex:none}
   #article .brain-parts button{min-height:34px}
   #article .brain-parts{margin-block:2px;gap:2px;padding:1px}
 }
+/* Leave the full opacity track and Reset above the screen edge.
+   Keep the same row when moving between the four brain views. */
+@media (orientation:portrait){
+  @container brain-article (min-width:276px) and (max-height:213px){
+    #article .brain-parts{grid-template-columns:repeat(4,auto)}
+    #article .brain-parts button{font-size:12.5px;padding-inline:1px;min-height:40px;white-space:nowrap}
+  }
+}
 /* On short, wide phones keep the reference switch above the fold
    without shortening the skull opacity slider or its touch targets. */
 @media (orientation:landscape){
