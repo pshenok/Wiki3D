@@ -184,6 +184,18 @@ export function ringInsetSize(w,h,mobile,rightInset){
   return rightInset?Math.min(normal,Math.max(.62,(w/2-29)/88)):normal
 }
 
+// On short portrait screens the guide buttons sit beside the caption.
+export function ringInsetPosition(w,h,mobile,rightInset,x){
+  const size=ringInsetSize(w,h,mobile,rightInset)
+  const gutter=mobile?0:w*.0335+56
+  const compact=mobile&&!rightInset&&w>=320&&h>=170&&h<190
+  const preferred=compact?52:Math.max(w*.21,gutter+47*size)
+  const cx=rightInset?w-47*size:Math.min(preferred,x-78*size)
+  const cy=compact?91:h*(rightInset?.35:.47)
+  const fits=(h>=190||compact)&&(rightInset?cx-x>72*size:cx>gutter+45*size)
+  return {size,gutter,cx,cy,fits}
+}
+
 // The cross section still explains the action when its 3D location
 // passes behind the toolbar. Fade only the pointer as it approaches.
 export function ringPointerOpacity(x,y,radius,controls){
@@ -253,13 +265,9 @@ export function swallowGuide(viewer){
       // Landscape phones put zoom controls on the left. Keep the ring
       // above the stomach on the opposite side, with its caption visible.
       const rightInset=split.matches
-      const size=ringInsetSize(w,h,mobile,rightInset)
-      const gutter=mobile?0:w*.0335+56
-      const cx=rightInset?w-47*size:Math.min(Math.max(w*.21,gutter+47*size),x-78*size)
-      const cy=h*(rightInset?.35:.47)
+      const {size,gutter,cx,cy,fits}=ringInsetPosition(w,h,mobile,rightInset,x)
       const radius=Math.max(10,.019*scale)
-      const fits=rightInset?cx-x>72*size&&x>48+radius:cx>gutter+45*size
-      const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>=190&&radius<.12*w
+      const visible=fits&&(!rightInset||x>48+radius)&&x<w-radius&&y>radius&&y<h-radius&&radius<.12*w
       inset.style.display=visible?'':'none'
       if(width!==w||height!==h){
         width=w

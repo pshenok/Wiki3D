@@ -64,7 +64,7 @@ for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hand
   assert.equal(sharedPosition(hash,'hands'),null)
 }
 assert.equal(motionPercent(1-Number.EPSILON),99)
-const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile,ringInsetSize,ringPointerOpacity}=await import('../docs/swallow.js')
+const {centre,wave,squeezeAt,swallowScene,swallowMotion,ringSection,ringProfile,ringInsetSize,ringInsetPosition,ringPointerOpacity}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 const swallowBar=[{left:100,right:220,top:138,bottom:182}]
 assert.equal(ringPointerOpacity(160,150,10,swallowBar),0)
@@ -86,6 +86,13 @@ for(const [w,h,top,bottom] of [[167,272,48,226],[187,224,48,178],[320,194,5,132]
   assert.ok(cy+(swallowMotion.mid[1]-1.467)*scale>=top-1e-6)
   assert.ok(cy+(swallowMotion.mid[1]-meshes.stomach.min[1])*scale<=bottom)
 }
+for(const h of [170,175,189]){
+  const {cx,cy,size,fits}=ringInsetPosition(320,h,true,false,158)
+  assert.ok(fits&&cx-41*size>0&&cx+41*size<103)
+  assert.ok(cy-41*size>48&&cy+68*size<h)
+}
+assert.equal(ringInsetPosition(320,169,true,false,158).fits,false)
+assert.equal(ringInsetPosition(320,175,true,false,90).fits,false)
 assert.equal(ringInsetSize(320,194,true,false),.86)
 assert.equal(ringInsetSize(900,800,false,false),1.55)
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
