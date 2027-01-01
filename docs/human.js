@@ -4,7 +4,7 @@ import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,
 import {urinaryFlow} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
-import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
+import {heartbeat as heartControls,vesselInView,heartPhoneFrame} from './heartbeat.js'
 import { ui } from './locale.js'
 import {digestivePairs} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
@@ -810,20 +810,16 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
- // Leave the zoom rail clear of the vena cava in narrow split views.
- // Ease the offset out as the panel widens so resizing by a pixel
- // cannot make the heart jump under the controls.
- if(focus==='heart'&&!inBody&&splitHeart.matches&&W<250){
-   cx+=Math.min(20,(250-W)/2)
+ // Use one frame for the heart wall and both coronary views.
+ if(focus==='heart'&&!inBody&&mobile.matches&&controlTop>20){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const rail=splitHeart.matches?$('.tools').getBoundingClientRect().right-area.left:0
+   const fit=heartPhoneFrame(W,cy,baseScale,frame.size,controlTop,
+     home.right-area.left,home.bottom-area.top,rail)
+   cx=fit.cx
+   cy=fit.cy
+   baseScale=fit.scale
    plotWidth=Math.ceil(2*cx)
-   baseScale=Math.min(baseScale,(W-62)/(Math.max(frame.size[0],frame.size[2])+.008))
- }
- // Keep the apex above Rotate throughout the beat. All three layers
- // use the same heart bounds so the arteries stay aligned when switching.
- if(focus==='heart'&&!inBody&&mobile.matches&&!compactLandscape.matches&&controlTop>20){
-   const height=frame.size[1]+.008
-   baseScale=Math.min(baseScale,(controlTop-20)/height)
-   cy=Math.min(cy,controlTop-7-baseScale*height/2)
  }
  // On narrow split screens Overview covers the arch. In portrait
  // the arch fits beside Overview but the lower end can slip behind Rotate.

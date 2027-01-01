@@ -1155,6 +1155,20 @@ for(const [start,end] of [[0,squeezed],[squeezed,1]]){
 }
 const front=[1,0,0,0,1,0,0,0,1]
 const face=([x,y])=>[x*1000,-y*1000]
+// The upper vessels sweep past Overview as the heart turns. The apex
+// must stay above the controls in both phone orientations.
+{
+  const {heartPhoneFrame}=await import('../docs/heartbeat.js')
+  const size=[.152,.16,.12]
+  for(const [w,h] of [[167,272],[250,272],[250,362]]){
+    const {cx,cy,scale}=heartPhoneFrame(w,h*.437,Math.min(w*.68/.16,h*.59/.168),size,h-56,114,43,45)
+    assert.ok(cx-.53*.16*scale>=51-1e-6&&cx+.53*.16*scale<=w-6+1e-6)
+    assert.ok(cy-.084*scale>=49-1e-6&&cy+.084*scale<h-56)
+  }
+  const {cx,cy,scale}=heartPhoneFrame(320,76,620,size,119,121,48,0)
+  assert.ok(cx-.08*scale>=127-1e-6&&cy+.084*scale<=112+1e-6)
+  assert.equal(heartPhoneFrame(390,175,1200,size,345,121,48,0).cx,195)
+}
 // Labels stay still as the flow arrow moves, clear of the camera buttons.
 const beatPhone={w:320,h:267,mobile:true,scale:1000}
 // At high magnification the vena cava caption used to sit behind Zoom.

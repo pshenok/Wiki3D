@@ -412,3 +412,23 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     }
   }
 }
+
+// Allow for the arch and the wide back of the heart throughout a turn.
+// In landscape the zoom rail is on the left. In portrait only the upper
+// vessels can reach Overview, so keep the apex above Rotate.
+export function heartPhoneFrame(w,cy,scale,[sx,sy,sz],bottom,homeRight,homeBottom,rail){
+  const span=Math.max(sx,sz)+.008,height=sy+.008
+  let cx=w/2
+  if(rail){
+    if(w<=rail+12||bottom<=homeBottom+12)return {cx,cy,scale}
+    scale=Math.min(scale,(w-rail-12)/(span*1.06),(bottom-homeBottom-12)/height)
+    cx=Math.max(cx,rail+6+span*scale*.53)
+    cy=Math.max(cy,homeBottom+6+height*scale/2)
+  }else{
+    scale=Math.min(scale,(bottom-20)/height)
+    cy=Math.min(cy,bottom-7-scale*height/2)
+    const overlap=homeBottom+6-(cy-scale*height/2)
+    if(overlap>0)cx+=Math.max(0,Math.min(24,overlap*2,homeRight+6+span*scale/2-cx))
+  }
+  return {cx,cy,scale}
+}
