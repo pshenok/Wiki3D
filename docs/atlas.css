@@ -292,6 +292,10 @@ h1{max-width:6.4em;text-wrap:balance}
   .lock-levels:has(.lock-quiz){margin-top:0;line-height:1.25}
   .lock-levels:has(.lock-quiz)>div{margin-bottom:4px}
   .lock-quiz>div{margin-top:3px}
+  /* The usual focus outline crosses the question and water diagram
+     in a 3px gap. Keep the gold answer border outside the cyan ring. */
+  .lock-quiz button:focus-visible{outline-offset:0}
+  .lock-quiz button[aria-describedby]:focus-visible{outline-offset:-4px}
   .lock-quiz .lock-feedback{min-height:40px}
   .lock-quiz .lock-feedback svg{height:40px}
   #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])),
