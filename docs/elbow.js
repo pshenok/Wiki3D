@@ -86,7 +86,7 @@ export function musclePair(progress){
 // angle fits between the drawings, opposite the moving forearm.
 export function muscleLayout(x,y,scale,{w,h,mobile,rot,split=landscapePhone?.matches}){
   if(Math.abs(rot[6])<=.72)return null
-  const compact=mobile&&!split&&w>=320&&h>=193
+  const compact=mobile&&!split&&w>=300&&h>=165
   if(h<=228&&!compact)return null
   const reverse=rot[6]<0
   if(split){

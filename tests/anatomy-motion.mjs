@@ -317,9 +317,9 @@ for(const [w,h,x] of [[320,234,195],[360,249,217]]){
 }
 // In the shortest portrait view both rows sit beside the bottom controls.
 // Reserve the width of the three-digit angle in the reverse profile.
-for(const [h,x,side] of [[193,189,1],[193,130,-1],[212,192,1],[212,127,-1],[234,124,-1]]){
-  const layout={w:320,h,mobile:true,split:false,rot:transform(side*elbowMotion.yaw,0)}
-  const scale=elbowMotion.scale(320,h,true)
+for(const [h,x,side,w=320] of [[165,175,1,300],[166,125,-1,300],[184,187,1],[193,189,1],[193,130,-1],[212,192,1],[212,127,-1],[234,124,-1]]){
+  const layout={w,h,mobile:true,split:false,rot:transform(side*elbowMotion.yaw,0)}
+  const scale=elbowMotion.scale(w,h,true)
   const pair=muscleLayout(x,h*.4,scale,layout)
   assert.ok(pair&&pair.cy-(pair.offset+17)*pair.size-15>48)
   assert.ok(pair.cy+(pair.offset+23)*pair.size<h)
