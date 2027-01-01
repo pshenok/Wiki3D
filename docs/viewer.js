@@ -186,6 +186,10 @@ export async function mount({$,openPart,icon,setPressed}){
   // annotation dot follows its part even while a moving label is being tapped.
   function dock(){
     const rails=[[],[]], gap=width<510?41:49
+    // In the opening view, keep the two lower labels beneath the
+    // transparent wall. Only the dots need to follow the water and boat.
+    const lockGap=section==='lockchamber'&&width<510&&height/2>2.05*zoom+36&&
+      !cam.yaw&&!cam.pitch&&!cam.y&&cam.zoom<=1?2.05*zoom+5:0
     for(const tag of tags){
       const {target,el}=tag
       const p=point.fromArray(target.userData.anchor||[0,0,0]).applyMatrix4(target.matrixWorld).project(camera)
@@ -194,6 +198,7 @@ export async function mount({$,openPart,icon,setPressed}){
       el.hidden=false
       const side=tag.side??(x>width/2?1:0)
       if(tag.side==null||Math.abs(x-width/2)>width*.135)tag.side=x>=width/2?1:0
+      if(lockGap)tag.side=tag.id==='water'?1:0
       rails[tag.side??side].push({tag,x,y})
     }
     const anchors=rails.flat()
@@ -206,7 +211,9 @@ export async function mount({$,openPart,icon,setPressed}){
         const w=el.offsetWidth,h=el.offsetHeight
         const edge=Math.min(width*.365,Math.max(height*.48,width*.32))
         const left=clamp((width-w)/2+(side?1:-1)*edge,3,width-w-3)
-        const py=(y-height/2)*(width<500?1.38:1.13)+height/2
+        const py=lockGap&&tag.id!=='gates'
+          ?height/2+lockGap+h/2
+          :(y-height/2)*(width<500?1.38:1.13)+height/2
         const low=j?prev+spacing:h/2+3, high=height-h/2-3-(items.length-1-j)*spacing
         const aim=clamp(py,low,high)
         // A moving moon or a gear can pass behind either column. Leave
