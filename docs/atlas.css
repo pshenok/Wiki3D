@@ -135,6 +135,12 @@ h1{max-width:6.4em;text-wrap:balance}
   .reading:has(.enamel-views:not([hidden])) #bar{left:5px;transform:none;bottom:calc(var(--sheet) + 7px)}
   .reading:has(.enamel-views:not([hidden])) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
 }
+@media(orientation:landscape) and (max-width:420px){
+  .reading #article:has(.enamel-views:not([hidden])){padding-inline:8px}
+  #article .enamel-views{gap:4px}
+  #article .enamel-views button{padding-inline:6px}
+  .enamel-views span[role=status]{font-size:14px;line-height:1.25}
+}
 .enamel-views{flex-wrap:wrap}
 .enamel-views button[aria-pressed=true]{background:var(--cyan);color:#071824}
 .enamel-views span{flex-basis:100%;color:#bceef2;font-size:15px;line-height:1.35}
