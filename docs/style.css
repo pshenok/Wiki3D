@@ -763,6 +763,11 @@ header #bodyReference{margin:0 auto;flex:none}
   .reading.jaw-lesson .stack{flex-direction:row}
   .reading.jaw-lesson .stack hr{display:none}
 }
+/* Leave room for Teeth and its focus outline beside Jaws. */
+@media(max-width:360px) and (orientation:landscape){
+  .reading #article:has([data-detail=jaws]){padding-inline:8px}
+  #article .anatomy-detail:has([data-detail=jaws]) button{font-size:13px;outline-offset:1px}
+}
 /* Hold the playback buttons still as the jaw captions wrap. */
 @container motion-article (max-width:200px){
   .jaw-lesson #article .anatomy-motion p{min-height:3lh}
@@ -773,6 +778,12 @@ header #bodyReference{margin:0 auto;flex:none}
   #article .eyebrow:has(~ .anatomy-detail [data-detail=jaws]){display:none}
   #article .anatomy-detail:has([data-detail=jaws]){margin-block:4px}
   #article .anatomy-detail:has([data-detail=jaws]) + #bodyReference{margin-top:4px}
+}
+@container motion-article (max-height:195px) and (min-width:275px){
+  #article .anatomy-detail:has([data-detail=jaws]){padding:1px;margin-block:2px}
+  #article .anatomy-detail:has([data-detail=jaws]) + #bodyReference{padding:1px;margin-top:2px}
+  #article .anatomy-motion:has(~ .anatomy-detail [data-detail=jaws])>div:first-child button{min-height:40px}
+  #article .anatomy-detail:has([data-detail=jaws]) button,#article .anatomy-detail:has([data-detail=jaws]) + #bodyReference button{outline-offset:0}
 }
 @media(min-width:711px){
   header:has(#bodyReference:not([hidden])) #search{padding-inline:8px;gap:5px}
