@@ -378,7 +378,7 @@ export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock
  // On very short phones the space beside Guides is still usable.
  // Keep the diagram under its caption, clear of both controls and the cell.
  if(mobile&&!compactLandscape&&bar&&dock){
-   for(const radius of [24,18]){
+   for(const radius of [36,28,24,18]){
      const y=ty+18+radius
      const cx=side>0?Math.max(x,bar.right+radius+3):Math.min(x,bar.left-radius-3)
      if(Math.abs(cx-x)>24||cx-radius<3||cx+radius>w-3||y+radius>h-3)continue

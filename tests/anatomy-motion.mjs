@@ -816,6 +816,8 @@ for(const yaw of [0,Math.PI]){
       const label=chamberLabel(step,point,layout)
       const key=chamberKey(step,label,layout,point)
       const radius=18*key.scale
+      // The side without the zoom rail has room for the full-size key.
+      assert.equal(radius,label.side<0?36:24)
       assert.ok(key.x+radius<bar.left||key.x-radius>bar.right)
       assert.ok(key.x+radius<dock.left&&key.y+radius<layout.h)
       assert.ok(key.y-radius>=label.ty+18)
