@@ -250,6 +250,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article .bite-views{margin-top:3px}
   #article .bite-stage{font-size:14px;line-height:1.2;min-height:2.4em}
 }
+@container toe-article (max-height:158px) and (min-width:250px){
+  .bite-views button,.toe-choices button{min-height:40px;outline-offset:1px}
+}
 @container toe-article (max-width:215px){
   .bite-views button{font-size:13px}
 }
@@ -277,7 +280,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 /* Move playback beside the foot so the gold line and the claw tips
    can fill the space between the two columns of buttons. */
-@media(orientation:portrait) and (min-width:300px) and (min-height:440px) and (max-height:500px){
+@media(orientation:portrait) and (min-width:300px) and (min-height:420px) and (max-height:500px){
   #stage.scene.reading:has(.bite-views:not([hidden]) + .bite-stage + .toe-choices:not([hidden])) #space{left:64px;right:64px;bottom:calc(var(--sheet) + 6px)}
   #stage.scene.reading:has(.toe-choices:not([hidden])) #bar{left:8px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 10px)}
   #stage.scene.reading:has(.toe-choices:not([hidden])) #bar button{flex-direction:column;gap:2px;padding:0;width:48px;height:48px;font-size:12px}
