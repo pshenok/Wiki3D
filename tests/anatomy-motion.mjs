@@ -180,6 +180,15 @@ const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,e
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
+// Keep the straight arm clear of the controls without moving a tall view.
+for(const h of [165,193,234,380]){
+  const barTop=h-56,normal=elbowMotion.scale(300,h,true)
+  const {cy,scale}=elbowMotion.portraitFrame(.437*h,normal,barTop)
+  const mid=elbowMotion.mid[1]
+  assert.ok(cy-(meshes.humerus_l.max[1]-mid)*scale>=4)
+  assert.ok(cy+(mid-meshes.hand_l.min[1])*scale<=barTop-4)
+  if(h===380)assert.deepEqual([cy,scale],[.437*h,normal])
+}
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
 const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))

@@ -26,6 +26,13 @@ function elbowFrame(width,height,toolsRight){
 
 export const elbowMotion={
   landscapeFrame:elbowFrame,
+  // In portrait the straight arm reaches lowest. Reserve the full
+  // shoulder-to-fingertip span at every step so the pivot stays put.
+  portraitFrame(cy,scale,barTop){
+    if(barTop<=8)return {cy,scale}
+    scale=Math.min(scale,(barTop-8)/.69)
+    return {cy:Math.min(cy,barTop-4-.345*scale),scale}
+  },
   measure:progress=>Math.round(bendAngle(progress)*180/Math.PI)+'°',
   name:'elbow',label:'Bend elbow',mid:[.22,1.075,.145],yaw:-1.25,
   scale:(w,h,mobile)=>Math.min(w/.70,h*(mobile?.91:1.02)),
