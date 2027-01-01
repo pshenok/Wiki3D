@@ -519,9 +519,9 @@ function detailControls(){
  }else if(heart||regions||digestive||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
-   note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?'':heart?ui.coronaryNote:ui.vesselNote
+   note.textContent=lungs?ui.heartNotch:digestive?'':heart?ui.coronaryNote:ui.vesselNote
+   if(digestive)note.setAttribute('aria-live','polite')
    if(digestive?.surface==='intestines'){
-     note.setAttribute('aria-live','polite')
      const panel=document.createElement('div')
      panel.className='bowel-opacity'
      panel.innerHTML='<label>Colon opacity<input type="range" min="0" max="100"><span aria-hidden="true"></span></label><button aria-label="Reset colon opacity">Reset</button>'
@@ -773,6 +773,10 @@ function sync(){
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ if(note&&digestivePairs.get(focus)?.surface==='biliary'){
+   const caption=selection==='together'?ui.biliaryQuestion:ui.biliaryNote
+   if(note.textContent!==caption)note.textContent=caption
+ }
  if(note&&selection==='together'&&digestivePairs.get(focus)?.surface==='intestines'){
    bowelCaption(note,ui.intestineNote)
  }

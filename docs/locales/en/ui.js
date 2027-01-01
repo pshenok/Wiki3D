@@ -6,6 +6,7 @@ export const ui = {
   coronaryNote:'Rotate the model to follow the coronary arteries in gold. Only selected branches are shown.',
   intestineView:'Compare intestines', alone:'Alone', together:'Both', seeThrough:'See through',
   biliaryView:'Compare liver and gallbladder',
+  biliaryQuestion:'Where is the gallbladder? Rotate the model, then choose “See through” to check.',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineQuestion:'Imagine uncoiling these loops. Which intestine would be longer?',
   intestineComparison:'Compare the two tubes. The small intestine is narrower and much longer than the large intestine.',
