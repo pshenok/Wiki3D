@@ -157,6 +157,10 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @media (orientation:landscape) and (max-width:350px){
   .reading:has(#spineReference) #home{padding-inline:clamp(6px,25vw - 74px,13px)}
 }
+/* Keep the reference selector and all four regions visible together. */
+@media(orientation:portrait) and (min-width:300px) and (max-width:319px) and (max-height:560px){
+  .reading #article:has(#spineReference){padding-inline:10px}
+}
 @container spine-article (max-width:265px){
   .anatomy-detail{display:grid;grid-template-columns:1fr 1fr}
 }

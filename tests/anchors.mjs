@@ -4,12 +4,12 @@ import {grip} from '../docs/octopus/grip.js'
 import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Keep the label between Overview and the rotation bar, left of the spine.
-for(const [w,h] of [[320,170],[320,175],[320,234],[390,240]]){
+for(const [w,h] of [[300,165],[320,166],[320,170],[320,175],[320,234],[390,240]]){
   const {x,y,width}=spineSideCaption(w,h)
   assert.ok(x-width/2>=8&&x+width/2<w/2-24)
   assert.ok(y-24>48&&y+24<h-56)
 }
-for(const [w,h] of [[167,272],[320,169],[390,361],[1200,800]]){
+for(const [w,h] of [[167,272],[320,164],[299,180],[390,361],[1200,800]]){
   assert.equal(spineSideCaption(w,h),null)
 }
 // Recreate the initial camera for each aspect ratio. Verify the point of

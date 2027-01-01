@@ -725,6 +725,7 @@ function sync(){
  muscles.hidden=true
  if(focus==='spine'){
    article.querySelector('#spineReference').value=sex
+   if(inBody&&!selection)locator.selectRegion(A.spine.name,A.spine.name)
    const lead=article.querySelector('.lead')
    const summary=ui.spineSummary[selection]??A.spine.summary
    lead.setAttribute('aria-live','polite')

@@ -8,7 +8,7 @@ export function locatePart(point,section,target,camera){
 // Short portrait views have room for a caption under Overview.
 // Leave the full centre column free for the cervical vertebrae.
 export function spineSideCaption(w,h){
-  if(w<320||w>760||h<170||h>240)return null
+  if(w<300||w>760||h<165||h>240)return null
   return {x:w*.21,y:h*.46,width:Math.min(132,w*.36)}
 }
 
