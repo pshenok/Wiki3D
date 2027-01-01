@@ -211,14 +211,20 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .anatomy-detail:has(+ .bowel-opacity) button{font-size:12px}
 }
 /* Keep the full slider and its keyboard focus ring above the screen edge. */
-@container motion-article (max-height:190px) and (min-width:275px){
+@container motion-article (max-height:190px) and (min-width:260px){
   #article .anatomy-detail:has(+ .bowel-opacity){padding:1px;margin-block:2px}
 }
-@container motion-article (max-height:177px) and (min-width:275px){
+@container motion-article (max-height:177px) and (min-width:260px){
   .bowel-opacity label{display:grid;grid-template-columns:min-content 1fr auto;gap:6px}
   .bowel-opacity input,.bowel-opacity span{grid-area:auto}
   .bowel-opacity input{width:100%}
   #article .anatomy-detail:has(+ .bowel-opacity) button{min-height:38px}
+}
+/* Keep the heading in view when the opacity slider receives focus. */
+@container motion-article (max-height:155px) and (min-width:260px){
+  #article .anatomy-motion:has(~ .bowel-opacity) button{min-height:38px}
+  #article .anatomy-detail:has(+ .bowel-opacity) button{min-height:36px}
+  .bowel-opacity input,.bowel-opacity button{height:40px}
 }
 .anatomy-detail small{font-size:12px;font-weight:400}
 .anatomy-detail button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
