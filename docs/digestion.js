@@ -238,6 +238,9 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
       15+(limit-15)*(1-((reach-distance)/(reach-15))**((reach-15)/(limit-15)))
     const travel=length/Math.hypot(dx*facing,dy)
     particles.push({
+      // In the inset each nutrient crosses the wall on its own row.
+      // Use the same release age so a paused or reversed seek stays aligned.
+      wall:stage.key==='small'?[10-20*age,i%2?7:-7]:null,
       point:foodPoint(time),dx:dx*facing*travel,dy:dy*travel,
       opacity:Math.min(1,age*6,(1-age)*5)
     })
@@ -529,6 +532,12 @@ function foodGuide(viewer){
   lens.innerHTML='<path d="M12 12L19 19" stroke="#fff6d8" stroke-width="5"/>'+
     '<circle r="17" stroke="#fff6d8" stroke-width="2" fill="#da7509"/>'+
     '<use href="#foodFlecks" transform="scale(2.65)"/>'
+  const wall=document.createElementNS(svg.namespaceURI,'g')
+  wall.innerHTML='<path d="M0 -16A16 16 0 0 1 0 16Z" fill="#ab510d"/>'+
+    '<path d="M-3 -16H3V16H-3Z" fill="#ffae94"/>'+
+    '<path d="M10 0H-10M-6 -3L-10 0L-6 3" stroke="#ffdc53" stroke-width="2"/>'+
+    '<circle r="3.5" fill="#ffdc53" stroke="#402618" stroke-width="1.2"/>'.repeat(3)
+  lens.append(wall)
   callout.append(lens)
   const tube=document.createElementNS(svg.namespaceURI,'g')
   tube.innerHTML='<path fill="#311e2a"/><path stroke="#ffac96" stroke-width="3"/>'+
@@ -617,6 +626,11 @@ function foodGuide(viewer){
       }
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
+        if(stage.key==='small'){
+          const dot=wall.children[3+i]
+          dot.setAttribute('opacity',particle?.opacity??0)
+          if(particle)dot.setAttribute('transform','translate('+particle.wall+')')
+        }
         if(!particle){
           node.setAttribute('opacity',0)
           continue
@@ -662,12 +676,15 @@ function foodGuide(viewer){
     // Reuse the same flecks and pigment as the marker. During absorption
     // keep the lens beside the loops, away from the departing drops.
     const magnify=fixed||(stage.key==='stomach'&&layout.mobile)
-    const center=mix&&magnify&&mixLens(pos,width,x,y,layout,count)
+    const nutrients=stage.key==='small'
+    const center=(mix||nutrients)&&magnify&&mixLens(pos,width,x,y,layout,count)
     lens.setAttribute('display',center?'inline':'none')
     if(center){
       lens.setAttribute('transform','translate('+center+') scale('+(layout.mobile?1:1.6)+')')
-      lens.children[1].setAttribute('fill',mix.fill??'#da7509')
-      const fadeIn=stage.key==='colon'?(progress-stage.from)*60:mix.contrast
+      wall.setAttribute('display',nutrients?'inline':'none')
+      lens.children[2].setAttribute('display',nutrients?'none':'inline')
+      lens.children[1].setAttribute('fill',nutrients?'#172c43':mix.fill??'#da7509')
+      const fadeIn=nutrients||stage.key==='colon'?(progress-stage.from)*60:mix.contrast
       lens.setAttribute('opacity',Math.min(1,fadeIn,(stage.end-progress)*60))
     }
     const {tx,ty,side}=pos

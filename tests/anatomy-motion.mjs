@@ -824,6 +824,23 @@ export function checkSwallowMesh(vertices,indices){
   for(const t of [.10,.12,.18,.34,1])assert.equal(chewing(t),null)
   assert.deepEqual(chewing(.02),paused)
 }
+{
+  const stage=digestion.steps[3]
+  const paused=absorption(stage,stage.at)
+  assert.equal(paused.length,2)
+  assert.ok(paused[0].wall[0]<-3&&paused[1].wall[0]>3)
+  const last=new Map()
+  for(let i=430;i<650;i++){
+    for(const {wall:[x,y],point} of absorption(stage,i/1000)){
+      assert.ok(Math.hypot(x,y)+4<=16.5)
+      const key=point.join(',')
+      if(last.has(key))assert.ok(x<last.get(key))
+      last.set(key,x)
+    }
+  }
+  assert.equal(last.size,4)
+  assert.deepEqual(absorption(stage,stage.at),paused)
+}
 for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
 {
   const paused=colonMix(.74)
@@ -924,13 +941,12 @@ for(const [w,h] of [[320,176],[320,194],[320,212],[320,234],[320,258],[390,361],
     }
     first??=label
     assert.deepEqual(label,first)
-    if(i<650)continue
     const lens=mixLens(label,61,x,y,layout,2)
     const radius=layout.mobile?22:35
     assert.ok(lens&&lens[1]+radius<label.ty-16)
     center??=lens
     assert.deepEqual(lens,center)
-    for(const drop of absorption(digestion.steps[4],i/1000,side,scale)){
+    for(const drop of absorption(digestion.steps[i<650?3:4],i/1000,side,scale)){
       const [a,b]=project(drop.point)
       const [dx,dy]=absorptionOffset(drop,a,b,layout)
       assert.ok(Math.hypot(lens[0]-a-dx,lens[1]-b-dy)>radius+7)
@@ -951,13 +967,12 @@ for(const w of [166,167,177,187]){
     assert.ok(label&&label.tx+61<=w-5&&label.ty-16>=50&&label.ty+16<y-20)
     first??=label
     assert.deepEqual(label,first)
-    if(i<65)continue
     const lens=mixLens(label,61,x,y,layout,2)
     assert.ok(lens&&lens[0]-22>layout.overview.right&&lens[0]+22<w)
     assert.ok(lens[1]-22>0&&lens[1]+22<label.ty-16)
     center??=lens
     assert.deepEqual(lens,center)
-    for(const drop of absorption(digestion.steps[4],i/100,1,scale)){
+    for(const drop of absorption(digestion.steps[i<65?3:4],i/100,1,scale)){
       const [a,b]=project(drop.point)
       const [dx,dy]=absorptionOffset(drop,a,b,layout)
       assert.ok(Math.hypot(lens[0]-a-dx,lens[1]-b-dy)>29)
