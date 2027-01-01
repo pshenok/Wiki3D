@@ -791,6 +791,16 @@ header #bodyReference{margin:0 auto;flex:none}
 @container motion-article (max-width:200px){
   .jaw-lesson #article .anatomy-motion p{min-height:3lh}
 }
+/* In either profile the joint diagram needs the lower corner free. */
+@media(min-width:761px) and (max-height:600px){
+  .reading.jaw-lesson .tools{left:6px;top:84px;transform:none}
+  .reading.jaw-lesson #bar button{padding:0 8px}
+  .reading.jaw-lesson #spin .icon,.jaw-lesson #motionGuides .toggle{display:none}
+  .reading.jaw-lesson #motionGuides[aria-pressed=true]{background:var(--cyan);color:#0c2030}
+}
+@media(min-width:761px) and (max-height:520px){
+  .reading.jaw-lesson .tools{top:59px}
+}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){
