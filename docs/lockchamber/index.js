@@ -715,7 +715,7 @@ export function create(){
       }
     }
     const y=levelAt(state.fraction)
-    gauges(id==='water',y)
+    gauges(!id||id==='water',y)
     passage(id,state)
     direction.visible=(!id||id==='water'||cutaway)&&(state.phase===1||state.phase===3)
     direction.position.y=y

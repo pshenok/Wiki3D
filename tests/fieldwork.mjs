@@ -690,7 +690,8 @@ const floor=canal.targets.water.getObjectByName('chamberFloor')
 const wet=[middle.material,middle.getObjectByName('ripples').material]
 // At each gate, the yellow bar spans the actual difference between the
 // two adjacent water surfaces. It disappears at equal levels, even before
-// the leaves start moving. Changing views at the same time must hide it.
+// the leaves start moving. The overview and water lesson share the
+// same cues. Switching to the boat or gate detail hides both bars.
 const gaps=nearWall.getObjectsByProperty('name','levelGap')
 assert.equal(gaps.length,2)
 for(let i=0;i<=120;i++){
@@ -706,8 +707,15 @@ for(let i=0;i<=120;i++){
     close(bounds.max.y,Math.max(h,other))
   }
   close(gaps[0].scale.y+gaps[1].scale.y,waterline(upper)-waterline(lower))
-  canal.update(t,['','vessel','gates'][i%3])
+  canal.update(t,i%2?'vessel':'gates')
   assert.ok(gaps.every(mark=>!mark.visible))
+  canal.update(t)
+  for(const mark of gaps){
+    const other=waterline(mark.position.x<0?upper:lower)
+    assert.equal(mark.visible,Math.abs(other-h)>1e-6)
+    close(mark.scale.y,Math.abs(other-h))
+    close(mark.position.y,(other+h)/2)
+  }
 }
 canal.update(0)
 canal.root.updateMatrixWorld(true)
