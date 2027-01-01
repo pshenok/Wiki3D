@@ -53,7 +53,7 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
   const sign=Math.sign(rot[6])
   // On short portrait screens the socket fits below Overview and
   // beside the bottom controls. Keep a readable 60 px dial there.
-  const compact=mobile&&!split&&w>=320&&h>=193
+  const compact=mobile&&!split&&w>=300&&h>=165
   const size=Math.min(w/396,Math.max(h/330,compact?.70:0),split?.76:1.55)
   if(size<=.69||Math.abs(rot[6])<=.78||x<0||x>w||y<0||y>h)return null
   // Leave room for Overview above the diagram and the zoom toolbar

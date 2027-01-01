@@ -330,7 +330,19 @@ for(const progress of [.25,.75]){
   assert.ok(mirrored.cy-64*mirrored.size>=12&&mirrored.cy+43*mirrored.size<100)
   assert.equal(socketView([200,48],87,reverse),null)
   assert.equal(socketView([120,48],87,layout),null)
-  assert.equal(socketView([180,48],87,{...layout,h:180}),null)
+  assert.equal(socketView([180,48],87,{...layout,h:164}),null)
+}
+// On narrower phones the dial can extend below the top of Guides
+// when it stays entirely beside the buttons in both profiles.
+for(const h of [165,166,180,192])for(const side of [1,-1]){
+  const w=300,scale=hipMotion.scale(w,h,true)
+  const rot=transform(side*hipMotion.yaw,0)
+  const pivot=project(hip,{rot,center:hipMotion.mid},scale,w/2,h*.437)
+  const dial=socketView(pivot,scale,{w,h,rot,mobile:true,split:false,progress:.25})
+  assert.ok(dial&&dial.size>=.70)
+  const {cx,cy,size}=dial
+  if(side>0)assert.ok(cy-64*size>=56&&cx+43*size<93&&cy+43*size<h)
+  else assert.ok(cx-43*size>124&&cx+43*size<w-68&&cy+43*size<h-56)
 }
 // A 568 × 320 phone leaves 296 × 272 for the moving leg.
 for(const progress of [.25,.50,.75]){
