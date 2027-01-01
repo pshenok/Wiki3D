@@ -560,6 +560,13 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article .latin{display:inline}
   #article .urine-flow p{margin-top:0}
 }
+/* Keep two lines of explanation above the bottom edge on short phones
+   without shrinking the slider or the playback buttons. */
+@container urinary-article (min-width:255px) and (max-height:175px){
+  #article .article-controls{padding-block:0}
+  #article h2[tabindex]{font-size:20px;margin-block:0}
+  #article .urine-flow p{font-size:14px;line-height:1.25;min-height:2lh}
+}
 /* On narrow landscape phones reserve a place beside the heading for
    Exit. Keep Step in the same spot when Back appears during playback. */
 @container urinary-article (max-width:199px){
