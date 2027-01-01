@@ -6,7 +6,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter} from './anatomy-detail.js'
+import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
@@ -876,9 +876,14 @@ function size(){
  // fitted view just enough to clear it, keeping both lungs at one scale.
  const lungStudyOpen=focus==='lungs'&&!inBody&&!breath?.active
  const fitLungs=lungStudyOpen&&compactLandscape.matches
+ let lungWidth
  if(fitLungs||breath?.active&&compactLandscape.matches){
    const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
-   cx+=clamp(edge+8-W*.16,0,W*.09)
+   if(fitLungs){
+     const fit=lungViewport(W,edge)
+     cx=fit.cx
+     lungWidth=fit.width
+   }else cx+=clamp(edge+8-W*.16,0,W*.09)
  }
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
@@ -892,6 +897,7 @@ function size(){
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
+   if(fitLungs)room=Math.min(room,lungWidth*(height+.008)/(span+.008))
    // On short portrait screens the lower lobes can slip behind Rotate.
    // Keep the apices beside Overview and leave room for the rounded bases.
    if(lungStudyOpen&&mobile.matches&&!compactLandscape.matches&&H<280){

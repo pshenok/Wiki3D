@@ -14,7 +14,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {matchingLobe,pickLobe,highlightLobe,lobeCenter,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -1472,6 +1472,14 @@ for(const [key,choices] of Object.entries({
 }
 assert.equal(sharedStudy('#veins@head','veins'),undefined)
 assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
+// Landscape close-ups reserve eight pixels beyond either side of the
+// fitted lung. On wider screens the usual centred view still fits.
+for(const w of [167,187,250,340]){
+  const {cx,width}=lungViewport(w,45)
+  assert.ok(cx-width/2>=53-1e-6&&cx+width/2<=w-8+1e-6)
+  assert.equal(width,Math.min(w*.68,w-61))
+  if(w===340)assert.equal(cx,w/2)
+}
 for(const [mesh,view] of Object.entries({
   lobe85:'right-upper',lobe86:'right-middle',lobe87:'right-lower',
   lobe88:'left-upper',lobe89:'left-lower'

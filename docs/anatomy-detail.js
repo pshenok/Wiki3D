@@ -40,6 +40,13 @@ export function pickLobe(parts,view,x,y){
     pick(lung.filter(d=>d.cutaway),view,x,y,'parts')
 }
 
+// Reserve space on both sides for the widest turn of the lower lobes.
+// Narrow split screens need a smaller span as well as a lateral shift.
+export function lungViewport(w,rail){
+  const width=Math.max(1,Math.min(w*.68,w-rail-16))
+  return {width,cx:Math.max(w/2,rail+8+width/2)}
+}
+
 // Keep the entire lung framed at normal scale. As the reader zooms in,
 // reduce the selected lobe's projected distance from the centre by 1/zoom.
 export function lobeCenter({mid,lobe},zoom){
