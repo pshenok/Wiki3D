@@ -11,7 +11,7 @@ import {digestivePairs} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
-import {jawScene,jawMotion} from './jaw.js'
+import {jawScene,jawMotion,jawTurnWidth} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
@@ -930,13 +930,15 @@ function size(){
      const bar=$('#bar').getBoundingClientRect()
      if(bar.right<box.left+cx){
        const right=$('.tools').getBoundingClientRect().left
-       // In the opening three-quarter view the back of the jaw
-       // projects farther to the right than the front teeth do to the left.
        const jaw=focus==='mandible'||focus==='skull'&&selection
-       cx=(bar.right+right)/2-box.left-(jaw?9:0)
+       const left=jaw?Math.max(bar.right,$('#home').getBoundingClientRect().right):bar.right
+       cx=(left+right)/2-box.left
        cy=H/2
-       const width=right-bar.right-(jaw?28:16)
-       room=Math.min(H*(jaw?.80:.86),width*(height+.008)/(span+.008))
+       // Use the same scale through a full turn, including rear views.
+       if(jaw)frame.turnWidth??=jawTurnWidth(items,frame.mid)
+       const width=right-left-(jaw?10:16)
+       const extent=jaw?Math.max(span+.008,frame.turnWidth):span+.008
+       room=Math.min(H*(jaw?.80:.86),width*(height+.008)/extent)
      }else{
        cy=Math.min(cy,bar.top-box.top-room/2-6)
        // On short phones, clear Rotate below the brainstem and leave

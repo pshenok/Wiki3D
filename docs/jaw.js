@@ -1,6 +1,20 @@
 import {subdivide} from './anatomy-surface.js'
 import {jointTarget} from './hinge.js'
 
+// A jaw hinge can reach either side of the screen during a turn.
+// Measure only the triangles in this view. The isolated lower jaw
+// shares a vertex buffer with parts that are hidden.
+export function jawTurnWidth(parts,mid){
+  let squared=0
+  for(const {vertices:v,indices} of parts){
+    for(const index of indices){
+      const i=index*7
+      squared=Math.max(squared,(v[i]-mid[0])**2+(v[i+2]-mid[2])**2)
+    }
+  }
+  return 2*Math.sqrt(squared)
+}
+
 // Approximate joint axis between the condyles of the source mandible.
 // Illustrate the combined pivot and glide described by NIDCR (page 2).
 // https://www.nidcr.nih.gov/sites/default/files/2022-02/tmj-disorders-archived.pdf

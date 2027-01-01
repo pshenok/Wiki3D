@@ -230,8 +230,13 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawInset,jointRadius,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawTurnWidth,jawMotion,jawInset,jointRadius,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+// The rear corner sweeps a wider arc than the front teeth. Ignore
+// the unused vertex even when it lies outside the visible arch.
+const arch=[1,1,3,0,0,0,0,4,3,6,0,0,0,0,12,0,0,0,0,0,0]
+assert.equal(jawTurnWidth([{vertices:arch,indices:[0,1]}],[1,0,2]),10)
+assert.equal(jawTurnWidth([{vertices:arch,indices:[0]}],[1,0,2]),2)
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
 assert.deepEqual(jawPose(1),restPose)
