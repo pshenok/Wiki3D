@@ -191,7 +191,7 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
-    if(wholeModel){
+    if(wholeModel||number){
       // A lesson can move the ring between several parts of one article.
       // Measure the caption again only when the selected part changes.
       const name=diagram?.locatorText||A[focus].name
@@ -202,6 +202,10 @@ export async function mount({$,openPart,icon,setPressed}){
       }
       locatePart(point,section,world.targets[focus],camera)
       locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
+    }else if(locatorText){
+      // End the numbered close-up when the counting activity stops.
+      locatorText=''
+      locator.select('')
     }
     space.classList.remove("pending")
     if(show&&!focus)place()

@@ -565,7 +565,7 @@ export function create(){
         if(previous===current)return
         previous=current
         if(counting)seen.add(current)
-        draw.locatorText=counting?'Arm '+(current+1)+' of '+buttons.length:''
+        draw.locatorText=counting?'Arm '+(current+1):''
         const complete=seen.size===buttons.length
         const progress=complete?'All 8 seen!':'Seen '+seen.size+' of '+buttons.length
         if(!counting||number.textContent!==progress)number.textContent=counting?progress:''
