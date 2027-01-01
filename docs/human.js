@@ -62,7 +62,8 @@ const demonstrations=[
     return {items,marker,move:eggPoint}
   }},
   {...jawMotion,articles:['mandible','skull'],guide:viewer=>jawMotion.guide(viewer,sex),
-    target:(point,zoom)=>jawMotion.target(point,zoom,sex),
+    target:(point,zoom)=>jawMotion.target(point,zoom,sex,
+      mobile.matches&&!compactLandscape.matches?H:undefined,cy,baseScale),
     scene:()=>jawScene(sceneParts('skeleton','skull',false,sex))},
   {...digestion,articles:['small','colon'],scene:()=>digestiveScene($('#viewer'),sceneParts)},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(

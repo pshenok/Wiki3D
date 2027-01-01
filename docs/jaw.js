@@ -106,9 +106,16 @@ const focusJoint=pivot=>jointTarget([0,(pivot.y+jawPose(.5,pivot).y)/2,mid[2]])
 const standardTarget=focusJoint(standard),femaleTarget=focusJoint(female)
 export const jawMotion={
   guide:jawGuide,name:'jaw',label:'Move jaw',mid,yaw:-1.16,
-  target(point,zoom,sex){
+  target(point,zoom,sex,portraitHeight,cy,baseScale){
     const target=sex==='female'?femaleTarget:standardTarget
-    return target.call(this,point,zoom)
+    const center=target.call(this,point,zoom)
+    // At high zoom the chin leaves the screen. Centre the joint between
+    // the 45 px tool row and the 57 px guide bar on short phones.
+    if(zoom>1&&portraitHeight<234){
+      const shift=(portraitHeight/2-6-cy)*Math.min(1,(zoom-1)/3)
+      center[1]+=shift/(baseScale*zoom)
+    }
+    return center
   },
   scale:(w,h,mobile)=>Math.min(w/.31,h*(mobile?2.52:2.78)),
   // Leave room below the open chin for the guide bar. Use a single
@@ -194,6 +201,11 @@ export function chinTrackOpacity(x,y,shift,w,h){
   return Math.min(guideOpacity(x,y,w,h,0,8),guideOpacity(x+shift,y,w,h,6,12))
 }
 
+export function jointRadius(scale,portraitHeight=Infinity){
+  // Leave room for the full glide on both sides of the midpoint.
+  return Math.max(9,Math.min(.012*scale,portraitHeight/2-56-.002*scale))
+}
+
 // Track the near condyle in profile. Fade the marker as the
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex){
@@ -251,7 +263,7 @@ function jawGuide(viewer,sex){
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
-    draw(project,scale,{progress,rot,w,h,compactLandscape}){
+    draw(project,scale,{progress,rot,w,h,mobile,compactLandscape}){
       const side=rot[6]
       const opacity=Math.min(1,Math.max(0,(Math.abs(side)-.45)*4))
       group.setAttribute('opacity',opacity)
@@ -264,7 +276,7 @@ function jawGuide(viewer,sex){
       marker.setAttribute('opacity',facing*Math.max(opacity,Math.min(1,rot[8]*2)))
       if(!opacity)return
       const x=Math.sign(side)*.045,pose=jawPose(progress,pivot)
-      const radius=Math.max(9,.012*scale)
+      const radius=jointRadius(scale,mobile&&!compactLandscape?h:undefined)
       const start=project([x,pivot.y,pivot.z]),now=project([x,pose.y,pose.z])
       const sign=Math.sign(side)
       const {factor,dx,dy,aboveBar}=jawInset(w,h,scale,sign,compactLandscape)

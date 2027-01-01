@@ -230,7 +230,7 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawInset,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawMotion,jawInset,jointRadius,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
@@ -241,6 +241,19 @@ assert.equal(jawMotion.target(null,1),jawMotion.mid)
 for(const sex of ['male','female']){
   const pivot=sex==='female'?{y:1.586,z:0}:undefined
   const poses=[jawPose(0,pivot),jawPose(.5,pivot)]
+  // The horizontal tools and Guides leave only 73 px at 320 × 440.
+  for(const h of [175,176,194,218,233]){
+    const cy=jawMotion.fitChin(.437*h,320,h,h-57)
+    const scale=jawMotion.scale(320,h,true)
+    for(const zoom of [1,2,3,4,5,6]){
+      const center=jawMotion.target(null,zoom,sex,h,cy,scale)
+      const radius=jointRadius(scale*zoom,h)+2
+      for(const pose of poses){
+        const y=cy+(center[1]-pose.y)*scale*zoom
+        assert.ok(y-radius>45&&y+radius<h-57)
+      }
+    }
+  }
   for(const [w,h] of [[320,234],[320,267],[390,361]]){
     for(const zoom of [1,2,4,6]){
       const center=jawMotion.target(null,zoom,sex)
