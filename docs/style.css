@@ -798,6 +798,15 @@ header #bodyReference{margin:0 auto;flex:none}
   #article .anatomy-detail:has([data-detail=jaws]) + #bodyReference{padding:1px;margin-top:2px}
   #article .anatomy-motion:has(~ .anatomy-detail [data-detail=jaws])>div:first-child button{min-height:40px}
   #article .anatomy-detail:has([data-detail=jaws]) button,#article .anatomy-detail:has([data-detail=jaws]) + #bodyReference button{outline-offset:0}
+  /* Share the toolbar with the title so the pacing buttons fit below
+     the caption and Step stays in place when the jaw lesson opens. */
+  #article:has([data-detail=jaws]) .cat{width:40px}
+  #article:has([data-detail=jaws]) .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article:has([data-detail=jaws]) .latin{display:none}
+  #article:has([data-detail=jaws]) h2[tabindex]{display:block;position:sticky;top:0;z-index:3;width:fit-content;margin:-40px 0 0 38px;line-height:40px}
+  #article:has([data-detail=jaws]) .anatomy-motion{margin-top:0}
+  .jaw-lesson .anatomy-motion input{height:28px}
+  .jaw-lesson .anatomy-motion button{min-height:40px}
 }
 @media(min-width:711px){
   header:has(#bodyReference:not([hidden])) #search{padding-inline:8px;gap:5px}
