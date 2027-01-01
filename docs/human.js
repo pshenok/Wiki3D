@@ -928,14 +928,15 @@ function size(){
    }else if(mobile.matches&&!inBody&&!demo?.active&&(focus==='skull'||focus==='brain')){
      const box=space.getBoundingClientRect()
      const bar=$('#bar').getBoundingClientRect()
-     if(focus==='brain'&&bar.right<box.left+cx){
+     if(bar.right<box.left+cx){
        const right=$('.tools').getBoundingClientRect().left
-       cx=(bar.right+right)/2-box.left
+       // In the opening three-quarter view the back of the jaw
+       // projects farther to the right than the front teeth do to the left.
+       const jaw=focus==='skull'&&selection
+       cx=(bar.right+right)/2-box.left-(jaw?9:0)
        cy=H/2
-       // The cerebellum is much wider than it is tall. Limit the
-       // vertical fit by the available width between both toolbars.
-       const width=right-bar.right-16
-       room=Math.min(H*.86,width*(height+.008)/(span+.008))
+       const width=right-bar.right-(jaw?28:16)
+       room=Math.min(H*(jaw?.80:.86),width*(height+.008)/(span+.008))
      }else{
        cy=Math.min(cy,bar.top-box.top-room/2-6)
        // On short phones, clear Rotate below the brainstem and leave
