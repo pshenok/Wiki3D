@@ -188,8 +188,8 @@ export function ringInsetSize(w,h,mobile,rightInset){
 export function ringInsetPosition(w,h,mobile,rightInset,x){
   const size=ringInsetSize(w,h,mobile,rightInset)
   const gutter=mobile?0:w*.0335+56
-  const compact=mobile&&!rightInset&&w>=320&&h>=170&&h<190
-  const preferred=compact?52:Math.max(w*.21,gutter+47*size)
+  const compact=mobile&&!rightInset&&w>=300&&h>=165&&h<190
+  const preferred=compact?Math.min(52,w*.155):Math.max(w*.21,gutter+47*size)
   const cx=rightInset?w-47*size:Math.min(preferred,x-78*size)
   const cy=compact?91:h*(rightInset?.35:.47)
   const fits=(h>=190||compact)&&(rightInset?cx-x>72*size:cx>gutter+45*size)
