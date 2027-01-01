@@ -513,6 +513,19 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article .anatomy-motion[data-motion=digestion] input{height:30px}
   #article .anatomy-motion[data-motion=digestion] p{min-height:2lh}
 }
+/* Share the toolbar with the heading on short phones. The article
+   below the lesson keeps its own heading and Latin name. */
+@container motion-article (min-width:260px) and (max-height:180px){
+  #article:has([data-motion=digestion]) .cat{width:40px}
+  #article:has([data-motion=digestion]) .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article .latin:has(+ [data-motion=digestion]){display:none}
+  #article h2[tabindex]:has(~ [data-motion=digestion]){
+    display:flex;align-items:center;position:sticky;top:0;z-index:3;
+    width:calc(100% - 160px);min-height:40px;margin:-40px 0 0 35px;
+    font-size:16px;line-height:18px;
+  }
+  .anatomy-motion[data-motion=digestion] button{min-height:clamp(39px,50cqh - 35px,44px)}
+}
 /* Both intestine names can wrap onto a second line in landscape.
    Keep the organ title and the full row of playback controls in view. */
 @container motion-article (max-width:260px) and (max-height:260px){
