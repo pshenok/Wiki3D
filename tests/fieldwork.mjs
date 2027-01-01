@@ -347,6 +347,16 @@ for(const s of [-1,1]){
   assert.deepEqual(openings,openings.slice().reverse())
 }
 const orbits=satellites(),canal=lock(),wave=sound()
+// Compare the same horizontal waterline at each step, even on the next cycle.
+for(const aspect of [.7,2]){
+  const initial=canal.view('',aspect)
+  assert.equal(initial.yaw,0)
+  for(let step=1;step<=16;step++){
+    canal.update(step*canal.interval)
+    assert.deepEqual(canal.view('',aspect),initial)
+  }
+}
+canal.update(0)
 const [upper,lower,middle]=canal.targets.water.children
 const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')

@@ -532,7 +532,8 @@ function passageGuide(parent,span){
 }
 
 export function create(){
-  const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
+  // Keep the canal banks level and stationary while the chamber fills.
+  const w=exhibit([0,0.106,0,10.28,5.3,0,.39],{sway:0})
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
   // The gate camera only sees the upper pair. Skip the lower gate holds
