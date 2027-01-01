@@ -501,6 +501,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article h2[tabindex]:has(+ [data-motion=circulation]){text-transform:capitalize;font-size:17px}
   #article h2:has(+ [data-motion=circulation]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/* Leave the upper intestinal bends clear as the camera follows food. */
+@media(orientation:portrait) and (max-width:420px){
+  .reading:has(.food-marker) #home{left:6px;padding-inline:8px}
+  .reading:has(.food-marker) #home .icon{display:none}
+}
 /* Keep Step in place before and during the food journey. */
 @container motion-article (max-height:215px){
   #article:has([data-motion=digestion]) .eyebrow{display:none}
