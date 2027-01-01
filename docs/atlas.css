@@ -51,6 +51,12 @@ h1{max-width:6.4em;text-wrap:balance}
   #article:has(.swing-trips) h2[tabindex]{display:inline-block;font-size:18px;margin-right:7px}
   #article .latin:has(+ .swing-trips){display:inline}
 }
+/* Fit the full rack between playback and zoom during the race. */
+@media(min-width:320px) and (orientation:portrait) and (min-height:440px) and (max-height:600px){
+  #stage.scene.reading:has(.swing-trips.compare-all) #space{top:48px;left:64px;right:52px;bottom:calc(var(--sheet) + 6px)}
+  #stage.scene.reading:has(.swing-trips.compare-all) #bar{left:8px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 10px)}
+  #stage.scene.reading:has(.swing-trips.compare-all) #bar button{flex-direction:column;gap:2px;padding:0;width:48px;height:48px;font-size:12px}
+}
 /* Keep the trip counts aligned as they gain digits on a split screen. */
 @media(max-width:460px) and (orientation:landscape){
   .reading #article:has(.swing-trips){padding-inline:9px}
