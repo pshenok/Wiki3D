@@ -17,6 +17,26 @@ const lobes={
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
+// Measure the widest turn once per close-up. A fixed envelope prevents
+// the camera from sliding sideways as the vertebrae rotate.
+export function spineTurnRadius(parts,mid){
+  let max=0
+  for(const {vertices:v} of parts){
+    for(let i=0;i<v.length;i+=7){
+      const dx=v[i]-mid[0],dz=v[i+2]-mid[2]
+      max=Math.max(max,dx*dx+dz*dz)
+    }
+  }
+  return Math.sqrt(max)
+}
+
+export function fitSpineTurn(width,rail,radius,scale){
+  const room=width-rail-12
+  if(room<=0||!radius)return {cx:width/2,scale}
+  scale=Math.min(scale,room/(2*radius))
+  return {cx:Math.max(width/2,rail+6+radius*scale),scale}
+}
+
 // In body, the translucent ribs and skin should not intercept a tap.
 // On a phone a vertebra may be only a few pixels wide. Prefer a direct
 // hit, then try nearby points without guessing between two regions.

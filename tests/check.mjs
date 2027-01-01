@@ -1,4 +1,4 @@
-import {sharedSpineCloseup,spineAt} from '../docs/anatomy-detail.js'
+import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
 import {wristScene} from '../docs/wrist.js'
@@ -1519,6 +1519,11 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
     assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
+  const radius=spineTurnRadius([{vertices:[1,0,2,0,0,0,0,4,8,6,0,0,0,0]}],[1,0,2])
+  assert.equal(radius,5)
+  assert.deepEqual(fitSpineTurn(167,45,radius,11),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(167,45,radius,14),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(250,45,radius,11),{cx:125,scale:11})
   const neck={...triangle('spine',0,.003),name:'spine_cervical'}
   const thoracic={...triangle('spine',0,.003),name:'spine_thoracic'}
   for(let i=0;i<thoracic.vertices.length;i+=7)thoracic.vertices[i]+=.008

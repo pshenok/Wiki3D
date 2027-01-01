@@ -1,5 +1,5 @@
 import {spineSideCaption} from './locator.js'
-import {sharedSpineCloseup,spineAt} from './anatomy-detail.js'
+import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
@@ -854,6 +854,14 @@ function size(){
      const end=$('#bar').getBoundingClientRect().top-top-(inBody?12:7)
      if(end>start){
        baseScale=Math.min(baseScale,(end-start)/sy)
+       if(!inBody&&selection&&compactLandscape.matches){
+         frame.turnRadius??=spineTurnRadius(items,frame.mid)
+         const rail=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+         const fit=fitSpineTurn(W,rail,frame.turnRadius,baseScale)
+         baseScale=fit.scale
+         cx=fit.cx
+         plotWidth=Math.ceil(2*cx)
+       }
        const half=baseScale*sy/2
        cy=clamp(cy,start+half,end-half)
      }
