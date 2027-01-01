@@ -569,6 +569,15 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])
   assert.deepEqual(oxygenDirection([306,148],layout,dock),[1,0])
   assert.deepEqual(oxygenDirection([220,34],layout,dock),[1,0])
+  const short={...layout,w:320,h:175,controlTop:119}
+  const guides=[{left:103,right:217,top:119,bottom:163}]
+  for(const x of [57,65,78,95]){
+    const point=[x,147]
+    const [dx,dy]=carbonLabelOffset(point,short,dock,guides)
+    assert.ok(x+dx>=21&&dx<=-30&&dy<=-35)
+    assert.deepEqual(oxygenDirection(point,short,dock,guides),[-1,0])
+  }
+  assert.deepEqual(carbonLabelOffset([78,101],short,dock,guides),[46,-35])
   const phone={...layout,h:361}
   const bars=[{left:12,right:120,top:12,bottom:48},{left:138,right:252,top:305,bottom:349}]
   for(const y of [0,3,11,350,358,361]){

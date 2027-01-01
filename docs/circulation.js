@@ -203,6 +203,13 @@ export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,co
     y-49<dock.bottom&&y+7>dock.top){
    return [dock.left/2-x,-52]
  }
+ // When the hand is panned beside Guides the diagonal arrow can
+ // disappear behind the bar even while its CO₂ label is still visible.
+ // Keep both gases to the left, with enough room for the oxygen sweep.
+ if(mobile&&!compactLandscape&&x>=51&&y>=70&&y<=h-12&&overlays.some(box=>
+    box.left>x&&box.left<x+47&&y<box.bottom+11&&y>box.top+14)){
+   return [-Math.min(40,x-21),-42]
+ }
  const tools=mobile&&!compactLandscape&&y<210?56:0
  const dx=x+67>w-tools?-1:1
  const underHome=overview&&x+dx*46-21<overview.right&&y-49<overview.bottom
