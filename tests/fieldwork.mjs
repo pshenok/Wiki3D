@@ -381,7 +381,15 @@ for(const i of [1,2]){
   close(poses[1][i],poses[3][i])
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
-// The challenge must hide the answer in the gate pose, even at equal levels.
+// Both stage panels have four stops. The quiz has only three answers.
+for(const stages of [waterStages,gateStages]){
+  const n=stages.length
+  assert.equal(gateChoiceKey(0,'ArrowLeft',n),3)
+  assert.equal(gateChoiceKey(3,'ArrowRight',n),0)
+  assert.equal(gateChoiceKey(1,'End',n),3)
+  assert.equal(gateChoiceKey(2,'Home',n),0)
+  assert.equal(gateChoiceKey(2,'Tab',n),undefined)
+}
 for(const i of [0,1,2]){
   assert.equal(gateChoiceKey(i,'Home'),0)
   assert.equal(gateChoiceKey(i,'End'),2)
@@ -389,6 +397,7 @@ for(const i of [0,1,2]){
   assert.equal(gateChoiceKey(i,'ArrowRight'),[1,2,0][i])
   for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(gateChoiceKey(i,key),undefined)
 }
+// The challenge must hide the answer in the gate pose, even at equal levels.
 const closedPose=gateQuestions.map(t=>{
   canal.update(t,'water')
   assert.ok(canal.status(t)<4)

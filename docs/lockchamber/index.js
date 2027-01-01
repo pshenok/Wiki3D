@@ -90,13 +90,27 @@ function draftComparison(panel,measure){
     if(note.textContent!==text)note.textContent=text
   }
 }
-// Moving between answers leaves the water and the last hint in place.
-// Only Enter, Space or a click should submit a guess.
-export function gateChoiceKey(index,key){
+export function gateChoiceKey(index,key,count=3){
   if(key==='Home')return 0
-  if(key==='End')return 2
-  if(key==='ArrowLeft')return (index+2)%3
-  if(key==='ArrowRight')return (index+1)%3
+  if(key==='End')return count-1
+  if(key==='ArrowLeft')return (index+count-1)%count
+  if(key==='ArrowRight')return (index+1)%count
+}
+
+// Stage controls preview the selected pose immediately. Quiz answers
+// wait for Enter, Space or a click so browsing never submits a guess.
+function bindGateKeys(group,choices,select){
+  group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+  group.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const index=[...choices].indexOf(e.target)
+    if(index<0)return
+    const target=gateChoiceKey(index,e.key,choices.length)
+    if(target===undefined)return
+    e.preventDefault()
+    choices[target].focus()
+    if(select)choices[target].click()
+  }
 }
 
 // Stop before either pair swings, so an open gate never gives away the answer.
@@ -371,16 +385,7 @@ function gateChallenge(panel,controls,caption,refresh){
     panel.scrollIntoView({block:'nearest'})
   }
   next.onclick=()=>show((round+1)%gateQuestions.length)
-  group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
-  group.onkeydown=e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
-    const index=[...choices].indexOf(e.target)
-    if(index<0)return
-    const target=gateChoiceKey(index,e.key)
-    if(target===undefined)return
-    e.preventDefault()
-    choices[target].focus()
-  }
+  bindGateKeys(group,choices,false)
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
     const correct=button.textContent===answer
@@ -451,6 +456,7 @@ function levelComparison(article,id,refresh,measure){
     controls.append(button)
     return button
   })
+  bindGateKeys(controls,buttons,true)
   const challenge=id==='water'?gateChallenge(panel,controls,caption,refresh):null
   article.querySelector('.latin').after(panel)
   let previous
