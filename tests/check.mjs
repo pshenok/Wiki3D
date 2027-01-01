@@ -374,6 +374,14 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   }
   assert.equal(flowGuide(.25,narrow,167,272,true,0,120),null)
   assert.equal(flowGuide(.25,p=>[108,p===airway[0]?35:80],167,272,true,0,115),null)
+  // At 780 × 320 the article leaves 410 px and the tools take 65 px.
+  // Keep the full diaphragm guide on the right throughout the breath.
+  for(const phase of [0,.25,.5,.75]){
+    const project=([x,y])=>[196+406*x,640-406*y]
+    const dome=domeGuide(phase,project,410,272,false,65)
+    assert.ok(dome.edge>=dome.x+30&&dome.edge+87<=410)
+    assert.equal(dome.direction,phase===.25?'↓':phase===.75?'↑':'')
+  }
   // In landscape, place both labels on the side without zoom controls.
   for(const w of [250,295,333,395]){
     const landscape=([x,y])=>[w/2+400*x,630-400*y]

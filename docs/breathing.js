@@ -335,7 +335,10 @@ export function domeGuide(phase,project,width,height,split=false,left=0){
  const [x,y]=project(domePoint(expansion(phase)))
  const [,rest]=project(domePoint(0))
  // In split view the zoom buttons occupy the left margin.
- let edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
+ // Wider phones can still have too little space between the dome and
+ // the zoom buttons. Put the caption on the free side of the viewer.
+ const right=split||(left>0&&x>=left+8&&x-left<104+30&&width-x>=87+30)
+ let edge=right?Math.min(width-87,project([.16,1.257,.080])[0]):
    Math.max(left+104,project([-.16,1.257,.080])[0])
  // On narrow phones retain the moving dot and the resting line even
  // when the text would cover the lungs. Keep the arrow off the toolbar.
@@ -344,7 +347,7 @@ export function domeGuide(phase,project,width,height,split=false,left=0){
    if(x<54||y>height-72)return null
    edge=Math.min(width-23,x+54)
  }
- if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
+ if((right?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
  // Lift the reference label when the two lines approach each other.
  // Leave the windpipe caption clear on shallow landscape views.
  const lift=Math.max(0,21-(y-rest))
@@ -363,6 +366,7 @@ function diaphragmMarker(space){
    guide.hidden=!point
    if(!point)return
    const {x,y,rest,edge}=point
+   guide.classList.toggle('right',edge>x)
    guide.classList.toggle('compact',point.compact)
    guide.style.transform='translate('+Math.min(edge,x)+'px,'+y+'px)'
    guide.style.width=Math.abs(x-edge)+'px'
