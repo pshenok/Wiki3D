@@ -494,6 +494,20 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
   .anatomy-motion>div:last-child button:first-child{flex:1.6}
 }
+/* Fit the ankle angle, explanation and pacing controls together.
+   Reserve the same toolbar space before Step starts the lesson. */
+@container motion-article (min-width:260px) and (max-height:240px){
+  #article:has([data-motion=ankle]) :is(.eyebrow,.latin){display:none}
+  #article:has([data-motion=ankle]) .cat{width:40px}
+  #article:has([data-motion=ankle]) .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article:has([data-motion=ankle]) h2[tabindex]{display:block;position:sticky;top:0;z-index:3;width:fit-content;margin:-40px 0 0 34px;font-size:clamp(15px,5.7cqw,18px);line-height:40px}
+}
+@container motion-article (min-width:260px) and (max-height:205px){
+  .anatomy-motion[data-motion=ankle]{margin-top:0}
+  .anatomy-motion[data-motion=ankle] input{height:32px;margin-block:0}
+  #article .anatomy-motion[data-motion=ankle] p{min-height:2lh}
+  .anatomy-motion[data-motion=ankle] button{min-height:40px;outline-offset:-2px}
+}
 /* Keep the joint close-up clear of the controls in narrow viewers. */
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
   .reading #bar:has(#motionGuides:not([hidden])){width:max-content}
