@@ -970,7 +970,7 @@ for(const [w,h] of [[320,176],[320,194],[320,212],[320,234],[320,258],[390,361],
 }
 // On narrow landscape phones both names stay above the loops even
 // when the descending colon passes the lower edge of the label area.
-for(const w of [166,167,177,187]){
+for(const w of [166,167,177,187,250,295,347,395]){
   const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
   const scale=digestion.scale(layout.w,layout.h)
   const project=([x,y])=>[w/2+x*scale,136+(1.16-y)*scale]
@@ -994,7 +994,8 @@ for(const w of [166,167,177,187]){
   }
   assert.equal(bowelLabel(project,61,layout,scale*2,94,100),null)
   assert.equal(bowelLabel(project,61,layout,scale,-1,100),null)
-  assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100),null)
+  assert.equal(bowelLabel(project,61,layout,scale,w+1,100),null)
+  if(w===187)assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100).tx,184)
 }
 // The moving bite stays connected to a stationary lens across screen sizes.
 for(const [w,h] of [[167,272],[187,272],[320,194],[390,362],[396,518],[804,724]]){

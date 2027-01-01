@@ -432,9 +432,9 @@ export function bowelLabel(project,width,layout,scale,x,y){
     return {tx,ty,side:1}
   }
   const tx=w-width-5,ty=top-39
-  // The caption is above the entire route. On a split phone screen
-  // its left edge can safely extend over the outermost bend.
-  if(tx>=right+26||tx<right-14||ty-16<(overview?.bottom??43)+7||ty+16>h-47)return null
+  // Anchor the lens above the loops even when the name alone would
+  // fit beside the bite. The caption can overlap the bend horizontally.
+  if(tx<right-14||ty-16<(overview?.bottom??43)+7||ty+16>h-47)return null
   return {tx,ty,side:1}
 }
 // The four flecks inside the bite can be just two pixels wide on a phone.
