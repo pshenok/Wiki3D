@@ -107,7 +107,6 @@ export function create(){
       summary.textContent=playing?'':(tenth/10).toFixed(1)+' seconds. Completed round trips. '+
         'Short '+short+', middle '+middle+', long '+long+'. '
       previousStop=stop
-      if(previousView!==shown)panel.classList.toggle('compare-all',!shown)
       previousView=shown
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(stop===stops[i])))
       hint.textContent=stepHint(stop)??(shown?
