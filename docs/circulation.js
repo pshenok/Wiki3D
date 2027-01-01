@@ -205,10 +205,18 @@ export function carbonLabelOffset([x,y],{w,h,mobile,compactLandscape,overview,co
  }
  // When the hand is panned beside Guides the diagonal arrow can
  // disappear behind the bar even while its CO₂ label is still visible.
- // Keep both gases to the left, with enough room for the oxygen sweep.
- if(mobile&&!compactLandscape&&x>=51&&y>=70&&y<=h-12&&overlays.some(box=>
-    box.left>x&&box.left<x+47&&y<box.bottom+11&&y>box.top+14)){
-   return [-Math.min(40,x-21),-42]
+ if(mobile&&!compactLandscape&&y>=70&&y<=h-12){
+   for(const box of overlays){
+     if(y<=box.top+14||y>=box.bottom+11)continue
+     if(x>=51&&box.left>x&&box.left<x+47)return [-Math.min(40,x-21),-42]
+     // On the right, use the space below Reset if the label fits.
+     // Otherwise steepen the arrow so it clears the corner of Guides.
+     const gap=x-box.right
+     if(gap>0&&gap<47&&dock&&y>=dock.bottom+11){
+       if(y>=dock.bottom+49&&x+67<=w)return [46,-35]
+       return [-Math.min(28,gap),-54]
+     }
+   }
  }
  const tools=mobile&&!compactLandscape&&y<210?56:0
  const dx=x+67>w-tools?-1:1
