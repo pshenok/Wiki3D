@@ -335,15 +335,22 @@ export function domeGuide(phase,project,width,height,split=false,left=0){
  const [x,y]=project(domePoint(expansion(phase)))
  const [,rest]=project(domePoint(0))
  // In split view the zoom buttons occupy the left margin.
- const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
+ let edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
    Math.max(left+104,project([-.16,1.257,.080])[0])
+ // On narrow phones retain the moving dot and the resting line even
+ // when the text would cover the lungs. Keep the arrow off the toolbar.
+ const compact=split&&width<250&&edge-x<30
+ if(compact){
+   if(x<54||y>height-72)return null
+   edge=Math.min(width-23,x+54)
+ }
  if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
  // Lift the reference label when the two lines approach each other.
  // Leave the windpipe caption clear on shallow landscape views.
  const lift=Math.max(0,21-(y-rest))
  const wind=flowGuide(phase,project,width,height,split,left)
- const restLabel=y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
- return {x,y,rest,edge,lift,restLabel,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+ const restLabel=!compact&&y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
+ return {x,y,rest,edge,lift,restLabel,compact,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
 }
 function diaphragmMarker(space){
  const guide=document.createElement('div')
@@ -356,6 +363,7 @@ function diaphragmMarker(space){
    guide.hidden=!point
    if(!point)return
    const {x,y,rest,edge}=point
+   guide.classList.toggle('compact',point.compact)
    guide.style.transform='translate('+Math.min(edge,x)+'px,'+y+'px)'
    guide.style.width=Math.abs(x-edge)+'px'
    guide.lastElementChild.style.top=(rest-y-2)+'px'

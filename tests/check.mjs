@@ -373,6 +373,19 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
       assert.equal(wind.text,windpipe(phase).text)
     }
   }
+  for(const w of [167,187,208]){
+    const project=([x,y])=>[w/2+22+400*x,640-400*y]
+    const inhale=domeGuide(.25,project,w,272,true)
+    const exhale=domeGuide(.75,project,w,272,true)
+    assert.ok(inhale.compact&&!inhale.restLabel)
+    assert.ok(inhale.edge<=w-23&&inhale.edge>=inhale.x+30)
+    assert.equal(inhale.direction,'↓')
+    assert.equal(exhale.direction,'↑')
+    assert.ok(Math.abs(inhale.y-exhale.y)<1e-8)
+    assert.equal(domeGuide(.5,project,w,272,true).direction,'')
+    assert.equal(domeGuide(.25,()=>[40,130],w,272,true),null)
+    assert.equal(domeGuide(.25,()=>[98,212],w,272,true),null)
+  }
   const guide=phase=>domeGuide(phase,front,400,340)
   const start=guide(0),low=guide(.5)
   assert.equal(start.restLabel,false)

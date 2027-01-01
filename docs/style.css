@@ -716,6 +716,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .windpipe-guide span,.dome-guide span{right:auto;left:100%;padding:0 0 0 4px;font-size:12px}
   .windpipe-guide.above::before{display:none}
   .windpipe-guide.above span{left:0;top:0;transform:translateY(-50%);width:100%;text-align:center;white-space:normal;line-height:15px;padding:0}
+  .dome-guide.compact>span{font-size:0;top:-13px}
+  .dome-guide.compact b{font-size:19px;line-height:22px}
   .dome-guide::after{right:auto;left:-4px}
 }
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
