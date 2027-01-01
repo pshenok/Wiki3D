@@ -825,6 +825,18 @@ function size(){
    baseScale=Math.min(baseScale,(controlTop-20)/height)
    cy=Math.min(cy,controlTop-7-baseScale*height/2)
  }
+ // On narrow split screens Overview covers the arch. In portrait
+ // the arch fits beside Overview but the lower end can slip behind Rotate.
+ if(focus==='aorta'&&!inBody&&!demo?.active&&mobile.matches){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const top=home.right-area.left+baseScale*frame.size[0]/2>cx?home.bottom-area.top+6:6
+   const bottom=$('#bar').getBoundingClientRect().top-area.top-6
+   if(bottom>top){
+     const height=frame.size[1]+.008
+     baseScale=Math.min(baseScale,(bottom-top)/height)
+     cy=clamp(cy,top+height*baseScale/2,bottom-height*baseScale/2)
+   }
+ }
  // Keep a 27 cm window between the toolbars at 1× on short phones.
  // Use the same framing for the heart wall and coronary branches.
  if(inBody&&focus==='heart'&&mobile.matches){
