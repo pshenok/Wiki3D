@@ -1378,8 +1378,10 @@ function locateVessel(side,from,pinned=false){
    limit()
    // Stepping preserves the chosen angle. A pinned route also needs
    // room for its label, so check the view again after the pan.
-   if(!pinned)return
+   // A single beat can finish inside the draw loop. Apply the pan
+   // before projecting the final arrow and rendering that frame.
    camera()
+   if(!pinned)return
  }
  if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)

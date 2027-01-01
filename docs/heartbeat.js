@@ -343,7 +343,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     tick(time,running,project,rot,viewport){
       if(running&&previous!==undefined){
         phase=advanceBeat(phase,time-previous,slow,once)
-        if(once&&phase===1)pause()
+        // Finish on the same vessel as Step, even if playback started
+        // with the aorta filling the entire view.
+        if(once&&phase===1)seek(phase)
       }
       previous=running&&playing?time:undefined
       const frame=beatFrame(phase,playing)
