@@ -156,13 +156,15 @@ export function vesselZoomOrigin(side,project,rot,w,h){
 
 // When Step changes the example vessel, compensate for magnification
 // so zooming back out restores the original view of the heart.
-export function vesselStepPan(from,to,project,rot,zoom,origin){
+export function vesselStepPan(from,to,project,rot,zoom,origin,offset=[0,0]){
   if(zoom<=1||from===to)return [0,0]
   // A first step after zooming the whole heart starts at its centre.
   const a=from?vesselArrow(from,flowFrame(true,.5),true,project,rot)?.centre:origin
   const b=vesselArrow(to,flowFrame(true,.5),true,project,rot)
   if(!a||!b)return [0,0]
-  return a.map((v,i)=>(v-b.centre[i])*(1-1/zoom))
+  // Playback can stop on a different vessel after the reader has panned.
+  // Remove the remaining offset at 1× when starting from the whole view.
+  return a.map((v,i)=>(v-b.centre[i])*(1-1/zoom)-(from?0:offset[i]/zoom))
 }
 
 // Keep the text still while the arrow travels. Leave room for the camera
@@ -289,15 +291,16 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   single.onclick=()=>start(false,singleBeatStart(phase,playing?1:0))
   play.onclick=()=>{
     if(phase===1)once=false
-    playing=!playing
+    if(playing)return seek(phase)
+    playing=true
     update()
   }
   speed.onclick=()=>{slow=!slow;update()}
   // Seeking pauses the current lesson. Only playing past its end
   // switches a single beat to a loop.
   function seek(next){
-    if(!selected&&(!studying||!playing)){
-      const from=beatGuide('',beatFrame(phase).out,studying,false)
+    if(!selected){
+      const from=beatGuide('',beatFrame(phase).out,studying&&!playing,false)
       const to=beatGuide('',beatFrame(next).out,true,false)
       if(from!==to)locate(to,from)
     }

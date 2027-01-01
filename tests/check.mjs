@@ -1213,6 +1213,11 @@ for(const side of ['Right','Left']){
   const firstOrigin=vesselZoomOrigin(side,first,front,320,267)
   assert.equal(firstOrigin.length,2)
   origin.forEach((v,i)=>assert.ok(Math.abs(firstOrigin[i]-v)<1e-8))
+  // A pause during playback may find the previous vessel far off screen.
+  const offset=[164,230]
+  const panned=p=>whole(p).map((v,i)=>v+offset[i])
+  const pausePan=vesselStepPan('',side,panned,front,5,pivot,offset)
+  pausePan.forEach((v,i)=>assert.ok(Math.abs(v+offset[i]-firstPan[i])<1e-8))
   for(const phase of [0,.2,.4,.7,1]){
     const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
     assert.ok(x>0&&x<320&&y>0&&y<267)
