@@ -879,11 +879,11 @@ function size(){
  let lungWidth
  if(fitLungs||breath?.active&&compactLandscape.matches){
    const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
-   if(fitLungs){
-     const fit=lungViewport(W,edge)
-     cx=fit.cx
-     lungWidth=fit.width
-   }else cx+=clamp(edge+8-W*.16,0,W*.09)
+   // Keep the same centre at full inhale. The longer breathing scene
+   // already fits vertically and needs its scale for the airway arrows.
+   const fit=lungViewport(W,edge)
+   cx=fit.cx
+   lungWidth=fit.width
  }
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
