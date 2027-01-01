@@ -130,7 +130,11 @@ h1{max-width:6.4em;text-wrap:balance}
  [data-section=solar] .marker:not(.leader) span{padding:3px 4px}
 }
 /* Keep the cut edge clear of Play on short portrait screens. */
-@media(orientation:portrait) and (min-width:320px) and (min-height:420px) and (max-height:600px){
+@media(orientation:portrait) and (min-width:300px) and (min-height:420px) and (max-height:600px){
+  @media(max-width:319px){
+    .reading:has(.enamel-views:not([hidden])) #home{left:6px;padding-inline:8px}
+    .reading:has(.enamel-views:not([hidden])) #home .icon{display:none}
+  }
   #stage.scene.reading:has(.enamel-views:not([hidden])) #space{top:40px;bottom:calc(var(--sheet) + 4px);left:60px;right:48px}
   .reading:has(.enamel-views:not([hidden])) #bar{left:5px;transform:none;bottom:calc(var(--sheet) + 7px)}
   .reading:has(.enamel-views:not([hidden])) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
