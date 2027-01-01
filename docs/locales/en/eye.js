@@ -22,7 +22,7 @@ export const articles={
   },
   nerve:{
     name:'Optic nerve',subtitle:'A connection to the brain',
-    body:'Press Step to move the blue-green ring along the optic nerve. The ring marks an electrical signal moving through bundles of nerve fibers. The model slows the journey down.\n\nThe retina converts light into electrical signals. The optic nerve carries those signals toward the brain, where they help build the picture you see.',
+    body:'Press Step to move the ring.\n\nThe blue-green ring marks an electrical signal moving through bundles of nerve fibers in the optic nerve. The model slows the journey down.\n\nThe retina converts light into electrical signals. The optic nerve carries those signals toward the brain, where they help build the picture you see.',
     source:'Cleveland Clinic · Optic Nerve',url:'https://my.clevelandclinic.org/health/body/22261-optic-nerve',related:['retina','sclera']
   },
   sclera:{
