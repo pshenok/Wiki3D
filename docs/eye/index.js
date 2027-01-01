@@ -48,6 +48,7 @@ const nerveStage=t=>Math.floor(progress(t))%3
 const travel=t=>Math.max(0,(progress(t)%1-.45)/.55)
 // Ease the signal into and out of each reading hold. The light rays
 // keep their own timing. Reserve 50 and 100 for the new captions.
+const transmitting=t=>status(t)>4||status(t)===4&&travel(t)>0
 const signalTravel=t=>(1-cos(PI*travel(t)))/2
 export function signalPercent(t){
   const stage=nerveStage(t)
@@ -147,6 +148,7 @@ function articleDiagram(article,id,refresh){
     return (time,shown,playing)=>{
       currentTime=time
       if(panel.hidden!==!shown)panel.hidden=!shown
+      panel.toggleAttribute('data-transmitting',!shown&&transmitting(time))
       if(!shown)return
       const text=captions[nerveStage(time)]
       const percent=signalPercent(time)
@@ -375,7 +377,7 @@ export function create(){
     const close=id==='nerve'
     const stage=close?nerveStage(t):status(t)-4
     const u=signalTravel(t)
-    signal.visible=close||(!id&&(stage>0||stage===0&&travel(t)>0))
+    signal.visible=close||(!id&&transmitting(t))
     if(!signal.visible)return
     // Keep the first whole-eye stop between the sclera and the label pin.
     const start=.085,middle=.37

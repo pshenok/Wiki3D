@@ -164,14 +164,18 @@ h1{max-width:6.4em;text-wrap:balance}
   .reading #article:has(.signal-control:not([hidden])){padding-inline:8px}
 }
 /* Give the moving signal the full height between the playback and zoom
-   controls. Whole eye keeps its original space for the locator caption. */
+   controls. Reserve a strip above the whole eye for the locator caption. */
 @media(min-width:320px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
-  #stage.scene.reading:has(.signal-control:not([hidden])) #space{top:18px;bottom:calc(var(--sheet) + 6px);left:60px;right:48px}
-  .reading:has(.signal-control:not([hidden])) #home{left:6px;top:5px;padding-inline:8px}
-  .reading:has(.signal-control:not([hidden])) #home .icon{display:none}
-  .reading:has(.signal-control:not([hidden])) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 7px)}
-  .reading:has(.signal-control:not([hidden])) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
+  #stage.scene.reading:has(.signal-control) #space{top:18px;bottom:calc(var(--sheet) + 6px);left:60px;right:48px}
+  #stage.scene.reading:has(.signal-control[hidden]) #space{top:42px}
+  .reading:has(.signal-control) #home{left:6px;top:5px;padding-inline:8px}
+  .reading:has(.signal-control) #home .icon{display:none}
+  .reading:has(.signal-control) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 7px)}
+  .reading:has(.signal-control) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
 }
+/* Keep the leader, but let the moving cyan band cross the nerve
+   without passing behind the gold locator ring. */
+.reading:has(.signal-control[data-transmitting]) .locator :is(circle,use){display:none}
 /* Keep the explanation in view when comparing two eye settings. */
 @media(orientation:portrait) and (max-height:600px){
   #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}
