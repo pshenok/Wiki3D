@@ -18,6 +18,12 @@ function project(item, view, w, h, dst, depthOnly=false) {
   const hover = item.hover || 0, pulse = item.pulse || 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
+  // Match the WebGL ivory mix once per skull layer. Keep the original
+  // colors for hover highlights and explicitly painted landmarks.
+  const ivory=bone&&item.cutaway&&!item.paintedBone&&(item.key==='skull'||item.key==='mandible')
+  const baseRed=ivory?red+.42*(.94-red):red
+  const baseGreen=ivory?green+.42*(.88-green):green
+  const baseBlue=ivory?blue+.42*(.75-blue):blue
   for (let i=0; i<v.length; i+=7) {
     const px=v[i], py=v[i+1], pz=v[i+2]
     const x=px*(wide+pulse)-ox, y=py*(tall+pulse)-oy, z=pz*(wide+pulse)-oz
@@ -39,7 +45,7 @@ function project(item, view, w, h, dst, depthOnly=false) {
     const spec=pow4(sat(-.436*nx+.515*ny+.737*nz))
     const glint=pow4(sat(.781*nx+.39*ny+.488*nz))
     const peak=pow4(spec), gleam=pow4(glint)
-    let a=opacity, r=red, g=green, b=blue
+    let a=opacity, r=baseRed, g=baseGreen, b=baseBlue
     if (kind===8) {
       const face=step(-.02,.055,pz)*(1-step(1.59,1.643,py))
       const shine=peak+.65*gleam, light=sat(.18+L), shadow=.35+.65*ao

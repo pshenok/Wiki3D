@@ -2149,6 +2149,17 @@ console.log('Subject and progress filters OK')
   engine.draw([shell],view)
   assert.ok(frame[3]>0&&frame[3]<255)
   assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  // The shell shares the WebGL bone tint without altering coverage
+  // or the lesson's explicitly painted landmarks.
+  for(const moving of [false,true]){
+    engine.draw([shell],view,moving)
+    const ivory=frame
+    engine.draw([{...shell,paintedBone:true}],view,moving)
+    assert.ok(ivory[0]>frame[0]&&ivory[2]<frame[2])
+    assert.equal(ivory[3],frame[3])
+    engine.draw([{...shell,key:'mandible'}],view,moving)
+    assert.deepEqual(frame,ivory)
+  }
   // Exercise the actual depth comparison at the female skull overlap.
   // A shallow intersection should look like a shell just in front of
   // the brain. A deeper one must remain hidden, even during rotation.
