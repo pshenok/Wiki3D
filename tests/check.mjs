@@ -769,6 +769,12 @@ for(const [w,h,tx,ty,left,mobile] of [
   assert.equal(ureterInset(tag,left,{...layout,zoom:2}),null)
   assert.equal(ureterInset({tx,ty:h-40},left,layout),null)
 }
+// The wide landscape layout puts Rotate and In body below the cutaway.
+for(const barTop of [226,245]){
+  const tag={tx:264,ty:125}
+  const {y,scale}=ureterInset(tag,false,{w:410,h:272,mobile:false,zoom:1,barTop})
+  assert.ok(scale>=1&&y+33*scale<=barTop-6)
+}
 // Keep the wave visible to the left of the label on short phones.
 for(const h of [175,193]){
   const layout={w:320,h,mobile:true,zoom:1}

@@ -273,10 +273,10 @@ export function ureterWave(progress){
 
 // Use the free space beneath the name. Reserve room for both squeeze
 // arrows and keep the whole cutaway above the lower controls.
-export function ureterInset(tag,left,{w,h,zoom,mobile}){
+export function ureterInset(tag,left,{w,h,zoom,mobile,barTop=h}){
   if(zoom>1)return null
   const x=tag.tx+(left?-28:28),top=tag.ty+16
-  const bottom=h-(left?58:mobile?44:8)
+  const bottom=Math.min(h-(left?58:mobile?44:8),barTop-6)
   const scale=Math.min(mobile?1.25:1.6,(bottom-top)/66,(Math.min(x,w-x)-2)/16)
   const below=scale>=.75?{x,y:top+33*scale,scale}:null
   // On short portrait phones the cutaway fits beside the word Ureter.

@@ -248,6 +248,7 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
+let urinaryBarTop
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
@@ -593,7 +594,7 @@ function sync(){
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
-     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom,topTools:compactLandscape.matches&&innerWidth>=460}),
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom,barTop:urinaryBarTop,topTools:compactLandscape.matches&&innerWidth>=460}),
      (dx,dy)=>{
        cam.dx+=dx
        cam.dy+=dy
@@ -763,6 +764,7 @@ function size(){
    cy=H*(mobile.matches?.437:.46)
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
+   if(selection==='urinary')urinaryBarTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    if(urinary)room=H*(mobile.matches?.67:.76)
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
      const top=space.getBoundingClientRect().top
