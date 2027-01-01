@@ -855,6 +855,19 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   const [a,b]=foodPoint(stage.at)
   const screen=([x,y])=>[83+(x-a)*1300,142+(b-y)*1300]
   const phone={w:320,h:175,mobile:true,overview:{right:120,bottom:48}}
+  // Follow the first turn at high zoom. The original release passes
+  // under Guides before the next regular release begins.
+  const [turnX,turnY]=foodPoint(.71)
+  const turn=([x,y])=>[160+(x-turnX)*756,64+(turnY-y)*756]
+  const early=absorption(stage,.71,1,756)
+  assert.equal(early.length,1)
+  assert.equal(absorptionVisibility(...turn(early[0].point),phone),0)
+  const bend=closeWaterDrop(stage,.71,turn,1,phone,early)
+  const [bx,by]=turn(bend.point)
+  assert.equal(bend.opacity,1)
+  assert.equal(absorptionVisibility(bx+bend.dx,by+bend.dy,phone),1)
+  assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,h:350},early),null)
+  assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,compactLandscape:true},early),null)
   const portrait=([x,y])=>[160+(x-a)*756,64+(b-y)*756]
   const particles=absorption(stage,stage.at,1,756)
   const [px,py]=portrait(particles[1].point)

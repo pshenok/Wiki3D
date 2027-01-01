@@ -211,9 +211,9 @@ export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
 // release point behind the camera controls or the edge of the viewer.
 export function absorptionVisibility(x,y,{w,h,compactLandscape,mobile,overview}){
   if(!compactLandscape){
-    if(!mobile||!overview)return 1
-    const gap=Math.max(x-overview.right,y-overview.bottom)
-    return Math.max(0,Math.min(1,(gap-3)/8))
+    if(!mobile)return 1
+    const gap=overview?Math.max(x-overview.right,y-overview.bottom):Infinity
+    return Math.max(0,Math.min(1,(gap-3)/8,(h-60-y)/8,y/10))
   }
   const clearance=Math.min(x-railClearance,w-10-x,y-10,h-47-y)
   return Math.max(0,Math.min(1,1+clearance/6))
@@ -250,7 +250,17 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
 export function closeWaterDrop(stage,progress,xy,facing,layout,particles){
   if(stage.key!=='colon'||facing<=.8)return null
   const span=stage.end-stage.from
-  const age=((progress-stage.from)/span-.335)/(releases[2]-.335)
+  const t=(progress-stage.from)/span
+  // On a short phone the first release moves below Guides as the camera
+  // climbs the colon. Show a drop leaving the next visible stretch.
+  if(layout?.mobile&&!layout.compactLandscape&&t>.155&&t<.32){
+    const [,y]=xy(foodPoint(stage.from+span*releases[0]))
+    const age=(t-.155)/.165
+    const opacity=Math.min(1,(facing-.8)*10,(y-layout.h+68)/8,age*6,(1-age)*5)
+    if(opacity<=0)return null
+    return {point:foodPoint(stage.from+span*.155),dx:-42*age,dy:-12*age,opacity}
+  }
+  const age=(t-.335)/(releases[2]-.335)
   if(age<=0||age>=1)return null
   const [prior,y]=xy(foodPoint(stage.from+span*releases[1]))
   let hidden=(railClearance-prior)/12
