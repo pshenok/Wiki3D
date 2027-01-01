@@ -386,10 +386,10 @@ export function flowGuide(phase,project,width,height,split=false,left=0,homeRigh
  const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
  // On short portrait screens the diaphragm caption is already
  // just below Overview. Use the gap to the right of the windpipe.
- if(!split&&height<190&&span>=20&&top[1]>=10&&bottom[1]<=60){
-   const mid=(top[0]+bottom[0])/2
-   if(mid>homeRight+12&&mid+96<=width-52){
-     return {left:mid+12,y:(top[1]+bottom[1])/2,width:18,text,lift:0,right:true}
+ const mid=(top[0]+bottom[0])/2
+ if(!split&&(height<190||lift&&mid<155)&&span>=20&&top[1]>=10&&bottom[1]<=70){
+   if(mid>homeRight+12&&mid+94<=width-52){
+     return {left:mid+12,y:(top[1]+bottom[1])/2,width:16,text,lift:0,right:true}
    }
  }
  if(span<20||lift>26||split&&lift)return null

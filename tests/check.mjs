@@ -343,6 +343,11 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
     assert.equal(tag.y,25)
   }
   assert.equal(flowGuide(.25,upright,300,166,false,0,145),null)
+  // A slightly taller viewport still has too little space to angle
+  // the leader over the resting diaphragm caption on a 300px phone.
+  const narrowTube=p=>p===airway[0]?[151.4,38]:[153,68]
+  assert.ok(flowGuide(.25,narrowTube,300,257,false,0,81).right)
+  assert.equal(flowGuide(.25,narrowTube,290,257,false,0,81),null)
   const cropped=p=>p===airway[0]?[150,-12]:p===airway[1]?[170,54]:[84,21]
   for(const phase of [0,.25,.5,.75]){
     const tag=flowGuide(phase,cropped,320,267)
