@@ -925,14 +925,14 @@ function size(){
        room=Math.min(room,end-start)
        cy=clamp(cy,start+room/2,end-room/2)
      }
-   }else if(mobile.matches&&!inBody&&!demo?.active&&(focus==='skull'||focus==='brain')){
+   }else if(mobile.matches&&!demo?.active&&stage.classList.contains('head-study')){
      const box=space.getBoundingClientRect()
      const bar=$('#bar').getBoundingClientRect()
      if(bar.right<box.left+cx){
        const right=$('.tools').getBoundingClientRect().left
        // In the opening three-quarter view the back of the jaw
        // projects farther to the right than the front teeth do to the left.
-       const jaw=focus==='skull'&&selection
+       const jaw=focus==='mandible'||focus==='skull'&&selection
        cx=(bar.right+right)/2-box.left-(jaw?9:0)
        cy=H/2
        const width=right-bar.right-(jaw?28:16)
