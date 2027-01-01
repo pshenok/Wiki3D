@@ -282,19 +282,18 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
   const {rope,load}=pulley.targets
   const start=load.position.y,grip=rope.userData.anchor[1]
   const views=['load','moving','rope'].map(id=>pulley.view(id))
-  // Project the full cargo and grip into the close-up's square safe area.
+  // Project the cargo and grip in Load and the full assembly in Rope.
   // Both must stay clear of the frame while the slider moves.
   const handle=rope.children.find(child=>child.isGroup)
-  const {center,span,yaw,pitch}=views[0]
-  const origin=new Vector3(...center)
-  const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw))
-  const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
-  function checkFrame(object){
+  function checkFrame(object,{center,span,yaw,pitch},aspect=1){
+    const origin=new Vector3(...center)
+    const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw))
+    const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
     const {min,max}=new Box3().setFromObject(object)
     for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
       const corner=new Vector3(x,y,z).sub(origin)
       assert.ok(Math.abs(corner.dot(right))<span*.48)
-      assert.ok(Math.abs(corner.dot(up))<span*.48)
+      assert.ok(Math.abs(corner.dot(up))<span*.48/aspect)
     }
   }
   pulley.update(pullTime(4))
@@ -303,8 +302,9 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
   for(let i=0;i<=20;i++){
     const pull=i/5,t=pullTime(pull)
     pulley.update(t)
-    checkFrame(handle)
-    checkFrame(load)
+    checkFrame(handle,views[0])
+    checkFrame(load,views[0])
+    for(const aspect of [.55,.8,1])checkFrame(pulley.root,pulley.view('rope',aspect),aspect)
     assert.ok(Math.abs(pullAt(t)-pull)<tolerance)
     assert.ok(Math.abs(grip-rope.userData.anchor[1]-unit*pull)<tolerance)
     assert.ok(Math.abs(load.position.y-start-unit*pull/2)<tolerance)
