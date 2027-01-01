@@ -164,6 +164,18 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container spine-article (max-width:265px){
   .anatomy-detail{display:grid;grid-template-columns:1fr 1fr}
 }
+/* Keep the explanation beside the highlighted vertebrae on short screens. */
+@media(orientation:landscape) and (max-height:390px){
+  @container spine-article (min-width:240px){
+    #article .anatomy-detail ~ .lead{margin-top:8px;font-size:16px;line-height:1.35}
+  }
+  @container spine-article (240px <= width <= 265px){
+    #article .latin{white-space:nowrap}
+    .anatomy-detail{grid-template-columns:42px repeat(3,1fr);gap:2px}
+    .anatomy-detail button:focus-visible{outline-offset:0}
+    .anatomy-detail button{font-size:13px}
+  }
+}
 @container spine-article (max-height:260px){
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article h2[tabindex]{display:inline-block;font-size:21px;margin:2px 6px 2px 0}
