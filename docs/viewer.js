@@ -312,7 +312,7 @@ export async function mount({$,openPart,icon,setPressed}){
     cam=(!next&&before)?before:initial()
     if(!next)before=null
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
-      if(restart){playing=false;last=0;time=position}
+      if(restart){playing=false;last=0;time=position;reframeSelection()}
       buttons()
     },({yaw,pitch,zoom=1,center})=>{
       // Compare the same instant from a different angle, even mid-step.
@@ -375,6 +375,11 @@ export async function mount({$,openPart,icon,setPressed}){
     cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
+  }
+  function reframeSelection(){
+    // A prior drag or off-center pinch can move the selected claw outside
+    // the canvas. Reapply its framing only for an explicit choice or Step.
+    if(cam.center&&diagram?.frameCenter)cam.x=cam.y=0
   }
   function constrain(){
     cam.x=clamp(cam.x,-width*.45*cam.zoom,width*.45*cam.zoom)
@@ -449,6 +454,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.innerHTML=icon('Step')+'<span>'+ui.discover.step+'</span>'
     $('#spin').after(step)
     step.onclick=()=>{
+      reframeSelection()
       playing=false
       last=0
       time=world.nextStep?.(time,wholeModel?'':focus,focus)??
