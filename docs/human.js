@@ -889,9 +889,10 @@ function size(){
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
    }
-   // Fit each digestive pair between the zoom rail and the article.
+   // Keep the stomach outlet and paired organs clear of the zoom rail.
+   const fitDigestive=!inBody&&!demo?.active&&(focus==='stomach'||digestivePairs.has(focus))
    // Shift only as far as necessary, keeping wider layouts centred.
-   if(compactLandscape.matches&&!inBody&&!demo?.active&&digestivePairs.has(focus)){
+   if(compactLandscape.matches&&fitDigestive){
      const area=space.getBoundingClientRect()
      const left=$('.tools').getBoundingClientRect().right-area.left+6
      const top=$('#home').getBoundingClientRect().bottom-area.top+6
@@ -906,7 +907,7 @@ function size(){
      }
    }
    // Leave space for the duct and the lowest loops above Rotate.
-   if(digestivePairs.has(focus)&&!inBody&&!demo?.active&&mobile.matches&&!compactLandscape.matches&&H<280){
+   if(fitDigestive&&mobile.matches&&!compactLandscape.matches&&H<280){
      const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-9
      room=Math.min(room,Math.max(1,bottom-16))
      cy=Math.min(cy,bottom-room/2)
