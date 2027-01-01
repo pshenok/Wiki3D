@@ -18,6 +18,15 @@ export function grip(phase){
   return {index:Math.floor(t+.35)%4,lift,pressure}
 }
 
+// Only move the article in response to a stage selection, never during playback.
+export function revealDiagram(article,figure){
+  const panel=article.getBoundingClientRect()
+  const bounds=figure.getBoundingClientRect()
+  const top=article.querySelector('.article-controls').getBoundingClientRect().bottom
+  const overflow=bounds.bottom-panel.bottom
+  if(overflow>0 && bounds.top>top) article.scrollTop+=Math.min(overflow+4,bounds.top-top)
+}
+
 export function gripDiagram(article,pauseAt){
   const figure=document.createElement('figure')
   figure.className='grip'
@@ -52,12 +61,7 @@ export function gripDiagram(article,pauseAt){
     button.textContent=name
     button.onclick=()=>{
       pauseAt(i)
-      // Reveal the pressure arrows on short screens only on explicit selection.
-      const panel=article.getBoundingClientRect()
-      const bounds=figure.getBoundingClientRect()
-      const top=article.querySelector('.article-controls').getBoundingClientRect().bottom
-      const overflow=bounds.bottom-panel.bottom
-      if(overflow>0 && bounds.top>top) article.scrollTop+=Math.min(overflow+4,bounds.top-top)
+      revealDiagram(article,figure)
     }
     controls.append(button)
     return button

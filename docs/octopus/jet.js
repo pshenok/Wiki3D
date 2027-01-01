@@ -1,3 +1,5 @@
+import {revealDiagram} from './grip.js'
+
 // Side view of the mantle cavity. Exaggerate its change in width for
 // readability while keeping the funnel and the head fixed.
 export function jetDiagram(article,pauseAt){
@@ -41,8 +43,12 @@ export function jetDiagram(article,pauseAt){
   const [header,svg]=figure.children
   const [controls,caption]=header.children
   const [refill,squeeze]=controls.children
-  refill.onclick=()=>pauseAt(false)
-  squeeze.onclick=()=>pauseAt(true)
+  function select(out){
+    pauseAt(out)
+    revealDiagram(article,figure)
+  }
+  refill.onclick=()=>select(false)
+  squeeze.onclick=()=>select(true)
   const [,water,wall]=svg.children
   const [jet,intake,outLabel,inLabel]=Array.from(svg.children).slice(-4)
   let last
@@ -51,7 +57,7 @@ export function jetDiagram(article,pauseAt){
     if(out!==last){
       refill.setAttribute('aria-pressed',String(!out))
       squeeze.setAttribute('aria-pressed',String(out))
-      caption.textContent=out?'Water jets out. The push on the octopus goes the other way.':'The mantle widens. Water enters around the head.'
+      caption.textContent=out?'Water jets out and pushes the octopus the other way.':'The mantle widens. Water enters around the head.'
       outLabel.setAttribute('opacity',out?1:0)
       inLabel.setAttribute('opacity',out?0:1)
       last=out
