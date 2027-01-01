@@ -868,6 +868,21 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   assert.equal(absorptionVisibility(bx+bend.dx,by+bend.dy,phone),1)
   assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,h:350},early),null)
   assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,compactLandscape:true},early),null)
+  // At the last bend both earlier drops can be above the canvas.
+  // Scrubbing in either direction should reveal the same release site.
+  for(const progress of [.85,.86,.87,.88,.85]){
+    const [cx,cy]=foodPoint(progress)
+    const follow=([x,y])=>[160+(x-cx)*756,64+(cy-y)*756]
+    const active=absorption(stage,progress,1,756)
+    assert.ok(active.length>0&&active.length<3)
+    assert.ok(active.every(p=>follow(p.point)[1]<0))
+    const last=closeWaterDrop(stage,progress,follow,1,phone,active)
+    assert.deepEqual(last.point,foodPoint(stage.from+.735*(stage.end-stage.from)))
+    const [lx,ly]=follow(last.point)
+    assert.ok(last.opacity>.9&&last.dx<0)
+    assert.equal(absorptionVisibility(lx+last.dx,ly+last.dy,phone),1)
+    assert.equal(closeWaterDrop(stage,progress,()=>[160,64],1,phone,active),null)
+  }
   const portrait=([x,y])=>[160+(x-a)*756,64+(b-y)*756]
   const particles=absorption(stage,stage.at,1,756)
   const [px,py]=portrait(particles[1].point)

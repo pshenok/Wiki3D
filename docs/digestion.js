@@ -244,21 +244,28 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
   }
   return particles
 }
-// At high zoom the camera follows the bite past the first two water
-// releases. Show one more drop on the visible bend when the earlier
-// release slides behind the zoom rail. It fades before the next pair.
+// When zoom carries a release behind the controls, crossfade to a
+// nearby point on the visible colon. Keep the origin fixed during travel.
 export function closeWaterDrop(stage,progress,xy,facing,layout,particles){
   if(stage.key!=='colon'||facing<=.8)return null
   const span=stage.end-stage.from
   const t=(progress-stage.from)/span
-  // On a short phone the first release moves below Guides as the camera
-  // climbs the colon. Show a drop leaving the next visible stretch.
-  if(layout?.mobile&&!layout.compactLandscape&&t>.155&&t<.32){
-    const [,y]=xy(foodPoint(stage.from+span*releases[0]))
-    const age=(t-.155)/.165
-    const opacity=Math.min(1,(facing-.8)*10,(y-layout.h+68)/8,age*6,(1-age)*5)
+  function drop(start,age,hidden,dx,dy){
+    const opacity=Math.min(1,(facing-.8)*10,hidden,age*6,(1-age)*5)
     if(opacity<=0)return null
-    return {point:foodPoint(stage.from+span*.155),dx:-42*age,dy:-12*age,opacity}
+    return {point:foodPoint(stage.from+span*start),dx:dx*age,dy:dy*age,opacity}
+  }
+  if(layout?.mobile&&!layout.compactLandscape){
+    // The first release slips below Guides on the way up. The last
+    // one passes above the viewport as the camera follows food down.
+    if(t>.155&&t<.32){
+      const [,y]=xy(foodPoint(stage.from+span*releases[0]))
+      return drop(.155,(t-.155)/.165,(y-layout.h+68)/8,-42,-12)
+    }
+    if(t>.735&&t<.965){
+      const [,y]=xy(foodPoint(stage.from+span*releases[3]))
+      return drop(.735,(t-.735)/.23,(10-y)/10,-53,12)
+    }
   }
   const age=(t-.335)/(releases[2]-.335)
   if(age<=0||age>=1)return null
@@ -270,9 +277,7 @@ export function closeWaterDrop(stage,progress,xy,facing,layout,particles){
     const [dx,dy]=absorptionOffset(particles[1],prior,y,layout)
     hidden=1-absorptionVisibility(prior+dx,y+dy,layout)
   }
-  const opacity=Math.min(1,(facing-.8)*10,hidden,age*6,(1-age)*5)
-  if(opacity<=0)return null
-  return {point:foodPoint(stage.from+span*.335),dx:18*age,dy:-66*age,opacity}
+  return drop(.335,age,hidden,18,-66)
 }
 // The two lessons use different clocks. Locate the same muscle contraction
 // by the bite's height, then turn the arrows across the projected tube.
