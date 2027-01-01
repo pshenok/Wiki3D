@@ -368,7 +368,7 @@ function diaphragmMarker(space){
 
 // Hold the caption beside the windpipe while the arrows move. At both
 // turning points lung size is momentarily steady and airflow stops.
-export function flowGuide(phase,project,width,height,split=false,left=0){
+export function flowGuide(phase,project,width,height,split=false,left=0,homeRight=width){
  const [top,bottom]=airway.map(project)
  const y=Math.max(split?50:height<210?60:66,(top[1]+bottom[1])/2)
  // When zoom crops the top of the windpipe, keep the words below
@@ -380,8 +380,16 @@ export function flowGuide(phase,project,width,height,split=false,left=0){
  const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
    Math.max(left+104,project([-.16,1.43,0])[0])
  const gap=split?edge-x:x-edge
- if(gap<36||(split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
+ if((split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
  const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ // On a narrow split screen the tube has no space for a side label.
+ // Use the clear strip beside Overview while the windpipe is below it.
+ if(gap<36){
+   if(!split||top[1]<44||width-x<12||width-homeRight<52)return null
+   const room=Math.min(72,width-homeRight-8)
+   const start=Math.max(homeRight+4,Math.min(x-room/2,width-room-4))
+   return {left:start,y:24,width:room,text,lift:0,above:true}
+ }
  return {left:split?x+16:edge,y,width:gap-16,text,lift}
 }
 
@@ -396,6 +404,7 @@ function windpipeMarker(space){
  return point=>{
    line.hidden=!point
    if(!point)return
+   line.classList.toggle('above',!!point.above)
    line.style.transform='translate('+point.left+'px,'+point.y+'px)'
    line.style.width=point.width+'px'
    line.style.setProperty('--slope',Math.atan2(-point.lift,point.width)+'rad')
@@ -421,7 +430,7 @@ export function airflowMarker(space){
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
  let obstacles=[]
  function draw(phase,showBranches,project,front,width,height,bottom,left){
-   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left):null)
+   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left,obstacles[0]?.[2]):null)
    dome(project&&front?domeGuide(phase,project,width,height,split.matches,left):null)
    markers[0](project?airflow(phase,...airway.map(project),20,bottom):null,obstacles,width)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]

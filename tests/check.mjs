@@ -351,6 +351,16 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   const enlarged=domeGuide(.5,magnified,804,724,false,90)
   assert.ok(enlarged.restLabel&&enlarged.edge>=194)
   assert.ok(flowGuide(.25,magnified,804,724,false,90).left>=194)
+  // When there is no room beside the trachea, use the free space
+  // above it without covering Overview or a magnified airway.
+  const narrow=([x,y])=>[108+400*x,650-400*y]
+  for(const phase of [0,.25,.5,.75]){
+    const tag=flowGuide(phase,narrow,167,272,true,0,115)
+    assert.ok(tag.above&&tag.left>=119&&tag.left+tag.width<=163)
+    assert.equal(tag.text,windpipe(phase).text)
+  }
+  assert.equal(flowGuide(.25,narrow,167,272,true,0,120),null)
+  assert.equal(flowGuide(.25,p=>[108,p===airway[0]?35:80],167,272,true,0,115),null)
   // In landscape, place both labels on the side without zoom controls.
   for(const w of [250,295,333,395]){
     const landscape=([x,y])=>[w/2+400*x,630-400*y]

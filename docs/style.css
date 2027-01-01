@@ -713,6 +713,8 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .dome-guide i{position:absolute;left:0;width:100%;border-top:1.5px dashed #ffda91}
 @media(max-width:760px) and (orientation:landscape) and (max-height:510px){
   .windpipe-guide span,.dome-guide span{right:auto;left:100%;padding:0 0 0 4px;font-size:12px}
+  .windpipe-guide.above::before{display:none}
+  .windpipe-guide.above span{left:0;top:0;transform:translateY(-50%);width:100%;text-align:center;white-space:normal;line-height:15px;padding:0}
   .dome-guide::after{right:auto;left:-4px}
 }
 .airflow{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px #07121f)}
