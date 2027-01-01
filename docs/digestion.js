@@ -209,8 +209,12 @@ export function absorptionOffset({dx,dy},x,y,{mobile,w,h,compactLandscape}){
 }
 // Fade the symbol and its arrow together as a close-up carries the
 // release point behind the camera controls or the edge of the viewer.
-export function absorptionVisibility(x,y,{w,h,compactLandscape}){
-  if(!compactLandscape)return 1
+export function absorptionVisibility(x,y,{w,h,compactLandscape,mobile,overview}){
+  if(!compactLandscape){
+    if(!mobile||!overview)return 1
+    const gap=Math.max(x-overview.right,y-overview.bottom)
+    return Math.max(0,Math.min(1,(gap-3)/8))
+  }
   const clearance=Math.min(x-railClearance,w-10-x,y-10,h-47-y)
   return Math.max(0,Math.min(1,1+clearance/6))
 }
@@ -243,13 +247,20 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
 // At high zoom the camera follows the bite past the first two water
 // releases. Show one more drop on the visible bend when the earlier
 // release slides behind the zoom rail. It fades before the next pair.
-export function closeWaterDrop(stage,progress,xy,facing){
+export function closeWaterDrop(stage,progress,xy,facing,layout,particles){
   if(stage.key!=='colon'||facing<=.8)return null
   const span=stage.end-stage.from
   const age=((progress-stage.from)/span-.335)/(releases[2]-.335)
   if(age<=0||age>=1)return null
-  const [prior]=xy(foodPoint(stage.from+span*releases[1]))
-  const opacity=Math.min(1,(facing-.8)*10,(railClearance-prior)/12,age*6,(1-age)*5)
+  const [prior,y]=xy(foodPoint(stage.from+span*releases[1]))
+  let hidden=(railClearance-prior)/12
+  if(layout&&!layout.compactLandscape){
+    // On short portrait screens the previous drop can pass under Overview.
+    // Crossfade to the next bend as that drop leaves the visible area.
+    const [dx,dy]=absorptionOffset(particles[1],prior,y,layout)
+    hidden=1-absorptionVisibility(prior+dx,y+dy,layout)
+  }
+  const opacity=Math.min(1,(facing-.8)*10,hidden,age*6,(1-age)*5)
   if(opacity<=0)return null
   return {point:foodPoint(stage.from+span*.335),dx:18*age,dy:-66*age,opacity}
 }
@@ -585,8 +596,8 @@ function foodGuide(viewer){
     }
     if(transfer.childElementCount){
       const particles=absorption(stage,progress,layout.rot[0],scale)
-      if(layout.compactLandscape){
-        const drop=closeWaterDrop(stage,progress,xy,layout.rot[0])
+      if(layout.mobile||layout.compactLandscape){
+        const drop=closeWaterDrop(stage,progress,xy,layout.rot[0],layout,particles)
         if(drop)particles.push(drop)
       }
       for(const [i,node] of Array.from(transfer.children).entries()){

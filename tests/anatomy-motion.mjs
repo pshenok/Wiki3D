@@ -854,6 +854,16 @@ for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
   const stage=digestion.steps[4]
   const [a,b]=foodPoint(stage.at)
   const screen=([x,y])=>[83+(x-a)*1300,142+(b-y)*1300]
+  const phone={w:320,h:175,mobile:true,overview:{right:120,bottom:48}}
+  const portrait=([x,y])=>[160+(x-a)*756,64+(b-y)*756]
+  const particles=absorption(stage,stage.at,1,756)
+  const [px,py]=portrait(particles[1].point)
+  assert.equal(absorptionVisibility(px+particles[1].dx,py+particles[1].dy,phone),0)
+  const visible=closeWaterDrop(stage,stage.at,portrait,1,phone,particles)
+  const [vx,vy]=portrait(visible.point)
+  assert.equal(visible.opacity,1)
+  assert.equal(absorptionVisibility(vx+visible.dx,vy+visible.dy,phone),1)
+  assert.equal(closeWaterDrop(stage,stage.at,portrait,1,{...phone,overview:null},particles),null)
   const drop=closeWaterDrop(stage,stage.at,screen,1)
   assert.equal(drop.opacity,1)
   const [x,y]=screen(drop.point)
