@@ -143,7 +143,19 @@ export function create(){
     }
     views.append(note)
     article.querySelector('.latin').after(views)
-    const buttons=views.querySelectorAll('button')
+    const buttons=[...views.querySelectorAll('button')]
+    views.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+      const i=buttons.indexOf(e.target)
+      if(i<0)return
+      const last=buttons.length-1
+      const next=e.key==='Home'?0:e.key==='End'?last:
+        e.key==='ArrowLeft'?Math.max(0,i-1):e.key==='ArrowRight'?Math.min(last,i+1):null
+      if(next===null)return
+      e.preventDefault()
+      buttons[next].focus()
+      buttons[next].click()
+    }
     let previous,swinging
     const draw=(t,shown,playing)=>{
       swinging=playing
