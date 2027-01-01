@@ -792,6 +792,23 @@ function size(){
    baseScale=layout.scale
    cx+=layout.shift
  }
+ // In the top view the longest toes extend past the depth midpoint.
+ // Keep them above the Rotate bar without moving the ankle lesson.
+ if(focus==='feet'&&!inBody&&!demo?.active&&mobile.matches&&!compactLandscape.matches){
+   const bounds=space.getBoundingClientRect()
+   const bottom=$('#bar').getBoundingClientRect().top-bounds.top-6
+   if(bottom>0){
+     const depth=articleSize[2]+.008
+     const room=Math.min(baseScale*depth,bottom*.75)
+     baseScale=room/depth
+     cy=Math.min(cy,bottom-room*.60)
+     // The outer heel in the paired view can touch Overview.
+     if(!selection){
+       const edge=$('#home').getBoundingClientRect().right-bounds.left
+       cx+=clamp(edge+room*.50-cx,0,12)
+     }
+   }
+ }
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
