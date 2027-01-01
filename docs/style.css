@@ -517,6 +517,23 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article:has([data-motion=digestion]) h2[tabindex]{font-size:17px}
   #article .anatomy-motion[data-motion=digestion] p{min-height:3lh}
 }
+/* Keep Step under the same finger when Previous appears. The count
+   fits beside Follow food, leaving one row for all three buttons. */
+@media(orientation:landscape) and (max-width:360px){
+  #article:has([data-motion=digestion]){padding-inline:7px}
+  #article:has([data-motion=digestion]) .article-controls{margin-inline:-7px;gap:0}
+  #article:has([data-motion=digestion]) .cat{padding-inline:6px}
+}
+@container motion-article (max-width:198px) and (max-height:280px){
+  [data-motion=digestion] ~ .anatomy-detail{flex-wrap:wrap;gap:2px;padding:1px}
+  [data-motion=digestion] ~ .anatomy-detail button{font-size:13px}
+  .anatomy-motion[data-motion=digestion]{position:relative}
+  .anatomy-motion[data-motion=digestion]>div:first-child span{position:absolute;right:0;bottom:100%;line-height:22px}
+}
+@container motion-article (max-width:160px) and (max-height:280px){
+  [data-motion=digestion]>div:first-child:has([data-lesson-back]:not([hidden])) button:first-child{font-size:0;gap:0}
+  [data-motion=digestion]>div:first-child:has([data-lesson-back]:not([hidden])) button:first-child .icon{display:block}
+}
 /* Reserve the longest food caption so the playback options stay
    under the same fingertip when a new stage begins. */
 @container motion-article (max-width:190px) and (max-height:280px){
