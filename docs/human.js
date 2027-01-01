@@ -889,6 +889,22 @@ function size(){
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
    }
+   // Fit the intestinal loops between the zoom rail and the article.
+   // Shift only as far as necessary, keeping wider layouts centred.
+   if(compactLandscape.matches&&!inBody&&!demo?.active&&digestivePairs.get(focus)?.surface==='intestines'){
+     const area=space.getBoundingClientRect()
+     const left=$('.tools').getBoundingClientRect().right-area.left+6
+     const top=$('#home').getBoundingClientRect().bottom-area.top+6
+     const bottom=$('#bar').getBoundingClientRect().top-area.top-6
+     const width=Math.min(W*.68,W-left-6)
+     if(width>0&&bottom>top){
+       const fit=Math.min(width/(span+.008),Math.min(room,bottom-top)/(height+.008))
+       room=fit*(height+.008)
+       cx=Math.max(cx,left+fit*(span+.008)/2)
+       cy=clamp(cy,top+room/2,bottom-room/2)
+       plotWidth=Math.ceil(2*cx)
+     }
+   }
    // Leave space for the duct and the lowest loops above Rotate.
    if(digestivePairs.has(focus)&&!inBody&&!demo?.active&&mobile.matches&&!compactLandscape.matches&&H<280){
      const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-9
