@@ -114,6 +114,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
     '<button aria-pressed="false" title="Repeat after the last step">Loop</button>'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div>'
+  box.dataset.motion=motion.name
   article.querySelector('.latin').after(box)
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')

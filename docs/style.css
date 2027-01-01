@@ -464,6 +464,17 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 .reading #bar:has(#context[hidden]):has(#motionGuides[hidden]):has(#breathAirways[hidden]) .divider{display:none}
 .reading #bar:has(#context[hidden]):has(#motionGuides[hidden]):has(#breathAirways[hidden]) #spin{width:100%}
 
+/* Share the toolbar with the organ name so the swallowing caption
+   and playback controls stay visible together on short phones. */
+@container motion-article (min-width:260px) and (max-height:205px){
+  #article:has([data-motion=swallowing]) .eyebrow,
+  #article:has([data-motion=swallowing]) .latin{display:none}
+  #article:has([data-motion=swallowing]) .cat{width:40px}
+  #article:has([data-motion=swallowing]) .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article:has([data-motion=swallowing]) h2[tabindex]{display:block;position:sticky;top:0;z-index:3;width:fit-content;margin:-40px 0 0 36px;font-size:17px;line-height:40px}
+  .anatomy-motion[data-motion=swallowing] input{height:28px}
+  .anatomy-motion[data-motion=swallowing] button{min-height:40px;outline-offset:-2px}
+}
 /* Keep the explanation beside the current pose on short phone screens.
    Reserve the same header space before playback so Step stays under the finger. */
 #article:has(.anatomy-motion){container:motion-article / size}
