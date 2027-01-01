@@ -311,7 +311,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   back.onclick=()=>seek(previousBeatStop(phase))
   step.onclick=()=>seek(nextBeatStop(phase))
   function pause(){
-    if(playing){playing=false;update()}
+    if(!playing)return
+    // Pointer down precedes the slider input. Align the current vessel
+    // before a drag can cross into the other half of the beat.
+    if(studying&&!panel.hidden)return seek(phase)
+    playing=false
+    update()
   }
   slider.onpointerdown=pause
   slider.oninput=()=>seek(slider.valueAsNumber/100)
