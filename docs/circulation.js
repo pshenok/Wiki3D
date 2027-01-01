@@ -363,26 +363,21 @@ export function chamberKey(step,{tx,ty,side},{rot,w,h,controlTop=h,overview,dock
  const x=tx+side*26
  const column=step.chamber.startsWith('Right')!==(rot[0]<0)?0:1
  const active=column+(step.chamber.endsWith('ventricle')?2:0)
- // Make valve movement readable where space permits. Shrink in
- // place before moving the diagram to the other side of the caption.
+ // Try the space beside Guides before shrinking the valve diagram.
+ // Keep the key centered under its caption whenever it fits there.
  for(const direction of [1,-1]){
    for(const radius of [36,28,24,18]){
-     if(x-radius<3||x+radius>w-3)continue
      const y=ty+direction*(18+radius)
-     if(y+radius>controlTop||y-radius<(overview?.bottom??0)+4)continue
-     if(dock&&x+radius>dock.left&&x-radius<dock.right&&y+radius>dock.top&&y-radius<dock.bottom)continue
-     if(Math.abs(cell[0]-x)<radius+16&&Math.abs(cell[1]-y)<radius+15)continue
-     return {x,y,active,scale:radius/18}
-   }
- }
- // On very short phones the space beside Guides is still usable.
- // Keep the diagram under its caption, clear of both controls and the cell.
- if(mobile&&!compactLandscape&&bar&&dock){
-   for(const radius of [36,28,24,18]){
-     const y=ty+18+radius
-     const cx=side>0?Math.max(x,bar.right+radius+3):Math.min(x,bar.left-radius-3)
-     if(Math.abs(cx-x)>24||cx-radius<3||cx+radius>w-3||y+radius>h-3)continue
-     if(cx+radius>dock.left-3&&cx-radius<dock.right+3&&y+radius>dock.top&&y-radius<dock.bottom)continue
+     if(y-radius<(overview?.bottom??0)+4)continue
+     let cx=x
+     const gap=y+radius>controlTop?2:0
+     if(gap){
+       if(direction<0||!mobile||compactLandscape||!bar||!dock||y+radius>h-3)continue
+       cx=side>0?Math.max(x,bar.right+radius+gap):Math.min(x,bar.left-radius-gap)
+       if(Math.abs(cx-x)>24)continue
+     }
+     if(cx-radius<3||cx+radius>w-3)continue
+     if(dock&&cx+radius>dock.left-gap&&cx-radius<dock.right+gap&&y+radius>dock.top&&y-radius<dock.bottom)continue
      if(Math.abs(cell[0]-cx)<radius+16&&Math.abs(cell[1]-y)<radius+15)continue
      return {x:cx,y,active,scale:radius/18}
    }

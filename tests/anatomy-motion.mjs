@@ -804,11 +804,11 @@ for(const yaw of [0,Math.PI]){
     }
   }
 }
-// At 320 × 440 neither row fits above Guides. Keep both valve crossings
-// visible beside the bar, with the same position for each pair of chambers.
-for(const yaw of [0,Math.PI]){
-  const bar={left:103,right:217},dock={left:271,right:311,top:12,bottom:126}
-  const layout={w:320,h:175,mobile:true,rot:transform(yaw,0),controlTop:119,overview:{bottom:48},bar,dock}
+// When a short phone gains height, a smaller key may fit above Guides.
+// Keep the larger diagram beside the bar for the entire valve crossing.
+for(const yaw of [0,Math.PI])for(const h of [175,184,194]){
+  const bar={left:102.9375,right:217.0625},dock={left:271,right:311,top:12,bottom:126}
+  const layout={w:320,h,mobile:true,rot:transform(yaw,0),controlTop:h-56,overview:{bottom:48},bar,dock}
   for(const pair of [chambers.slice(0,2),chambers.slice(2)]){
     let previous
     for(const step of pair){
@@ -818,12 +818,14 @@ for(const yaw of [0,Math.PI]){
       const radius=18*key.scale
       // The side without the zoom rail has room for the full-size key.
       assert.equal(radius,label.side<0?36:24)
-      assert.ok(key.x+radius<bar.left||key.x-radius>bar.right)
+      assert.ok(key.y+radius<=layout.controlTop||key.x+radius<bar.left||key.x-radius>bar.right)
       assert.ok(key.x+radius<dock.left&&key.y+radius<layout.h)
       assert.ok(key.y-radius>=label.ty+18)
       previous??=[key.x,key.y]
       assert.deepEqual([key.x,key.y],previous)
-      assert.equal(chamberKey(step,label,{...layout,bar:{left:0,right:320}},point),null)
+      const blocked=chamberKey(step,label,{...layout,bar:{left:0,right:320}},point)
+      if(h===175)assert.equal(blocked,null)
+      else assert.ok(blocked.y+18*blocked.scale<=layout.controlTop)
     }
   }
 }
