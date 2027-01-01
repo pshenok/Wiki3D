@@ -927,13 +927,23 @@ function size(){
      }
    }else if(mobile.matches&&!inBody&&!demo?.active&&(focus==='skull'||focus==='brain')){
      const box=space.getBoundingClientRect()
-     const barTop=$('#bar').getBoundingClientRect().top-box.top
-     cy=Math.min(cy,barTop-room/2-6)
-     // On short phones, clear Rotate below the brainstem and leave
-     // space for Overview beside the forehead without shrinking the brain.
-     if(focus==='brain'&&(!selection||selection==='skull')&&cy-room/2<$('#home').getBoundingClientRect().bottom-box.top){
-       const right=$('.tools').getBoundingClientRect().left-box.left
-       cx+=clamp(right-cx-room/2-8,0,20)
+     const bar=$('#bar').getBoundingClientRect()
+     if(focus==='brain'&&bar.right<box.left+cx){
+       const right=$('.tools').getBoundingClientRect().left
+       cx=(bar.right+right)/2-box.left
+       cy=H/2
+       // The cerebellum is much wider than it is tall. Limit the
+       // vertical fit by the available width between both toolbars.
+       const width=right-bar.right-16
+       room=Math.min(H*.86,width*(height+.008)/(span+.008))
+     }else{
+       cy=Math.min(cy,bar.top-box.top-room/2-6)
+       // On short phones, clear Rotate below the brainstem and leave
+       // space for Overview beside the forehead without shrinking the brain.
+       if(focus==='brain'&&(!selection||selection==='skull')&&cy-room/2<$('#home').getBoundingClientRect().bottom-box.top){
+         const right=$('.tools').getBoundingClientRect().left-box.left
+         cx+=clamp(right-cx-room/2-8,0,20)
+       }
      }
    }
    const urinary=selection==='urinary'&&!inBody
