@@ -174,6 +174,15 @@ function articleDiagram(article,id,refresh){
     group.append(button)
     return button
   })
+  group.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const target=['ArrowLeft','Home'].includes(e.key)?buttons[0]:
+      ['ArrowRight','End'].includes(e.key)?buttons[1]:null
+    if(!target)return
+    e.preventDefault()
+    target.focus()
+    target.click()
+  }
   article.querySelector('.latin').after(panel)
   let previous
   return (time,shown,playing)=>{
