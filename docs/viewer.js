@@ -188,8 +188,8 @@ export async function mount({$,openPart,icon,setPressed}){
     const rails=[[],[]], gap=width<510?41:49
     // In the opening view, keep the two lower labels beneath the
     // transparent wall. Only the dots need to follow the water and boat.
-    const lockGap=section==='lockchamber'&&width<510&&height/2>2.05*zoom+36&&
-      !cam.yaw&&!cam.pitch&&!cam.y&&cam.zoom<=1?2.05*zoom+5:0
+    const lockGap=section==='lockchamber'&&height/2>2.05*zoom+36&&
+      !cam.yaw&&!cam.pitch&&!cam.x&&!cam.y&&cam.zoom<=1?2.05*zoom+5:0
     for(const tag of tags){
       const {target,el}=tag
       const p=point.fromArray(target.userData.anchor||[0,0,0]).applyMatrix4(target.matrixWorld).project(camera)
