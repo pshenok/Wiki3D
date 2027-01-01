@@ -369,6 +369,21 @@ for(const [w,h] of [[167,272],[187,272],[210,350],[250,312],[295,272],[364,442]]
   }
   if(w>=295)assert.equal(shift,0)
 }
+// On short phones the unscaled finger trail must clear Guides even
+// where the hand has reached its minimum display size.
+for(const h of [165,166,184,193,234]){
+  const barTop=h-56,normal=wristMotion.scale(300,h,true)
+  const {scale,cy}=wristMotion.portraitFrame(h*.437,normal,barTop)
+  assert.equal(scale,normal)
+  if(h>=193)assert.ok(Math.abs(cy-h*.437)<1e-6)
+  const view={rot:transform(wristMotion.yaw,0),center:wristMotion.mid}
+  for(let i=0;i<=100;i++){
+    for(const p of tipTrail(wrist,[.278,.733,.093],bend,i/100,15/scale)){
+      assert.ok(project(p,view,scale,150,cy)[1]<=barTop-6)
+    }
+    assert.ok(project(palmAt(i/100),view,scale,150,cy)[1]>56)
+  }
+}
 // At maximum wrist flexion even the arrowhead must clear the rail.
 for(const [w,h] of [[167,272],[187,272],[205,332],[250,312],[295,272],[364,442]]){
   const edge=45

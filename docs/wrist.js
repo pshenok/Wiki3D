@@ -34,6 +34,11 @@ export const wristMotion={
   pose:t=>poseName(bend(t)),
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
+  // If the minimum hand scale leaves too little space for the full
+  // fingertip arc, lift the wrist and its gold starting ring together.
+  portraitFrame(cy,scale,barTop){
+    return {cy:Math.min(cy,barTop-6-15-.137*scale),scale}
+  },
   landscapeFrame(width,height,toolsRight){
     const scale=wristMotion.scale(width,height,true)
     // At full flexion the projected fingertips sweep about 10 cm to
@@ -137,7 +142,7 @@ function wristGuide(viewer){
       // back to the current landmark if zoom crops the flexed pose.
       if(frame.mobile){
         const [fx,fy]=project(flexedPalm)
-        const fits=fy>70&&fy<h-58
+        const fits=fy>(frame.compactLandscape?70:56)&&fy<h-58
         if(close){
           const ty=closePalmLabel(scale,project(wrist)[1],h,fy)
           const anchor=fx+gap
