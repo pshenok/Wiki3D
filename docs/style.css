@@ -534,6 +534,11 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 @media(max-width:760px) and (max-height:510px) and (orientation:landscape){
  .locator span{font-size:12px;padding:4px 7px}
 }
+/* Leave the upper kidney visible beside Overview on narrow phones. */
+@media(max-width:375px) and (orientation:portrait){
+  .reading:has(.urine-flow) #home .icon{display:none}
+  .reading:has(.urine-flow) #home{left:6px;padding-inline:8px}
+}
 #article:has(.urine-flow){container:urinary-article / size}
 @container urinary-article (max-width:268px){
   .urine-flow>div{gap:4px}
