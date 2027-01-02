@@ -262,10 +262,9 @@ export function absorption(stage,progress,facing=1,scale=Infinity){
       15+(limit-15)*(1-((reach-distance)/(reach-15))**((reach-15)/(limit-15)))
     const travel=length/Math.hypot(dx*facing,dy)
     particles.push({
-      // In the inset each nutrient crosses the wall on its own row.
+      // In the inset each nutrient or drop crosses the wall on its own row.
       // Use the same release age so a paused or reversed seek stays aligned.
-      inset:stage.key==='small'?[10-20*age,i%2?7:-7]:
-        [(i%2?1:-1)*(2+9*age),i%2?4:-4],
+      inset:[10-20*age,(i%2?1:-1)*(stage.key==='small'?7:6)],
       point:foodPoint(time),dx:dx*facing*travel,dy:dy*travel,
       opacity:Math.min(1,age*6,(1-age)*5)
     })
@@ -560,11 +559,13 @@ function foodGuide(viewer){
   const wall=document.createElementNS(svg.namespaceURI,'g')
   wall.innerHTML='<path d="M0 -16A16 16 0 0 1 0 16Z" fill="#ab510d"/>'+
     '<path d="M-3 -16H3V16H-3Z" fill="#ffae94"/>'+
-    '<path d="M10 0H-10M-6 -3L-10 0L-6 3" stroke="#ffdc53" stroke-width="2"/>'+
+    '<path d="M10 0H-10M-6 -3L-10 0L-6 3" stroke="#ffdc53" stroke-width="2"/>'
+  const gold=document.createElementNS(svg.namespaceURI,'g')
+  gold.innerHTML=
     '<circle r="3.5" fill="#ffdc53" stroke="#402618" stroke-width="1.2"/>'.repeat(3)
   const water=document.createElementNS(svg.namespaceURI,'g')
   water.innerHTML='<path d="M0 -5Q-7 4 0 4Q7 4 0 -5Z" fill="#51d9ff" stroke="#092036" stroke-width="1.2"/>'.repeat(3)
-  lens.append(wall,water)
+  lens.append(wall,gold,water)
   callout.append(lens)
   const tube=document.createElementNS(svg.namespaceURI,'g')
   tube.innerHTML='<path fill="#311e2a"/><path stroke="#ffac96" stroke-width="3"/>'+
@@ -657,7 +658,7 @@ function foodGuide(viewer){
       for(const [i,node] of Array.from(transfer.children).entries()){
         const particle=particles[i]
         // A replacement drop at high zoom has no separate release in the lens.
-        const dot=stage.key==='small'?wall.children[3+i]:water.children[i]
+        const dot=stage.key==='small'?gold.children[i]:water.children[i]
         dot.setAttribute('opacity',particle?.inset?particle.opacity:0)
         if(particle?.inset)dot.setAttribute('transform','translate('+particle.inset+')')
         if(!particle){
@@ -719,10 +720,16 @@ function foodGuide(viewer){
     lens.setAttribute('display',center?'inline':'none')
     if(center){
       lens.setAttribute('transform','translate('+center+') scale('+(layout.mobile?1:1.6)+')')
-      water.setAttribute('display',stage.key==='colon'?'inline':'none')
-      wall.setAttribute('display',nutrients?'inline':'none')
-      lens.children[2].setAttribute('display',nutrients?'none':'inline')
-      lens.children[1].setAttribute('fill',nutrients?'#172c43':mix.fill??'#da7509')
+      const drops=stage.key==='colon',absorbing=nutrients||drops
+      water.setAttribute('display',drops?'inline':'none')
+      gold.setAttribute('display',nutrients?'inline':'none')
+      wall.setAttribute('display',absorbing?'inline':'none')
+      if(absorbing){
+        wall.children[0].setAttribute('fill',drops?mix.fill:'#ab510d')
+        wall.children[2].setAttribute('stroke',drops?'#51d9ff':'#ffdc53')
+      }
+      lens.children[2].setAttribute('display',absorbing?'none':'inline')
+      lens.children[1].setAttribute('fill',absorbing?'#172c43':'#da7509')
       const fadeIn=nutrients||stage.key==='colon'?(progress-stage.from)*60:mix.contrast
       lens.setAttribute('opacity',Math.min(1,fadeIn,(stage.end-progress)*60))
     }
