@@ -21,6 +21,90 @@ export function biteTime(percent,interval){
   return interval*(1+Math.asin(2*percent/100-1)/Math.PI)
 }
 
+export function toeKey(index,key){
+  if(key==='ArrowRight')return (index+1)%3
+  if(key==='ArrowLeft')return (index+2)%3
+  if(key==='Home')return 0
+  if(key==='End')return 2
+}
+
+// Draw inward from both side claws, then hold the completed comparison.
+// Pausing, stepping and answering always show the full measuring line.
+export function showReach(guide,elapsed,playing){
+  const mesh=guide.children[0].geometry
+  const pairs=playing?Math.min(4,1+Math.floor(Math.max(0,elapsed)/.18)):4
+  const hidden=(4-pairs)*2*guide.userData.dashSize
+  mesh.setDrawRange(0,mesh.index.count-hidden)
+}
+
+const toeSides=14,padSteps=30,clawSteps=8
+const padFold=(top,v)=>Math.max(0,top)*sin(9*Math.PI*v)**4
+
+// The batch retains the ring order of each pad and claw. Store relief
+// as a neutral multiplier so the counting colors keep the same folds.
+function shadeFoot(mesh,pad){
+  const {geometry,material}=mesh
+  const steps=pad?padSteps:clawSteps
+  const color=new T.BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3)
+  for(let i=0;i<color.count;i++){
+    const v=(i%(steps+1))/steps
+    const angle=TAU*(Math.floor(i/(steps+1))%toeSides)/toeSides
+    const top=cos(angle)
+    // Lift the tapered ends against the dark background while keeping
+    // the shadow where each claw meets its pad.
+    const value=pad
+      ?(1-.35*padFold(top,v))*(.68+.32*Math.min(1,3*v))*(1-.38*v**12)
+      :(.42+1.52*v**.7+3*v*v)*(1+.18*sin(5*angle)*(1-v))
+    color.setXYZ(i,value,value,value)
+  }
+  geometry.setAttribute('color',color)
+  material.vertexColors=true
+  material.userData.literalRGB=true
+}
+
+// The near leg is built first. Matching pads and claws share batches,
+// while each thigh and ankle is a separate mesh. Limit both drawing and
+// ray hits to the same triangles without duplicating the foot geometry.
+export function focusFoot(legs,close){
+  for(const {geometry:g,name} of legs.children){
+    const count=name==='hind limb'
+      ?(g.attributes.position.getZ(0)<0?g.index.count:0)
+      :g.index.count/2
+    g.setDrawRange(0,close?count:Infinity)
+  }
+}
+
+// Orbit the forward foot itself so its claws stay in view when turned.
+export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
+
+// Keep the camera still between answers whenever all three rings fit.
+// On a tighter axis move only enough to show the selected claw.
+export function frameClaw(center,tips,selected,yaw,pitch,span,aspect,leftInset=0){
+  const right=new T.Vector3(cos(yaw),0,-sin(yaw))
+  const up=new T.Vector3(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch))
+  const delta=new T.Vector3()
+  function fit(axis,size,inset=0){
+    const room=size/2-.096 // outer ring radius plus a small margin
+    // On landscape phones the zoom toolbar covers part of the left edge.
+    const leftRoom=room-size*inset
+    let low=-Infinity,high=Infinity
+    for(const tip of tips){
+      const distance=delta.fromArray(tip).sub(center).dot(axis)
+      low=Math.max(low,distance-room)
+      high=Math.min(high,distance+leftRoom)
+    }
+    if(low>high){
+      if(!selected)return
+      const distance=delta.subVectors(selected,center).dot(axis)
+      low=distance-room
+      high=distance+leftRoom
+    }
+    center.addScaledVector(axis,Math.max(low,Math.min(0,high)))
+  }
+  fit(right,span*Math.max(1,aspect),leftInset)
+  fit(up,span*Math.max(1,1/aspect))
+}
+
 export const jawViews={
   side:{yaw:0,pitch:0,zoom:1.08},
   front:{yaw:-Math.PI/2,pitch:0,zoom:1.28}
@@ -32,6 +116,7 @@ export function create(){
   const arms=part('arms',[-1.45,1.87,.79])
   const legs=part('legs',[.38,1.06,.73])
   // Pair matching digits across the two limbs so each step counts once.
+  const footClaw=paint(claw)
   const digits={arms:[],legs:[]}
   for(const id of Object.keys(digits)){
     for(let i=0;i<(id==='arms'?2:3);i++){
@@ -40,7 +125,7 @@ export function create(){
       digits[id].push(material)
     }
   }
-  const natural=new T.Color(hide),lit=new T.Color(0x299d99)
+  const natural=new T.Color(hide),lit=new T.Color(0x299d99),counted=new T.Color(0x23595e)
   const decorated=new Set()
   function loft(parent,rows,name,vertical=false,e=.88){
     const sides=name==='skull'?76:32,steps=(name==='skull'?14:6)*(rows.length-1)
@@ -114,6 +199,15 @@ export function create(){
   // Four premaxillary positions per side. Tooth counts farther back vary.
   // Smith (2005), Heterodonty in Tyrannosaurus rex, JVP 25, 865–887.
   const frontUpper=[],frontLower=[]
+  // Line up the side claws on the ground plane. The middle claw
+  // extends past the dashed line, even when the foot is turned.
+  const reach=group(root)
+  reach.name='toe reach'
+  // Mark the current claw on both feet even when several pads are lit.
+  const pointers=[]
+  const ring=new T.TorusGeometry(.066,.016,6,24)
+  const ivoryRing=new T.MeshBasicMaterial({color:0xfff7d1})
+  const gold=new T.MeshBasicMaterial({color:0xffd36b})
   for(const s of [-1,1]){
     const append=(row,p)=>s<0?row.unshift(p):row.push(p)
     for(let i=0;i<4;i++){
@@ -155,13 +249,44 @@ export function create(){
       [.026+dx*.6,1.368,.355,.266,k],[.294+dx*.61,1.128,.336,.236,k],
       [.773+dx*.66,.82,.223,.174,k],[.835+dx*.76,.682,.161,.151,k],
       [.676+dx,.317,.137,.135,k],[.586+dx,.156,.199,.173,k],[.55+dx,.072,.066,.091,k]],'hind limb',true)
+    const tips=[]
     for(let i=-1;i<=1;i++){
       const x=dx-.066+.136*i*i,z=k+i*.284
       const skin=digits.legs[1+i*s]
-      tube(legs,[[.626+dx,.158,k],[.389+dx,.143,k+i*.131],[x+.13,.106,z],[x,.093,z]],u=>.127-.042*u-.009*sin(3*Math.PI*u)**2-.012*u**12,skin,21,12)
-      oval(legs,[x,.093,z],[.095,.085,.085],skin)
-      hook(legs,[x+.006,.096,z],[x-.174,.022,z+i*.036],.083,claw)
+      // A continuous pad fans out from the foot. Keep the underside
+      // smooth and shape the folds on the upper surface only.
+      sheet(legs,toeSides,padSteps,(u,v)=>{
+        const top=cos(TAU*u),spread=1-(1-v)**1.55
+        const radius=.122-.041*v+.008*sin(5*Math.PI*v)
+        const fold=.011*padFold(top,v)
+        const taper=(1-.34*Math.max(0,(v-.86)/.14)**2)*Math.min(1,v*10)
+        return [.626+dx+(x-.036-.626-dx)*v,
+          .096+.062*(1-v)**2+top*(radius*taper-fold),
+          k+(z-k)*spread-sin(TAU*u)*radius*taper]
+      },skin,true)
+      // Match the last pad ring exactly, then curve down to the claw tip.
+      const clawPoint=(u,v)=>{
+        const r=.081*.66*(1-v)**.72
+        return [x-.036-.138*v,.096-.074*v*v+r*cos(TAU*u),z+i*.036*v-r*sin(TAU*u)]
+      }
+      sheet(legs,toeSides,clawSteps,clawPoint,footClaw,true)
+      tips.push(clawPoint(0,1))
     }
+    const guide=group(reach)
+    for(const tip of tips)oval(guide,tip,.017,gold,8)
+    const pointer=new T.Mesh(ring,ivoryRing)
+    pointer.name='current toe'
+    pointer.rotation.x=Math.PI/2
+    root.add(pointer)
+    pointers.push({pointer,guide,side:s,order:s<0?tips.slice().reverse():tips})
+    const [first,,last]=tips
+    const at=t=>first.map((v,i)=>v+(last[i]-v)*t)
+    // Batch in reveal order so both renderers can use the same index range.
+    for(const j of [0,7,1,6,2,5,3,4]){
+      const dash=tube(guide,[at((j+.18)/8),at((j+.82)/8)],.0065,gold,1,6)
+      guide.userData.dashSize=dash.geometry.index.count
+    }
+    batch(guide)
     const z=.736*s
     tube(arms,[[-.965,2.394,z*.68],[-1.024,2.148,z*.91],[-1.031,1.88,z],[-1.346,1.754,z]],u=>.19-.11*u,hide,22,14)
     oval(arms,[-1.367,1.753,z],[.124,.088,.086],hide,14)
@@ -180,6 +305,10 @@ export function create(){
     for(const surface of surfaces)node.remove(surface)
     batch(node)
     for(const surface of surfaces)node.add(surface)
+  }
+  for(const mesh of legs.children){
+    if(digits.legs.includes(mesh.material))shadeFoot(mesh,true)
+    else if(mesh.material===footClaw)shadeFoot(mesh,false)
   }
   const rootShade=new T.Color(0xa66b3b),enamel=new T.Color(ivory)
   for(const row of [top,bottom]){
@@ -202,18 +331,180 @@ export function create(){
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
     arms:[-1.32,1.795,.736,1.08,-.55,-.28],
-    legs:[.25,1.27,0,3.78,-1.48,.36]
+    legs:[.25,1.27,0,3.78,-Math.PI/2,.55]
+  }
+  // The overview shows the bite. Counting fingers or toes should neither
+  // advance the jaw nor skip the first digit when the article opens.
+  const times={arms:0,legs:0,jaws:0}
+  function timeForView(t,from,to){
+    if(from==='legs')focusFoot(legs,false)
+    const track=id=>digits[id]?id:'jaws'
+    times[track(from)]=t
+    return times[track(to)]
   }
   // Slow the swing for comparison. Keep a gap so both tooth rows are visible.
   const interval=1.8
   // Center each Step pose in its caption. Hold the open and narrow
   // poses while the reader compares the gap between the tooth rows.
+  const digitStep=t=>Math.floor(t/interval+1e-6)
   const stage=t=>Math.floor(t/interval+.5)
   const status=t=>stage(t)%4
   function nextStep(t,id){
-    return ((digits[id]?Math.floor(t/interval+1e-6):stage(t))+1)*interval
+    return ((digits[id]?digitStep(t):stage(t))+1)*interval
   }
-  function articleDiagram(article,id,refresh,lookAt){
+  // Test the nearest surface, so a toe behind the ankle cannot win.
+  // Pairs share pad materials. The claws share one mesh, so match
+  // their lateral position to the three tips in anatomical order.
+  const tipPoint=new T.Vector3()
+  function pickToe(ray,tolerance=0){
+    const hit=ray.intersectObjects(legs.children,false)[0]
+    const foot=pointers.find(p=>p.side===Math.sign(footView.center[2]))
+    if(!hit){
+      // A claw ends at a single vertex. Accept a near miss only on
+      // empty space and only when it points to one unambiguous tip.
+      if(!tolerance)return 0
+      const radius=Math.min(.08,tolerance)
+      let choice=0
+      for(const [i,tip] of foot.order.entries()){
+        tipPoint.fromArray(tip).applyMatrix4(legs.matrixWorld)
+        if(ray.ray.distanceSqToPoint(tipPoint)>radius*radius)continue
+        // A rotated foot can hide a tip just inside the silhouette.
+        // Check the orthographic sightline before accepting a nearby tap.
+        const {origin,direction}=ray.ray
+        const depth=tipPoint.clone().sub(origin).dot(direction)
+        if(depth<ray.near||depth>ray.far)continue
+        const sight=new T.Raycaster(tipPoint.addScaledVector(direction,-depth),direction,ray.near,depth)
+        const front=sight.intersectObjects(legs.children,false)[0]
+        if(front&&toeAt(front,foot)!==i+1)continue
+        if(choice)return 0
+        choice=i+1
+      }
+      return choice
+    }
+    return toeAt(hit,foot)
+  }
+  function toeAt(hit,foot){
+    const point=legs.worldToLocal(hit.point)
+    if(Math.sign(point.z)!==foot.side)return 0
+    const {material}=hit.object
+    if(material!==footClaw)return digits.legs.indexOf(material)+1
+    return 1+foot.order.reduce((best,tip,i)=>
+      abs(tip[2]-point.z)<abs(foot.order[best][2]-point.z)?i:best,0)
+  }
+  function articleDiagram(article,id,refresh,lookAt,orbitCenter){
+    if(id==='legs'){
+      const views=document.createElement('div')
+      views.className='bite-views'
+      views.innerHTML='<button>Both legs</button><button>Foot close-up</button>'
+      views.firstChild.onclick=()=>lookAt(view('legs'))
+      views.lastChild.onclick=()=>lookAt(footView)
+      const note=document.createElement('div')
+      note.className='bite-stage'
+      note.setAttribute('aria-live','polite')
+      const captions=['Which toe reaches farthest? Press Step to compare.',
+        '1 of 3 · The ring marks the inner toe.',
+        '2 of 3 · The middle toe reaches past the gold line.',
+        '3 of 3 · The ring now marks the outer toe.']
+      // Match the claw order in the initial foot view. Keep anatomical
+      // names on the buttons so the choices survive a change of angle.
+      const choices=document.createElement('div')
+      choices.className='toe-choices'
+      choices.setAttribute('role','group')
+      choices.setAttribute('aria-label','Which toe reaches farthest?')
+      let guess=0
+      for(const [label,index] of [['Outer',3],['Middle',2],['Inner',1]]){
+        const button=document.createElement('button')
+        button.textContent=label
+        button.onclick=()=>{
+          guess=index
+          refresh(true,index*interval)
+        }
+        choices.append(button)
+      }
+      choices.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+      choices.onkeydown=e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+        const index=[...choices.children].indexOf(e.target)
+        if(index<0)return
+        const next=toeKey(index,e.key)
+        if(next===undefined)return
+        e.preventDefault()
+        const target=choices.children[next]
+        target.focus()
+        target.click()
+      }
+      article.querySelector('.latin').after(views,note,choices)
+      const lead=article.querySelector('.lead'),overview=lead.textContent
+      const question='Imagine sliding this foot straight toward a wall. Which claw would touch it first?'
+      const compare='The gold line joins the two side claws. Look for the tip beyond that line.'
+      const answer='The middle claw sticks out past both side claws, so it would touch the wall first.'
+      let close,lastGuess
+      const draw=(t,shown,playing)=>{
+        // Whole model runs the jaw clock. Keep the paused answer and
+        // its caption until the foot view and its own clock return.
+        views.hidden=note.hidden=shown!=='legs'
+        const focused=orbitCenter()===footView.center
+        choices.hidden=views.hidden||!focused
+        if(views.hidden){
+          if(close)lead.textContent=overview
+          close=undefined
+          return
+        }
+        if(close!==focused){
+          focusFoot(legs,focused)
+          close=focused
+          // The full legs shrink each toe to a few pixels on a phone.
+          // Enlarge only the markers, keeping them clear of adjacent toes.
+          for(const {pointer} of pointers)pointer.scale.setScalar(focused?1:1.5)
+          views.firstChild.setAttribute('aria-pressed',String(!close))
+          views.lastChild.setAttribute('aria-pressed',String(close))
+        }
+        // Hide the far foot’s markers along with its geometry.
+        if(focused)for(const {pointer,guide,side} of pointers){
+          if(side!==Math.sign(footView.center[2]))pointer.visible=guide.visible=false
+        }
+        const step=digitStep(t)%captions.length
+        if(choices.hidden||playing||step!==guess)guess=0
+        if(lastGuess!==guess){
+          lastGuess=guess
+          for(const [i,button] of Array.from(choices.children).entries()){
+            button.setAttribute('aria-pressed',String(guess===3-i))
+          }
+        }
+        let text=captions[step]
+        if(step===2&&!focused)text='2 of 3 · Try Foot close-up to compare the claw tips.'
+        if(focused&&!step)text='Which toe reaches farthest? Tap a toe.'
+        if(guess){
+          // An answer marks one toe. Leave the cumulative shading for
+          // the counting sequence, which resumes on Step or Play.
+          for(let i=0;i<guess-1;i++)digits.legs[i].color.copy(natural)
+          reach.visible=true
+          text=guess===2?'Yes! The middle claw passes the gold line.':
+            (guess===1?'Inner':'Outer')+' claw on the line. Which passes it?'
+        }
+        // Keep the question steady during playback. Explain a paused
+        // comparison only while the measuring line is actually visible.
+        const hint=!focused?overview:playing||!reach.visible?question:step===2?answer:compare
+        if(lead.textContent!==hint)lead.textContent=hint
+        if(reach.visible){
+          const elapsed=t-digitStep(t)*interval
+          for(const {guide} of pointers)showReach(guide,elapsed,playing)
+        }
+        const live=playing?'off':'polite'
+        if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+        if(note.textContent!==text)note.textContent=text
+      }
+      const near=pointers.find(p=>p.side===Math.sign(footView.center[2]))
+      draw.frameCenter=(center,yaw,pitch,span,aspect)=>{
+        if(close)frameClaw(center,near.order,near.pointer.visible?near.pointer.position:null,yaw,pitch,span,aspect,draw.leftInset)
+      }
+      draw.pickButton=ray=>{
+        if(choices.hidden)return
+        const toe=pickToe(ray,ray.params.Points.threshold)
+        if(toe)return choices.children[3-toe]
+      }
+      return draw
+    }
     if(id!=='jaws')return
     const note=document.createElement('div')
     note.className='bite-stage'
@@ -246,17 +537,27 @@ export function create(){
     }
   }
   function update(t=0,id=''){
+    const toe=id==='legs'?digitStep(t)%4:0
+    reach.visible=toe===2
+    for(const {pointer,guide,order} of pointers){
+      guide.visible=true
+      pointer.visible=toe>0
+      if(toe)pointer.position.fromArray(order[toe-1])
+    }
     jaws.visible=id!=='legs'
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
 
-    for(const [part,materials] of Object.entries(digits)){
-      materials.forEach((material,i)=>{
-        const cycle=materials.length+1,step=id===part?t/interval%cycle:0
-        const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
-        material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
-      })
-    }
+    // Change the bright pad on the same frame as the ring and caption.
+    // The darker pads show how many toes have already been counted.
+    digits.legs.forEach((material,i)=>{
+      material.color.copy(i===toe-1?lit:i<toe?counted:natural)
+    })
+    digits.arms.forEach((material,i)=>{
+      const cycle=digits.arms.length+1,step=id==='arms'?t/interval%cycle:0
+      const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
+      material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
+    })
     if(id==='arms'||id==='legs')t=0
     const phase=status(t)
     const swing=phase===0?1:phase===2?-1:
@@ -281,5 +582,5 @@ export function create(){
     return camera(frames[id]||[.58,1.92,0,Math.max(9.91/aspect,5.97)*Math.min(aspect,1),-.35,.148])
   }
   update()
-  return {root,targets,view,update,interval,status,nextStep,articleDiagram}
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView,pickToe}
 }

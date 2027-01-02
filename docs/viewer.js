@@ -83,7 +83,7 @@ export async function mount({$,openPart,icon,setPressed}){
   let wholeModel=false
   const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
-  let cam=initial(),before,zoom
+  let cam=initial(),before,zoom,detailCamera
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
   let diagram
@@ -108,12 +108,23 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer.setSize(Math.round(width*dpr),Math.round(height*dpr),false)
   }
   function size(){
+    const previousSize=Math.min(width,height)
     width=Math.max(1,space.clientWidth)
     height=Math.max(1,space.clientHeight)
+    if(detailCamera&&previousSize){
+      const ratio=Math.min(width,height)/previousSize
+      detailCamera.x*=ratio
+      detailCamera.y*=ratio
+    }
     aspect=width/height
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
+    if(diagram?.frameCenter){
+      const tools=$('.tools').getBoundingClientRect()
+      const box=space.getBoundingClientRect()
+      diagram.leftInset=tools.right<box.left+width/2?Math.max(0,(tools.right-box.left)/width):0
+    }
     if(current.category==='space')stars($('#stars'))
     for(const tag of tags)tag.width=0
     request()
@@ -136,7 +147,8 @@ export async function mount({$,openPart,icon,setPressed}){
     diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
-    const center=point.fromArray(pose.center)
+    const center=point.fromArray(cam.center??pose.center)
+    if(cam.center)diagram?.frameCenter?.(center,yaw,pitch,pose.span/cam.zoom,aspect)
     camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
@@ -285,32 +297,44 @@ export async function mount({$,openPart,icon,setPressed}){
     }
   }
 
+  // A close-up can replay a shorter segment of the whole animation.
+  function changeView(next,whole){
+    const from=wholeModel?'':focus
+    const to=whole?'':next
+    if(from!==to)time=world.timeForView?.(time,from,to)??time
+    focus=next
+    wholeModel=whole
+    updateWholeButton()
+  }
   function select(next){
+    detailCamera=null
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
     if(next!==focus)time=world.timeForArticle?.(time,focus,next)??time
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
-      if(restart){playing=false;last=0;time=position}
+      if(restart){playing=false;last=0;time=position;reframeSelection()}
       buttons()
-    },({yaw,pitch,zoom=1})=>{
+    },({yaw,pitch,zoom=1,center})=>{
       // Compare the same instant from a different angle, even mid-step.
       const pose=world.view(next,aspect)
-      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom}
+      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom,center}
+      // A custom orbit center belongs to this article. Keep the same
+      // camera object so later orbit, zoom and pan adjustments survive.
+      detailCamera=center?cam:null
       playing=false
       last=0
       buttons()
-    }):null
+    },()=>cam.center):null
     hovering=false
-    focus=next
-    wholeModel=!!focus&&$('#article').classList.contains('guided')&&
-      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+focus)
-    updateWholeButton()
+    changeView(next,!!next&&$('#article').classList.contains('guided')&&
+      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+next))
     labels.hidden=!show||!!focus
     buttons()
     size()
   }
   function updateWholeButton(){
+    if(!wholeModel&&detailCamera)cam=detailCamera
     if(world.statusInWhole){
       $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
@@ -323,17 +347,18 @@ export async function mount({$,openPart,icon,setPressed}){
     zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
-    wholeModel=!wholeModel
     cam=initial()
-    updateWholeButton()
+    changeView(focus,!wholeModel)
     buttons()
   }
   function pick(e){
-    if(focus)return ''
+    if(focus&&(!diagram?.pickButton||wholeModel&&!diagram.pickInWhole))return ''
     const box=space.getBoundingClientRect()
+    // Point targets use a screen-space allowance independent of zoom.
+    if(focus)ray.params.Points.threshold=(e.pointerType==='touch'?9:2)/zoom
     mouse.set((e.clientX-box.left)*2/width-1,1-(e.clientY-box.top)*2/height)
     ray.setFromCamera(mouse,camera)
-    return hitTarget(ray)
+    return focus?diagram.pickButton(ray):hitTarget(ray)
   }
   function buttons(){
     $('#zin').disabled=cam.zoom>=6
@@ -351,6 +376,11 @@ export async function mount({$,openPart,icon,setPressed}){
     cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
+  }
+  function reframeSelection(){
+    // A prior drag or off-center pinch can move the selected claw outside
+    // the canvas. Reapply its framing only for an explicit choice or Step.
+    if(cam.center&&diagram?.frameCenter)cam.x=cam.y=0
   }
   function constrain(){
     cam.x=clamp(cam.x,-width*.45*cam.zoom,width*.45*cam.zoom)
@@ -403,8 +433,10 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
-      const id=pick(e)
-      if(id)openPart(id)
+      const target=pick(e)
+      if(!target)return
+      if(focus)target.click()
+      else openPart(target)
     }
   }
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(evt,release)
@@ -423,6 +455,7 @@ export async function mount({$,openPart,icon,setPressed}){
     step.innerHTML=icon('Step')+'<span>'+ui.discover.step+'</span>'
     $('#spin').after(step)
     step.onclick=()=>{
+      reframeSelection()
       playing=false
       last=0
       time=world.nextStep?.(time,wholeModel?'':focus,focus)??
@@ -438,6 +471,7 @@ export async function mount({$,openPart,icon,setPressed}){
     request()
   }
   $('#reset').onclick=()=>{
+    if(!wholeModel)detailCamera=null
     cam=initial()
     if(!world.keepTimeOnReset)time=0
     buttons()

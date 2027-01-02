@@ -234,6 +234,75 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 .bite-views{display:flex;gap:6px;margin-top:10px}
 .bite-views button{flex:1;min-height:44px;background:#182f43;border-radius:12px;font-size:14px;font-weight:600}
+:is(.bite-views,.toe-choices) button[aria-pressed=true]{background:#164459;color:var(--cyan);box-shadow:inset 0 0 0 2px var(--cyan)}
+.toe-choices{display:flex;gap:5px;margin-top:4px}
+.toe-choices button{flex:1;min-height:44px;border-radius:12px;background:#193044;font-size:14px}
+/* Keep the question and all three toe captions visible above the fold. */
+#article:has(.bite-views:not([hidden]) + .bite-stage){container:toe-article / size}
+@container toe-article (max-height:270px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{display:none}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin{font-size:14px}
+  #article .bite-views{margin-top:5px}
+  #article .bite-stage{font-size:15px;line-height:1.3;min-height:2.6em}
+}
+/* Fit all three answers on short phones without moving the view buttons
+   when the question appears. Keep the full tap height for each choice. */
+@container toe-article (max-height:220px) and (min-width:250px){
+  #article h2[tabindex]{display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin{display:inline;font-size:13px}
+}
+/* Leave room for the focus outline without scrolling the title under the toolbar. */
+@container toe-article (max-height:195px) and (min-width:250px){
+  #article .article-controls{padding-block:0}
+  #article .bite-views{margin-top:3px}
+  #article .bite-stage{font-size:14px;line-height:1.2;min-height:2.4em}
+}
+@container toe-article (max-height:158px) and (min-width:250px){
+  .bite-views button,.toe-choices button{min-height:40px;outline-offset:1px}
+}
+@container toe-article (max-width:215px){
+  .bite-views button{font-size:13px}
+}
+/* Keep the toe buttons still while the question changes to feedback. */
+@container toe-article (max-width:215px) and (max-height:270px){
+  #article h2[tabindex]{font-size:21px;margin:1px 0}
+  #article .latin{font-size:13px}
+  #article .bite-stage{font-size:14px;min-height:3.9em}
+  .bite-stage,.toe-choices,.bite-views{margin-inline:-7px}
+  .toe-choices button{font-size:13px}
+}
+/* Extend the shin to the edge of the close-up and keep the claws above Step. */
+#stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{top:0;left:0;margin-right:0}
+/* In landscape the same corner holds the thigh or the outer toe. */
+@media(orientation:landscape) and (max-width:1024px) and (max-height:510px){
+  .reading:has(.bite-views:not([hidden]) ~ .toe-choices) #home{left:6px;padding-inline:8px}
+  .reading:has(.bite-views:not([hidden]) ~ .toe-choices) #home .icon{display:none}
+}
+/* Keep Whole model clear of the outer toe on narrow portrait screens. */
+@media(max-width:390px) and (orientation:portrait){
+  .reading:has(.toe-choices:not([hidden])) #home{left:6px;padding-inline:8px}
+  .reading:has(.toe-choices:not([hidden])) #home .icon{display:none}
+}
+/* On short upright phones let both legs fill the gap between the
+   corner controls, leaving the claw rings above Play and Step. */
+@media(orientation:portrait) and (max-height:600px){
+  #stage.scene.reading:has(.bite-views:not([hidden]) + .bite-stage + .toe-choices[hidden]) #space{top:0;bottom:calc(var(--sheet) + 55px)}
+  .reading:has(.bite-views:not([hidden]) + .bite-stage + .toe-choices[hidden]) #home{left:6px;padding-inline:8px}
+  .reading:has(.bite-views:not([hidden]) + .bite-stage + .toe-choices[hidden]) #home .icon{display:none}
+}
+/* Move playback beside the foot so the gold line and the claw tips
+   can fill the space between the two columns of buttons. */
+@media(orientation:portrait) and (min-width:300px) and (min-height:420px) and (max-height:500px){
+  #stage.scene.reading:has(.bite-views:not([hidden]) + .bite-stage + .toe-choices:not([hidden])) #space{left:64px;right:64px;bottom:calc(var(--sheet) + 6px)}
+  #stage.scene.reading:has(.toe-choices:not([hidden])) #bar{left:8px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 10px)}
+  #stage.scene.reading:has(.toe-choices:not([hidden])) #bar button{flex-direction:column;gap:2px;padding:0;width:48px;height:48px;font-size:12px}
+}
+/* Reserve the zoom strip so the outer claw stays tappable. */
+@media(max-width:760px) and (orientation:landscape) and (max-height:510px){
+  #stage.scene.reading:has(.bite-views:not([hidden]) button:last-child[aria-pressed=true]) #space{left:clamp(0px,80px - 13vw,46px)}
+}
 .bite-control{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:600}
 .bite-control input{appearance:auto;flex:1;min-width:0;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
 .bite-stage{margin-top:4px;color:var(--cyan);font-size:16px;line-height:1.4;min-height:2.8em}

@@ -455,6 +455,250 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   assert.ok(point(lower,10).distanceTo(tooth)<1e-6)
 }
 
+// Each forward claw meets a toe pad along a closed ring. The close-up
+// frames all three tips and shows the extra reach of the middle toe.
+{
+  const {create,footView,focusFoot,showReach,frameClaw,toeKey}=await import('../docs/trex/index.js')
+  for(const i of [0,1,2]){
+    assert.equal(toeKey(i,'ArrowRight'),[1,2,0][i])
+    assert.equal(toeKey(i,'ArrowLeft'),[2,0,1][i])
+    assert.equal(toeKey(i,'Home'),0)
+    assert.equal(toeKey(i,'End'),2)
+    for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(toeKey(i,key),undefined)
+  }
+  const rex=create()
+  // Each count resumes independently, even via the whole-model toggle.
+  const bite=1.25*rex.interval
+  assert.equal(rex.timeForView(bite,'jaws','legs'),0)
+  const middleToe=2*rex.interval
+  assert.equal(rex.timeForView(middleToe,'legs',''),bite)
+  assert.equal(rex.timeForView(bite,'','arms'),0)
+  assert.equal(rex.timeForView(rex.interval,'arms','legs'),middleToe)
+  assert.equal(rex.timeForView(middleToe,'legs','jaws'),bite)
+  assert.equal(rex.timeForView(0,'jaws','arms'),rex.interval)
+  assert.equal(rex.timeForView(0,'arms',''),0)
+  const {center,yaw,pitch,zoom}=footView
+  const half=rex.view('legs').span/(2*zoom)
+  const camera=new T.OrthographicCamera(-half,half,half,-half,.01,300)
+  const target=new T.Vector3(...center)
+  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  const parts=rex.targets.legs.children
+  // Every visible triangle must belong to the same foot as the quiz.
+  // Reopening the whole animal restores both legs, even after a zoom.
+  focusFoot(rex.targets.legs,true)
+  for(const {geometry:g} of parts){
+    const {count}=g.drawRange
+    assert.equal(count%3,0)
+    assert.ok(g.index.array.every((vertex,i)=>
+      (g.attributes.position.getZ(vertex)<0)===(i<count)))
+  }
+  rex.timeForView(0,'legs','')
+  assert.ok(parts.every(m=>m.geometry.drawRange.count===Infinity))
+  const vertices=m=>{
+    const p=m.geometry.attributes.position
+    return Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
+  }
+  const clawMesh=parts.find(m=>m.material.color.getHex()===0x342b24)
+  const claws=vertices(clawMesh)
+  const shade=clawMesh.geometry.attributes.color
+  assert.equal(shade.count,claws.length)
+  // Each claw brightens toward one shared tip without a seam or dark band.
+  for(let j=0;j<shade.count;j+=9){
+    for(let i=1;i<=8;i++)assert.ok(shade.getX(j+i)>shade.getX(j+i-1))
+    assert.equal(shade.getX(j+8),shade.getX(8))
+  }
+  assert.ok(!rex.targets.arms.children.some(m=>m.material===clawMesh.material))
+  const points=new Set(claws.map(v=>v.toArray().join()))
+  for(const mesh of parts.filter(m=>m.material.name.startsWith('legs digit'))){
+    const pad=vertices(mesh)
+    const color=mesh.geometry.attributes.color
+    assert.equal(color.count,pad.length)
+    assert.ok(mesh.material.vertexColors&&mesh.material.userData.literalRGB)
+    assert.ok(color.array.every(x=>Number.isFinite(x)&&x>0&&x<=1))
+    // The same fold shading follows each matching toe through Step.
+    const half=color.array.length/2
+    assert.deepEqual(color.array.slice(0,half),color.array.slice(half))
+    assert.ok(color.getX(15)<color.getX(13))
+    const rest=color.array.slice()
+    rex.update(3*rex.interval,'legs')
+    assert.deepEqual(color.array,rest)
+    rex.update(0,'legs')
+    assert.ok(pad.every(v=>v.y>=0))
+    assert.equal(pad.filter(v=>points.has(v.toArray().join())).length,28)
+  }
+  // Pausing just before a step must never highlight the next toe.
+  // Keep earlier toes distinguishable from the one under the ring.
+  const pads=[1,2,3].map(i=>parts.find(m=>m.material.name==='legs digit '+i).material)
+  const resting=pads[0].color.clone()
+  rex.update(rex.interval,'legs')
+  const current=pads[0].color.clone()
+  for(const step of [0,.98,1,1.98,2,2.98,3,3.98,4]){
+    rex.update(step*rex.interval,'legs')
+    const count=Math.floor(step)%4
+    pads.forEach(({color},i)=>{
+      assert.equal(color.equals(resting),i>=count)
+      assert.equal(color.equals(current),i===count-1)
+    })
+  }
+  // The dashed comparison belongs to the second counting stop only.
+  const guide=rex.root.getObjectByName('toe reach')
+  assert.equal(guide.children.length,2)
+  // Each foot can hide its own comparison line in a close-up. Returning
+  // to Both legs must restore both lines on the next frame.
+  guide.children[1].visible=false
+  for(const step of [0,1,1.95,2,2.9,3,4,6]){
+    rex.update(step*rex.interval,'legs')
+    assert.equal(guide.visible,Math.floor(step)%4===2)
+    assert.ok(guide.children.every(foot=>foot.visible))
+  }
+  for(const id of ['','jaws','arms']){
+    rex.update(2*rex.interval,id)
+    assert.equal(guide.visible,false)
+  }
+  // Each ring follows a real claw tip, from the midline outward on
+  // both feet. Rewind, wrap and leave the comparison without stale rings.
+  rex.root.updateMatrixWorld(true)
+  const downAt=(x,z)=>new T.Raycaster(new T.Vector3(x,.5,z),new T.Vector3(0,-1,0))
+  assert.equal(rex.pickToe(downAt(-2,0)),0)
+  const rings=rex.root.getObjectsByProperty('name','current toe')
+  assert.equal(rings.length,2)
+  // At maximum zoom keep the chosen ring inside each edge. When all
+  // three fit, changing the answer must leave the camera stationary.
+  rex.update(rex.interval,'legs')
+  const nearRing=rings.find(r=>r.position.z<0)
+  const toeTips=[1,2,3].map(i=>{
+    rex.update(i*rex.interval,'legs')
+    return nearRing.position.toArray()
+  })
+  for(const aspect of [.67,1,1.12,1.7]){
+    for(const turn of [yaw,yaw+.7,yaw-1.1]){
+      const span=rex.view('legs').span/6
+      const dx=span*Math.max(1,aspect)/2,dy=span*Math.max(1,1/aspect)/2
+      const close=new T.OrthographicCamera(-dx,dx,dy,-dy,.01,300)
+      const leftInset=aspect<1.2?.15:0
+      const centers=toeTips.map(tip=>{
+        const aim=target.clone()
+        nearRing.position.fromArray(tip)
+        nearRing.updateWorldMatrix(true,false)
+        frameClaw(aim,toeTips,nearRing.position,turn,pitch,span,aspect,leftInset)
+        close.position.setFromSphericalCoords(100,Math.PI/2-pitch,turn).add(aim)
+        close.lookAt(aim)
+        close.updateMatrixWorld()
+        for(const vertex of vertices(nearRing)){
+          const p=vertex.applyMatrix4(nearRing.matrixWorld).project(close)
+          assert.ok(p.x>2*leftInset-1&&p.x<1&&Math.abs(p.y)<1)
+        }
+        return aim
+      })
+      if(aspect===1.7&&turn===yaw)assert.ok(centers.every(c=>c.equals(centers[0])))
+    }
+  }
+  // A side view can put the inner claw behind the middle toe. Moving
+  // the pointer just beyond the silhouette must not reveal the answer.
+  {
+    rex.update(rex.interval,'legs')
+    focusFoot(rex.targets.legs,true)
+    const angle=11*Math.PI/18
+    const direction=new T.Vector3(Math.cos(angle),-.5,Math.sin(angle)).normalize()
+    const origin=rings.find(r=>r.position.z<0).position.clone().addScaledVector(direction,-10)
+    assert.equal(rex.pickToe(new T.Raycaster(origin,direction)),2)
+    origin.addScaledVector(new T.Vector3(-Math.sin(angle),0,Math.cos(angle)),-.04)
+    const beside=new T.Raycaster(origin,direction)
+    assert.equal(rex.pickToe(beside),0)
+    assert.equal(rex.pickToe(beside,.05),0)
+    focusFoot(rex.targets.legs,false)
+  }
+  for(const step of [0,1,2,3,4,7,6,5]){
+    rex.update(step*rex.interval,'legs')
+    for(const ring of rings){
+      assert.equal(ring.visible,step%4!==0)
+      if(!ring.visible)continue
+      const tip=ring.position
+      // A tap on the claw or its pad gives the same answer. Ignore
+      // the other foot even if it comes into frame after a rotation.
+      for(const offset of [.065,.22]){
+        assert.equal(rex.pickToe(downAt(tip.x+offset,tip.z)),tip.z<0?step%4:0)
+      }
+      const near=downAt(tip.x-.03,tip.z)
+      assert.equal(rex.pickToe(near),0)
+      assert.equal(rex.pickToe(near,.04),tip.z<0?step%4:0)
+      assert.equal(rex.pickToe(near,.02),0)
+      assert.equal(rex.pickToe(downAt(tip.x-.1,tip.z),1),0)
+      // Leave the whole ring in frame, including the two side claws.
+      if(tip.z<0){
+        ring.updateWorldMatrix(true,false)
+        for(const v of vertices(ring)){
+          const p=v.applyMatrix4(ring.matrixWorld).project(camera)
+          assert.ok(Math.abs(p.x)<.9&&Math.abs(p.y)<.9)
+        }
+      }
+      assert.ok(claws.some(v=>v.distanceTo(tip)<1e-6))
+      const toes=claws.filter(v=>v.z*tip.z>0&&v.y<.023)
+      const offsets=[...new Set(toes.map(v=>Math.abs(v.z)))].sort((a,b)=>a-b)
+      assert.ok(Math.abs(Math.abs(tip.z)-offsets[step%4-1])<1e-6)
+    }
+    if(step%4)assert.ok(rings[0].position.z*rings[1].position.z<0)
+  }
+  for(const id of ['','arms','jaws']){
+    rex.update(2*rex.interval,id)
+    assert.ok(rings.every(r=>!r.visible))
+  }
+  // Both legs must show the same forward reach on each foot even
+  // before zooming. A sideways view can make one side claw look longer.
+  const both=rex.view('legs')
+  const span=both.span/2
+  const pair=new T.OrthographicCamera(-span,span,span,-span,.01,300)
+  const pivot=new T.Vector3(...both.center)
+  pair.position.setFromSphericalCoords(100,Math.PI/2-both.pitch,both.yaw).add(pivot)
+  pair.lookAt(pivot)
+  pair.updateMatrixWorld()
+  for(const side of [-1,1]){
+    const foot=guide.children[side<0?0:1]
+    assert.equal(foot.children.length,1)
+    // Each beat adds a symmetric pair. The three tip dots stay visible
+    // from the start and a paused comparison always has all eight dashes.
+    const geo=foot.children[0].geometry
+    const size=foot.userData.dashSize
+    assert.ok(size>0&&size%3===0)
+    for(const [time,pairs] of [[0,1],[.2,2],[.4,3],[.6,4],[1.7,4],[0,1]]){
+      showReach(foot,time,true)
+      assert.equal(geo.drawRange.count,geo.index.count-(4-pairs)*2*size)
+    }
+    showReach(foot,0,false)
+    assert.equal(geo.drawRange.count,geo.index.count)
+    const marks=vertices(foot.children[0])
+    assert.ok(marks.every(v=>v.z*side>0))
+    const ends=claws.filter(v=>v.z*side>0&&v.y<.023)
+    const [a,b,c]=[...new Map(ends.map(v=>[v.z,v])).values()].sort((u,v)=>u.z-v.z)
+    for(const tip of [a,b,c])assert.ok(marks.some(v=>v.distanceTo(tip)<.018))
+    const line=marks.filter(v=>v.z*side>0&&[a,b,c].every(tip=>v.distanceTo(tip)>.018))
+    assert.ok(line.length>0&&line.every(v=>Math.abs(v.x-a.x)<.007&&Math.abs(v.y-a.y)<.007))
+    assert.equal(a.x,c.x)
+    assert.ok(b.x<a.x)
+    const indices=geo.index.array
+    for(let i=0;i<8;i++){
+      const start=indices.length-(8-i)*size
+      const zs=indices.slice(start,start+size)
+      const center=zs.reduce((sum,j)=>sum+geo.attributes.position.getZ(j),0)/size
+      const fraction=(center-a.z)/(c.z-a.z)
+      const distance=(Math.floor(i/2)+.5)/8
+      assert.ok(Math.abs(fraction-(i%2?1-distance:distance))<1e-5)
+    }
+    const [left,mid,right]=[a,b,c].map(tip=>tip.clone().project(pair))
+    assert.ok(Math.abs(left.y-right.y)<1e-6)
+    assert.ok(left.y-mid.y>.035&&mid.y>-.9)
+  }
+  const tips=claws.filter(v=>v.z<0&&v.y<.023).map(v=>v.project(camera))
+  assert.ok(tips.every(p=>Math.abs(p.x)<.8&&Math.abs(p.y)<.8))
+  const distinct=[...new Map(tips.map(v=>[v.x,v])).values()].sort((a,b)=>a.x-b.x)
+  assert.equal(distinct.length,3)
+  const [outer,middle,inner]=distinct
+  assert.ok(middle.x-outer.x>.4&&inner.x-middle.x>.4)
+  assert.ok(middle.y<outer.y&&middle.y<inner.y)
+}
+
 // Step counts matching digits on both sides together, then clears the guide.
 {
   const rex=(await import('../docs/trex/index.js')).create()
