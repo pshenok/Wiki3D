@@ -183,14 +183,22 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape,overview}
   }
   return null
 }
-function segment(start,end){
-  // Only walk the visible bends between the two interpolated endpoints.
-  const points=[foodPoint(start)]
-  for(let i=routeIndex(start);i<route.length&&route[i][0]<end;i++){
-    if(route[i][0]>start)points.push(route[i][1])
-  }
-  points.push(foodPoint(end))
-  return points
+function foodPaths(stage,progress,xy){
+  // Project shared bends once. Only the white trail ends at the bite.
+  // Keep the dashed line on the original samples so its spacing stays steady.
+  const start=Math.max(stage.from,progress-(stage.folded ? .018 : .04))
+  const bite=foodPoint(progress),marker=xy(bite)
+  let line='M'+xy(foodPoint(start))
+  let i=routeIndex(start)
+  if(route[i]?.[0]===start)i++
+  for(;i<route.length&&route[i][0]<progress;i++)line+='L'+xy(route[i][1])
+  const trail=line+'L'+marker
+  if(stage.folded){
+    const end=Math.min(stage.end,progress+.045)
+    for(;i<route.length&&route[i][0]<end;i++)line+='L'+xy(route[i][1])
+    line+='L'+xy(foodPoint(end))
+  }else line='M'+stage.points.map(xy).join('L')
+  return {line,trail,bite,marker}
 }
 // Start each symbol at the bite's earlier position. A fixed release point
 // lets it leave the route even as the bite rounds another bend. Use the
@@ -603,16 +611,11 @@ function foodGuide(viewer){
     const stage=stages.findLast(s=>progress>=s.from)
     // Show the next bend without covering the rest of the bowel with
     // the completed route. Shorter trails keep the folds legible at zoom.
-    const {folded}=stage
-    const start=Math.max(stage.from,progress-(folded ? .018 : .04))
-    const path=folded?segment(start,Math.min(stage.end,progress+.045)):stage.points
-    const line='M'+path.map(xy).join('L')
+    const {line,trail:tail,bite,marker:[x,y]}=foodPaths(stage,progress,xy)
     outline.setAttribute('d',line)
     next.setAttribute('d',line)
-    const tail=segment(start,progress)
-    trail.setAttribute('d','M'+tail.map(xy).join('L'))
-    const [x,y]=xy(tail.at(-1))
-    const pinch=stage.key==='esophagus'&&foodSqueeze(tail.at(-1),xy,scale)
+    trail.setAttribute('d',tail)
+    const pinch=stage.key==='esophagus'&&foodSqueeze(bite,xy,scale)
     squeeze.setAttribute('display',pinch?'inline':'none')
     if(pinch){
       const {x,y,angle,gap,opacity}=pinch
