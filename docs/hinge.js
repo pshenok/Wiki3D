@@ -52,7 +52,7 @@ export const wrist=[.256,.886,.017]
 // Keep the lowest point of the fingertip or toe sweep above the 56 px
 // toolbar area, with space for the arrow shaft and its head.
 export function sweepScale(h,reach,arrow){
-  const room=Math.max(.2*h,.563*h-56-arrow-6)
+  const room=Math.max(.15*h,.563*h-56-arrow-6)
   return room/reach
 }
 
@@ -119,9 +119,13 @@ export function drawTrail(trail,points,progress){
 
 // Bring the degree readout closer on narrow screens, but keep the
 // numbers clear of the joint. The shaded arc can stand alone at high zoom.
-export function gaugeOffset(room,radius){
+export function gaugeOffset(room,radius,compact=false){
   const offset=Math.min(12+radius,room-34)
-  return offset>=6+.75*radius?offset:null
+  const minimum=6+.75*radius
+  if(offset>=minimum)return offset
+  // The two digits and degree sign fit in 29 px. Give up the extra
+  // text padding before hiding the readout beside the wrist.
+  return compact&&room>=minimum+29?minimum:null
 }
 
 // Keep the resting position visible in profile, behind the moving bones.
@@ -153,7 +157,7 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       const right=w-(mobile&&!landscape&&ty<140?54:6)
       const edge=side>0?right:left
       const room=side*(edge-jx)
-      const offset=gaugeOffset(room,labelOffset*scale)
+      const offset=gaugeOffset(room,labelOffset*scale,landscape&&joint===wrist)
       const visible=jy>14&&jy<h-14&&jx>0&&jx<w&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
       const radians=rotation(progress)

@@ -1,4 +1,4 @@
-import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
+import {sweepScale,bendDegrees,poseName,hingeScene,jointSurface,jointTarget,muscleLayer,restGuide,drawTrail,tipArc,wrist,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Illustrate flexion and extension only. Treat the hand as one unit,
 // without simulating motion between the individual carpal bones.
@@ -34,6 +34,18 @@ export const wristMotion={
   pose:t=>poseName(bend(t)),
   measure:t=>bendDegrees(bend(t)),
   guide:wristGuide,
+  // If the minimum hand scale leaves too little space for the full
+  // fingertip arc, lift the wrist and its gold starting ring together.
+  portraitFrame(cy,scale,barTop){
+    return {cy:Math.min(cy,barTop-6-15-.137*scale),scale}
+  },
+  landscapeFrame(width,height,toolsRight){
+    const scale=wristMotion.scale(width,height,true)
+    // At full flexion the projected fingertips sweep about 10 cm to
+    // the left. Reserve the trail and arrowhead for the entire cycle.
+    const reach=.10*scale+16
+    return {scale,shift:Math.max(0,toolsRight+reach-width/2)}
+  },
   name:'wrist',label:'Bend wrist',mid:[.25,.852,.048],yaw:-1.16,
   scale:(w,h,mobile)=>Math.min(w/.44,mobile?Math.min(h*1.95,sweepScale(h,.137,15)):h*2.14),
   target:jointTarget(wrist),
@@ -53,24 +65,99 @@ export function palmAt(t){
   return tipArc(wrist,[.258,.823,.055],bend(t)).at(-1)
 }
 
+// When zoom crops the fingertips, show the same sweep closer to
+// the wrist. A single scale about the joint preserves the direction
+// and the projected curvature even when the model is turned around.
+const fingertips=[.278,.733,.093]
+let arcScale,arc
+export function wristSweep(points,project,scale,{w,h,compactLandscape,rot,mobile=true}){
+  if(!mobile||scale<=wristMotion.scale(w,h,true))return null
+  const [x,y]=project(wrist)
+  const left=compactLandscape?52:10,bottom=h-62
+  if(Math.abs(rot[6])<.8||x<left||x>w-10||y<56||y>bottom)return null
+  // Fit both extremes together so the arrow stays on one arc when
+  // passing from flexion through neutral to extension.
+  if(arcScale!==scale){
+    arcScale=scale
+    arc=tipArc(wrist,fingertips,bend(.25),bend(.25)-bend(.75),15/scale)
+  }
+  let fit=1
+  for(const p of arc){
+    const [u,v]=project(p)
+    if(u<left)fit=Math.min(fit,(x-left)/(x-u))
+    if(u>w-10)fit=Math.min(fit,(w-10-x)/(u-x))
+    if(v>bottom)fit=Math.min(fit,(bottom-y)/(v-y))
+  }
+  if(fit===1)return null
+  const reach=.17*scale+15
+  const factor=Math.min(fit,72/reach)
+  if(factor*reach<34)return null
+  return points.map(([u,v])=>[x+(u-x)*factor,y+(v-y)*factor])
+}
+
+// Reserve a gap between the palm leader and the shortened arrow.
+// Use the full palm radius so the label stays put throughout a bend.
+export function closePalmLabel(scale,wristY,height,flexedY){
+  const reach=Math.min(72,height-62-wristY)
+  if(.074*scale+14>reach)return null
+  return Math.max(68,flexedY-30)
+}
+
 function wristGuide(viewer){
-  const guide=restGuide(viewer,wrist,[.278,.733,.093],bend,wristMotion.pose)
+  const flexedPalm=palmAt(.25)
+  const guide=restGuide(viewer,wrist,fingertips,bend,wristMotion.pose)
   const callout=document.createElementNS('http://www.w3.org/2000/svg','g')
   callout.innerHTML='<path stroke="#ffeecc" stroke-width="1.5"/>'+
     '<text fill="#ffeecc" font-size="14" font-weight="600">Palm</text>'
   guide.svg.append(callout)
+  const overlay=guide.svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  const sweep=guide.trail.cloneNode(true)
+  // The turquoise hand bones can hide the arrowhead. Outline the
+  // moving path with a second stroke that follows the same geometry.
+  overlay.setAttribute('stroke','#83fff5')
+  overlay.setAttribute('stroke-width',3)
+  overlay.innerHTML='<use href="#wrist-arrow" stroke="#071524" stroke-width="5.5"/>'
+  sweep.id='wrist-arrow'
+  sweep.removeAttribute('stroke')
+  sweep.removeAttribute('stroke-width')
+  overlay.append(sweep)
+  viewer.append(overlay)
   const [line,label]=callout.children
   return {
-    remove:guide.remove,
+    remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
-      guide.draw(project,scale,frame)
+      const points=guide.draw(project,scale,frame)
+      const close=wristSweep(points,project,scale,frame)
+      sweep.setAttribute('display',close?'inline':'none')
+      guide.trail.setAttribute('display',close?'none':'inline')
+      if(close)drawTrail(sweep,close,frame.progress)
       const {progress,rot,w,h}=frame
       const [x,y]=project(palmAt(progress))
       const side=-Math.sign(rot[6])
-      const tx=x+side*(24+scale*.04)
-      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-10,side,34,w,h):
-        tx>46&&tx<w-46?{tx,ty:y-10}:null
-      const visible=point&&Math.abs(rot[6])>.77&&y>56&&y<h-58
+      const gap=side*(24+scale*.04)
+      const tx=x+gap
+      let point=tx>46&&tx<w-46?{tx,ty:y-10}:null
+      // Keep the word still while its leader follows the palm. Fall
+      // back to the current landmark if zoom crops the flexed pose.
+      if(frame.mobile){
+        const [fx,fy]=project(flexedPalm)
+        const fits=fy>(frame.compactLandscape?70:56)&&fy<h-58
+        if(close){
+          const ty=closePalmLabel(scale,project(wrist)[1],h,fy)
+          const anchor=fx+gap
+          const right=side>0&&ty<160?w-90:w-46
+          point=!frame.compactLandscape&&ty!==null&&anchor>46&&anchor<right?{tx:anchor,ty}:null
+        }else if(landscapePhone?.matches){
+          const fixed=fits&&landscapeLabel(fx,fx+gap,fy-10,side,34,w,h)
+          point=fixed||landscapeLabel(x,tx,y-10,side,34,w,h)
+        }else if(fits){
+          const anchor=fx+gap
+          const right=side>0&&fy<160?w-90:w-46
+          if(anchor>46&&anchor<right)point={tx:anchor,ty:Math.max(68,fy-10)}
+        }
+      }
+      const visible=point&&x>0&&x<w&&Math.abs(rot[6])>.77&&y>56&&y<h-58
       callout.setAttribute('display',visible?'inline':'none')
       if(!visible)return
       line.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])

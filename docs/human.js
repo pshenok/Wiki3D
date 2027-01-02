@@ -1509,6 +1509,12 @@ function size(){
    cy=fit.y
  }
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
+ if(demo?.active&&demo.motion.portraitFrame&&mobile.matches&&!compactLandscape.matches){
+   const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+   const fit=demo.motion.portraitFrame(cy,baseScale,barTop)
+   cy=fit.cy
+   baseScale=fit.scale
+ }
  if(demo?.active&&demo.motion.landscapeFrame&&compactLandscape.matches){
    const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
    const layout=demo.motion.landscapeFrame(W,H,edge)
