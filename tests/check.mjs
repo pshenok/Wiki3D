@@ -1125,6 +1125,10 @@ for(const phase of [0,.2,squeezed,.7,1]){
     assert.equal(action,lungBeatCaption(phase,0).action)
     assert.equal(slider.valueAsNumber,percent)
     assert.equal(slider.text,action+', '+percent+'% of one beat')
+    // Resuming at a stop changes the action before the percentage moves.
+    const moving=lungBeatCaption(phase,.25).action
+    syncBeatSlider(slider,phase,moving)
+    assert.equal(slider.text,moving+', '+percent+'% of one beat')
     assert.equal(clock(5000,0),phase)
   }
 }

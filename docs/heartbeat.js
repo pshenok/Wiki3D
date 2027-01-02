@@ -12,17 +12,18 @@ export function beatPercent(phase){
   return phase<squeezed?Math.max(1,Math.min(stop-1,percent)):
     Math.max(stop+1,Math.min(99,percent))
 }
+function beatMotion(out){return out?'Squeezing':'Filling'}
 export function beatAction(phase){
   if(phase===0||phase===1)return 'Filled'
   if(phase===squeezed)return 'Squeezed'
-  return phase<squeezed?'Squeezing':'Filling'
+  return beatMotion(phase<squeezed)
 }
 // During slow playback describe the movement ahead, without flashing a
 // one-frame stop label. Pausing names the exact pose shown in the lungs.
 export function lungBeatCaption(phase,rate){
   if(phase===null||rate===1)return null
   const out=rate?phase%1<squeezed:beatFrame(phase).out
-  const action=rate?(out?'Squeezing':'Filling'):beatAction(phase)
+  const action=rate?beatMotion(out):beatAction(phase)
   if(action==='Squeezed')return {action,note:'The heart is smaller. Both ventricles just pushed blood out.'}
   if(action==='Filled')return {action,note:'The heart is larger. Both ventricles have filled with blood.'}
   return {action,note:flowNote('',out,false)}
@@ -32,9 +33,8 @@ export const beatSliderMarkup=
     '<input type="range" min="0" max="100" step="1" value="0" aria-label="One heartbeat" list="beatStops">'+
     '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist>'
 
-export function syncBeatSlider(slider,phase){
+export function syncBeatSlider(slider,phase,action=beatAction(phase)){
   const percent=beatPercent(phase)
-  const action=beatAction(phase)
   const description=action+', '+percent+'% of one beat'
   if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
   if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
@@ -364,7 +364,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       const frame=beatFrame(phase,playing)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
-        const action=syncBeatSlider(slider,phase)
+        const action=syncBeatSlider(slider,phase,playing?beatMotion(out):beatAction(phase))
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
       }
       const fast=playing&&!slow

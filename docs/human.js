@@ -259,8 +259,8 @@ let beatRate=quiet?0:1,pausedByUser=false
 function showBeatCaption(speed,phase){
  const slider=speed.querySelector('input')
  slider.hidden=beatRate===1
- if(!slider.hidden)syncBeatSlider(slider,phase??0)
  const caption=lungBeatCaption(phase,beatRate)
+ if(!slider.hidden)syncBeatSlider(slider,phase??0,caption?.action)
  const label=speed.querySelector('span')
  const action=caption?.action??ui.heartbeat
  if(label.textContent===action)return
