@@ -343,7 +343,8 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     '<button data-lesson-back aria-label="Previous urine flow step">'+icon('ChevronLeft')+'</button>'+
     '<button data-lesson-step aria-label="Next urine flow step">'+icon('Step')+ui.discover.step+'</button>'+
     '</div>'+
-    '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" aria-label="'+ui.urinePosition+'">'+ui.bladderEnd+'</div><p></p>'
+    '<div class="urine-path">'+ui.kidneyStart+'<input type="range" min="0" max="100" value="0" list="urineStops" aria-label="'+ui.urinePosition+'">'+
+    '<datalist id="urineStops">'+stops.map(ms=>'<option value="'+urinePercent(ms)+'"></option>').join('')+'</datalist>'+ui.bladderEnd+'</div><p></p>'
   group.before(box)
   const lead=group.closest('#article').querySelector('.lead')
   const summary=lead.textContent
@@ -390,6 +391,12 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   function position(){
     return urinePercent(elapsed)
   }
+  // The focused slider already reads the stage and its full caption.
+  function syncCaption(){
+    const live=playing||document.activeElement===slider?'off':'polite'
+    if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+  }
+  slider.onfocus=slider.onblur=syncCaption
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
@@ -399,7 +406,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     slider.parentElement.hidden=note.hidden=end.hidden=back.hidden=!active
     if(!active)hint(summary)
     if(changed)syncLessonKeys()
-    note.setAttribute('aria-live',playing?'off':'polite')
+    syncCaption()
     request()
   }
   slider.onpointerdown=()=>{
