@@ -166,7 +166,11 @@ function openPart(key,push=true,state={}){
   // Save the view at departure so Back restores the chosen region or
   // paused demonstration. Leave modified clicks and new tabs alone.
   const lesson=article.querySelector('.lesson-link')
-  if(lesson)lesson.onclick=event=>{
+  // A direct article URL renders before the anatomy module adds its
+  // lesson link. Delegate so the first visit also saves the comparison.
+  article.onclick=event=>{
+    const lesson=event.target.closest('a.lesson-link')
+    if(!lesson)return
     if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
     const hash='#'+encodeURIComponent(key)+currentStudy().extra
     // Remember where a tapped link sat in the article. The controls
@@ -174,6 +178,13 @@ function openPart(key,push=true,state={}){
     // Keyboard and assistive activation return focus to the link instead.
     const lessonOffset=event.detail===0?null:lesson.offsetTop-article.scrollTop
     history.replaceState({...history.state,returnLesson:lesson.href,lessonOffset},'',hash)
+    // A step hosted by this same article replaces its comparison controls.
+    // Give End the same way back to the saved layers as browser Back.
+    if(lesson.hash.startsWith('#'+key+'@')){
+      event.preventDefault()
+      history.pushState({localLesson:lesson.hash},'',lesson.href)
+      openPart(key,false)
+    }
   }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.

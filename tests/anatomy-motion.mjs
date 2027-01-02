@@ -1003,14 +1003,14 @@ assert.equal(circulation.scale(390,362,true),.98*362)
 assert.equal(circulation.scale(860,740,false),1.16*740)
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
-  assert.equal(links.size,6)
-  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:4,arteries:7,esophagus:2,stomach:3})){
-    const food=['esophagus','stomach'].includes(article)
+  assert.equal(links.size,8)
+  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:4,arteries:7,esophagus:2,stomach:3,small:4,colon:5})){
+    const food=['esophagus','stomach','small','colon'].includes(article)
     const motion=food?digestion:circulation
     const link=links.get(article)
     assert.equal(link.step,step)
     assert.equal(link.total,motion.steps.length)
-    const position=sharedMotion(link.href,food?'small':'aorta',motion)
+    const position=sharedMotion(link.href,article==='colon'?'colon':food?'small':'aorta',motion)
     assert.equal(position.percent/100,motion.steps[step-1].at)
   }
 }

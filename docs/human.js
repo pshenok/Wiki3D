@@ -2219,7 +2219,7 @@ function select(key){
    else if(focus){cam=pose();layer='all';full=false}
    focus='';inBody=false;returnState=null
  }else{
-   let saved
+   let saved,localLink
    const motion=motions.get(key)
    const jawLink=motion?.name==='jaw'&&/^#(?:skull|mandible)@\d+-female(?:-|$)/.test(location.hash)
    const initial=motion&&sharedMotion(jawLink?location.hash.replace('-female',''):location.hash,key,motion)
@@ -2230,6 +2230,7 @@ function select(key){
    }
    demo=motion?motionControls(article,icon,motion,reframe=>{
      if(!reframe){request();return}
+     if(localLink)localLink.hidden=demo.active
      if(demo.active){
        enterMotion()
      }else{
@@ -2247,6 +2248,10 @@ function select(key){
      const link=document.createElement('a')
      link.className='lesson-link'
      link.href=entry.href
+     if(link.hash.startsWith('#'+key+'@')){
+       localLink=link
+       link.hidden=demo.active
+     }
      link.innerHTML=icon('Play')+'<span>'+entry.label+'<small>3D animation · Step '+entry.step+' of '+entry.total+'</small></span>'
      article.querySelector('.lead').after(link)
    }
