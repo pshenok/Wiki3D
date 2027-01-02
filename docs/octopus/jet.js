@@ -36,6 +36,12 @@ export function jetDiagram(article,pauseAt){
         <text x="238" y="29" fill="#ffcd85">Push</text>
       </g>
       <text x="247" y="65" font-size="16" font-weight="600" text-anchor="middle" fill="#8ff5ff">Water in</text>
+      <g fill="none" stroke="#133355" stroke-linecap="round" stroke-width="9" stroke-dasharray=".1 29.9">
+        <path id="flow-in" pathLength="90" d="M257 88Q201 88 171 61Q156 47 150 30"/>
+        <path id="flow-out" pathLength="90" d="M150 30Q144 56 136 75Q129 92 54 90"/>
+        <use href="#flow-in" stroke="white" stroke-width="6"/>
+        <use href="#flow-out" stroke="white" stroke-width="6"/>
+      </g>
     </svg>`
   article.querySelector('.latin').after(figure)
   const [header,svg]=figure.children
@@ -44,7 +50,8 @@ export function jetDiagram(article,pauseAt){
   refill.onclick=()=>pauseAt(false)
   squeeze.onclick=()=>pauseAt(true)
   const [,water,wall]=svg.children
-  const [jet,intake,outLabel,inLabel]=Array.from(svg.children).slice(-4)
+  const [jet,intake,outLabel,inLabel,flow]=Array.from(svg.children).slice(-5)
+  const [incoming,outgoing]=flow.children
   let last
   return ({q,rate})=>{
     const out=rate>0
@@ -54,8 +61,14 @@ export function jetDiagram(article,pauseAt){
       caption.textContent=out?'Water jets out and pushes the octopus the other way.':'The mantle widens. Water enters around the head.'
       outLabel.setAttribute('opacity',out?1:0)
       inLabel.setAttribute('opacity',out?0:1)
+      incoming.setAttribute('display',out?'none':'inline')
+      outgoing.setAttribute('display',out?'inline':'none')
       last=out
     }
+    // The same stroke clock drives the 3D mantle, the cavity and its
+    // water. Reverse the phase on refill so both paths run downstream.
+    flow.setAttribute('stroke-dashoffset',-90*(out?q:1-q))
+    flow.setAttribute('opacity',Math.min(1,Math.abs(rate)*3))
     const width=65-27*q
     const opening=19*Math.min(1,Math.max(0,-rate)*3)
     const dome=`M119 77C${150-width} 66 ${150-width} 12 150 12S${150+width} 66 ${181+opening} ${83-opening}`
