@@ -1862,6 +1862,14 @@ for(const key of ['small','colon']){
   }
 }
 
+// The splenic capsule belongs to the native, opaque organ only.
+for(const sex of ['male','female']){
+  const [spleen]=sceneParts('organs','spleen',false,sex)
+  assert.equal(tissue(spleen),14)
+  assert.equal(tissue({...spleen,style:[1,'63758a',1,0]}),0)
+  assert.equal(tissue({...spleen,style:[1,spleen.style[1],.4,1]}),0)
+}
+
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
 function checkUreter(raw,indices,side){

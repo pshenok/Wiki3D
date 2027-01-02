@@ -19,7 +19,7 @@ function project(item, view, w, h, dst, depthOnly=false) {
   const depthBias=type===5?.0009:item.depthBias??0
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
-  const capsule=type===8||type===9
+  const capsule=type===8||type===9||type===14
   const renalSurface=type===9&&opacity===1&&item.style[1]===item.styles?.organs?.[1]
   const hover = item.hover || 0, pulse = item.pulse || 0
   const lobeFill=type===3&&!item.cutaway&&opacity>=.9&&item.name?.startsWith('lobe')
@@ -129,6 +129,11 @@ function project(item, view, w, h, dst, depthOnly=false) {
         const softbox=pow4(sat(-.41*nx+.22*ny+.885*nz))
         const high=pow4(softbox),broad=high*softbox
         shine+=.82*(.18*broad+.29*pow4(broad)*high*high)
+      }
+      if(type===14){
+        r*=.89;g*=.94;b*=1.53
+        const band=pow4(pow4(sat(.35*nx+.15*ny+.925*nz)))
+        shine+=.82*band*(.13+.22*pow4(band))
       }
       const shadow=ao*(1.12-.12*ao), edge=side*side, back=sat(-L)
       r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
@@ -494,7 +499,7 @@ function textureSurface(image,depth,view,item,region){
   const m=view.rot,o=view.center,stride=2*(right-left)
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
-  const capsule=type===8||type===9
+  const capsule=type===8||type===9||type===14
   const strength=grainStrength(type)
   const coarse=(capsule?.105:.14)*step(300,700,scale)
   const fine=(type===3?.25:capsule?.048:.11)*step(900,1900,scale)
