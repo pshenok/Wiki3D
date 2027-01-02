@@ -88,6 +88,7 @@ void main(){
    bool capsule=tissue==8||tissue==9;
    bool muscle=tissue==2;
    bool vessel=tissue==5||tissue==6;
+   bool bladder=tissue==12;
    bool stomach=tissue==10;
    bool intestine=tissue==11;
    float broad=texture(grain,p*3.8).r-.5;
@@ -96,7 +97,7 @@ void main(){
    float variation=.14*broad+.11*detail+.095*pores;
    // Fine variations belong to the surface and stay put during rotation.
    vec2 micro=vec2(dFdx(pores),dFdy(pores));
-   if(stomach||intestine)micro*=.28;
+   if(stomach||intestine||bladder)micro*=.28;
    vec3 coat=normalize(n-vec3(micro*(bone?.13:capsule?.07:.24),0.));
    h=sat(dot(coat,normalize(vec3(-.49,.58,.83))));
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
@@ -115,6 +116,10 @@ void main(){
      float strands=texture(grain,axis+vec3(.53*sin(p.y*37.),0.,.43*cos(p.y*29.))).r-.5;
      variation+=.29*strands;
      gloss=.71;
+   }else if(bladder){
+     variation*=${grainStrength(12)};
+     c*=vec3(.95,.83,.91);
+     gloss=.46;
    }else if(intestine){
      variation*=${grainStrength(11)};
      c*=vec3(.93,.86,.94);
@@ -170,6 +175,13 @@ void main(){
      reflected+=vec3(.155,.086,.079)*pow(underside,12.);
      float wall=sat(dot(coat,normalize(vec3(.29,.27,.918))));
      reflected+=vec3(1.,.94,.93)*(.11*pow(wall,20.)+.29*pow(wall,128.));
+   }
+   if(bladder){
+     // A long reflection across the dome and soft fill under the outlet.
+     float dome=sat(dot(coat,normalize(vec3(.38,.04,.924))));
+     float fill=sat(dot(coat,normalize(vec3(.24,-.84,.49))));
+     reflected+=vec3(1.,.91,.87)*(.15*pow(dome,16.)+.26*pow(dome,96.));
+     reflected+=vec3(.18,.095,.08)*pow(fill,8.);
    }
    if(intestine){
      // A soft strip of light traces each bend. Darken the creases

@@ -59,6 +59,7 @@ export function grainStrength(type){
   if(type===1)return .64
   if(type===10)return .56
   if(type===11)return .38
+  if(type===12)return .44
   return 1
 }
 
@@ -67,6 +68,7 @@ export function tissue(d){
   if(d.group==='muscles'||d.key==='diaphragm')return 2
   // Respect the muted guide palette and translucent swallowing cutaway.
   if(d.style?.[2]===1&&d.style[1]===d.styles?.organs?.[1]){
+    if(d.key==='bladder')return 12
     if(d.key==='stomach')return 10
     if(d.key==='small'||d.key==='colon')return 11
   }

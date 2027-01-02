@@ -121,7 +121,7 @@ function project(item, view, w, h, dst, depthOnly=false) {
     } else {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
-      const gloss=bone?.2:type===11?.42:type===10?.48:type===3?.47:type===2||type===4?.68:1
+      const gloss=bone?.2:type===12?.46:type===11?.42:type===10?.48:type===3?.47:type===2||type===4?.68:1
       if(capsule){r*=.87;g*=.89;b*=.83}
       let shine=capsule?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
         :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
@@ -147,6 +147,18 @@ function project(item, view, w, h, dst, depthOnly=false) {
       }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
+      if(type===12){
+        const dome=pow4(sat(.38*nx+.04*ny+.924*nz)),band=pow4(dome)
+        const sheen=(.15*band+.26*pow4(band)*band*band)*shadow
+        const fill=pow4(sat(.24*nx-.84*ny+.49*nz)),bounce=fill*fill*shadow
+        r=r*.95+sheen+.18*bounce+.04*shadow
+        g=g*.83+.91*sheen+.095*bounce+.055*shadow
+        b=b*.91+.87*sheen+.08*bounce+.064*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
+      }
       if(type===11){
         const strip=pow4(sat(.36*nx+.28*ny+.89*nz)),band=pow4(strip)
         const sheen=(.17*band+.18*pow4(band))*shadow
