@@ -356,7 +356,9 @@ function searchTerm(raw){
   // “How do we hear?” matches “How we hear”. Keep other questions intact.
   const title=phrase.replace(/^(how|why) do /,'$1 ')
   if(journeyTitles.has(title))return title
-  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||
+    phrase.match(/^(?:what is|what are|whats) (.+)$/)||
+    phrase.match(/^(?:where is|where are|wheres) (.+?)(?: located)?$/)
   const subject=question?question[1].replace(/^(?:a|an|the) /,''):phrase
   const part=subject.replace(/^(?:my|our|your) /,'')
   if(part!==subject){

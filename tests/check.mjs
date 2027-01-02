@@ -104,6 +104,13 @@ assert.equal(matches('What is my ovary?')[0]?.path,'human/ovaries')
 assert.equal(matches('ovary')[0]?.path,'flower/ovary')
 assert.equal(matches('my ears')[0]?.path,'ear')
 assert.equal(matches('my heart')[0]?.path,'human/heart')
+for(const [term,id] of [
+  ['Where is my heart?','heart'],['Where are my kidneys located?','kidneys'],
+  ['Where’s my stomach?','stomach'],['Where is the small intestine?','small'],
+  ['Where are your ribs?','ribs'],['Where is my spine?','spine']
+]){
+  for(const scope of ['','human'])assert.equal(matches(term,scope)[0]?.path,'human/'+id,term)
+}
 assert.equal(matches('kidney')[0]?.path,'kidney')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
