@@ -165,6 +165,22 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   #article h2[tabindex]:has(~ .brain-parts){font-size:20px;margin-block:0}
 }
 .anatomy-detail.brain-parts{display:grid;grid-template-columns:1fr 1fr}
+/* Keep comparison controls inside the narrow landscape article pane. */
+@media(max-width:480px) and (orientation:landscape){
+  .anatomy-detail{flex-wrap:wrap;margin-block:6px}
+  .anatomy-detail:has([data-detail=cervical]){display:grid;grid-template-columns:1fr 1fr}
+  .anatomy-detail:has(+ .egg-context) button:nth-child(4){flex-basis:100%}
+}
+@media(max-width:430px) and (orientation:landscape){
+  /* Leave enough room for adjacent touch targets without adding a row. */
+  .anatomy-detail:has(+ .pelvic-key) button{min-width:40px;font-size:13px}
+  .anatomy-detail.vessel-regions button{padding-inline:3px}
+  .anatomy-detail.vessel-regions button:first-child{min-width:40px}
+  .anatomy-detail.brain-parts{display:flex}
+  .anatomy-detail:has(:is([data-detail=inside],[data-detail=trace],[data-detail=airways])) button:last-child{
+    flex-basis:100%
+  }
+}
 .vessel-regions{flex-wrap:wrap}
 #article:has(.vessel-regions){container:vessel-article / size}
 @container vessel-article (max-height:370px){
@@ -453,11 +469,58 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container heart-article (max-width:268px){
   .beat-route{font-size:12px;grid-template-columns:38px 1fr 70px 1fr 38px;gap:4px}
 }
+/* Stack the phase under Heart so a short panel still has a usable track.
+   Reserve the same title height when playback hides the slider. */
+@container heart-article (max-width:225px) and (max-height:395px){
+  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:25px;padding-bottom:17px}
+  #article .latin:has(+ .heartbeat:not([hidden])){display:none}
+  .beat-scrub span{position:absolute;left:-72px;bottom:3px;text-align:left;line-height:16px}
+  .beat-scrub input{margin:0}
+}
+/* Run the arrows under the labels when a single line leaves no
+   travel distance for the blood dots. Keep both paths aligned. */
+@container heart-article (max-width:206px){
+  .beat-route{grid-template-columns:20px 1fr 1fr 20px;grid-template-rows:24px 10px;gap:0;align-content:center}
+  .beat-route span:first-child{grid-area:1/1/2/3;justify-self:start;margin-left:3px}
+  .beat-route strong{grid-area:1/2/2/4;justify-self:center;padding:2px}
+  .beat-route span:last-child{grid-area:1/3/2/5;justify-self:end;margin-right:3px}
+  .beat-route i:first-of-type{grid-area:2/2;margin-right:5px}
+  .beat-route i:last-of-type{grid-area:2/3;margin-left:5px}
+}
+@container heart-article (max-width:154px){
+  /* Match the path width so Play, Slow and Back stay on one row. */
+  .beat-controls,.beat-note{margin-inline:-10px}
+  .beat-controls button{outline-offset:1px}
+  .beat-route{margin-inline:-10px;width:calc(100% + 20px);letter-spacing:-.2px}
+  .beat-route:first-of-type strong{margin-right:3px}
+}
 @media (orientation:landscape){
- @container heart-article (max-height:285px){
+ @container heart-article (max-height:320px){
   #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
-  #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
-  .beat-note{font-size:13px;line-height:1.3}
+  @container heart-article (width > 225px){
+    #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:36px}
+  }
+  .beat-controls button{min-height:40px}
+  .beat-route{min-height:38px}
+  .beat-note{font-size:13px;line-height:1.25}
+ }
+ /* Keep both paths and the Step explanation visible. Fit playback on
+    one row when possible and leave two rows on narrower screens. */
+ @container heart-article (min-width:236px) and (max-width:268px) and (max-height:275px){
+   .beat-controls{margin-inline:-6px}
+   .beat-controls button{min-width:39px;flex-basis:39px}
+ }
+ @container heart-article (max-width:235px) and (max-height:275px){
+   #article .article-controls:has(~ .heartbeat:not([hidden])){padding-block:0}
+   #article h2[tabindex]:has(~ .heartbeat:not([hidden])){margin-block:0}
+   .heartbeat{margin-top:1px}
+   .beat-controls{margin-bottom:1px;row-gap:2px}
+   .heartbeat .beat-controls button{min-height:35px}
+   .heartbeat .beat-route{min-height:32px;outline-offset:-2px}
+   .beat-note{margin-top:1px;line-height:1.2}
+   @container heart-article (max-width:206px){
+     .beat-route{grid-template-rows:20px 10px}
+   }
  }
 }
 /* Keep the jaw's direction visible while stepping through a bite. */
@@ -739,8 +802,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 #article .fact p{color:#d3e3f2}
 #article .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
-.links button{color:#89ecef;border-radius:12px;background:#55dfe510;padding:9px 14px;font-size:14px;border:1px solid #55dfe525;text-align:left}
+.links button{overflow-wrap:anywhere;color:#89ecef;border-radius:12px;background:#55dfe510;padding:9px 14px;font-size:14px;border:1px solid #55dfe525;text-align:left}
 .links button:hover{background:#55dfe51f}
+@media(max-width:430px) and (orientation:landscape){
+  .links button{padding-inline:8px}
+  .links button svg{display:none}
+}
 .src{border-top:1px solid var(--line);padding-top:20px;margin-top:30px;font-size:14px;color:var(--muted)}
 .src a{display:inline-flex;align-items:center;gap:8px;margin-left:5px;color:#cedeee}
 .src svg{width:15px;height:15px}
@@ -825,7 +892,7 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  #expand{display:none}
  .call{font-size:clamp(12px,3vw,14px);font-weight:610;letter-spacing:-.25px}
  .call .orb::before{width:13px;height:13px}.call .orb::after{width:6px;height:6px}
- .reading #article{left:0;width:100%;height:var(--sheet);top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);padding:0 6vw 44px;border-radius:20px 20px 0 0}
+ .reading #article{scroll-padding-block:62px 6px;left:0;width:100%;height:var(--sheet);top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);padding:0 6vw 44px;border-radius:20px 20px 0 0}
  .reading #space{top:0;right:0;bottom:var(--sheet)}
  .reading{--cx:50%}
  .reading #field{background:radial-gradient(ellipse 90% 38% at 50% 22%,#16314e,#060d17)}
@@ -880,6 +947,10 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
  #bar button{height:32px;font-size:12px}
  .reading #space{left:0;right:48%}
  .reading #article{top:0;left:52%;height:100%;width:48%;padding:0 15px 28px;border-radius:0}
+ /* Keep long names such as Gallbladder whole in the narrow article pane. */
+ #article h2{font-size:clamp(20px,6vw,31px)}
+ /* Make room for one row of lesson controls without shrinking tap targets. */
+ .reading #article:has(.anatomy-motion){padding-inline:clamp(8px,24vw - 87px,15px)}
  .reading #bar{left:26%;bottom:5px}
  .reading #home{top:6px;left:6px}
  .reading .tools{left:6px;right:auto}
@@ -1000,6 +1071,30 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion>div:first-child button:is(:first-child,:last-child) .icon{display:none}
   .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
   .anatomy-motion>div:last-child button:first-child{flex:1.6}
+  @container motion-article (width > 195px) and (max-height:280px){
+    #article .eyebrow:has(~ .anatomy-motion:not([hidden])){display:none}
+  }
+  /* Reserve the step counter beside the title so Back never pushes Step
+     onto another row when a lesson starts on a narrow phone. */
+  @container motion-article (max-width:195px){
+    #article .eyebrow:has(~ .anatomy-motion:not([hidden])),
+    #article .latin:has(+ .anatomy-motion:not([hidden])){display:none}
+    #article h2[tabindex]:has(~ .anatomy-motion:not([hidden])){display:block;font-size:18px;margin:2px 34px 3px 0}
+    @container motion-article (width < 161px){
+      .anatomy-motion>div:first-child>span{width:auto}
+      #article h2[tabindex]:has(~ .anatomy-motion:not([hidden])){font-size:16px;letter-spacing:-.045em;margin-right:28px}
+    }
+    /* The shorter Follow food heading replaces the organ name at playback.
+       Only that heading needs room for the counter. */
+    #article h2[tabindex]:has(+ .latin + [data-motion=digestion]){margin-right:0}
+    .anatomy-motion{position:relative;margin-top:0}
+    .anatomy-motion>div:first-child>span{position:absolute;bottom:calc(100% + 5px);right:0}
+    .anatomy-motion button{min-width:40px;min-height:40px;padding-inline:1px}
+    @container motion-article (width < 174px){
+      .anatomy-motion>div:last-child{display:grid;grid-template-columns:1fr 1fr}
+    }
+    #article .anatomy-motion p{font-size:13px;line-height:1.3}
+  }
 }
 /* Leave the cell and its oxygen label visible as they cross the shoulder. */
 @media(max-width:375px) and (orientation:portrait),
@@ -1309,6 +1404,36 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
    .breathing>div+div{margin-block:3px}
    .breathing>span{font-size:13px;line-height:1.3;min-height:2.6em}
  }
+}
+.breath-compare small[aria-hidden]{display:none}
+/* Stack the count below the title so even Diaphragm clears the exit
+   button. Keep both lines within the original 44px control row. */
+@container breath-article (max-width:190px){
+  #article:has(.breathing:not([hidden])) :is(.eyebrow,.latin){display:none}
+  #article h2[tabindex]:has(~ .breathing:not([hidden])){font-size:20px;line-height:44px;margin:0}
+  #article h2[tabindex]:has(~ .breathing .breath-back:not([hidden])){
+    display:block;font-size:clamp(17px,12cqw,19px);line-height:24px;padding-bottom:20px;
+    margin-inline:clamp(-9px,50% - 73px,0px) 44px
+  }
+  .breathing{position:relative;margin-top:0}
+  .breathing>div{gap:3px}
+  #article .breathing button{min-height:40px;padding-inline:1px}
+  .breathing :is(.breath-step,.breath-back){min-width:40px}
+  .breathing .breath-once{flex:1}
+  .breathing .breath-end,.breathing>div>span{position:absolute;bottom:100%;right:0;height:44px}
+  .breathing>div>span{left:0;right:auto;height:18px;line-height:16px;width:auto;color:#9eb4c8}
+  .breathing>div>span::before{content:"Step "}
+  #article .breathing .breath-guides{padding-inline:6px}
+  .breathing>span{line-height:1.2;min-height:3.6em}
+  .breathing>div+div,.breathing .breath-compare{margin-block:1px}
+  .breath-compare small:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .breath-compare small[aria-hidden]{display:block;font-size:12px}
+  .breath-compare button{flex:1}
+}
+/* Keep Resume, Back and Step on one row in the narrowest split view. */
+@container breath-article (max-width:143px){
+  /* Borrow only enough padding to fit the 146px control row. */
+  .breathing{margin-inline:clamp(-9px,50% - 73px,0px)}
 }
 .windpipe-guide,.dome-guide{position:absolute;top:0;left:0;pointer-events:none;color:#9af8fa;border-top:2px solid;filter:drop-shadow(0 1px 2px #07121f)}
 .dome-guide::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:currentColor;border-radius:50%}
