@@ -238,6 +238,8 @@ function moveDivider(value){
 grip.onpointerdown=e=>{
  e.stopPropagation()
  if(e.button!==0||dragStart)return
+ // Hold the same landmarks under the seam while comparing layers.
+ if(autoplay)spin(false)
  grip.setPointerCapture(e.pointerId)
  dragStart={id:e.pointerId,x:e.clientX,y:e.clientY,position,moved:false}
  highlight('')
@@ -269,6 +271,7 @@ grip.onkeydown=e=>{
    split.focus({preventScroll:true})
    return
  }
+ if(autoplay)spin(false)
  moveDivider(position+steps[e.key])
 }
 $('#bar').append(split,compare)
