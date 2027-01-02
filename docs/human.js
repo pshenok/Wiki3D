@@ -1011,7 +1011,9 @@ function sync(){
  const side=inBody&&pairedArticles.has(focus)&&['l','r'].includes(selection)?selection:''
  const sideLabel=side==='l'?ui.leftSide:ui.rightSide
  const locate=inBody&&!comparingPelvis()
- locator.select(locate?A[focus].name+(side?' · '+sideLabel:''):'')
+ // Both targets sit close to the top caption on short phone screens.
+ if(locate&&!selection&&(focus==='spine'||focus==='aorta'))locator.selectRegion(A[focus].name,A[focus].name)
+ else locator.select(locate?A[focus].name+(side?' · '+sideLabel:''):'')
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
@@ -1170,7 +1172,6 @@ function sync(){
  muscles.hidden=true
  if(focus==='spine'){
    article.querySelector('#spineReference').value=sex
-   if(inBody&&!selection)locator.selectRegion(A.spine.name,A.spine.name)
    const lead=article.querySelector('.lead')
    const summary=ui.spineSummary[selection]??A.spine.summary
    lead.setAttribute('aria-live','polite')
