@@ -2125,7 +2125,9 @@ console.log('Subject and progress filters OK')
       const camera={center,extent:[7,14],rot:[dir,0,0,0,1,0,0,0,dir]}
       engine.draw([{...kidney,key:'liver'}],camera,moving)
       const base=frame
-      engine.draw([kidney],camera,moving)
+      // Isolate the directional glint from the fill applied to the organ palette.
+      engine.draw([{...kidney,styles:undefined}],camera,moving)
+      const unfilled=frame
       let glints=0,shade=0
       for(let i=0;i<frame.length;i+=4){
         assert.equal(frame[i+3],base[i+3])
@@ -2135,6 +2137,18 @@ console.log('Subject and progress filters OK')
         if(lift===0)shade++
       }
       assert.ok(glints>0&&shade>0,part.name+' should retain both a highlight and shade at direction '+dir+' with moving='+moving)
+      engine.draw([kidney],camera,moving)
+      let filled=0,peak=0,low=255
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],unfilled[i+3])
+        if(frame[i+3]!==255)continue
+        if(frame[i+2]>unfilled[i+2]+4)filled++
+        const lift=frame[i+1]-base[i+1]
+        peak=Math.max(peak,lift)
+        low=Math.min(low,lift)
+      }
+      assert.ok(peak-low>10,part.name+' should retain the local glint after fill')
+      assert.ok(filled>0,part.name+' should keep the cool fill on its capsule')
     }
   }
   // The renal highlight follows the surface normal. Compare identical

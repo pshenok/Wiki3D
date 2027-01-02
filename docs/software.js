@@ -14,6 +14,7 @@ function project(item, view, w, h, dst) {
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const capsule=type===8||type===9
+  const renalSurface=type===9&&opacity===1&&item.style[1]===item.styles?.organs?.[1]
   const hover = item.hover || 0, pulse = item.pulse || 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
@@ -85,6 +86,17 @@ function project(item, view, w, h, dst) {
       r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
       g=(g*light+.033*diffuse+.025*back+.79*shine+.28*edge+.13*rim)*(.19+.81*shadow)
       b=(b*light+.014*diffuse+.008*back+.67*shine+.40*edge+.16*rim)*(.25+.75*shadow)
+      // Bring back the cool fill around the renal notch and the pale
+      // reflection on the capsule. Keep the muted study colors intact.
+      if(renalSurface){
+        r+=.04*diffuse*shadow
+        g+=(.018+.026*diffuse+.13*shine)*shadow
+        b+=(.042+.16*shine)*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
+      }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
       if (kind===7) {
