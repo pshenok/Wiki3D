@@ -84,7 +84,17 @@ export function focusFoot(legs,close){
   }
 }
 
-// Orbit the forward foot itself so its claws stay in view when turned.
+// Each batch stores the positive-Z arm second. Keep its matching
+// finger materials while excluding the other arm from the close-up.
+export function focusHand(arms,close){
+  for(const {geometry:g} of arms.children){
+    const half=g.index.count/2
+    g.setDrawRange(close?half:0,close?half:Infinity)
+  }
+}
+
+// Keep the orbit centered on the claws during a close-up.
+export const handView={center:[-1.56,1.69,.736],yaw:-.56,pitch:-.52,zoom:2.12}
 export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
 // Keep the camera still between answers whenever all three rings fit.
@@ -340,13 +350,14 @@ export function create(){
   }
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
-    arms:[-1.32,1.795,.736,1.08,-.55,-.28],
+    arms:[-1.49,1.685,.06,1.26,-.42,-.22],
     legs:[.25,1.27,0,3.78,-Math.PI/2,.55]
   }
   // The overview shows the bite. Counting fingers or toes should neither
   // advance the jaw nor skip the first digit when the article opens.
   const times={arms:0,legs:0,jaws:0}
   function timeForView(t,from,to){
+    if(from==='arms')focusHand(arms,false)
     if(from==='legs')focusFoot(legs,false)
     const track=id=>digits[id]?id:'jaws'
     times[track(from)]=t
@@ -402,6 +413,36 @@ export function create(){
       abs(tip[2]-point.z)<abs(foot.order[best][2]-point.z)?i:best,0)
   }
   function articleDiagram(article,id,refresh,lookAt,orbitCenter){
+    if(id==='arms'){
+      const views=document.createElement('div')
+      views.className='bite-views'
+      views.innerHTML='<button>Both arms</button><button>Hand close-up</button>'
+      views.firstChild.onclick=()=>lookAt(view('arms'))
+      views.lastChild.onclick=()=>lookAt(handView)
+      const note=document.createElement('div')
+      note.className='bite-stage'
+      article.querySelector('.latin').after(views,note)
+      const captions=['How many claws on one hand? Press Step to count.',
+        '1 of 2 · Follow the bright finger to its curved claw.',
+        '2 of 2 · The second finger lights up. Find its claw.']
+      let close
+      return (t,shown,playing)=>{
+        views.hidden=note.hidden=shown!=='arms'
+        if(views.hidden)return
+        const focused=orbitCenter()===handView.center
+        trunk.visible=legs.visible=jaws.visible=!focused
+        focusHand(arms,focused)
+        if(close!==focused){
+          close=focused
+          views.firstChild.setAttribute('aria-pressed',String(!close))
+          views.lastChild.setAttribute('aria-pressed',String(close))
+        }
+        const live=playing?'off':'polite'
+        if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+        const text=captions[digitStep(t)%captions.length]
+        if(note.textContent!==text)note.textContent=text
+      }
+    }
     if(id==='legs'){
       const views=document.createElement('div')
       views.className='bite-views'
@@ -573,6 +614,7 @@ export function create(){
       pointer.visible=toe>0
       if(toe)pointer.position.fromArray(order[toe-1])
     }
+    legs.visible=true
     jaws.visible=id!=='legs'
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
@@ -584,8 +626,13 @@ export function create(){
     })
     digits.arms.forEach((material,i)=>{
       const cycle=digits.arms.length+1,step=id==='arms'?t/interval%cycle:0
-      const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
-      material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
+      // Crossfade the previous finger to the same darker teal used
+      // for counted toes. Both pads fade back to skin at the loop.
+      const rise=T.MathUtils.smoothstep(step,i+.72,i+1)
+      const fade=T.MathUtils.smoothstep(step,cycle-.28,cycle)
+      material.color.copy(lit)
+      if(i+1<digits.arms.length)material.color.lerp(counted,T.MathUtils.smoothstep(step,i+1.72,i+2))
+      material.color.lerp(natural,1-rise+fade)
     })
     if(id==='arms'||id==='legs')t=0
     const phase=status(t)
