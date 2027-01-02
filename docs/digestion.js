@@ -66,9 +66,20 @@ for(const [i,{from,points,times}] of stages.entries()){
   points.slice(0,-1).forEach((p,j)=>route.push([times?.[j]??from+(end-from)*lengths[j]/lengths.at(-1),p]))
 }
 route.push([1,stages.at(-1).points.at(-1)])
+// Find the first sample at or after t, including on reverse seeks.
+function routeIndex(t){
+  let lo=0,hi=route.length
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2)
+    if(route[mid][0]>=t)hi=mid
+    else lo=mid+1
+  }
+  return lo
+}
 export function foodPoint(t){
-  const i=route.findIndex(([time])=>time>=t)
-  if(i<=0)return route[i===0?0:route.length-1][1]
+  const i=routeIndex(t)
+  if(i===0)return route[0][1]
+  if(i===route.length)return route.at(-1)[1]
   if(route[i][0]===t)return route[i][1]
   const [a,p]=route[i-1],[b,q]=route[i]
   const point=p.map((v,k)=>v+(q[k]-v)*(t-a)/(b-a))
@@ -173,8 +184,13 @@ export function foodLabel(x,y,width,lines,{w,h,mobile,compactLandscape,overview}
   return null
 }
 function segment(start,end){
-  const points=route.filter(([t])=>t>start&&t<end).map(([,p])=>p)
-  return [foodPoint(start),...points,foodPoint(end)]
+  // Only walk the visible bends between the two interpolated endpoints.
+  const points=[foodPoint(start)]
+  for(let i=routeIndex(start);i<route.length&&route[i][0]<end;i++){
+    if(route[i][0]>start)points.push(route[i][1])
+  }
+  points.push(foodPoint(end))
+  return points
 }
 // Start each symbol at the bite's earlier position. A fixed release point
 // lets it leave the route even as the bite rounds another bend. Use the

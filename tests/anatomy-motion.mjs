@@ -1358,6 +1358,16 @@ for(const stage of digestion.steps.filter(s=>['stomach','small','colon'].include
   assert.deepEqual(foodPoint(from),points[0])
   assert.deepEqual(foodPoint(end),points.at(-1))
 }
+// Scrub backwards through every stored bend. A seek exactly onto a
+// sample must keep its original coordinates, including at organ joins.
+for(const {from,end,points,times} of digestion.steps){
+  const lengths=[0]
+  for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+distance(points[i],points[i-1]))
+  for(let i=points.length-2;i>=0;i--){
+    const t=times?.[i]??from+(end-from)*lengths[i]/lengths.at(-1)
+    assert.deepEqual(foodPoint(t),points[i])
+  }
+}
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){
   const p=foodPoint(at),{min,max}=meshes[stops[i]]
