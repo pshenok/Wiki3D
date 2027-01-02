@@ -522,6 +522,34 @@ for(const [w,x] of [[250,166],[333,208],[374,229]]){
     assert.ok(socket.cx-43*socket.size>=52)
   }
 }
+// Short portrait phones still fit a socket below Overview, clear of Guides.
+for(const progress of [.25,.75]){
+  const layout={...profile,w:320,h:193,mobile:true,split:false,progress}
+  const dial=socketView([180,48],87,layout)
+  assert.ok(dial&&dial.size>=.70)
+  assert.ok(dial.cy-64*dial.size>=56)
+  assert.ok(dial.cx+43*dial.size<102&&dial.cy+43*dial.size<137)
+  const reverse={...layout,rot:[0,0,0,0,0,0,-1]}
+  const mirrored=socketView([140,48],87,reverse)
+  assert.ok(mirrored&&mirrored.cx-43*mirrored.size>124)
+  assert.ok(mirrored.cx+43*mirrored.size<=320-68)
+  assert.ok(mirrored.cy-64*mirrored.size>=12&&mirrored.cy+43*mirrored.size<100)
+  assert.equal(socketView([200,48],87,reverse),null)
+  assert.equal(socketView([120,48],87,layout),null)
+  assert.equal(socketView([180,48],87,{...layout,h:164}),null)
+}
+// On narrower phones the dial can extend below the top of Guides
+// when it stays entirely beside the buttons in both profiles.
+for(const h of [165,166,180,192])for(const side of [1,-1]){
+  const w=300,scale=hipMotion.scale(w,h,true)
+  const rot=transform(side*hipMotion.yaw,0)
+  const pivot=project(hip,{rot,center:hipMotion.mid},scale,w/2,h*.437)
+  const dial=socketView(pivot,scale,{w,h,rot,mobile:true,split:false,progress:.25})
+  assert.ok(dial&&dial.size>=.70)
+  const {cx,cy,size}=dial
+  if(side>0)assert.ok(cy-64*size>=56&&cx+43*size<93&&cy+43*size<h)
+  else assert.ok(cx-43*size>124&&cx+43*size<w-68&&cy+43*size<h-56)
+}
 // A 568 × 320 phone leaves 296 × 272 for the moving leg.
 for(const progress of [.25,.50,.75]){
   const layout={...profile,w:296,h:272,mobile:true,split:true,progress}
@@ -687,6 +715,28 @@ for(const [motion,pivot] of [[hipMotion,hip],[elbowMotion,elbow],[wristMotion,wr
         const [x,y]=project(pivot,{rot,center},scale*zoom,w/2,h/2)
         assert.ok(x>54&&x<w-54&&y>50&&y<h-60,motion.name)
         if(zoom===6)assert.ok(Math.hypot(x-w/2,y-h/2)<h*.08,motion.name)
+      }
+    }
+  }
+}
+// Both ends of the swing must clear the zoom stack and the bottom bar.
+const {hipGuideRatio}=await import('../docs/hip.js')
+for(const [w,h] of [[167,272],[203,272],[295,272],[320,234],[390,361],[804,724]]){
+  const split=w<320,mobile=w<760
+  const frame=split?hipMotion.landscapeFrame(w,h,45):{scale:hipMotion.scale(w,h,mobile),shift:0}
+  const left=split?53:mobile?8:99,right=w-(mobile&&!split?57:8),bottom=h-64
+  for(const yaw of [hipMotion.yaw,1.55])for(const zoom of [1,1.28,2,3,4,6]){
+    const scale=frame.scale*zoom
+    const view={rot:transform(yaw,0),center:hipMotion.target(null,zoom)}
+    const screen=p=>project(p,view,scale,w/2+frame.shift,h*(mobile?.437:.46))
+    const [x,y]=screen(hip)
+    const ratio=hipGuideRatio(x,y,scale,view.rot,left,right,bottom)
+    if(zoom===1&&split)assert.equal(ratio,1,w+' '+yaw)
+    for(let i=0;i<=100;i++){
+      for(const point of tipTrail(hip,hipHeel,swing,i/100,15/scale)){
+        const [a,b]=screen(point)
+        const u=x+(a-x)*ratio,v=y+(b-y)*ratio
+        assert.ok(u>=left-1e-6&&u<=right+1e-6&&v<=bottom,'hip arrow at '+w+' / '+zoom+' / '+i)
       }
     }
   }

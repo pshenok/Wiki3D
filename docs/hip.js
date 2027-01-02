@@ -1,4 +1,4 @@
-import {bendDegrees,poseName,hingeScene,jointTarget,restGuide,heel,landscapePhone} from './hinge.js'
+import {drawTrail,bendDegrees,poseName,hingeScene,jointTarget,restGuide,heel,landscapePhone} from './hinge.js'
 
 // Approximate centre of the spherical head of femur_l. Isolate sagittal
 // motion at the hip by keeping the pelvis fixed and the knee straight.
@@ -17,7 +17,19 @@ export function hipScene(parts){
   return hingeScene(parts,'pelvis',hip,swing,[.03,-.03,-.27],[.18,.93,.72])
 }
 
+// The forward toes and returning heel span about 0.90 m in profile.
+// Leave room beyond the heel for the arrowhead and beside the zoom tools.
+function hipFrame(width,height,toolsRight){
+  const normal=hipMotion.scale(width,height,true)
+  const room=width-toolsRight-26
+  if(room<=0)return {scale:normal,shift:0}
+  const scale=Math.min(normal,room/.90)
+  const shift=Math.max(0,toolsRight+13+.45*scale-width/2)
+  return {scale,shift}
+}
+
 export const hipMotion={
+  landscapeFrame:hipFrame,
   pose:t=>poseName(swing(t)),
   measure:t=>bendDegrees(swing(t)),
   guide:hipGuide,
@@ -39,7 +51,10 @@ export const hipMotion={
 // https://openstax.org/books/anatomy-and-physiology/pages/9-6-anatomy-of-selected-synovial-joints
 export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapePhone?.matches}){
   const sign=Math.sign(rot[6])
-  const size=Math.min(w/396,h/330,split?.76:1.55)
+  // On short portrait screens the socket fits below Overview and
+  // beside the bottom controls. Keep a readable 60 px dial there.
+  const compact=mobile&&!split&&w>=300&&h>=165
+  const size=Math.min(w/396,Math.max(h/330,compact?.70:0),split?.76:1.55)
   if(size<=.69||Math.abs(rot[6])<=.78||x<0||x>w||y<0||y>h)return null
   // Leave room for Overview above the diagram and the zoom toolbar
   // beside it. Hide the cutaway when it would cover the leg's sweep.
@@ -54,7 +69,29 @@ export function socketView([x,y],scale,{w,h,mobile,rot,progress,split=landscapeP
   // If the left toolbar narrows the gap, try a smaller diagram with
   // the same leg clearance and minimum 13 px title before hiding it.
   const view=fit(size,mobile?56:79)
+  // The reverse profile leaves the top right free beside Overview.
+  // Lift the socket clear of the swinging foot before hiding it.
+  if(!view&&compact&&sign<0)return fit(size,12)
   return !view&&split&&sign>0?fit(Math.min(size,.70),54):view
+}
+
+// Fit the guide to the entire leg swing so its radius stays constant
+// through flexion and extension, even when zoom crops the heel.
+const heelRadius=Math.hypot(heel[1]-hip[1],heel[2]-hip[2])
+const heelAngle=Math.atan2(heel[2]-hip[2],hip[1]-heel[1])
+const swingEnds=[.25,.75].map(t=>Math.sin(heelAngle+swing(t)))
+export function hipGuideRatio(x,y,scale,rot,left,right,bottom){
+  const radius=heelRadius*scale+15
+  if(x<=left||x>=right||y>=bottom)return 1
+  let ratio=Math.min(1,(bottom-y)/radius)
+  // Project both heel extremes. The near and far profiles have
+  // different clearances beside the zoom buttons.
+  for(const end of swingEnds){
+    const dx=rot[0]*(heel[0]-hip[0])*scale+rot[2]*radius*end
+    if(x+dx<left)ratio=Math.min(ratio,(left-x)/dx)
+    if(x+dx>right)ratio=Math.min(ratio,(right-x)/dx)
+  }
+  return ratio
 }
 
 function hipGuide(viewer){
@@ -92,11 +129,46 @@ function hipGuide(viewer){
   const sweep=shaft.nextElementSibling
   const [outline,arc,tip]=sweep.children
   guide.svg.append(detail)
+  // The shortened trail can cross the shin. Keep its tip readable
+  // above the bones without drawing the entire sector over the leg.
+  const overlay=guide.svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  overlay.innerHTML='<use href="#hip-arrow" stroke="#071524" stroke-width="5"/>'
+  overlay.setAttribute('stroke','#83fff5')
+  overlay.setAttribute('stroke-width',2.5)
+  const arrow=guide.trail.cloneNode(true)
+  arrow.id='hip-arrow'
+  arrow.removeAttribute('stroke')
+  arrow.removeAttribute('stroke-width')
+  overlay.append(arrow)
+  viewer.append(overlay)
+  let bounds
   return {
-    remove:guide.remove,
+    remove(){overlay.remove();guide.remove()},
     draw(project,scale,frame){
-      guide.draw(project,scale,frame)
       const [x,y]=project(hip)
+      const {w,h,rot}=frame
+      if(!bounds||bounds.w!==w||bounds.h!==h){
+        const box=viewer.getBoundingClientRect()
+        const tools=document.querySelector('.tools').getBoundingClientRect()
+        const bar=document.getElementById('bar').getBoundingClientRect()
+        bounds={w,h,left:tools.right<box.left+w/2?tools.right-box.left+8:8,
+          right:tools.left>box.left+w/2?tools.left-box.left-8:w-8,bottom:bar.top-box.top-8}
+      }
+      const ratio=hipGuideRatio(x,y,scale,rot,bounds.left,bounds.right,bounds.bottom)
+      // In the reverse profile the angle is on the Overview side.
+      const belowOverview=frame.mobile&&!landscapePhone?.matches&&rot[6]<0
+      const points=guide.draw(ratio===1?project:p=>{
+        const [a,b]=project(p)
+        return [x+(a-x)*ratio,y+(b-y)*ratio]
+      },scale,frame,belowOverview?61:0)
+      const close=ratio<1
+      guide.trail.style.display=close?'none':''
+      overlay.style.display=close?'':'none'
+      if(close){
+        overlay.setAttribute('opacity',guide.svg.getAttribute('opacity'))
+        drawTrail(arrow,points,frame.progress)
+      }
       const view=socketView([x,y],scale,frame)
       detail.setAttribute('display',view?'inline':'none')
       if(!view)return
