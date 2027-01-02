@@ -54,7 +54,7 @@ airways.onclick=()=>{
 }
 let model=$('#model')
 const cameraKeys=model.getAttribute('aria-keyshortcuts')
-let lessonStep,lessonBack
+let lessonStep,lessonBack,lessonSlider
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
   {...circulation,articles:['aorta'],scene:()=>circulationScene($('#viewer'),sceneParts)},
@@ -1269,9 +1269,17 @@ function syncLessonKeys(){
  lessonStep=candidates.find(button=>!button.closest('[hidden]'))
  const back=lessonStep?.parentElement.querySelector('[data-lesson-back]')
  lessonBack=back&&!back.hidden?back:null
- model.setAttribute('aria-keyshortcuts',cameraKeys+(lessonStep?' Shift+Space .':'')+(lessonBack?' ,':''))
- if(lessonStep)model.setAttribute('aria-description',ui.lessonPlayKey+' '+ui.stepKey+(lessonBack?' '+ui.backKey:''))
+ const timeline=lessonStep?.closest('.anatomy-motion,.breathing,.urine-flow,.heartbeat,.lung-speed')
+ lessonSlider=timeline?.querySelector('input[type=range]')
+ const keys=lessonStep?'Shift+Space .'+(lessonBack?' ,':''):''
+ const hint=ui.lessonPlayKey+' '+ui.stepKey+(lessonBack?' '+ui.backKey:'')
+ model.setAttribute('aria-keyshortcuts',keys?cameraKeys+' '+keys:cameraKeys)
+ if(lessonStep)model.setAttribute('aria-description',hint)
  else model.removeAttribute('aria-description')
+ if(lessonSlider){
+   lessonSlider.setAttribute('aria-keyshortcuts',keys)
+   lessonSlider.setAttribute('aria-description',hint)
+ }
 }
 let articleSize,controlTop,toolEdge
 function size(){
@@ -2273,7 +2281,8 @@ function pan(dx,dy){
  limit()
 }
 function keyboard(e){
- if(e.target===model&&lessonStep&&e.shiftKey&&e.key===' '){
+ const lessonTarget=e.target===model||e.target===lessonSlider
+ if(lessonTarget&&lessonStep&&e.shiftKey&&e.key===' '){
    e.preventDefault()
    if(e.repeat)return
    const controls=lessonStep.parentElement
@@ -2282,10 +2291,13 @@ function keyboard(e){
    const play=controls.querySelector('[data-lesson-play]')??
      controls.querySelector('[data-rate="'+nextRate+'"]')
    play?.click()
+   // Normal-speed heartbeat playback hides its slider. Keep the next
+   // pause or step key working without scrolling away from the lesson.
+   if(e.target===lessonSlider&&lessonSlider.closest('[hidden]'))model.focus({preventScroll:true})
    return
  }
  const step=e.key==='.'?lessonStep:e.key===','?lessonBack:null
- if(step&&!e.shiftKey&&e.target===model){
+ if(step&&!e.shiftKey&&lessonTarget){
    e.preventDefault()
    if(!e.repeat)step.click()
    return
