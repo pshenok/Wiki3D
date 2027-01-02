@@ -155,6 +155,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(cam.center)diagram?.frameCenter?.(center,yaw,pitch,pose.span/cam.zoom,aspect)
     camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
+    if(shown)diagram?.camera?.(yaw,pitch)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
     zoom=Math.min(width,height)*cam.zoom*factor/pose.span
     camera.left=(-width/2-cam.x)/zoom

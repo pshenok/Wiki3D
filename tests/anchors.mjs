@@ -5,6 +5,77 @@ import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Recreate the initial camera for each aspect ratio. Verify the point of
 // interest stays in the frame in the overview and in the detail views.
+// Enamel and dentin meet at one surface. Show its cool inner face only
+// when the enamel is lifted away from the rest of the tooth.
+{
+  const {create,enamelViews,enamelViewAt}=await import('../docs/tooth/index.js')
+  const tooth=create()
+  const {enamel,dentin}=tooth.targets
+  const lining=enamel.children.find(m=>dentin.children.some(n=>n.geometry===m.geometry))
+  assert.ok(lining)
+  // The two blue brackets sit just in front of the cut. They are
+  // annotations and must never become part of the closed shell.
+  const marks=tooth.root.getObjectByName('Enamel widths')
+  assert.equal(marks.parent,tooth.root)
+  const widths=marks.children[0].geometry.attributes.position
+  const cusp=new T.Box3(),neck=new T.Box3()
+  for(let i=0;i<widths.count;i++){
+    const p=new T.Vector3().fromBufferAttribute(widths,i)
+    assert.ok(p.z>0&&p.z<.08)
+    const box=p.y>2?cusp:neck
+    box.expandByPoint(p)
+  }
+  assert.ok(cusp.max.y-cusp.min.y>2*(neck.max.x-neck.min.x))
+  assert.ok(neck.max.x-neck.min.x>.15)
+  // Match shared edges across the separate materials, including the thin
+  // rim at the neck. Ignore collapsed triangles at the crown's center.
+  const edges=new Map()
+  for(const {geometry} of enamel.children){
+    const {position}=geometry.attributes
+    const vertices=Array.from({length:position.count},(_,i)=>
+      new T.Vector3().fromBufferAttribute(position,i).toArray().map(x=>Math.round(x*1e6)).join(','))
+    const ids=geometry.index.array
+    for(let i=0;i<ids.length;i+=3){
+      const triangle=[vertices[ids[i]],vertices[ids[i+1]],vertices[ids[i+2]]]
+      if(new Set(triangle).size<3)continue
+      for(let j=0;j<3;j++){
+        const edge=[triangle[j],triangle[(j+1)%3]].sort().join('|')
+        edges.set(edge,(edges.get(edge)??0)+1)
+      }
+    }
+  }
+  assert.equal([...edges.values()].filter(count=>count!==2).length,0,'Open or overlapping enamel edges')
+  // Both surfaces must fit even when the shorter canvas dimension
+  // constrains the camera. Check in tooth coordinates before the swing.
+  const {center,span}=tooth.view('enamel')
+  const shallow=tooth.view('enamel',3.3)
+  assert.ok(shallow.span<span)
+  assert.equal(tooth.view('enamel',1.2).span,span)
+  const origin=new T.Vector3(...center),point=new T.Vector3()
+  for(const [i,{yaw,pitch,zoom}] of enamelViews.entries()){
+    assert.equal(enamelViewAt(yaw,pitch,true),-1)
+    assert.equal(enamelViewAt(yaw,pitch),i)
+    assert.equal(enamelViewAt(yaw-2*Math.PI,pitch),i)
+    assert.equal(enamelViewAt(yaw,pitch+.11),-1)
+    const rotation=new T.Euler(pitch,-yaw,0,'XYZ')
+    for(const mesh of enamel.children){
+      const {position}=mesh.geometry.attributes
+      for(let i=0;i<position.count;i++){
+        point.fromBufferAttribute(position,i).sub(origin).applyEuler(rotation)
+        assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))*zoom<span*.47)
+        assert.ok(Math.abs(point.y)*zoom<shallow.span*.4)
+      }
+    }
+  }
+  for(const id of ['','enamel','root','enamel','dentin','pulp','enamel','']){
+    marks.visible=true
+    tooth.update(1,id)
+    assert.equal(marks.visible,false)
+    assert.equal(lining.visible,id==='enamel')
+    if(id==='enamel')assert.ok(enamel.visible&&!dentin.visible)
+    if(!id)assert.ok(enamel.visible&&dentin.visible)
+  }
+}
 // The two tentacles extend from the head while the gripping ends stay rigid.
 {
   const squid=(await import('../docs/squid/index.js')).create()
