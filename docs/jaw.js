@@ -284,6 +284,7 @@ function jawGuide(viewer,sex,setView){
   const [,origin,trail,lever]=diagram.children
   const [path,link,arrow]=guide.children
   const connector=link.firstElementChild
+  let trackView
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
@@ -340,7 +341,13 @@ function jawGuide(viewer,sex,setView){
       // Shift the entire track into clear space in front of the teeth.
       const shift=-Math.sign(side)*Math.max(34,.045*scale)
       guide.setAttribute('transform',`translate(${shift} 0)`)
-      path.setAttribute('d','M'+chinPath.map(project).join('L'))
+      // The track spans the entire opening motion. The resting joint
+      // captures pan and framing changes in the orthographic projection.
+      const camera=[scale,...rot,...start]
+      if(!trackView||camera.some((value,i)=>value!==trackView[i])){
+        path.setAttribute('d','M'+chinPath.map(project).join('L'))
+        trackView=camera
+      }
       // Link the offset track to the actual chin, including at both
       // stationary endpoints where the direction arrow fades away.
       link.setAttribute('transform',`translate(${cx} ${cy})`)
