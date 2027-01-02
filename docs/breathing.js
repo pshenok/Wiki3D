@@ -107,7 +107,8 @@ export function breathingControls(article,icon,initialBranches,change){
    '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
    '<button hidden class="breath-back" data-lesson-back aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
    '<button class="breath-step" data-lesson-step aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
-   '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<div hidden><input type="range" min="0" max="100" list="breathSizes" aria-label="Lung expansion">'+
+   '<datalist id="breathSizes"><option value="0"></option><option value="50"></option><option value="100"></option></datalist>'+
    '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
@@ -125,6 +126,13 @@ export function breathingControls(article,icon,initialBranches,change){
  exhale.onclick=()=>seek(compareBreath(phase,true))
  let comparison
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
+ // The focused slider already includes the full caption in aria-valuetext.
+ // Keep the caption available for Step and the two comparison buttons.
+ function syncCaption(){
+   const live=playing||document.activeElement===bar?'off':'polite'
+   if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+ }
+ bar.onfocus=bar.onblur=syncCaption
  function update(reframe){
    // Only entering or leaving the lesson changes which controls belong
    // on screen. A slider drag can send many inputs in the same pose.
@@ -134,8 +142,7 @@ export function breathingControls(article,icon,initialBranches,change){
    }
    const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
    if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
-   const live=playing?'off':'polite'
-   if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+   syncCaption()
    previous=undefined
    paint()
  }
