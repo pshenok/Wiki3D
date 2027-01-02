@@ -151,7 +151,7 @@ function pickupCoil(parent,half){
 const positions=[0,1,2,3,4,3,2,1]
 const step=2,quarterPeriod=2/3
 // Pause once each marker has reached its pickup, including both
-// branches at positions 2 and 4. Leave a short hold before Play moves on.
+// branches at positions 2 and 4.
 const traceEnd=.85
 export const selectorTime=index=>(index+traceEnd)*step
 const bridgePickup=()=>0
@@ -368,12 +368,18 @@ export function create(){
   })
   // One common time step resolves both peaks of the faster vibration.
   const tick=quarterPeriod/2
+  let replayAt
+  function inspectRoute(index){
+    replayAt=selectorTime(index)
+    return replayAt
+  }
   w.nextStep=(t,id)=>{
-    if(id==='controls')return selectorTime(Math.floor(t/step)+1)
+    if(id==='controls')return inspectRoute(Math.floor(t/step)+1)
     if(id==='strings')return (Math.floor(t/tick+1e-6)+1)*tick
   }
   w.articleDiagram=(article,id,refresh)=>{
     stopped=false
+    replayAt=undefined
     if(article.classList.contains('guided'))return
     if(id==='controls'){
       const panel=document.createElement('div')
@@ -384,7 +390,7 @@ export function create(){
         const button=document.createElement('button')
         button.textContent=String(index+1)
         button.setAttribute('aria-label','Position '+(index+1))
-        button.onclick=()=>refresh(true,selectorTime(index))
+        button.onclick=()=>refresh(true,inspectRoute(index))
         group.append(button)
         return button
       })
@@ -401,13 +407,22 @@ export function create(){
       }
       article.querySelector('.latin').after(panel)
       let previous
-      return (time,shown)=>{
+      const draw=(time,shown)=>{
         panel.hidden=shown!=='controls'
+        if(panel.hidden||time!==replayAt)replayAt=undefined
         const active=selected(time)
         if(active===previous)return
         previous=active
         buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===active)))
       }
+      // Play traces the route just chosen before cycling to the next
+      // setting. Preserve the return direction and ordinary mid-route pauses.
+      draw.advance=(time,elapsed)=>{
+        if(time===replayAt)time=Math.floor(time/step)*step
+        replayAt=undefined
+        return time+elapsed
+      }
+      return draw
     }
     if(id!=='strings')return
     const panel=document.createElement('div')
