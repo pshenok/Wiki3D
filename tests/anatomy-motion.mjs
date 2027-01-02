@@ -9,7 +9,7 @@ import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene
 import {absorptionVisibility,absorptionOffset,absorption,closeWaterDrop,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
-import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
+import {ankleSweep,ankleLabel,tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
 
 // Keep the normal distance when possible, then reserve the last 34 px
 // for the angle. Never push the text over the bones to make it fit.
@@ -514,6 +514,66 @@ for(const [motion,joint,tip,rotation] of [
       }
     }
   }
+}
+// Keep the label on the muscle side when possible. A narrow panel
+// needs a line across the calf, with room for the label beyond the shin.
+assert.equal(ankleLabel(165,108,1,380,250,272).side,1)
+// Two zoom steps bring the landmarks just below Overview at 321 × 320.
+for(const [x,side] of [[103,-1],[143,1]]){
+  const point=ankleLabel(x,50,side,524,167,272)
+  assert.equal(point.side,-1)
+  assert.ok(point.ty>=66&&point.ty<272*.52-68)
+  assert.ok(point.tx>=40&&point.tx<=84)
+  if(side===1)assert.ok(x-point.tx>=.105*524+10)
+}
+const calfLabel=ankleLabel(140,100,1,325,167,272)
+assert.equal(calfLabel.side,-1)
+assert.ok(calfLabel.tx>=84&&calfLabel.tx<96)
+assert.equal(ankleLabel(140,100,1,1200,167,272),null)
+assert.equal(ankleLabel(180,100,1,325,167,272),null)
+// Check either side of the pivot throughout the zoomed ankle lesson.
+for(const [w,h,compactLandscape] of [[167,272,true],[187,272,true],[390,361,false]]){
+  const {scale,shift}=compactLandscape?ankleMotion.landscapeFrame(w,h,45):
+    {scale:ankleMotion.scale(w,h,true),shift:0}
+  const rot=transform(ankleMotion.yaw,0)
+  const frame={w,h,mobile:true,compactLandscape,rot}
+  for(const zoom of [1,2,3,6]){
+    const view={rot,center:ankleMotion.target(null,zoom)}
+    const xy=p=>project(p,view,scale*zoom,w/2+shift,h*.437)
+    const [x,y]=xy(ankle)
+    for(const heelSide of [false,true]){
+      let ratio
+      for(let i=heelSide?51:0;i<=100;i++){
+        const raw=heelSide?heelTrail(i/100,14/(scale*zoom)):
+          tipTrail(ankle,[.117,.013,.135],tilt,i/100,15/(scale*zoom))
+        const path=raw.map(xy)
+        const close=ankleSweep(path,xy,scale*zoom,frame,heelSide)
+        if(zoom===1)assert.equal(close,null)
+        for(const [j,[u,v]] of (close??path).entries()){
+          assert.ok(u>=(compactLandscape?51:8)&&u<=w-8&&v<=h-60,[w,zoom,i,u,v].join(' '))
+          const [a,b]=path[j]
+          ratio??=(u-x)/(a-x)
+          assert.ok(ratio>0&&ratio<=1&&Math.abs(u-x-ratio*(a-x))<1e-6&&Math.abs(v-y-ratio*(b-y))<1e-6)
+        }
+      }
+    }
+  }
+}
+// Both ankle arrows need room beside the landscape zoom stack.
+for(const [w,h] of [[167,272],[187,272],[210,350],[250,312],[295,272],[364,442]]){
+  const edge=45
+  const {scale,shift}=ankleMotion.landscapeFrame(w,h,edge)
+  const view={rot:transform(ankleMotion.yaw,0),center:ankleMotion.mid}
+  for(let i=0;i<=100;i++){
+    const t=i/100
+    const trail=tipTrail(ankle,[.117,.013,.135],tilt,t,15/scale)
+    if(t>.5)trail.push(...heelTrail(t,14/scale))
+    for(const point of trail){
+      const [x]=project(point,view,scale,w/2+shift,h*.437)
+      assert.ok(x>=edge+5&&x<=w-5,'ankle arrow at '+w+' / '+t+' x='+x)
+    }
+  }
+  if(w>=295)assert.equal(shift,0)
 }
 // Button zoom must keep the pivot in frame even as the limb swings
 // away from the centre of the opening view.

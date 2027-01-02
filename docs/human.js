@@ -1509,6 +1509,33 @@ function size(){
    cy=fit.y
  }
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
+ if(demo?.active&&demo.motion.landscapeFrame&&compactLandscape.matches){
+   const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+   const layout=demo.motion.landscapeFrame(W,H,edge)
+   baseScale=layout.scale
+   cx+=layout.shift
+ }
+ // Keep static limb studies clear of Rotate. Widely spaced pairs
+ // need the whole strip below Overview. A single limb can sit beside it.
+ if(demo?.motion.measure&&!demo.active&&!inBody&&pairedArticles.has(focus)&&mobile.matches&&!compactLandscape.matches){
+   const bounds=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const bottom=$('#bar').getBoundingClientRect().top-bounds.top-6
+   const feet=focus==='feet'
+   const wide=!selection&&['hands','forearm','upperarm','humerus','patella'].includes(focus)
+   const top=wide?home.bottom-bounds.top+4:6
+   if(bottom>top){
+     // Feet are viewed from above, so depth sets their vertical span.
+     const span=articleSize[feet?2:1]+.008
+     const room=Math.min(baseScale*span,wide?bottom-top:bottom*(feet?.75:.83))
+     baseScale=room/span
+     cy=clamp(cy,top+room/2,bottom-room*(feet?.60:.5))
+     if(!wide&&cy-room/2<home.bottom-bounds.top){
+       const half=feet?room*.5:articleSize[0]*baseScale/2
+       cx+=clamp(home.right-bounds.left+half+4-cx,0,20)
+     }
+   }
+ }
+ plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
