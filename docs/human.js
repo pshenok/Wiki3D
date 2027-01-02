@@ -220,7 +220,9 @@ const grip=document.createElement('div')
 grip.tabIndex=0
 grip.setAttribute('role','slider')
 grip.setAttribute('aria-label','Bones and muscles divider')
-grip.title='Drag or use arrow keys to reveal bones on the left and muscles on the right'
+grip.title='Drag or use arrows to compare bones on the left and muscles on the right. Tap or press Enter to center. Esc closes Split.'
+grip.setAttribute('aria-keyshortcuts','Enter Escape')
+split.setAttribute('aria-controls',seam.id)
 grip.textContent='↔'
 seam.append(grip)
 space.append(seam)
@@ -236,32 +238,49 @@ function moveDivider(value){
 grip.onpointerdown=e=>{
  e.stopPropagation()
  if(e.button!==0||dragStart)return
+ // Hold the same landmarks under the seam while comparing layers.
+ if(autoplay)spin(false)
  grip.setPointerCapture(e.pointerId)
- dragStart={id:e.pointerId,x:e.clientX,position}
+ dragStart={id:e.pointerId,x:e.clientX,y:e.clientY,position,moved:false}
  highlight('')
 }
 grip.onpointermove=e=>{
  e.stopPropagation()
  if(e.pointerId!==dragStart?.id)return
+ // Allow a little finger drift on taps while keeping precise mouse drags.
+ const threshold=e.pointerType==='touch'?4:1
+ if(!dragStart.moved&&Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)<threshold)return
+ dragStart.moved=true
  previewMotion()
  moveDivider(dragStart.position+(e.clientX-dragStart.x)*50/travel)
+}
+grip.onpointerup=e=>{
+ if(e.pointerId===dragStart?.id&&!dragStart.moved)moveDivider(50)
 }
 grip.onlostpointercapture=e=>{
  if(e.pointerId===dragStart?.id)dragStart=null
 }
 grip.onkeydown=e=>{
- const steps={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100}
- if(!Object.hasOwn(steps,e.key))return
+ if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+ const steps={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100,Enter:50-position}
+ if(e.key!=='Escape'&&!Object.hasOwn(steps,e.key))return
  e.stopPropagation()
  e.preventDefault()
+ if(e.key==='Escape'){
+   split.click()
+   split.focus({preventScroll:true})
+   return
+ }
+ if(autoplay)spin(false)
  moveDivider(position+steps[e.key])
 }
 $('#bar').append(split,compare)
 let comparingLayers=false
-split.onclick=()=>{
+split.onclick=event=>{
   comparingLayers=!comparingLayers
   highlight('')
   sync()
+  if(comparingLayers&&event.detail===0)grip.focus({preventScroll:true})
 }
 function ensureFemale(){
  if(femaleReady||loading)return
@@ -1280,7 +1299,7 @@ function size(){
  lastDraw=''
  checkBowelAnchor=inBody&&focus==='colon'&&selection==='inside'
  W=space.clientWidth;H=space.clientHeight
- if(breath?.active||focus==='heart'||demo?.active){
+ if(full||breath?.active||focus==='heart'||demo?.active){
    const bounds=space.getBoundingClientRect()
    controlTop=$('#bar').getBoundingClientRect().top-bounds.top
    toolEdge=mobile.matches?0:$('.tools').getBoundingClientRect().right-bounds.left
@@ -1442,8 +1461,12 @@ function size(){
      }
    }
  }else if(full){
-   baseScale=Math.min(H*.803/1.72,W*.75/.665)
-   cy=H*.449
+   // The bottom toolbar can cover the feet on short screens. Keep the
+   // crown at the same height while fitting both layers above the bar.
+   const top=H*.0475
+   const height=Math.min(H*.803,Math.max(1,controlTop-8-top))
+   baseScale=Math.min(height/1.72,W*.75/.665)
+   cy=top+height/2
  }else {
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493

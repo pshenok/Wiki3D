@@ -105,7 +105,7 @@ export const ui = {
   keys:'Keyboard',
   keyboard:'Use arrows to rotate, + and − to zoom, / to search, 0 to reset the view and Esc to return. Focus the model and use Shift + arrows to pan.',
   modelKeys:'Press Space to play or pause. If you see Step, press the period key (.) to advance.',
-  lessonKeys:'Space toggles rotation. In lessons with a Step button, press Shift and Space together to play or pause. Use the period key (.) to advance and the comma key (,) to go back when available.',
+  lessonKeys:'Space toggles rotation. In Split, move the divider with arrows. Tap it or press Enter to center it without resetting zoom. Esc closes Split while the divider has focus. In lessons with a Step button, press Shift and Space together to play or pause. Use the period key (.) to advance and the comma key (,) to go back when available.',
   about:'About Wiki3D', aboutText:'Wiki3D is a visual encyclopedia. The models are simplified for learning. Human body uses two adult references scaled to equal height. Choose Male or Female to change the layers and In body views. Pelvis compares selected organs. Common close-ups and animations use a shared teaching model. Individual anatomy varies. The heartbeat is illustrative. Planet sizes, positions and distances are schematic. Engine motion is slowed down. Biological, geological and mechanical models are schematic. Molecular models show bonds and geometry at different display scales.',
   credits:'Materials and licenses',
   creditLines:[
