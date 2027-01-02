@@ -11,7 +11,7 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateChoiceKey,gateStep,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
@@ -347,6 +347,16 @@ for(const s of [-1,1]){
   assert.deepEqual(openings,openings.slice().reverse())
 }
 const orbits=satellites(),canal=lock(),wave=sound()
+// Compare the same horizontal waterline at each step, even on the next cycle.
+for(const aspect of [.7,2]){
+  const initial=canal.view('',aspect)
+  assert.equal(initial.yaw,0)
+  for(let step=1;step<=16;step++){
+    canal.update(step*canal.interval)
+    assert.deepEqual(canal.view('',aspect),initial)
+  }
+}
+canal.update(0)
 const [upper,lower,middle]=canal.targets.water.children
 const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
@@ -381,6 +391,22 @@ for(const i of [1,2]){
   close(poses[1][i],poses[3][i])
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
+// Both stage panels have four stops. The quiz has only three answers.
+for(const stages of [waterStages,gateStages]){
+  const n=stages.length
+  assert.equal(gateChoiceKey(0,'ArrowLeft',n),3)
+  assert.equal(gateChoiceKey(3,'ArrowRight',n),0)
+  assert.equal(gateChoiceKey(1,'End',n),3)
+  assert.equal(gateChoiceKey(2,'Home',n),0)
+  assert.equal(gateChoiceKey(2,'Tab',n),undefined)
+}
+for(const i of [0,1,2]){
+  assert.equal(gateChoiceKey(i,'Home'),0)
+  assert.equal(gateChoiceKey(i,'End'),2)
+  assert.equal(gateChoiceKey(i,'ArrowLeft'),[2,0,1][i])
+  assert.equal(gateChoiceKey(i,'ArrowRight'),[1,2,0][i])
+  for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(gateChoiceKey(i,key),undefined)
+}
 // The challenge must hide the answer in the gate pose, even at equal levels.
 const closedPose=gateQuestions.map(t=>{
   canal.update(t,'water')
@@ -394,7 +420,39 @@ assert.deepEqual(gateQuestions.map(matchingGate),['Neither','Upper','Neither','L
 for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 // Scrubbing the result can change the water level or swing the gate,
 // never both. The boat follows the water throughout.
+assert.deepEqual(gateQuestions.map(t=>gateClue(t).match(/rising|highest|falling|lowest/)[0]),
+  ['rising','highest','falling','lowest'])
+for(const time of gateQuestions){
+  for(const choice of ['Upper','Lower','Neither']){
+    const correct=matchingGate(time)
+    if(choice===correct)continue
+    const hint=gateHint(time,choice)
+    const {gap,match,y}=gateElevation(time,choice)
+    assert.equal(match,correct)
+    if(choice==='Neither')assert.equal(gap,null)
+    else{
+      assert.deepEqual(gap,choice==='Upper'?{x:9,canal:8}:{x:55,canal:32})
+      close(Math.abs(gap.canal-y),correct==='Neither'?12:24)
+    }
+    if(correct==='Neither'){
+      assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+      assert.match(hint,time<6?/Rising/:/Falling/)
+    }else{
+      if(choice==='Neither'){
+        assert.match(hint,correct==='Upper'?/top/:/bottom/)
+        assert.match(hint,/One end matches/)
+      }else assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+    }
+  }
+}
+// Resume at the scrubbed position, stop exactly at the outcome and replay.
+assert.deepEqual([0,25,50,75,100].map(gateStep),[25,50,75,100,0])
+assert.deepEqual([.5,24.99,37,63,99.99].map(gateStep),[25,25,50,75,100])
+assert.equal(advanceGate(37,.08),39)
+assert.equal(advanceGate(99,.125),100)
+assert.equal(advanceGate(100,0),0)
 for(const [round,t] of gateQuestions.entries()){
+  assert.equal(gateClue(gateResultTime(round,100)),gateClue(round<2?6:0))
   const lift=matchingGate(t)==='Neither'
   let previous
   for(let percent=0;percent<=100;percent++){
@@ -404,7 +462,27 @@ for(const [round,t] of gateQuestions.entries()){
     const y=middle.position.y
     const boat=canal.targets.vessel.userData.anchor[1]
     close(boat-poses[0][2],2*(y-poses[0][1]))
+    const text=gateResultText(time)
+    const reading=Number(text.match(/([0-9]+)%/)?.[1])
     if(lift){
+      const travel=(y-poses[0][1])/(poses[2][1]-poses[0][1])
+      if(percent===100)assert.match(text,/levels match/)
+      else{
+        assert.ok(Math.abs(reading-100*(round===0?travel:1-travel))<1)
+        assert.ok(text.includes(round===0?'way up':'way down'))
+        assert.ok(reading<100)
+      }
+      const level=gateElevation(time)
+      close(level.y,32-24*travel)
+      assert.equal(level.direction,percent===100?null:round===0?'up':'down')
+      if(level.direction==='up')assert.ok(level.y+13<40)
+      if(level.direction==='down')assert.ok(level.y-18>=2-1e-9)
+      if(percent===100)assert.equal(level.gap,null)
+      else{
+        assert.equal(level.gap.x,round===0?9:55)
+        close(Math.abs(level.gap.canal-level.y),24*(round===0?1-travel:travel))
+      }
+      assert.equal(level.match,percent<100?'Neither':round===0?'Upper':'Lower')
       assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
       if(percent)assert.ok(round===0?y>previous:y<previous)
       previous=y
@@ -413,6 +491,34 @@ for(const [round,t] of gateQuestions.entries()){
       assert.equal(matchingGate(time),matchingGate(t))
       for(const [i,gate] of gates.entries()){
         const moving=(gate.position.x<0)===(round===1)
+        if(moving){
+          // The top view uses 15 pixels for half the channel width.
+          // Compare its endpoints with the actual rotating gate leaves.
+          const {x,dy,opening}=gatePlan(time)
+          close(opening,Math.max(0,(36-dy-1.5)-(6+dy+1.5)))
+          if(percent===0)assert.equal(opening,0)
+          if(percent===100)close(opening,27)
+          if(percent)assert.ok(opening>=gatePlan(gateResultTime(round,percent-1)).opening)
+          const scale=15/Math.abs(gate.position.z)
+          const length=gate.getObjectByName('leaf').geometry.parameters.width*scale
+          close(x-36,length*Math.cos(gate.rotation.y))
+          close(dy,length*Math.abs(Math.sin(gate.rotation.y)))
+          if(percent===0)close(dy,15)
+          if(percent===100)close(dy,0)
+          const shut=Math.abs(closedPose[round][i])
+          const swing=(Math.abs(gate.rotation.y)-shut)/(Math.PI-shut)
+          if(percent===0)assert.match(text,/levels match/)
+          else if(percent===100)assert.match(text,/boat can pass/)
+          else{
+            assert.ok(reading>0&&reading<100&&Math.abs(reading-100*swing)<1)
+            // Halfway through the swing the tips still block the boat.
+            const fits=opening>1.113*scale
+            if(percent===50)assert.equal(fits,false)
+            if(percent===75)assert.equal(fits,true)
+            assert.match(text,fits?/The gap is wider than the boat/:/The gap is too narrow/)
+            assert.doesNotMatch(text,/boat can pass/)
+          }
+        }
         if(!moving)close(gate.rotation.y,closedPose[round][i])
         else if(percent===100)close(Math.abs(gate.rotation.y),Math.PI)
         else if(percent)assert.ok(Math.abs(gate.rotation.y)>Math.abs(closedPose[round][i]))
@@ -566,6 +672,27 @@ for(const [pool,openTime] of [[upper,6],[lower,0]]){
   assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
 }
 const hull=canal.targets.vessel.children[0]
+// At phone height keep the passage arrows and cabin in frame, including
+// just before the flow stops and the passage disappears.
+{
+  const {center,pitch,span}=canal.view('water',320/98)
+  const point=new Vector3()
+  let extent=0
+  for(const t of [0,1.63,3,4.37,6,7.63,9,10.37]){
+    canal.update(t,'water')
+    canal.root.updateMatrixWorld(true)
+    canal.root.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return
+      const vertices=mesh.geometry.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
+        const y=(point.y-center[1])*Math.cos(pitch)-(point.z-center[2])*Math.sin(pitch)
+        extent=Math.max(extent,Math.abs(y))
+      }
+    })
+  }
+  assert.ok(extent/span>.44&&extent/span<.47)
+}
 // At the lowest water level the near wall must not hide the hull.
 canal.update(0)
 canal.root.updateMatrixWorld(true)
@@ -584,7 +711,8 @@ const floor=canal.targets.water.getObjectByName('chamberFloor')
 const wet=[middle.material,middle.getObjectByName('ripples').material]
 // At each gate, the yellow bar spans the actual difference between the
 // two adjacent water surfaces. It disappears at equal levels, even before
-// the leaves start moving. Changing views at the same time must hide it.
+// the leaves start moving. The overview and water lesson share the
+// same cues. Switching to the boat or gate detail hides both bars.
 const gaps=nearWall.getObjectsByProperty('name','levelGap')
 assert.equal(gaps.length,2)
 for(let i=0;i<=120;i++){
@@ -600,8 +728,15 @@ for(let i=0;i<=120;i++){
     close(bounds.max.y,Math.max(h,other))
   }
   close(gaps[0].scale.y+gaps[1].scale.y,waterline(upper)-waterline(lower))
-  canal.update(t,['','vessel','gates'][i%3])
+  canal.update(t,i%2?'vessel':'gates')
   assert.ok(gaps.every(mark=>!mark.visible))
+  canal.update(t)
+  for(const mark of gaps){
+    const other=waterline(mark.position.x<0?upper:lower)
+    assert.equal(mark.visible,Math.abs(other-h)>1e-6)
+    close(mark.scale.y,Math.abs(other-h))
+    close(mark.position.y,(other+h)/2)
+  }
 }
 canal.update(0)
 canal.root.updateMatrixWorld(true)

@@ -90,6 +90,29 @@ function draftComparison(panel,measure){
     if(note.textContent!==text)note.textContent=text
   }
 }
+export function gateChoiceKey(index,key,count=3){
+  if(key==='Home')return 0
+  if(key==='End')return count-1
+  if(key==='ArrowLeft')return (index+count-1)%count
+  if(key==='ArrowRight')return (index+1)%count
+}
+
+// Stage controls preview the selected pose immediately. Quiz answers
+// wait for Enter, Space or a click so browsing never submits a guess.
+function bindGateKeys(group,choices,select){
+  group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+  group.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const index=[...choices].indexOf(e.target)
+    if(index<0)return
+    const target=gateChoiceKey(index,e.key,choices.length)
+    if(target===undefined)return
+    e.preventDefault()
+    choices[target].focus()
+    if(select)choices[target].click()
+  }
+}
+
 // Stop before either pair swings, so an open gate never gives away the answer.
 export const gateQuestions=[3,4.5,9,10.5]
 export function matchingGate(time){
@@ -106,18 +129,133 @@ export function gateResultTime(round,percent){
   const [a,b]=matchingGate(t)==='Neither'?[t,end-fillStart]:[end-closed,end-hold]
   return a+(b-a)*percent/100
 }
+// Describe the paused scene without requiring the blue and yellow markers.
+export function gateClue(time){
+  const {phase}=cycle(time)
+  return [
+    'The water is at its lowest point.',
+    'The water is rising between the two canal levels.',
+    'The water is at its highest point.',
+    'The water is falling between the two canal levels.'
+  ][phase]
+}
+const r=1.254,back=.412,span=2.068
+const hullLength=2.227,beam=1.113
+const planScale=15/r,planBeam=beam*planScale
+const gateOpening=delta=>1-ease(progress(delta,hold,closed))
+// The side view makes a gate look almost edge-on. Project the same
+// hinges and leaves from above so the widening passage stays visible.
+function gateAngle(delta){
+  return PI-(1-gateOpening(delta))*Math.atan2(r,back)
+}
+export function gatePlan(time){
+  const {distance,phase}=cycle(time)
+  const angle=gateAngle(phase===2?6-distance:distance)
+  const length=planScale*Math.hypot(r,back)
+  const dy=length*Math.sin(angle)
+  // Compare the gap between the leaves with the boat at the same scale.
+  // Keep the band inside the three-pixel gate strokes as they fold back.
+  const opening=Math.max(0,30-2*dy-3)
+  return {x:36+length*cos(angle),dy,opening}
+}
+export function gateHint(time,choice){
+  const {phase}=cycle(time)
+  if(phase===0)return choice==='Upper'?'Still below the upper canal.':'At the bottom. One end matches.'
+  if(phase===2)return choice==='Lower'?'Still above the lower canal.':'At the top. One end matches.'
+  return (phase===1?'Rising. ':'Falling. ')+(choice==='Upper'?
+    'Still below the upper canal.':'Still above the lower canal.')
+}
+// Side view of the three pools. The chamber follows the same eased
+// fraction as the boat. Join the waterlines only at an exact match.
+export function gateElevation(time,choice){
+  const {fraction,phase}=cycle(time)
+  const y=32-24*fraction,match=matchingGate(time)
+  // Compare the end the reader tried. During replay measure the
+  // remaining difference at the end the boat is travelling toward.
+  const upper=choice?choice==='Upper':phase===1
+  // At an endpoint, contrast the attempted gate's remaining drop with
+  // the continuous white line across the matching end.
+  const triedGate=choice==='Upper'||choice==='Lower'
+  const gap=match==='Neither'||(triedGate&&choice!==match)
+    ?{x:upper?9:55,canal:upper?8:32}:null
+  // At the same height the boat can be rising or falling. The arrow
+  // follows the hull until the water meets the destination canal.
+  const direction=phase===1?'up':phase===3?'down':null
+  return {y,match,gap,direction}
+}
+// Slider travel measures time. Report the eased motion of the model and
+// reserve the endpoint messages for a true level match or open gate.
+export function gateResultText(time){
+  const {phase,distance,fraction}=cycle(time)
+  const percent=value=>Math.max(1,Math.min(99,Math.round(value*100)))
+  if(phase===1||phase===3){
+    const up=phase===1
+    return 'Boat '+percent(up?fraction:1-fraction)+'% of the way '+(up?'up':'down')+'. Gates stay shut.'
+  }
+  const side=phase===2?'Upper':'Lower'
+  const open=gateOpening(phase===2?6-distance:distance)
+  if(open===0)return 'The levels match at the '+side.toLowerCase()+' gates.'
+  if(open===1)return 'The '+side.toLowerCase()+' gates are open. The boat can pass.'
+  // A half swing does not clear half the channel. Compare the drawn
+  // passage with the boat, but wait for full opening before passing.
+  const gap=gatePlan(time).opening>planBeam?'The gap is wider than the boat.':'The gap is too narrow.'
+  return side+' gates '+percent(open)+'% open. '+gap
+}
+// Allow four seconds to watch one action. Play at the endpoint replays it.
+export function advanceGate(percent,seconds){
+  return Math.min(100,(percent===100?0:percent)+25*seconds)
+}
+// Step through the same four seconds in one-second stops. After a
+// manual seek, land on the next stop so comparisons are repeatable.
+export function gateStep(percent){
+  return percent>=100?0:(Math.floor(percent/25)+1)*25
+}
 function gateChallenge(panel,controls,caption,refresh){
   const start=document.createElement('button')
   start.textContent='Try the gate challenge'
   const quiz=document.createElement('section')
   quiz.className='lock-quiz'
   quiz.hidden=true
-  quiz.innerHTML=`<strong>Which gates can open now?</strong>
-    <div role="group" aria-label="Which gates can open now?">
+  quiz.innerHTML=`<strong id="lock-question">Which gates can open now?</strong>
+    <div role="group" aria-labelledby="lock-question" aria-describedby="lock-clue">
       <button>Upper</button><button>Lower</button><button>Neither</button>
     </div>
-    <input type="range" min="0" max="100" value="0" hidden>
-    <output></output>
+    <div class="gate-scrub" hidden>
+      <input type="range" min="0" max="100" value="0">
+      <svg viewBox="0 0 64 44" aria-hidden="true">
+        <title>Gate leaves seen from above</title>
+        <rect x="0" y="2" width="64" height="38" rx="5" fill="#104563"/>
+        <path d="M2 5H62M2 37H62" stroke="#7a9bb1" stroke-width="3"/>
+        <rect class="plan-opening" x="2" width="60" fill="#51d9ff" opacity=".42"/>
+        <path d="M2 ${21-planBeam/2}H62M2 ${21+planBeam/2}H62" stroke="white" stroke-dasharray="3 2"/>
+        <g class="plan-gates">
+          <path class="leaves" stroke="#ffd166" stroke-width="3" stroke-linecap="butt"/>
+          <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
+        </g>
+        <g class="plan-boat">
+          <path d="M-1 -.57Q-1 -1 -.85 -1H.43C.7 -1 .84 -.91 1 0C.84 .91 .7 1 .43 1H-.85Q-1 1 -1 .57Z" fill="#ff714e"/>
+          <rect x="-.68" y="-.66" width=".84" height="1.32" rx=".13" fill="#ffe3ac"/>
+          <path d="M-.12 -.52V.52" stroke="#102b40" stroke-width=".14"/>
+        </g>
+      </svg>
+      <svg class="lock-height" viewBox="0 0 64 44" aria-hidden="true">
+        <title>Chamber water between the upper and lower canals</title>
+        <rect y="2" width="64" height="40" rx="5" fill="#102b40"/>
+        <path d="M1 8H18V40H1ZM46 32H63V40H46Z" fill="#167da2"/>
+        <path d="M1 8H18M46 32H63" stroke="#98eeff" stroke-width="2"/>
+        <rect class="pool" x="19" width="26" fill="#198fb6"/>
+        <path d="M18 4V40M46 4V40" stroke="#ffd166" stroke-width="3"/>
+        <g class="lock-boat" stroke="#102b40" stroke-linejoin="round">
+          <path class="lift-arrow" fill="#ffdd61" d="M32 4L37 9H34V13H30V9H27Z"/>
+          <path d="M27 -3V-7H34V-3Z" fill="#ffe3ac"/>
+          <path d="M24 -4H40L36 1H25Z" fill="#ff714e"/>
+        </g>
+        <line class="chamber-level" x1="20" x2="44" stroke="white" stroke-width="2"/>
+        <path class="level-gap" fill="none" stroke="white" stroke-width="2"/>
+        <path class="match" stroke="white" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="lock-feedback"><output id="lock-clue"></output></div>
     <div><button>Back to stages</button><button>Next level</button></div>`
   panel.append(start,quiz)
   const choices=quiz.querySelectorAll('[role=group] button')
@@ -126,62 +264,193 @@ function gateChallenge(panel,controls,caption,refresh){
   const prompt=quiz.querySelector('strong')
   const group=quiz.querySelector('[role=group]')
   const slider=quiz.querySelector('input')
-  const actions=['Finish filling','Open the upper gates','Finish draining','Open the lower gates']
-  let round=-1,time
-  function seek(){
-    const percent=slider.valueAsNumber
-    time=gateResultTime(round,percent)
-    refresh(true,time)
-    const match=matchingGate(gateQuestions[round])
-    let text
-    if(match==='Neither'){
-      text=percent===100?'The levels now match at the '+matchingGate(time).toLowerCase()+' gates.':
-        'Right! Both gates stay shut as the boat '+(round===0?'rises.':'falls.')
-    }else{
-      text=percent===100?'The '+match.toLowerCase()+' gates are open. The boat can pass.':
-        'Right! The levels match. The boat stays at the same height.'
+  const scrub=slider.parentElement
+  const plan=scrub.querySelector('svg')
+  const leaves=plan.querySelector('.leaves')
+  const passage=plan.querySelector('.plan-opening')
+  const elevation=scrub.querySelector('.lock-height')
+  const pool=elevation.querySelector('.pool')
+  const boat=elevation.querySelector('.lock-boat')
+  const lift=boat.querySelector('.lift-arrow')
+  const line=elevation.querySelector('.chamber-level')
+  const gap=elevation.querySelector('.level-gap')
+  const match=elevation.querySelector('.match')
+  const actions=['Fill the lock from the upper canal','Open the upper gates','Drain the lock into the lower canal','Open the lower gates']
+  const stages=['Fill from upper canal','Upper gates','Drain to lower canal','Lower gates']
+  let round=-1,time,position=0
+  function resultPrompt(playing){
+    const state=playing?'Playing':position===100?'Play again':position===0?'Play or Step':'Paused'
+    const text=state+' · '+stages[round]
+    if(prompt.textContent!==text)prompt.textContent=text
+  }
+  function drawLevels(choice){
+    const level=gateElevation(time,choice)
+    if(level.gap){
+      const {x,canal}=level.gap
+      const edge=x<32?18:46
+      gap.setAttribute('stroke',choice?'#ffd166':'white')
+      gap.setAttribute('d','M'+(x-4)+' '+canal+'h8M'+x+' '+canal+'V'+level.y+'H'+edge)
     }
+    gap.toggleAttribute('hidden',!level.gap)
+    pool.setAttribute('y',level.y)
+    pool.setAttribute('height',40-level.y)
+    // Keep the waterline continuous across the hull at a level match.
+    boat.setAttribute('transform','translate(0 '+level.y+')')
+    lift.toggleAttribute('hidden',!level.direction)
+    if(level.direction==='down')lift.setAttribute('transform','translate(0 -5) scale(1 -1)')
+    else lift.removeAttribute('transform')
+    line.setAttribute('y1',level.y)
+    line.setAttribute('y2',level.y)
+    match.toggleAttribute('hidden',level.match==='Neither')
+    match.setAttribute('d',level.match==='Upper'?'M1 8H44':'M20 32H63')
+  }
+  function seek(percent){
+    position=percent
+    if(slider.valueAsNumber!==Math.floor(percent))slider.value=Math.floor(percent)
+    time=gateResultTime(round,percent)
+    if(plan.hasAttribute('hidden')){
+      drawLevels()
+    }else{
+      const {x,dy,opening}=gatePlan(time)
+      passage.setAttribute('y',21-opening/2)
+      passage.setAttribute('height',opening)
+      leaves.setAttribute('d','M36 6L'+x+' '+(6+dy)+'M36 36L'+x+' '+(36-dy))
+    }
+    const text=(percent===0?'Right! ':'')+gateResultText(time)
+    // The replay starts halfway through a lift or drop. The slider
+    // measures elapsed time, while the readout measures boat travel.
+    const value='Replay '+slider.value+'%. '+text
+    if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
     if(note.textContent!==text)note.textContent=text
   }
-  slider.oninput=seek
+  let replaying=false
+  slider.onpointerdown=()=>refresh(true,time)
+  // At a range limit the browser emits no input event. Pause even then,
+  // snapping a fractional first frame back to the displayed zero.
+  slider.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+    const keys=slider.value==='0'?['Home','ArrowLeft','ArrowDown','PageDown']:
+      slider.value==='100'?['End','ArrowRight','ArrowUp','PageUp']:null
+    if(keys?.includes(e.key))scrubToSlider()
+  }
+  slider.oninput=scrubToSlider
+  function scrubToSlider(){
+    replaying=false
+    note.setAttribute('aria-live','off')
+    seek(slider.valueAsNumber)
+    refresh(true,time)
+  }
+  function advance(t,elapsed){
+    if(round<0||scrub.hidden)return
+    // Reset moves the clock outside this action. Do not start the full
+    // cycle when the reader only asked to watch a single result.
+    if(t!==time){
+      refresh(true,t)
+      return t
+    }
+    const percent=advanceGate(position,elapsed)
+    // Step enables announcements. Mute the moving readout before the
+    // first replay frame, even when resuming from a partial step.
+    if(!replaying||percent===100)note.setAttribute('aria-live',percent===100?'polite':'off')
+    replaying=percent<100
+    seek(percent)
+    if(percent===100)refresh(true,time)
+    return time
+  }
+  function nextStep(t){
+    if(round<0||scrub.hidden||t!==time)return
+    replaying=false
+    note.setAttribute('aria-live','polite')
+    seek(gateStep(position))
+    return time
+  }
+  function clearAttempt(){
+    for(const choice of choices)choice.removeAttribute('aria-describedby')
+  }
   function show(index){
+    clearAttempt()
+    scrub.append(elevation)
+    replaying=false
     round=index
     controls.hidden=caption.hidden=start.hidden=index>=0
     quiz.hidden=index<0
     if(index<0)return
-    note.textContent='Compare the blue lines on each side of each gate.'
+    note.setAttribute('aria-live','polite')
+    note.textContent=gateClue(gateQuestions[index])
     prompt.textContent='Which gates can open now?'
     next.textContent=index===gateQuestions.length-1?'Try again':'Next level'
-    slider.hidden=next.hidden=true
+    scrub.hidden=next.hidden=true
     group.hidden=false
     time=gateQuestions[index]
     refresh(true,time)
-    choices[0].focus()
+    // The start button can be scrolled to the top of a short article.
+    // Reveal the entire question below the sticky toolbar.
+    choices[0].focus({preventScroll:true})
+    quiz.scrollIntoView({block:'nearest'})
   }
   start.onclick=()=>show(0)
-  back.onclick=()=>{show(-1);start.focus()}
+  back.onclick=()=>{
+    show(-1)
+    refresh(true,time)
+    // After scrolling the exercise, the start button can still be visible
+    // while all four stages are hidden behind the article toolbar.
+    start.focus({preventScroll:true})
+    panel.scrollIntoView({block:'nearest'})
+  }
   next.onclick=()=>show((round+1)%gateQuestions.length)
+  bindGateKeys(group,choices,false)
   for(const button of choices)button.onclick=()=>{
     const answer=matchingGate(gateQuestions[round])
     const correct=button.textContent===answer
+    clearAttempt()
     next.hidden=!correct
     if(correct){
       group.hidden=true
-      prompt.textContent='Slide to '+actions[round].toLowerCase()
+      scrub.append(elevation)
       slider.ariaLabel=actions[round]
-      slider.value=0
-      slider.hidden=false
-      seek()
+      plan.toggleAttribute('hidden',answer==='Neither')
+      if(answer!=='Neither'){
+        // Keep the bow pointing downstream. Pan the same overhead view
+        // to the active gate, with the boat on the chamber side.
+        const upper=answer==='Upper',hinge=upper?20:48
+        const center=hinge+(upper?span:-span)*planScale
+        leaves.parentElement.setAttribute('transform','translate('+(hinge-36)+' 0)')
+        plan.querySelector('.plan-boat').setAttribute('transform',
+          'translate('+center+' 21) scale('+hullLength*planScale/2+' '+planBeam/2+')')
+      }
+      elevation.toggleAttribute('hidden',answer!=='Neither')
+      scrub.hidden=false
+      // The focused slider already announces each measurement.
+      note.setAttribute('aria-live','off')
+      seek(0)
+      resultPrompt(false)
+      refresh(true,time)
       slider.focus()
     }else{
-      note.textContent=button.textContent==='Neither'?'Look again. Two water lines match.':
-        'Try again. The yellow bar shows a difference at the '+button.textContent.toLowerCase()+' gates.'
+      // Offer a side view only after a guess. Keep the paused model
+      // and the answer buttons in place for a second comparison.
+      prompt.textContent='Try again. Which gates?'
+      note.parentElement.append(elevation)
+      elevation.removeAttribute('hidden')
+      drawLevels(button.textContent)
+      note.textContent=gateHint(time,button.textContent)
+      button.setAttribute('aria-describedby',note.id)
     }
   }
-  // Playback, stepping and reset all return to the live stage captions.
-  return (t,playing)=>{
-    if(round>=0&&(playing||t!==time))show(-1)
+  // Before an answer, Play and Step use the full cycle. After a
+  // correct answer they stay in the round until Reset or Back.
+  function update(t,playing){
+    if(round<0)return
+    if(t!==time||playing&&scrub.hidden)show(-1)
+    else if(!scrub.hidden){
+      if(replaying&&!playing){
+        replaying=false
+        note.setAttribute('aria-live','polite')
+      }
+      resultPrompt(playing)
+    }
   }
+  return {advance,nextStep,update}
 }
 function levelComparison(article,id,refresh,measure){
   // The guided journey already has its own prediction prompt.
@@ -200,11 +469,12 @@ function levelComparison(article,id,refresh,measure){
     controls.append(button)
     return button
   })
+  bindGateKeys(controls,buttons,true)
   const challenge=id==='water'?gateChallenge(panel,controls,caption,refresh):null
   article.querySelector('.latin').after(panel)
   let previous
-  return (t,shown,playing)=>{
-    challenge?.(t,playing)
+  function draw(t,shown,playing){
+    challenge?.update(t,playing)
     const {phase,fraction}=cycle(t)
     compare?.(phase,fraction)
     const index=gates?upperStage(t):phase
@@ -214,6 +484,9 @@ function levelComparison(article,id,refresh,measure){
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
     if(!compare)caption.textContent=text
   }
+  draw.advance=challenge?.advance
+  draw.nextStep=challenge?.nextStep
+  return draw
 }
 
 // Both halfway snapshots have the same height. Show which way it is moving.
@@ -272,7 +545,8 @@ function passageGuide(parent,span){
 }
 
 export function create(){
-  const w=exhibit([0,0.106,0,10.28,5.3,.065,.39])
+  // Keep the canal banks level and stationary while the chamber fills.
+  const w=exhibit([0,0.106,0,10.28,5.3,0,.39],{sway:0})
   // Eight snapshots per round trip, including both open gates and mid-lift.
   w.interval=12/8
   // The gate camera only sees the upper pair. Skip the lower gate holds
@@ -306,14 +580,15 @@ export function create(){
   w.motion.push(t=>{state=cycle(t)})
   w.shadowExtent=4.9
   const a=w.detail('gates',[-2.068,1.18,-1.254],[-2.47,.52,0,4.15,3.63,PI/2,1.06])
-  const b=w.detail('water',[2.95,-.721,1.378],[0,.04,0,9.4,4.2,0,.18])
+  // Frame the full lift from the bottom of the bypass to the cabin roof.
+  // Use one center throughout so only the boat and water move vertically.
+  const b=w.detail('water',[2.95,-.721,1.378],[0,-.03,0,9.4,3.83,0,.18])
   const c=w.detail('vessel',[-0.144,0.331,0.16],[0,.2,0,4.55,3.12,0,0])
 
   // The positive X direction runs from the upper pool to the lower pool.
   const nearWall=group(a)
   nearWall.name='nearWall'
   quay(a,-1)
-  const span=2.068,r=1.254,back=.412
   const highLevel=.763,lowLevel=-.721
   const gauges=windowWall(nearWall,span,highLevel,lowLevel)
   const blue=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
@@ -413,8 +688,7 @@ export function create(){
       }
       w.motion.push(()=>{
         const delta=high?6-state.distance:state.distance
-        const open=1-ease(progress(delta,hold,closed))
-        g.rotation.y=s*(PI-(1-open)*Math.atan2(r,back))
+        g.rotation.y=s*gateAngle(delta)
         if(s<0)axis.set(cos(g.rotation.y),-Math.sin(g.rotation.y))
       })
     }
@@ -428,7 +702,7 @@ export function create(){
   const passage=passageGuide(b,span)
   const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
-  hull(boat,red,2.227,1.113)
+  hull(boat,red,hullLength,beam)
   const lift=.146
   boat.scale.y=.51
   // The lower edge of the stripe sits at the surface throughout the lift.
@@ -455,7 +729,7 @@ export function create(){
       }
     }
     const y=levelAt(state.fraction)
-    gauges(id==='water',y)
+    gauges(!id||id==='water',y)
     passage(id,state)
     direction.visible=(!id||id==='water'||cutaway)&&(state.phase===1||state.phase===3)
     direction.position.y=y
