@@ -270,6 +270,15 @@ h1{max-width:6.4em;text-wrap:balance}
  .scene #info{margin-top:16px}
  .scene h1{font-size:30px}
 }
+/* Mobile captions overlap the canvas. Frame the caption and model together
+   so the keyboard focus line never runs through the instructions. */
+@media(max-width:760px) and (min-height:511px),(max-width:1024px) and (orientation:portrait){
+ .scene:not(.reading) #space:has(#model:focus-visible){outline:none}
+ .scene:not(.reading):has(#model:focus-visible)::before{
+   content:"";position:absolute;inset:4px 4px calc(var(--floor) + 62px);
+   outline:2px solid var(--cyan);pointer-events:none;z-index:1
+ }
+}
 @media(max-height:510px) and (orientation:landscape){
  header{height:46px;flex-wrap:nowrap;gap:10px;padding:0 12px}
  #search kbd,.brand img{display:none}
