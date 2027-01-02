@@ -399,6 +399,16 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
   }
   slider.onfocus=slider.onblur=syncCaption
+  // Shared links and manual steps can arrive before the first 3D frame.
+  function syncStage(stage){
+    const percent=position()
+    if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+    hint(ui.urineHints[stage])
+    const text=ui.urineStages[stage]
+    const description=percent+'%. '+text
+    if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
+    if(note.textContent!==text)note.textContent=text
+  }
   function controls(){
     last=undefined
     const label=!active?ui.traceUrine:playing?ui.pause:elapsed===8000?ui.replayUrine:ui.resumeUrine
@@ -409,6 +419,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     if(!active)hint(summary)
     if(changed)syncLessonKeys()
     syncCaption()
+    if(active)syncStage(urineFrame(elapsed).stage)
     request()
   }
   slider.onpointerdown=()=>{
@@ -496,13 +507,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
       if(active&&progress===0&&(lastProgress===undefined||lastProgress===1)&&
          !urineStartFits(project,viewport()))fit()
       lastProgress=active?progress:undefined
-      const percent=position()
-      if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-      if(active)hint(ui.urineHints[stage])
-      const text=ui.urineStages[stage]
-      const description=percent+'%. '+text
-      if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
-      if(note.textContent!==text)note.textContent=text
+      if(active)syncStage(stage)
       const view=viewport()
       const left=view.mobile&&!landscape.matches
       const tag=active&&urineLabel(stage,project,{...view,left})

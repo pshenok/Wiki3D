@@ -276,6 +276,22 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       note.scrollIntoView({block:'nearest'})
     }
   }
+  // The article can be read and stepped before the model is ready.
+  function syncPanel({out,travel}){
+    if(!scrub.hidden){
+      const action=syncBeatSlider(slider,phase,playing?beatMotion(out):beatAction(phase))
+      if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
+    }
+    const fast=playing&&!slow
+    const side=beatGuide(selected,out,studying,fast)
+    // Keep the words steady at full speed. During study, emphasize
+    // where each side receives blood from or sends it to.
+    panel.classList.toggle('beat-study',studying&&!fast)
+    panel.classList.toggle('pumping',out)
+    panel.style.setProperty('--travel',travel)
+    describe(side,out,fast)
+    return side
+  }
   function update(){
     previous=undefined
     updateSingleBeat(single,phase,playing?1:0)
@@ -354,6 +370,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
       update()
     },
+    preview(){syncPanel(beatFrame(phase,playing))},
     get playing(){return playing},
     remove(){marker.remove();label.remove()},
     setContext(inBody){panel.hidden=inBody;marker.hidden=true;label.setAttribute('display','none');previous=undefined},
@@ -366,13 +383,8 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       }
       previous=running&&playing?time:undefined
       const frame=beatFrame(phase,playing)
-      const {out,travel,pulse}=frame
-      if(!scrub.hidden){
-        const action=syncBeatSlider(slider,phase,playing?beatMotion(out):beatAction(phase))
-        if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
-      }
+      const side=syncPanel(frame)
       const fast=playing&&!slow
-      const side=beatGuide(selected,out,studying,fast)
       const point=vesselArrow(side,frame,fast,project,rot)
       const tag=point&&vesselLabel(side,point.centre,project([.024,1.365,.03]),viewport)
       marker.hidden=!point||(!selected&&!tag)
@@ -414,13 +426,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         marker.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${size/24})`
         marker.style.opacity=opacity
       }
-      // Keep the words steady at full speed. During study, emphasize
-      // where each side receives blood from or sends it to.
-      panel.classList.toggle('beat-study',studying&&!fast)
-      panel.classList.toggle('pumping',out)
-      panel.style.setProperty('--travel',travel)
-      describe(side,out,fast)
-      return pulse
+      return frame.pulse
     }
   }
 }

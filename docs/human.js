@@ -142,12 +142,35 @@ let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,v
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
 let sex='male',femaleReady=false,loading=false
-const loadingReference=document.createElement('div')
-loadingReference.id='referenceLoading'
-loadingReference.setAttribute('role','status')
-loadingReference.textContent='Loading female anatomy…'
-loadingReference.hidden=true
-space.append(loadingReference)
+function loadingPanel(id,subject){
+ const panel=document.createElement('div')
+ panel.id=id
+ panel.className='anatomy-loading'
+ panel.hidden=true
+ const message=document.createElement('span')
+ message.setAttribute('role','status')
+ const retry=document.createElement('button')
+ retry.textContent='Retry'
+ retry.setAttribute('aria-label','Retry loading '+subject)
+ retry.onpointerdown=e=>e.stopPropagation()
+ retry.onclick=()=>{
+   if(document.activeElement===retry)model.focus({preventScroll:true})
+   // One interruption can affect both files. Retry only failed requests.
+   if(mainLoad.failed)loadAnatomy()
+   if(referenceLoad.failed&&sex==='female')ensureFemale()
+ }
+ function setFailed(failed){
+   message.textContent=failed?'Could not load '+subject+'.':'Loading '+subject+'…'
+   retry.hidden=retry.disabled=!failed
+ }
+ setFailed(false)
+ panel.append(message,retry)
+ space.append(panel)
+ return {panel,setFailed,get failed(){return !retry.hidden}}
+}
+const referenceLoad=loadingPanel('referenceLoading','female anatomy')
+const mainLoad=loadingPanel('anatomyLoading','anatomy')
+const loadingReference=referenceLoad.panel,anatomyStatus=mainLoad.panel
 const picker=document.createElement('div')
 picker.id='bodyReference'
 picker.setAttribute('role','group')
@@ -266,19 +289,16 @@ split.onclick=()=>{
 function ensureFemale(){
  if(femaleReady||loading)return
  loading=true
+ referenceLoad.setFailed(false)
  picker.setAttribute('aria-busy','true')
  loadFemale().then(()=>{
    femaleReady=true
    if(sex==='female')sync()
  },()=>{
    if(sex!=='female')return
-   sex='male'
-   if(referenceFor(focus)==='female')$('#home').click()
-   else{
-     if(focus==='pelvis')selection=''
-     sync()
-   }
-   notice('Could not load the female model. Please try again.')
+   // Preserve the requested reference, article and paused lesson.
+   // A later layout sync must not silently retry a failed transfer.
+   referenceLoad.setFailed(true)
  }).finally(()=>{
    loading=false
    picker.removeAttribute('aria-busy')
@@ -993,7 +1013,8 @@ function sync(){
  setPressed(split,comparingLayers)
  seam.hidden=!!focus||!comparingLayers
  loadingReference.hidden=sex!=='female'||femaleReady
- if(!loadingReference.hidden)ensureFemale()
+ if(loadingReference.hidden&&referenceLoad.failed)referenceLoad.setFailed(false)
+ if(!loadingReference.hidden&&!referenceLoad.failed)ensureFemale()
  heart?.setContext(!showsHeartbeat())
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
@@ -1502,6 +1523,7 @@ function size(){
  }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
+ anatomyStatus.hidden=!!engine||!loadingReference.hidden||(!post.hidden&&!mainLoad.failed)
  if(demo?.active&&compactLandscape.matches&&demo.motion.fitLandscape){
    const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    const fit=demo.motion.fitLandscape(cy,baseScale,barTop,overview.bottom)
@@ -1692,6 +1714,7 @@ function renderFrame(t,autoplay){
  if(before!==breath?.phase)lastDraw=''
  clearTimeout(breathTimer)
  if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
+ if(!engine&&heart&&showsHeartbeat())heart.preview()
  if(engine&&items.every(d=>d.vertices)){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2),
      [scale,cx,H,...view.center,...view.rot].join(','))
@@ -2317,7 +2340,25 @@ pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
-renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
+// Retry only the renderer so a failed transfer does not discard the
+// current lesson, slider position or article history.
+async function loadAnatomy(){
+ mainLoad.setFailed(false)
+ if(!$('#poster').hidden)anatomyStatus.hidden=true
+ let next
+ try{
+   next=await renderer(model)
+ }catch(error){
+   console.error(error)
+   mainLoad.setFailed(true)
+   anatomyStatus.hidden=!loadingReference.hidden
+   return
+ }
+ engine=next
+ model=next.canvas
+ sync()
+}
+loadAnatomy()
 const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
  label,
  subject:A[articles[0]].name,
