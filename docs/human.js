@@ -220,7 +220,9 @@ const grip=document.createElement('div')
 grip.tabIndex=0
 grip.setAttribute('role','slider')
 grip.setAttribute('aria-label','Bones and muscles divider')
-grip.title='Drag or use arrow keys to reveal bones on the left and muscles on the right'
+grip.title='Drag or use arrows to compare bones on the left and muscles on the right. Tap or press Enter to center. Esc closes Split.'
+grip.setAttribute('aria-keyshortcuts','Enter Escape')
+split.setAttribute('aria-controls',seam.id)
 grip.textContent='↔'
 seam.append(grip)
 space.append(seam)
@@ -237,31 +239,45 @@ grip.onpointerdown=e=>{
  e.stopPropagation()
  if(e.button!==0||dragStart)return
  grip.setPointerCapture(e.pointerId)
- dragStart={id:e.pointerId,x:e.clientX,position}
+ dragStart={id:e.pointerId,x:e.clientX,y:e.clientY,position,moved:false}
  highlight('')
 }
 grip.onpointermove=e=>{
  e.stopPropagation()
  if(e.pointerId!==dragStart?.id)return
+ // Allow a little finger drift on taps while keeping precise mouse drags.
+ const threshold=e.pointerType==='touch'?4:1
+ if(!dragStart.moved&&Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)<threshold)return
+ dragStart.moved=true
  previewMotion()
  moveDivider(dragStart.position+(e.clientX-dragStart.x)*50/travel)
+}
+grip.onpointerup=e=>{
+ if(e.pointerId===dragStart?.id&&!dragStart.moved)moveDivider(50)
 }
 grip.onlostpointercapture=e=>{
  if(e.pointerId===dragStart?.id)dragStart=null
 }
 grip.onkeydown=e=>{
- const steps={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100}
- if(!Object.hasOwn(steps,e.key))return
+ if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+ const steps={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100,Enter:50-position}
+ if(e.key!=='Escape'&&!Object.hasOwn(steps,e.key))return
  e.stopPropagation()
  e.preventDefault()
+ if(e.key==='Escape'){
+   split.click()
+   split.focus({preventScroll:true})
+   return
+ }
  moveDivider(position+steps[e.key])
 }
 $('#bar').append(split,compare)
 let comparingLayers=false
-split.onclick=()=>{
+split.onclick=event=>{
   comparingLayers=!comparingLayers
   highlight('')
   sync()
+  if(comparingLayers&&event.detail===0)grip.focus({preventScroll:true})
 }
 function ensureFemale(){
  if(femaleReady||loading)return
