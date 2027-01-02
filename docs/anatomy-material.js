@@ -93,6 +93,7 @@ void main(){
    float broad=texture(grain,p*3.8).r-.5;
    float pores=texture(grain,p*34.).r-.5;
    float detail=texture(grain,p*12.+.32*broad).r-.5;
+   if(tissue==13)pores*=.32;
    float variation=.14*broad+.11*detail+.095*pores;
    // Fine variations belong to the surface and stay put during rotation.
    vec2 micro=vec2(dFdx(pores),dFdy(pores));
@@ -127,6 +128,12 @@ void main(){
      variation+=.14*detail+.2*pores;
      c=mix(c,vec3(.82,.39,.42),.16);
      gloss=.47;
+   }else if(tissue==13){
+     // Suggest a lobulated surface with broad, model-space tonal changes.
+     // Leave the shape and small projecting branches to the source mesh.
+     variation=.32*broad+.065*detail+.125*pores;
+     c*=vec3(.93,.91,1.21);
+     gloss=.42;
    }else if(tissue==4){
      c=mix(c,vec3(.94,.69,.57),.34);
      gloss=.71;
@@ -153,6 +160,11 @@ void main(){
    vec3 scatter=bone?vec3(.41,.26,.17):vec3(.48,.125,.095);
    diffuse*=mix(scatter,vec3(1.),shadow);
    float sheen=.155*pow(h,15.)+.33*pow(h,104.)+.12*pow(h2,48.);
+   if(tissue==13){
+     float band=sat(dot(coat,normalize(vec3(-.12,.32,.94))));
+     sheen+=.43*pow(band,12.)+.33*pow(band,64.);
+     diffuse+=vec3(.07,.042,.026)*shadow*sat(-L);
+   }
    if(capsule)sheen=.22*pow(h,12.)+.21*pow(h,76.)+.15*pow(h2,26.);
    // A second, lower reflection follows the rounded renal surface
    // as it turns, leaving the inward-facing notch in shade.

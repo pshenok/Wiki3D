@@ -119,12 +119,17 @@ function project(item, view, w, h, dst, depthOnly=false) {
       g=(g*light+.90*shine+.18*rim)*d
       b=(b*light+.85*shine+.18*rim)*d
     } else {
+      if(type===13){r*=.93;g*=.91;b*=1.21}
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
       const gloss=bone?.2:type===11?.42:type===10?.48:type===3?.47:type===2||type===4?.68:1
       if(capsule){r*=.87;g*=.89;b*=.83}
       let shine=capsule?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
         :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      if(type===13){
+        const band=pow4(sat(-.12*nx+.32*ny+.94*nz))
+        shine=.42*(shine+.43*band*band*band+.33*pow4(pow4(band)))
+      }
       if(type===9){
         const softbox=pow4(sat(-.41*nx+.22*ny+.885*nz))
         const high=pow4(softbox),broad=high*softbox
@@ -144,6 +149,11 @@ function project(item, view, w, h, dst, depthOnly=false) {
           const excess=r-.81
           r=.81+.19*excess/(.19+excess)
         }
+      }
+      if(type===13){
+        r+=.07*shadow*back
+        g+=.042*shadow*back
+        b+=.026*shadow*back
       }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
@@ -496,12 +506,12 @@ function textureSurface(image,depth,view,item,region){
   const low=3.8*64,mid=12*64,high=34*64
   const capsule=type===8||type===9
   const strength=grainStrength(type)
-  const coarse=(capsule?.105:.14)*step(300,700,scale)
-  const fine=(type===3?.25:capsule?.048:.11)*step(900,1900,scale)
+  const coarse=(type===13?.32:capsule?.105:.14)*step(300,700,scale)
+  const fine=(type===3?.25:type===13?.065:capsule?.048:.11)*step(900,1900,scale)
   // Use the WebGL muscle pattern only when the strands are large enough
   // to resolve. Choose the direction per article to avoid a visible seam.
   const strands=type===2?.29*step(1150,2700,scale):0
-  const pores=(type===3?.295:capsule?.035:.095)*step(2400,4900,scale)
+  const pores=(type===3?.295:type===13?.04:capsule?.035:.095)*step(2400,4900,scale)
   for(let y=top;y<bottom;y++){
     const v=(y-(h-1)*.5)*sy
     for(let x=left,i=(y*w+left)*4,j=(y-top)*stride*2;x<right;x++,i+=4,j+=2){
