@@ -349,6 +349,7 @@ export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'�
 const humanTitles=new Set(topics.map(k=>fold(sections[k].title)).filter(title=>title.startsWith('human ')))
 const journeyTitles=new Set(routes.map(r=>fold(r.title)))
 // Keep decimal points and formula symbols while accepting pasted titles and questions.
+const locationQuestion=/^(?:where is|where are|wheres) (.+?)(?: located)?$/
 function searchTerm(raw){
   const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
   if(!phrase)return raw.trim()
@@ -356,9 +357,10 @@ function searchTerm(raw){
   // “How do we hear?” matches “How we hear”. Keep other questions intact.
   const title=phrase.replace(/^(how|why) do /,'$1 ')
   if(journeyTitles.has(title))return title
-  const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
-  if(!question)return phrase
-  const subject=question[1].replace(/^(?:a|an|the) /,'')
+  const question=phrase.match(/^how (?:does|do) (.+) work$/)||
+    phrase.match(/^(?:what is|what are|whats) (.+)$/)||
+    phrase.match(locationQuestion)
+  const subject=question?question[1].replace(/^(?:a|an|the) /,''):phrase
   const part=subject.replace(/^(?:my|our|your) /,'')
   if(part!==subject){
     // “My eyes” refers to the human eye even when an animal has an exact “Eyes” label.
@@ -379,6 +381,33 @@ function singularTopic(query){
   if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
   return query.slice(0,-1)
 }
+// Human articles often name a pair or a group. Match a single member
+// without stemming Latin endings such as pancreas or humerus.
+const singlePart=new Map([
+  ['arteries','artery'],['ovaries','ovary'],['bronchi','bronchus'],
+  ['lungs','lung'],['kidneys','kidney'],['ribs','rib'],['veins','vein']
+])
+// Short labels on the body can differ from their article headings.
+// Keep ambiguous labels local unless the reader asks about their body.
+const bodyLabels=new Map(Object.entries(ui.short).map(([id,label])=>[id,fold(label)]))
+// A child may ask about a whole limb, or just the end of one.
+// Only expand these regions in the body catalog or a personal query.
+const bodyRegions=new Map([
+  ['arm',['upperarm','forearm']],['lower arm',['forearm']],
+  ['leg',['thigh','shin','calf']],['upper leg',['thigh']],['lower leg',['shin','calf']],
+  ['finger',['hands']],['toe',['feet']],['calf muscle',['calf']]
+])
+const bodyPlurals=new Map([['feet','foot'],['toes','toe'],['calves','calf']])
+function humanPart(row,query,singular,bodyContext){
+  if(ui.lang!=='en'||!row.a||row.k!=='human')return false
+  if(row.name===query||row.name===singular||singlePart.get(row.name)===query)return true
+  if(row.a.id==='calf'&&query==='calves')return true
+  if(!bodyContext)return false
+  const label=bodyLabels.get(row.a.id)
+  const part=bodyPlurals.get(query)||singular||query
+  if(bodyRegions.get(part)?.includes(row.a.id))return true
+  return label===query||label===part||part==='intestine'&&row.name.endsWith(' intestine')
+}
 let index
 function getIndex(){
   if(index)return index
@@ -395,6 +424,8 @@ function getIndex(){
 export function matches(raw,scope='',kind=''){
   const query=searchTerm(raw)
   const singular=singularTopic(query)
+  const locate=ui.lang==='en'&&locationQuestion.test(fold(raw))
+  const personal=ui.lang==='en'&&/\b(?:my|our|your) /.test(fold(raw))
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -403,7 +434,12 @@ export function matches(raw,scope='',kind=''){
     if(kind==='topics'&&a||kind==='articles'&&!a)continue
     let rank=0
     if(query){
-      if(name===query)rank=100
+      // A bare “ovary” still finds the flower article by exact title.
+      // “My ovary” asks for the corresponding human structure.
+      const part=humanPart(row,query,singular,personal||scope==='human')
+      if(part&&personal)rank=105
+      else if(name===query)rank=100
+      else if(part)rank=90
       else if(!a&&k===query)rank=95
       else if(!a&&singular&&(name===singular||k===singular))rank=92
       else if(name.startsWith(query))rank=85
@@ -419,7 +455,7 @@ export function matches(raw,scope='',kind=''){
     }
     if(!a)rank++
     if(!buckets.has(rank))buckets.set(rank,[])
-    buckets.get(rank).push(row)
+    buckets.get(rank).push(locate&&k==='human'&&a?{...row,locate:true}:row)
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
@@ -517,19 +553,21 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
     if(bar){
       const lessons=motionMatches(q,shortcuts)
       // Keep a matching article title first as the reader types.
-      const first=items[0]?.name.startsWith(fold(q))?1:0
+      const term=searchTerm(q)
+      const first=items.length&&(items[0].name.startsWith(term)||humanPart(items[0],term,singularTopic(term),local))?1:0
       items.splice(first,0,...lessons)
     }
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    function renderRow({a,k,path,title,journey,motion,subject},i){
+    function renderRow({a,k,path,title,journey,motion,subject,locate},i){
       if(motion!==undefined)return '<button class="result'+(pos===i?' chosen':'')+'" data-motion="'+motion+'">'+
         '<span class="badge" style="--tint:'+sections[section].tint+'">'+cover(section)+'</span>'+
         '<span><b>'+title+'</b><small>3D animation · '+subject+'</small></span>'+icon('Play')+'</button>'
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
-      return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
+      if(k==='human'&&a&&a.id==='calf')title=ui.short.calf+' ('+title+')'
+      return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+(locate?'@body':'')+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(locate?ui.context:a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
     }
     list.innerHTML=items.slice(0,show).map(renderRow).join('')
     if(!items.length){
@@ -576,7 +614,7 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     if(!a){if(e.target.closest('a'))pop.close();return}
     const path=a.dataset.path
-    if(visit&&topic(path)===section&&database[path]){e.preventDefault();visit(path)}
+    if(visit&&topic(path)===section&&database[path]){e.preventDefault();visit(path,a.hash.endsWith('@body'))}
     else pop.close()
   }
   refresh()

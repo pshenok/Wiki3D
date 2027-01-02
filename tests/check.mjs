@@ -89,6 +89,46 @@ for(const [term,target] of [['teeth','tooth'],['leaves','leaf'],['What are octop
   assert.equal(matches(term,'','topics')[0]?.path,target,term)
 }
 assert.equal(matches('teeth','','articles')[0]?.path,'zipper/teeth')
+for(const [term,id] of [['artery','arteries'],['ovary','ovaries'],['bronchus','bronchi'],
+  ['lung','lungs'],['kidney','kidneys'],['rib','ribs'],['vein','veins'],['hearts','heart'],['skulls','skull']]){
+  assert.equal(matches(term,'human')[0]?.path,'human/'+id,term)
+  assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
+}
+for(const [term,id] of [['hands','hands'],['feet','feet'],['bladder','bladder'],['jaw','mandible']]){
+  assert.equal(matches(term,'human')[0]?.path,'human/'+id,term)
+  assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
+}
+assert.deepEqual(matches('my intestines').slice(0,2).map(r=>r.path).sort(),['human/colon','human/small'])
+for(const [term,ids] of [
+  ['arms',['forearm','upperarm']],['legs',['calf','shin','thigh']],
+  ['lower arms',['forearm']],['upper leg',['thigh']],['lower legs',['calf','shin']],
+  ['calves',['calf']],['calf muscles',['calf']],['toes',['feet']],['fingers',['hands']]
+]){
+  for(const rows of [matches(term,'human'),matches('Where are my '+term+'?')]){
+    assert.deepEqual(rows.slice(0,ids.length).map(r=>r.path).sort(),ids.map(id=>'human/'+id),term)
+  }
+}
+for(const term of ['arms','legs','toes','fingers'])assert.notEqual(matches(term)[0]?.k,'human')
+assert.equal(matches('calves')[0]?.path,'human/calf')
+assert.ok(matches('feet')[0].k!=='human')
+assert.equal(matches('What is my ovary?')[0]?.path,'human/ovaries')
+assert.equal(matches('ovary')[0]?.path,'flower/ovary')
+assert.equal(matches('my ears')[0]?.path,'ear')
+assert.equal(matches('my heart')[0]?.path,'human/heart')
+for(const [term,id] of [
+  ['Where is my heart?','heart'],['Where are my kidneys located?','kidneys'],
+  ['Where’s my stomach?','stomach'],['Where is the small intestine?','small'],
+  ['Where are your ribs?','ribs'],['Where is my spine?','spine']
+]){
+  for(const scope of ['','human']){
+    const first=matches(term,scope)[0]
+    assert.equal(first?.path,'human/'+id,term)
+    assert.equal(first.locate,true)
+  }
+}
+assert.ok(!matches('Where are your ribs?').some(row=>row.k!=='human'&&row.locate))
+assert.ok(!matches('my heart')[0].locate)
+assert.equal(matches('kidney')[0]?.path,'kidney')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
   ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],

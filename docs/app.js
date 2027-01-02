@@ -87,9 +87,13 @@ function init(){
   }
 }
 
-function visit(path){
+function visit(path,locate=false){
   const dest=database[path]
-  if(dest.group===section)openPart(dest.id)
+  if(locate&&dest.group===section){
+    const hash='#'+dest.id+'@body'
+    if(location.hash!==hash)history.pushState({key:dest.id},'',hash)
+    openPart(dest.id,false)
+  }else if(dest.group===section)openPart(dest.id)
   else location.assign(urlFor(dest.group,dest.id))
 }
 function linkGroup(title,items,cross=false){
