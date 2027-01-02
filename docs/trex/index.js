@@ -94,7 +94,7 @@ export function focusHand(arms,close){
 }
 
 // Keep the orbit centered on the claws during a close-up.
-export const handView={center:[-1.56,1.69,.736],yaw:-.56,pitch:-.52,zoom:1.82}
+export const handView={center:[-1.56,1.69,.736],yaw:-.56,pitch:-.52,zoom:2.12}
 export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
 // Keep the camera still between answers whenever all three rings fit.
@@ -350,7 +350,7 @@ export function create(){
   }
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
-    arms:[-1.32,1.795,.736,1.08,-.55,-.28],
+    arms:[-1.49,1.685,.06,1.26,-.42,-.22],
     legs:[.25,1.27,0,3.78,-Math.PI/2,.55]
   }
   // The overview shows the bite. Counting fingers or toes should neither

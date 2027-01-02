@@ -897,13 +897,19 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 {
   const {create,handView,focusHand}=await import('../docs/trex/index.js')
   const rex=create()
-  const {center,yaw,pitch,zoom}=handView
-  const half=rex.view('arms').span/(2*zoom)
-  const camera=new T.OrthographicCamera(-half,half,half,-half,.01,300)
-  const target=new T.Vector3(...center)
-  camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
-  camera.lookAt(target)
-  camera.updateMatrixWorld()
+  // The viewer fits the smaller screen dimension. A square crop must
+  // include both hands before zooming in on the nearer one.
+  const both=rex.view('arms')
+  function handCamera({center,yaw,pitch,zoom=1}){
+    const half=both.span/(2*zoom)
+    const camera=new T.OrthographicCamera(-half,half,half,-half,.01,300)
+    const target=new T.Vector3(...center)
+    camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(target)
+    camera.lookAt(target)
+    camera.updateMatrixWorld()
+    return camera
+  }
+  const wide=handCamera(both),camera=handCamera(handView)
   focusHand(rex.targets.arms,true)
   for(const mesh of rex.targets.arms.children){
     const g=mesh.geometry,p=g.attributes.position
@@ -912,7 +918,10 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.equal(start+count,g.index.count)
     assert.ok(g.index.array.every((vertex,i)=>(p.getZ(vertex)>0)===(i>=start)))
     if(mesh.material.name.startsWith('arms digit')||mesh.material.color.getHex()===0x342b24){
-      for(let i=0;i<p.count;i++)if(p.getZ(i)>0){
+      for(let i=0;i<p.count;i++){
+        const pair=new T.Vector3().fromBufferAttribute(p,i).project(wide)
+        assert.ok(Math.abs(pair.x)<.85&&Math.abs(pair.y)<.8)
+        if(p.getZ(i)<=0)continue
         const tip=new T.Vector3().fromBufferAttribute(p,i).project(camera)
         assert.ok(Math.abs(tip.x)<.8&&Math.abs(tip.y)<.8)
       }
