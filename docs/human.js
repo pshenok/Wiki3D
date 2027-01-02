@@ -1698,6 +1698,7 @@ function renderFrame(t,autoplay){
  if(before!==breath?.phase)lastDraw=''
  clearTimeout(breathTimer)
  if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
+ if(!engine&&heart&&showsHeartbeat())heart.preview()
  if(engine&&items.every(d=>d.vertices)){
    flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2),
      [scale,cx,H,...view.center,...view.rot].join(','))
