@@ -91,9 +91,17 @@ function project(item, view, w, h, dst) {
         const strip=pow4(sat(.36*nx+.28*ny+.89*nz)),band=pow4(strip)
         const sheen=(.17*band+.18*pow4(band))*shadow
         const fold=.70+.30*shadow
-        r=r*.93*fold+sheen
-        g=g*.86*fold+.93*sheen
-        b=b*.94*fold+.91*sheen
+        // Keep shaded loops distinct without losing their warm fill.
+        // Compress bright reds as in the WebGL material so adjacent
+        // bends still show separate highlights.
+        const fill=shadow*fold
+        r=r*.93*fold+sheen+.078*diffuse*fill
+        g=g*.86*fold+.93*sheen+(.03+.104*diffuse)*green*fill
+        b=b*.94*fold+.91*sheen+(.05+.026*diffuse)*fill
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
       }
       if(type===10){
         const wall=pow4(sat(.29*nx+.27*ny+.918*nz))

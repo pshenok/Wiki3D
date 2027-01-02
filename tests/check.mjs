@@ -2055,6 +2055,12 @@ console.log('Subject and progress filters OK')
     assert.ok(foldLight(-.36,1)<0)
     assert.ok(foldLight(.36,0)<0)
     foldLight(.36,1,[1,'63758a',1,0])
+    // The actual organ colors are lighter than the test patch. Even
+    // under the strip light the red channel should retain headroom.
+    const wall=sceneParts('organs',key).find(d=>d.key===key)
+    const vertices=plane.vertices.map((v,i)=>[.36,.28,.89][i%7-3]??v)
+    engine.draw([{...plane,key,vertices,style:wall.style,styles:wall.styles}],view,moving)
+    assert.ok(frame[0]>200&&frame[0]<255)
   }
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
