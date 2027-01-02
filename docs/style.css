@@ -148,12 +148,14 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container brain-article (max-width:136px){
   #article .brain-parts button:nth-child(n+3){grid-column:1/-1}
 }
-@container brain-article (max-height:355px){
+@container brain-article (max-height:450px){
   /* Keep the same button positions when switching brain layers. */
   #article .eyebrow:has(~ .brain-parts){display:none}
   #article h2[tabindex]:has(~ .brain-parts){display:inline-block;font-size:23px;margin:2px 8px 2px 0}
   #article .latin:has(~ .brain-parts){display:inline;font-size:14px}
   #article .brain-parts{margin-block:4px}
+  /* Keep the explanation in sight while the reader moves the slider. */
+  #article .skull-opacity:not([hidden]) ~ .lead{font-size:16px;line-height:1.35;margin-top:8px}
 }
 @container brain-article (max-height:213px){
   #article h2[tabindex]:has(~ .brain-parts){font-size:20px;margin-block:0}

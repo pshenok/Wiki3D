@@ -17,6 +17,8 @@ export const ui = {
   urinaryView:'Urinary system', withUreters:'With ureters',
   brainView:'Brain structures', inSkull:'In skull', brainstem:'Brainstem',
   brainstemSummary:'The brainstem connects your brain to your spinal cord and helps control swallowing.',
+  skullHiddenSummary:'The skull is hidden. Raise the opacity to see the bone around the brain.',
+  skullSolidSummary:'Where did the brain go? Lower the opacity to see it through the skull.',
   skullOverlaySummary:'Move the slider to see how the skull surrounds and protects your brain.',
   lungView:'Lung view', withHeart:'With heart',
   heartNotch:'A notch in the left lung makes room for the beating heart.',

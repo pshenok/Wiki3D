@@ -629,6 +629,13 @@ function updateSkull(panel){
  const description=value===100?', brain hidden':value===0?', skull hidden':', brain inside skull'
  slider.setAttribute('aria-valuetext',value+'%'+description)
  panel.querySelector('span').textContent=value+'%'
+ // The range already announces the visible layers on every step.
+ const lead=article.querySelector('.lead')
+ const text=value===0?ui.skullHiddenSummary:value===100?ui.skullSolidSummary:ui.skullOverlaySummary
+ if(lead.textContent!==text){
+   lead.setAttribute('aria-live','off')
+   lead.textContent=text
+ }
  const previousTarget=skullTarget(items)
  const initial=items===skullSource
  items=skullLayer(skullSource,value)
@@ -822,14 +829,13 @@ function sync(){
  brainAnchor=skullSource&&inBody?anchor:null
  const opacity=article.querySelector('.skull-opacity')
  if(opacity)updateSkull(opacity)
- if(opacity||focus==='skull'){
+ if(opacity?.hidden||focus==='skull'){
    // Keep the introduction in sync with the selected structure, including
    // shared links. Changing the reference alone should not repeat it.
    const lead=article.querySelector('.lead')
    const part=demo?.active?'':selection
    const text=part==='brainstem'?ui.brainstemSummary:
      part==='cerebellum'?A.cerebellum.summary:
-     part==='skull'?ui.skullOverlaySummary:
      part==='jaws'?ui.jawQuestion:
      part==='teeth'?ui.teethSummary:A[focus].summary
    lead.setAttribute('aria-live',demo?.active?'off':'polite')
