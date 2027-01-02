@@ -125,18 +125,22 @@ export function breathingControls(article,icon,initialBranches,change){
  exhale.onclick=()=>seek(compareBreath(phase,true))
  let comparison
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
- function update(){
-   single.hidden=active
+ function update(reframe){
+   // Only entering or leaving the lesson changes which controls belong
+   // on screen. A slider drag can send many inputs in the same pose.
+   if(reframe){
+     single.hidden=active
+     back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=compare.hidden=!active
+   }
    const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
-   play.innerHTML=icon(playing?'Pause':'Play')+label
-   back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
-   caption.setAttribute('aria-live',playing?'off':'polite')
+   if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+   const live=playing?'off':'polite'
+   if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
    previous=undefined
    paint()
  }
  function paint(){
    const percent=expansionPercent(phase)
-   compare.hidden=!active
    const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
    const hint=comparisonLabel(phase)
    if(compare.firstElementChild.textContent!==hint)compare.firstElementChild.textContent=hint
@@ -164,7 +168,7 @@ export function breathingControls(article,icon,initialBranches,change){
  function setActive(on){
    const reframe=on!==active
    active=on
-   update()
+   update(reframe)
    change(reframe)
  }
  function playOnce(paused=false){
@@ -210,7 +214,7 @@ export function breathingControls(article,icon,initialBranches,change){
    seek(0,{on:false})
    play.focus()
  }
- update()
+ update(true)
  return {
    pause,start:playOnce,zoomOrigin:airwayZoomOrigin,
    get position(){return breathPosition(phase,showBranches,this.guided,once,elapsed)},
