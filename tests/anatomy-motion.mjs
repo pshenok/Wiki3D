@@ -2330,6 +2330,15 @@ for(let i=1;i<=1000;i++){
   assert.ok(distance(digestion.target(p,4),p)<.025)
 }
 
+// Open at the storage step so the reader sees where the liver's bile waits.
+{
+  const links=lessonLinks([{...bileMotion,articles:['gallbladder']}])
+  const link=links.get('liver')
+  assert.equal(link.step,1)
+  assert.equal(link.total,4)
+  assert.equal(sharedMotion(link.href,'gallbladder',bileMotion).percent,0)
+}
+
 // Count signed crossings because the sac and ducts overlap at their joins.
 // A nonzero winding keeps the marker inside at least one of the three shells.
 export function checkBileMesh(vertices,indices){

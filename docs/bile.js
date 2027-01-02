@@ -99,7 +99,7 @@ export const bileMotion={
     return mid.map((v,i)=>v+(point[i]-v)*(1-1/zoom))
   },
   steps:[
-    {from:0,at:0,text:'The liver makes bile. The gallbladder stores it between meals.'},
+    {from:0,at:0,entry:'liver',link:'Follow bile from the gallbladder',text:'The liver makes bile. The gallbladder stores it between meals.'},
     {from:.13,at:.38,text:'After a fatty meal, the gallbladder squeezes bile into the cystic duct.'},
     {from:.50,at:.65,text:'Bile joins the flow from the liver in the common bile duct.'},
     {from:outlet,at:1,text:'In the small intestine, bile helps split fat into tiny drops.'}
