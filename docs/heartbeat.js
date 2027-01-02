@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 // Two teaching stops in one simplified ventricular cycle. The dots
 // indicate simultaneous flow, not the transit time of a blood cell.
 export const squeezed=.4
@@ -292,6 +294,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     if(playing){playing=false;update()}
   }
   slider.onpointerdown=pause
+  onSeekLimit(slider,slider.onpointerdown)
   slider.oninput=()=>seek(slider.valueAsNumber/100)
   update()
   return {
@@ -304,11 +307,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     },
     get position(){
       if(!studying)return null
-      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')}
+      return {percent:beatPercent(phase),suffix:'-beat'+(selected?'-'+selected.toLowerCase():'')+(once?'-once':'')+(slow?'':'-normal')}
     },
-    restore({percent,side,once:singleBeat=false}){
+    restore({percent,side,once:singleBeat=false,slow:slowMotion=true}){
       once=singleBeat
-      studying=slow=true
+      studying=true
+      slow=slowMotion
       playing=false
       phase=percent/100
       selected=side

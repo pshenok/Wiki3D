@@ -667,6 +667,7 @@ function detailControls(){
    const slider=speed.querySelector('input')
    slider.hidden=beatRate===1
    slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
+   onSeekLimit(slider,slider.onpointerdown)
    slider.oninput=()=>{pausedByUser=true;setRate(0,slider.valueAsNumber/100)}
    group.after(speed)
    const panel=document.createElement('div')

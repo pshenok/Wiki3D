@@ -217,8 +217,13 @@ for(const key of ['kidneys','bladder']){
 }
 for(const side of ['','Left','Right']){
   const suffix=side?'-'+side.toLowerCase():''
-  assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side,once:false})
-  assert.deepEqual(sharedLesson('#heart@40-beat'+suffix+'-once','heart'),{percent:40,side,once:true})
+  for(const slow of [true,false])for(const once of [true,false]){
+    const hash='#heart@40-beat'+suffix+(once?'-once':'')+(slow?'':'-normal')
+    assert.deepEqual(sharedLesson(hash,'heart'),{percent:40,side,once,slow})
+  }
+}
+for(const hash of ['#heart@40-beat-normal-normal','#heart@40-beat-normal-once','#lungs@40-beat-normal']){
+  assert.equal(sharedLesson(hash,hash.slice(1,6)),null)
 }
 for(let percent=0;percent<=100;percent++){
   assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat','lungs'),{percent,withHeart:true})

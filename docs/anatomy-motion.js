@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 export const organLessons=[
   {article:'lungs',label:'Breathe',terms:'lungs breathing inhale exhale diaphragm airflow airways bronchi trachea'},
   {article:'heart',label:'Heartbeat',terms:'heart beat pulse pump blood circulation ventricles aorta'},
@@ -13,17 +15,23 @@ export function sharedPosition(hash,key){
 
 // The muscle layer and guide overlays can be hidden independently.
 // Keep the original percentage-only links as the default view.
-export function motionPosition(percent,guided,muscles){
-  return {percent,suffix:(muscles?'':'-bones')+(guided?'':'-plain')}
+export function motionPosition(percent,guided,muscles,mode='',slow=false){
+  const layers=(muscles?'':'-bones')+(guided?'':'-plain')
+  return {percent,suffix:layers+(mode?'-'+mode:'')+(slow?'-slow':'')}
 }
 export function sharedMotion(hash,key,motion){
+  // Restore pacing without starting playback, even for a repeating lesson.
+  const slow=hash.endsWith('-slow')
+  if(slow)hash=hash.slice(0,-5)
+  const mode=hash.endsWith('-loop')?'loop':hash.endsWith('-steps')?'steps':''
+  if(mode)hash=hash.slice(0,-mode.length-1)
   const guided=!hash.endsWith('-plain')
   if(!guided&&!motion.guide)return null
   const pose=guided?hash:hash.slice(0,-6)
   const muscles=!pose.endsWith('-bones')
   if(!muscles&&!motion.hasMuscles)return null
   const percent=sharedPosition(muscles?pose:pose.slice(0,-6),key)
-  return percent===null?null:{percent,guided,muscles}
+  return percent===null?null:{percent,guided,muscles,mode,slow}
 }
 
 // Organ lessons share the same percentage format as joint movements,
@@ -36,6 +44,9 @@ export function sharedLesson(hash,key){
   // trace is already active, with markers and the first caption visible.
   if((key==='kidneys'||key==='bladder')&&hash==='#'+key+'@urinary')return {still:true}
   const breathing=['lungs','diaphragm','trachea','bronchi'].includes(key)
+  // Older heart links always resumed in slow motion.
+  const normal=key==='heart'&&hash.endsWith('-normal')
+  if(normal)hash=hash.slice(0,-7)
   const once=(breathing||key==='heart')&&hash.endsWith('-once')
   if(once)hash=hash.slice(0,-5)
   const guided=!(breathing&&hash.endsWith('-plain'))
@@ -48,7 +59,7 @@ export function sharedLesson(hash,key){
     return null
   }
   if(key==='heart'&&mode==='beat'&&[undefined,'left','right'].includes(option)){
-    return {percent,once,side:option==='left'?'Left':option==='right'?'Right':''}
+    return {percent,once,slow:!normal,side:option==='left'?'Left':option==='right'?'Right':''}
   }
   if((key==='kidneys'||key==='bladder')&&mode==='flow'&&option===undefined)return {percent}
   if(breathing&&['in','out'].includes(mode)&&
@@ -124,7 +135,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     '<button data-lesson-step aria-label="Next '+motion.name+' step">'+icon('Step')+'Step</button></div>'+
     '<div hidden><input type="range" min="0" max="100" step="1" list="motionSteps" aria-label="'+motion.label+' progress">'+
     '<datalist id="motionSteps">'+motion.steps.map(({at})=>'<option value="'+motionPercent(at)+'"></option>').join('')+'</datalist></div>'+
-    '<p></p><div hidden>'+
+    '<p></p><span role="status" aria-atomic="true"></span><div hidden>'+
     '<button aria-pressed="false" title="Pause at each step to read the explanation">Auto-pause</button>'+
     '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
     '<button aria-pressed="false" title="Repeat after the last step">Loop</button>'+
@@ -132,6 +143,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   box.dataset.motion=motion.name
   article.querySelector('.latin').after(box)
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
+  const status=box.querySelector('[role=status]')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
   // Keep the angle readable when the camera crops or hides the 3D guide.
@@ -161,6 +173,12 @@ export function motionControls(article,icon,motion,change,initial=null){
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
+  if(initial?.mode==='steps')autoPause.setAttribute('aria-pressed','true')
+  if(initial?.mode==='loop')loop.setAttribute('aria-pressed','true')
+  if(initial?.slow){
+    speed=.5
+    slow.setAttribute('aria-pressed','true')
+  }
   function updateStop(){
     stop=autoPause.getAttribute('aria-pressed')==='true'
       ?motion.steps.find(step=>step.at>progress)?.at??1
@@ -171,13 +189,13 @@ export function motionControls(article,icon,motion,change,initial=null){
     const enable=button.getAttribute('aria-pressed')!=='true'
     for(const mode of [autoPause,loop])mode.setAttribute('aria-pressed',String(enable&&button===mode))
     updateStop()
-    if(held!==null){held=null;set(true,false)}
+    if(held!==null){held=null;stopPlayback()}
   }
   slow.onclick=()=>{
     speed=speed===1 ? .5 : 1
     slow.setAttribute('aria-pressed',String(speed===.5))
   }
-  function paint(){
+  function paint(announce=''){
     const percent=motionPercent(progress)
     if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
     const index=stepIndex(motion.steps,progress)
@@ -194,9 +212,17 @@ export function motionControls(article,icon,motion,change,initial=null){
     }
     const description=percent+'%'+measurement+', step '+(index+1)+' of '+motion.steps.length+'. '+text
     if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
-    if(note.textContent!==text)note.textContent=text
+    const changed=note.textContent!==text
+    if(changed)note.textContent=text
+    // Use one live region. Step can reveal an unchanged caption, while
+    // scrubbing already announces the full description via aria-valuetext.
+    let message=''
+    if(announce==='stop')message=(progress===1&&held===null?'Finished. ':'Paused. ')+description
+    if(announce==='step')message=description
+    if(announce==='layer'&&changed&&!playing)message=text
+    if(status.textContent!==message)status.textContent=message
   }
-  function set(on,run){
+  function set(on,run,announce=''){
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
@@ -219,14 +245,35 @@ export function motionControls(article,icon,motion,change,initial=null){
       }
     }
     if(run)updateStop()
-    play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')
-    back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
-    note.setAttribute('aria-live',run?'off':'polite')
-    paint()
+    // Dragging the slider changes the pose on every input. Keep the
+    // same button and icon until the available action changes.
+    if(reframe||!play.firstChild){
+      back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
+    }
+    const action=!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume'
+    if(play.textContent!==action)play.innerHTML=icon(run?'Pause':'Play')+action
+    paint(announce)
     change(reframe)
   }
-  play.onclick=()=>{if(progress===1&&held===null)progress=0;set(true,!playing)}
-  slider.onpointerdown=()=>{if(playing)set(true,false)}
+  function stopPlayback(){set(true,false,'stop')}
+  play.onclick=()=>{
+    if(playing)return stopPlayback()
+    if(progress===1&&held===null)progress=0
+    set(true,true)
+  }
+  // Seeking to the final pose ends the loop's reading pause, even
+  // when the thumb is already at 100% and no input event will fire.
+  slider.onpointerdown=()=>{
+    if(!playing&&held===null)return
+    held=null
+    set(true,false)
+  }
+  onSeekLimit(slider,value=>{
+    if(!playing&&held===null)return
+    held=null
+    progress=value/100
+    stopPlayback()
+  })
   slider.oninput=()=>{
     held=null
     progress=slider.valueAsNumber/100
@@ -235,7 +282,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   function jump(direction){
     held=null
     progress=active?stepTarget(motion.steps,progress,direction):0
-    set(true,false)
+    set(true,false,'step')
   }
   back.onclick=()=>jump(-1)
   step.onclick=()=>jump(1)
@@ -246,20 +293,24 @@ export function motionControls(article,icon,motion,change,initial=null){
     // the Guides switch and the shared link tied to the user's choice.
     setGuideView(view){if(guideView!==view){guideView=view;paint()}},
     motion,
-    pause(){if(playing)set(true,false)},
-    start(paused){set(true,!paused);play.focus({preventScroll:true})},
-    get position(){return motionPosition(motionPercent(progress),guided,muscles)},
+    pause(){if(playing)stopPlayback()},
+    start(paused){set(true,!paused,paused?'step':'');play.focus({preventScroll:true})},
+    get position(){
+      const mode=autoPause.getAttribute('aria-pressed')==='true'?'steps':
+        loop.getAttribute('aria-pressed')==='true'?'loop':''
+      return motionPosition(motionPercent(progress),guided,muscles,mode,speed===.5)
+    },
     get muscles(){return muscles},
-    showMuscles(show){muscles=show;paint()},
+    showMuscles(show){muscles=show;paint('layer')},
     get guided(){return guided},
-    showGuides(show){guided=show;paint()},
+    showGuides(show){guided=show;paint('layer')},
     get active(){return active},
     tick(time,running){
       if(previous!==undefined&&running&&playing){
         const frame=cycleFrame(motion.steps,progress,held,Math.min(160,time-previous),stop,speed,loop.getAttribute('aria-pressed')==='true')
         progress=frame.progress
         held=frame.held
-        if(progress===stop&&held===null)set(true,false)
+        if(progress===stop&&held===null)stopPlayback()
         else paint()
       }
       previous=running&&playing?time:undefined

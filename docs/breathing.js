@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 // A slow illustrative cycle. Keep the lung apices and the lower muscle
 // attachments fixed while the dome flattens and the lung bases descend.
 export function expansion(phase){
@@ -108,7 +110,8 @@ export function breathingControls(article,icon,initialBranches,change){
    '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
    '<button hidden class="breath-back" data-lesson-back aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
    '<button class="breath-step" data-lesson-step aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
-   '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<div hidden><input type="range" min="0" max="100" list="breathSizes" aria-label="Lung expansion">'+
+   '<datalist id="breathSizes"><option value="0"></option><option value="50"></option><option value="100"></option></datalist>'+
    '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
@@ -126,18 +129,28 @@ export function breathingControls(article,icon,initialBranches,change){
  exhale.onclick=()=>seek(compareBreath(phase,true))
  let comparison
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
- function update(){
-   single.hidden=active
+ // The focused slider already includes the full caption in aria-valuetext.
+ // Keep the caption available for Step and the two comparison buttons.
+ function syncCaption(){
+   const live=playing||document.activeElement===bar?'off':'polite'
+   if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+ }
+ bar.onfocus=bar.onblur=syncCaption
+ function update(reframe){
+   // Only entering or leaving the lesson changes which controls belong
+   // on screen. A slider drag can send many inputs in the same pose.
+   if(reframe){
+     single.hidden=active
+     back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=compare.hidden=!active
+   }
    const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
-   play.innerHTML=icon(playing?'Pause':'Play')+label
-   back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
-   caption.setAttribute('aria-live',playing?'off':'polite')
+   if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+   syncCaption()
    previous=undefined
    paint()
  }
  function paint(){
    const percent=expansionPercent(phase)
-   compare.hidden=!active
    const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
    const hint=comparisonLabel(phase)
    if(compare.firstElementChild.textContent!==hint)compare.firstElementChild.textContent=hint
@@ -166,7 +179,7 @@ export function breathingControls(article,icon,initialBranches,change){
  function setActive(on){
    const reframe=on!==active
    active=on
-   update()
+   update(reframe)
    change(reframe)
    // The lung comparison controls disappear when breathing starts.
    // Keep the full lesson below the sticky toolbar on short phones,
@@ -208,6 +221,7 @@ export function breathingControls(article,icon,initialBranches,change){
    setActive(true)
  }
  bar.onpointerdown=pause
+ onSeekLimit(bar,bar.onpointerdown)
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
  back.onclick=()=>{
    const previousPhase=previousStep(phase,{starting:once&&elapsed===0})
@@ -227,7 +241,7 @@ export function breathingControls(article,icon,initialBranches,change){
    const target=heart&&clipped?heart:play
    target.focus()
  }
- update()
+ update(true)
  return {
    pause,start:playOnce,zoomOrigin:airwayZoomOrigin,
    get position(){return breathPosition(phase,showBranches,this.guided,once,elapsed)},

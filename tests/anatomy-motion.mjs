@@ -1,5 +1,6 @@
 import {circulation,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
+import {onSeekLimit} from '../docs/lesson-slider.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
@@ -44,20 +45,39 @@ for(const {steps} of [ankleMotion,wristMotion,kneeMotion]){
     }
   }
 }
+// A native range cannot emit input when a key points past either end.
+{
+  const slider={},pauses=[]
+  let key
+  onSeekLimit(slider,value=>pauses.push([key,value]))
+  for(const value of [0,50,100]){
+    slider.valueAsNumber=value
+    for(key of ['Home','End','PageUp','PageDown','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab']){
+      slider.onkeydown({key,ctrlKey:true})
+      slider.onkeydown({key})
+    }
+  }
+  assert.deepEqual(pauses,[
+    ['Home',0],['PageDown',0],['ArrowLeft',0],['ArrowDown',0],
+    ['End',100],['PageUp',100],['ArrowRight',100],['ArrowUp',100]
+  ])
+}
 for(let i=0;i<=100;i++){
   assert.equal(motionPercent(i/100),i)
   assert.equal(sharedPosition('#hands@'+i,'hands'),i)
   for(const [key,motion] of [['hands',wristMotion],['thigh',kneeMotion],['feet',ankleMotion],['shin',ankleMotion],['calf',ankleMotion]]){
     for(const guided of [true,false])for(const muscles of [true,false]){
-      const {percent,suffix}=motionPosition(i,guided,muscles)
-      const hash='#'+key+'@'+percent+suffix
-      assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles})
+      for(const mode of ['','steps','loop'])for(const slow of [true,false]){
+        const {percent,suffix}=motionPosition(i,guided,muscles,mode,slow)
+        const hash='#'+key+'@'+percent+suffix
+        assert.deepEqual(sharedMotion(hash,key,motion),{percent:i,guided,muscles,mode,slow})
+      }
     }
   }
 }
 assert.equal(sharedMotion('#hands@50-plain','hands',{}),null)
 assert.equal(sharedMotion('#femur@50-bones','femur',hipMotion),null)
-for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-']){
+for(const suffix of ['-plain-bones','-bones-bones','-bones-plain-plain','-bones-','-slow-loop','-loop-steps','-steps-loop','-slow-slow','-steps-steps','-loop-plain']){
   assert.equal(sharedMotion('#hands@50'+suffix,'hands',wristMotion),null)
 }
 for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hands@2.5','#hands@25@0','#hands@05','#hands@2x']){
