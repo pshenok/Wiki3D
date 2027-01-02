@@ -239,6 +239,17 @@ for(const step of [jawMotion.steps[0],jawMotion.steps[2]]){
   assert.equal(guideCaption(step,true,true,'cropped'),step.plain)
   assert.equal(guideCaption(step,true,true,'profile'),step.text)
 }
+// A detailed dental mesh can use the same low 16 bits for vertices
+// in opposite arches. Only the triangle with a lower root should move.
+{
+  const high=65536
+  const vertices=new Float32Array((high+3)*7)
+  const indices=new Uint32Array([0,1,2,high,high+1,high+2])
+  for(let i=1;i<vertices.length;i+=7)vertices[i]=1.54
+  vertices[(high+1)*7+1]=1.51
+  const mask=jawMask({name:'teeth',vertices,indices})
+  assert.deepEqual(Array.from(indices,i=>mask[i]),[0,0,0,1,1,1])
+}
 // The rear corner sweeps a wider arc than the front teeth. Ignore
 // the unused vertex even when it lies outside the visible arch.
 const arch=[1,1,3,0,0,0,0,4,3,6,0,0,0,0,12,0,0,0,0,0,0]

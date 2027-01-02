@@ -21,9 +21,15 @@ export function jawTurnWidth(parts,mid){
 // The teeth mesh contains both arches. Classify whole connected pieces
 // by the height of the roots so the crowns stay attached at every angle.
 export function jawMask({name,vertices,indices}){
-  const parent=Uint16Array.from({length:vertices.length/7},(_,i)=>i)
+  // Keep full vertex IDs so detailed meshes cannot join the two arches.
+  const count=vertices.length/7
+  const parent=count>65536?new Uint32Array(count):new Uint16Array(count)
+  for(let i=0;i<count;i++)parent[i]=i
   function root(i){
-    while(parent[i]!==i)i=parent[i]
+    while(parent[i]!==i){
+      parent[i]=parent[parent[i]]
+      i=parent[i]
+    }
     return i
   }
   for(let i=0;i<indices.length;i+=3){
@@ -31,12 +37,13 @@ export function jawMask({name,vertices,indices}){
     parent[root(indices[i+1])]=r
     parent[root(indices[i+2])]=r
   }
-  const moving=new Set()
+  const moving=new Uint8Array(count)
   for(let i=0;i<parent.length;i++){
     const y=vertices[i*7+1]
-    if(name==='teeth'?y<1.527:y>1.56)moving.add(root(i))
+    if(name==='teeth'?y<1.527:y>1.56)moving[root(i)]=1
   }
-  return Uint8Array.from(parent,i=>Number(moving.has(root(i))))
+  for(let i=0;i<count;i++)moving[i]=moving[root(i)]
+  return moving
 }
 
 // Approximate joint and chin landmarks in each mesh's own coordinates.
