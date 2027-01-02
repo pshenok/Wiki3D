@@ -15,20 +15,20 @@
 [Human ear](https://wiki3d.online/?section=ear) · [Jellyfish](https://wiki3d.online/?section=jellyfish) · [Turbofan engine](https://wiki3d.online/?section=jet) · [Saturn](https://wiki3d.online/?section=saturn)
 
 <!-- catalog:start -->
-Version 0.10.0 includes **623 interactive models, 2159 articles, 2033 two-way connections and 70 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **681 interactive models, 2333 articles, 2195 two-way connections and 70 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
 | Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
 | Earth science | 43 | 158 | Inside a geode, Water cycle, Barrier island |
-| Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
-| Physics | 34 | 114 | Ball in flight, Uniform circular motion, Balancing torques |
-| Chemistry | 26 | 86 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
+| Engineering | 85 | 290 | Turbofan engine, Robotic arm, Suspension bridge |
+| Physics | 59 | 189 | Ball in flight, Uniform circular motion, Balancing torques |
+| Chemistry | 49 | 155 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
 | Mathematics | 37 | 124 | Helicoid, Hyperbolic paraboloid, Napkin ring paradox |
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |
 | Computing | 27 | 87 | RGB pixels, Rule 90, Binary search |
-| Electronics | 16 | 48 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
+| Electronics | 17 | 51 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
 | Musical instruments | 27 | 84 | Piano action, Frame harp, Panpipes |
 | Inventions | 27 | 84 | Sundial, Laminated padlock, Rotary telephone |
 | Wildlife | 47 | 157 | Tufted owl, Flamingo, American white pelican |

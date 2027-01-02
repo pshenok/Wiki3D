@@ -151,6 +151,46 @@ h1{max-width:6.4em;text-wrap:balance}
  header .brand{height:54px;font-size:23px;gap:8px}
 }
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+ [data-section=gaugepressure] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=gaugepressure] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=reynolds] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=reynolds] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=pipeflow] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=pipeflow] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=filters] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=filters] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=viscosity] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=viscosity] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=zfactor] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=zfactor] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=avogadro] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=avogadro] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=crystals] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=crystals] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=vapourpressure] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=vapourpressure] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=heattransfer] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=heattransfer] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=heatpump] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=heatpump] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=equilibrium] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=equilibrium] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=electrolysis] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=electrolysis] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=stretch] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=stretch] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=throttling] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=throttling] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=adiabatic] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=adiabatic] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=coaster] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=coaster] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=dewpoint] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=dewpoint] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=amine] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=amine] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=glycol] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=glycol] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
  .scene:not(.reading){--cx:50%;--floor:calc(16px + env(safe-area-inset-bottom))}
  #rail,.scene #rail,h1{max-width:none}
  .scene h1{font-size:clamp(20px,5vw,28px);margin:0}
