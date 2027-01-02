@@ -557,24 +557,31 @@ function foodGuide(viewer){
   squeeze.setAttribute('fill','#67f4ef')
   squeeze.innerHTML='<path d="M0 0L8 -6V-2H16V2H8V6Z"/>'.repeat(2)
   svg.insertBefore(squeeze,callout)
-  let last,width
+  let last,width,previousMix=null
   return {remove(){svg.remove();churn.remove()},draw(project,scale,layout){
     const {progress}=layout
     const mix=stomachMix(progress,scale)??colonMix(progress)
-    churn.setAttribute('display',mix?'block':'none')
+    // The magnifier shares the marker's flecks. A camera turn changes
+    // neither texture, and zoom can resize the bite without remixing it.
+    if(Boolean(mix)!==Boolean(previousMix))churn.setAttribute('display',mix?'block':'none')
     if(mix){
       const {angle,offset,radius,size,contrast}=mix
-      churn.firstElementChild.setAttribute('fill',mix.fill??'#da7509')
-      churn.setAttribute('width',size-4)
-      churn.setAttribute('height',size-4)
-      churn.setAttribute('opacity',contrast)
-      flecks.setAttribute('transform','rotate('+angle+')')
-      for(const [i,dot] of Array.from(flecks.children).entries()){
-        dot.setAttribute('cx',i%2?offset:-offset)
-        dot.setAttribute('cy',i<2?offset:-offset)
-        dot.setAttribute('r',radius)
+      if(!previousMix||mix.fill!==previousMix.fill)churn.firstElementChild.setAttribute('fill',mix.fill??'#da7509')
+      if(size!==previousMix?.size){
+        churn.setAttribute('width',size-4)
+        churn.setAttribute('height',size-4)
+      }
+      if(contrast!==previousMix?.contrast)churn.setAttribute('opacity',contrast)
+      if(angle!==previousMix?.angle)flecks.setAttribute('transform','rotate('+angle+')')
+      if(offset!==previousMix?.offset||radius!==previousMix?.radius){
+        for(const [i,dot] of Array.from(flecks.children).entries()){
+          dot.setAttribute('cx',i%2?offset:-offset)
+          dot.setAttribute('cy',i<2?offset:-offset)
+          dot.setAttribute('r',radius)
+        }
       }
     }
+    previousMix=mix
     const xy=p=>project(p).slice(0,2)
     const stage=stages.findLast(s=>progress>=s.from)
     // Show the next bend without covering the rest of the bowel with
