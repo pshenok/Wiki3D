@@ -330,7 +330,8 @@ export function sceneParts(layer,key,inBody=false,sex='male') {
 }
 const byName=new Map(data.map(d=>[d.name,d]))
 export async function renderer(canvas,forceCPU=false) {
-  if(!data[0].vertices)await load()
+  // A truncated transfer can leave the first meshes decoded on retry.
+  if(!data.at(-1).vertices)await load()
   if(!prostate[0].vertices)decodeParts(prostate,prostateBytes.buffer)
   let engine
   // Keep both sides of a paired organ, but never accumulate a whole tour

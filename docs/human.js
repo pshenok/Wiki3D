@@ -149,8 +149,13 @@ loadingReference.textContent='Loading female anatomy…'
 loadingReference.hidden=true
 const anatomyStatus=document.createElement('div')
 anatomyStatus.id='anatomyLoading'
-anatomyStatus.setAttribute('role','status')
-anatomyStatus.textContent='Loading anatomy…'
+const loadMessage=document.createElement('span')
+loadMessage.setAttribute('role','status')
+const retryModel=document.createElement('button')
+retryModel.textContent='Retry'
+retryModel.setAttribute('aria-label','Retry loading anatomy')
+retryModel.onpointerdown=e=>e.stopPropagation()
+anatomyStatus.append(loadMessage,retryModel)
 anatomyStatus.hidden=true
 space.append(loadingReference,anatomyStatus)
 const picker=document.createElement('div')
@@ -1507,7 +1512,7 @@ function size(){
  }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
- anatomyStatus.hidden=!!engine||!post.hidden||!loadingReference.hidden
+ anatomyStatus.hidden=!!engine||!loadingReference.hidden||(!post.hidden&&retryModel.hidden)
  if(demo?.active&&compactLandscape.matches&&demo.motion.fitLandscape){
    const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    const fit=demo.motion.fitLandscape(cy,baseScale,barTop,overview.bottom)
@@ -2324,11 +2329,33 @@ pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
-renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{
- console.error(e)
- anatomyStatus.textContent=ui.error
- if(anatomyStatus.hidden)notice(ui.error)
-})
+// Retry only the renderer so a failed transfer does not discard the
+// current lesson, slider position or article history.
+async function loadAnatomy(){
+ loadMessage.textContent='Loading anatomy…'
+ retryModel.disabled=true
+ retryModel.hidden=true
+ if(!$('#poster').hidden)anatomyStatus.hidden=true
+ let next
+ try{
+   next=await renderer(model)
+ }catch(error){
+   console.error(error)
+   loadMessage.textContent='Could not load anatomy.'
+   retryModel.hidden=false
+   retryModel.disabled=false
+   anatomyStatus.hidden=!loadingReference.hidden
+   return
+ }
+ engine=next
+ model=next.canvas
+ sync()
+}
+retryModel.onclick=()=>{
+ if(document.activeElement===retryModel)model.focus({preventScroll:true})
+ loadAnatomy()
+}
+loadAnatomy()
 const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
  label,
  subject:A[articles[0]].name,
