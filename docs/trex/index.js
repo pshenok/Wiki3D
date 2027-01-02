@@ -50,9 +50,11 @@ function shadeFoot(mesh,pad){
     const v=(i%(steps+1))/steps
     const angle=TAU*(Math.floor(i/(steps+1))%toeSides)/toeSides
     const top=cos(angle)
+    // Lift the tapered ends against the dark background while keeping
+    // the shadow where each claw meets its pad.
     const value=pad
       ?(1-.35*padFold(top,v))*(.68+.32*Math.min(1,3*v))*(1-.38*v**12)
-      :(.42+1.52*v**.7)*(1+.18*sin(5*angle)*(1-v))
+      :(.42+1.52*v**.7+3*v*v)*(1+.18*sin(5*angle)*(1-v))
     color.setXYZ(i,value,value,value)
   }
   geometry.setAttribute('color',color)

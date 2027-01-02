@@ -388,7 +388,11 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   const claws=vertices(clawMesh)
   const shade=clawMesh.geometry.attributes.color
   assert.equal(shade.count,claws.length)
-  for(let j=0;j<shade.count;j+=9)assert.ok(shade.getX(j+8)>shade.getX(j))
+  // Each claw brightens toward one shared tip without a seam or dark band.
+  for(let j=0;j<shade.count;j+=9){
+    for(let i=1;i<=8;i++)assert.ok(shade.getX(j+i)>shade.getX(j+i-1))
+    assert.equal(shade.getX(j+8),shade.getX(8))
+  }
   assert.ok(!rex.targets.arms.children.some(m=>m.material===clawMesh.material))
   const points=new Set(claws.map(v=>v.toArray().join()))
   for(const mesh of parts.filter(m=>m.material.name.startsWith('legs digit'))){
