@@ -603,6 +603,9 @@ function detailControls(){
        if(value&&zoom>1)zoomAtMarker(zoom)
        return
      }
+     // Hold the current angle when revealing a hidden organ. The
+     // reader can resume rotation after comparing the two layers.
+     if(digestive&&autoplay&&selection!==value)spin(false)
      const heartOverlay=lungs&&(value==='withHeart'||!value&&selection==='withHeart')
      // Preserve the angle and zoom for overlays on the same anatomy.
      // Refit only when adding or removing the rest of an organ system.
