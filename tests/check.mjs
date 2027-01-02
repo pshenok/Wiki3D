@@ -2108,6 +2108,27 @@ console.log('Subject and progress filters OK')
   const alone=frame
   engine.draw([airway,{...airway,key:'bronchi'},shell],view)
   assert.deepEqual(frame,alone)
+  // Keep the bright upper lobe below clipping, lift the shaded lower
+  // lobe and leave the translucent neighbours in the teaching palette.
+  const lung=detailView(sceneParts('organs','lungs'),'lungs','r',false)
+  const study=highlightLobe(lung.parts,'lobe85')
+  const lowerStudy=highlightLobe(lung.parts,'lobe87')
+  for(const moving of [true,false]){
+    function patch(part,x,y,z){
+      const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
+      engine.draw([{...plane,vertices,name:part.name,style:part.style,cutaway:part.cutaway}],view,moving)
+      return frame
+    }
+    const bright=patch(study[0],-.436,.515,.737)
+    // Grain can saturate individual pixels. Measure the whole patch.
+    const reds=bright.filter((_,i)=>i%4===0)
+    const mean=reds.reduce((sum,value)=>sum+value,0)/reds.length
+    assert.ok(mean>200&&mean<245)
+    const lower=lowerStudy[0]
+    const shaded=patch(lower,.6,-.6,.53)
+    assert.ok(shaded[0]>patch({...lower,name:'lung_r'},.6,-.6,.53)[0])
+    assert.deepEqual(patch(study[1],0,0,1),patch({...study[1],name:'lung_r'},0,0,1))
+  }
 }
 
 // Compare a tightly bounded organ with the same vertices inside a box that
