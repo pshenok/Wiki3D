@@ -945,6 +945,11 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       if(id==='legs')assert.ok(!rex.targets.jaws.visible&&!rex.targets.arms.visible)
       assert.equal(rex.nextStep(rex.interval*i,id),rex.interval*(i+1))
       assert.equal(digits.filter(m=>!m.material.color.equals(original)).length,i%(count+1))
+      if(i>0&&i<=count){
+        const current=digits.find(m=>m.material.name===id+' digit '+i)
+        assert.equal(current.material.color.getHex(),0x299d99)
+        assert.equal(digits.filter(m=>m.material.color.getHex()===0x23595e).length,i-1)
+      }
     }
     rex.update(rex.interval,id)
     rex.update(rex.interval,'')

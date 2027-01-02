@@ -424,7 +424,7 @@ export function create(){
       article.querySelector('.latin').after(views,note)
       const captions=['How many claws on one hand? Press Step to count.',
         '1 of 2 · Follow the bright finger to its curved claw.',
-        '2 of 2 · Each finger ends in a separate claw.']
+        '2 of 2 · The second finger lights up. Find its claw.']
       let close
       return (t,shown,playing)=>{
         views.hidden=note.hidden=shown!=='arms'
@@ -626,8 +626,13 @@ export function create(){
     })
     digits.arms.forEach((material,i)=>{
       const cycle=digits.arms.length+1,step=id==='arms'?t/interval%cycle:0
-      const progress=Math.max(0,Math.min(1,(step-i-.72)/.28,(cycle-step)/.28))
-      material.color.copy(natural).lerp(lit,progress*progress*(3-2*progress))
+      // Crossfade the previous finger to the same darker teal used
+      // for counted toes. Both pads fade back to skin at the loop.
+      const rise=T.MathUtils.smoothstep(step,i+.72,i+1)
+      const fade=T.MathUtils.smoothstep(step,cycle-.28,cycle)
+      material.color.copy(lit)
+      if(i+1<digits.arms.length)material.color.lerp(counted,T.MathUtils.smoothstep(step,i+1.72,i+2))
+      material.color.lerp(natural,1-rise+fade)
     })
     if(id==='arms'||id==='legs')t=0
     const phase=status(t)
