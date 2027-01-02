@@ -108,7 +108,7 @@ export const circulation={
   {from:.53,at:.55,chamber:'Left atrium',partner:.60,text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium. The mitral valve opens.'},
   {from:.58,at:.60,approachMs:1200,chamber:'Left ventricle',partner:.55,text:'Next, the mitral valve shuts. Both ventricles squeeze together. The left one pumps blood into the aorta.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
-  {choice:'Hand',feedback:'Here oxygen leaves the blood and enters hand cells. Try the other stop.',
+  {choice:'Hand',feedback:'Oxygen leaves the blood here to enter hand cells. Try again.',
    from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
 }
