@@ -666,6 +666,21 @@ for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
       assert.ok(distance>radius+.5+1) // white cell rim and dark leaflet outline
       lastY=y
     }
+    // The atrium narrows before the cell reaches the valve. Check the
+    // curved roof and inner wall throughout that squeeze, in both views.
+    for(let i=0;i<=100;i++){
+      const t=start+(end-start)*i/200
+      const {x,y,radius}=chamberCell(t,column)
+      const height=chamberPulse(t)[0],width=1-.55*(1-height)
+      const clearance=radius+.5+.75*width
+      assert.ok(Math.abs(x)-2*width>clearance)
+      for(let j=0;j<=50;j++){
+        const u=j/50,v=1-u
+        const px=(15*v*v+34*u*v+2*u*u)*width
+        const py=-(2*v*v+36*u*v+13*u*u)*height
+        assert.ok(Math.hypot(px-Math.abs(x),py-y)>clearance)
+      }
+    }
     // Follow the chamber wall through the squeeze. Include both the
     // white rim of the dot and the outline of the curved outer wall.
     for(let i=0;i<=50;i++){
