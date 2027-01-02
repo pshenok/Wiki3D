@@ -452,7 +452,7 @@ function gateChallenge(panel,controls,caption,refresh){
   }
   return {advance,nextStep,update}
 }
-function levelComparison(article,id,refresh,measure){
+function levelComparison(article,id,refresh,measure,clearsHull){
   // The guided journey already has its own prediction prompt.
   const gates=id==='gates'
   if((!gates&&id!=='water'&&id!=='vessel')||article.classList.contains('guided'))return
@@ -472,15 +472,24 @@ function levelComparison(article,id,refresh,measure){
   bindGateKeys(controls,buttons,true)
   const challenge=id==='water'?gateChallenge(panel,controls,caption,refresh):null
   article.querySelector('.latin').after(panel)
-  let previous
+  let previous,previousIndex
   function draw(t,shown,playing){
     challenge?.update(t,playing)
     const {phase,fraction}=cycle(t)
     compare?.(phase,fraction)
     const index=gates?upperStage(t):phase
-    const text=gates&&phase!==2?'The upper gates stay shut while the levels differ.':stages[index][2]
-    if(text===previous)return
+    let text=stages[index][2]
+    if(gates){
+      if(phase!==2)text='The upper gates stay shut while the levels differ.'
+      // Give a stable reading at any pause, without flashing a second
+      // caption during the last fraction of a moving stroke.
+      else if(!playing&&(index===1||index===3))text=clearsHull()
+        ?'Both lines fit. The gates are partly open.'
+        :'Too narrow. The gates cross the dashed lines.'
+    }
+    if(text===previous&&index===previousIndex)return
     previous=text
+    previousIndex=index
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
     if(!compare)caption.textContent=text
   }
@@ -596,6 +605,7 @@ export function create(){
   const surfaces=[]
   const {batch}=scene()
   const leafLength=Math.hypot(r,back)
+  let upperLeaf
   const upper=new T.Vector2(),lower=new T.Vector2()
   // Project each water sample onto the nearest gate leaf. The two leaves
   // mirror each other until the vessel cutaway hides the front pair.
@@ -654,6 +664,7 @@ export function create(){
     for(const s of [-1,1]){
       const g=group(s>0?nearWall:a,null,end*span,0,s*r)
       g.name='gate'
+      if(high&&s<0)upperLeaf=g
       gateDetails(g,leafLength)
       // Bevel the meeting ends so the two leaves share one closing plane.
       function beam(parent,material,height,depth,y,inset=0){
@@ -724,7 +735,19 @@ export function create(){
   const levelAt=fraction=>lowLevel+(highLevel-lowLevel)*fraction
   const draft=-lift-keel
   w.vesselMeasurements=fraction=>({draft,gap:levelAt(fraction)-draft-floorY})
-  w.articleDiagram=(article,id,refresh)=>levelComparison(article,id,refresh,w.vesselMeasurements)
+  // Both leaves mirror one another. Check one track at dash height
+  // on pause, including the braces that protrude past the bevel.
+  const track=new T.Raycaster(new T.Vector3(0,highLevel+.03,-edge),new T.Vector3(-1,0,0),0,span+leafLength+.2)
+  let checkedAngle,clear
+  w.clearsHull=()=>{
+    if(checkedAngle!==upperLeaf.rotation.y){
+      upperLeaf.updateWorldMatrix(true,true)
+      clear=track.intersectObject(upperLeaf).length===0
+      checkedAngle=upperLeaf.rotation.y
+    }
+    return clear
+  }
+  w.articleDiagram=(article,id,refresh)=>levelComparison(article,id,refresh,w.vesselMeasurements,w.clearsHull)
   wheelhouse(boat)
   w.motion.push((t,id)=>{
     widthGuide.visible=id==='gates'&&state.phase===2

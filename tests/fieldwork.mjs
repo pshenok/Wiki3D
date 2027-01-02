@@ -890,6 +890,17 @@ const hull=canal.targets.vessel.children[0]
       assert.equal(path.intersectObjects(upper).length===0,i===2)
     }
   }
+  // Pause anywhere in either swing. The caption must change exactly
+  // when the hull paths clear the actual beveled gate meshes.
+  for(let i=0;i<=200;i++){
+    canal.update(5+i/100,'gates')
+    const clear=canal.clearsHull()
+    canal.root.updateMatrixWorld(true)
+    for(const sign of [-1,1]){
+      const path=new Raycaster(new Vector3(0,waterline(middle)+.03,sign*edge),new Vector3(-1,0,0),0,4)
+      assert.equal(clear,path.intersectObjects(upper).length===0,'Gate clearance at '+i)
+    }
+  }
   for(const [time,id] of [[6,'water'],[6,'vessel'],[6,''],[3,'gates'],[9,'gates']]){
     canal.update(time,id)
     assert.equal(guide.visible,false)
