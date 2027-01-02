@@ -231,6 +231,7 @@ export function motionControls(article,icon,motion,change,initial=null){
         held=null
         progress=step.at
         set(true,false)
+        button.setAttribute('aria-current','true')
         answer.textContent=step.feedback
         question.scrollIntoView({block:'nearest'})
       }
@@ -291,7 +292,10 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(status.textContent!==message)status.textContent=message
   }
   function set(on,run,announce=''){
-    if(answer&&answer.textContent)answer.textContent=''
+    if(answer&&answer.textContent){
+      question.querySelector('[aria-current]').removeAttribute('aria-current')
+      answer.textContent=''
+    }
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){

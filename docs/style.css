@@ -662,6 +662,7 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .motion-question{margin:12px 0;padding:0;min-width:0;border:0;font-size:15px}
 .motion-question legend{padding:0;margin-bottom:6px;font-weight:600}
 .motion-question button{display:inline-flex;width:84px;margin-right:6px;color:var(--cyan)}
+.motion-question button[aria-current]{background:var(--cyan);color:#0a1421;font-weight:600;outline-offset:2px}
 .motion-question output:not(:empty){display:block;margin-top:6px;line-height:1.4}
 .anatomy-motion button,.motion-question button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
 .anatomy-motion button[aria-pressed="true"]{background:var(--cyan);color:#0c2030}
