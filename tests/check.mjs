@@ -99,6 +99,17 @@ for(const [term,id] of [['hands','hands'],['feet','feet'],['bladder','bladder'],
   assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
 }
 assert.deepEqual(matches('my intestines').slice(0,2).map(r=>r.path).sort(),['human/colon','human/small'])
+for(const [term,ids] of [
+  ['arms',['forearm','upperarm']],['legs',['calf','shin','thigh']],
+  ['lower arms',['forearm']],['upper leg',['thigh']],['lower legs',['calf','shin']],
+  ['calves',['calf']],['calf muscles',['calf']],['toes',['feet']],['fingers',['hands']]
+]){
+  for(const rows of [matches(term,'human'),matches('Where are my '+term+'?')]){
+    assert.deepEqual(rows.slice(0,ids.length).map(r=>r.path).sort(),ids.map(id=>'human/'+id),term)
+  }
+}
+for(const term of ['arms','legs','toes','fingers'])assert.notEqual(matches(term)[0]?.k,'human')
+assert.equal(matches('calves')[0]?.path,'human/calf')
 assert.ok(matches('feet')[0].k!=='human')
 assert.equal(matches('What is my ovary?')[0]?.path,'human/ovaries')
 assert.equal(matches('ovary')[0]?.path,'flower/ovary')

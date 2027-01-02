@@ -390,12 +390,22 @@ const singlePart=new Map([
 // Short labels on the body can differ from their article headings.
 // Keep ambiguous labels local unless the reader asks about their body.
 const bodyLabels=new Map(Object.entries(ui.short).map(([id,label])=>[id,fold(label)]))
+// A child may ask about a whole limb, or just the end of one.
+// Only expand these regions in the body catalog or a personal query.
+const bodyRegions=new Map([
+  ['arm',['upperarm','forearm']],['lower arm',['forearm']],
+  ['leg',['thigh','shin','calf']],['upper leg',['thigh']],['lower leg',['shin','calf']],
+  ['finger',['hands']],['toe',['feet']],['calf muscle',['calf']]
+])
+const bodyPlurals=new Map([['feet','foot'],['toes','toe'],['calves','calf']])
 function humanPart(row,query,singular,bodyContext){
   if(ui.lang!=='en'||!row.a||row.k!=='human')return false
   if(row.name===query||row.name===singular||singlePart.get(row.name)===query)return true
+  if(row.a.id==='calf'&&query==='calves')return true
   if(!bodyContext)return false
   const label=bodyLabels.get(row.a.id)
-  const part=query==='feet'?'foot':singular||query
+  const part=bodyPlurals.get(query)||singular||query
+  if(bodyRegions.get(part)?.includes(row.a.id))return true
   return label===query||label===part||part==='intestine'&&row.name.endsWith(' intestine')
 }
 let index
@@ -556,6 +566,7 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
         '<span><b>'+title+'</b><small>3D animation · '+subject+'</small></span>'+icon('Play')+'</button>'
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
+      if(k==='human'&&a&&a.id==='calf')title=ui.short.calf+' ('+title+')'
       return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+(locate?'@body':'')+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(locate?ui.context:a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
     }
     list.innerHTML=items.slice(0,show).map(renderRow).join('')
