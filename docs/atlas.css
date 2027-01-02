@@ -502,6 +502,21 @@ h1{max-width:6.4em;text-wrap:balance}
 .fret-compare>div{display:flex;gap:6px;margin-bottom:6px}
 .fret-compare button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
 .fret-compare button[aria-pressed=true]{background:var(--cyan);color:#041424}
+/* Keep the vibration count in view without hiding the active pickup name. */
+#article:has(.fret-compare){container:guitar-article / size}
+@container guitar-article (max-height:300px){
+  #article .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow{display:none}
+  #article h2[tabindex]{font-size:23px;margin:3px 0}
+  #article .latin{font-size:14px}
+  .fret-compare{margin-top:6px;font-size:14px;line-height:1.3}
+}
+@container guitar-article (max-height:220px){
+  #article .latin:has(+ .fret-compare [role=status]){display:none}
+  #article h2[tabindex]{font-size:20px;margin:0}
+  .fret-compare span{min-height:3.9em}
+}
+
 
 .pulley-travel{margin:12px 0;color:#ff9977;font-size:15px;font-variant-numeric:tabular-nums}
 .pulley-travel div{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;line-height:1.55}

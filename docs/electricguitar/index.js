@@ -150,6 +150,10 @@ function pickupCoil(parent,half){
 // The selector walks from bridge to neck and back through the two pairs.
 const positions=[0,1,2,3,4,3,2,1]
 const step=2,quarterPeriod=2/3
+// Pause once each marker has reached its pickup, including both
+// branches at positions 2 and 4.
+const traceEnd=.85
+export const selectorTime=index=>(index+traceEnd)*step
 const bridgePickup=()=>0
 const selected=t=>positions[Math.floor(t/step)%positions.length]
 // A schematic overlay in the switch close-up, above the pickguard.
@@ -188,7 +192,7 @@ function selectorTrace(controls,coils){
     }
     const first=Math.floor(position/2),last=Math.ceil(position/2)
     const reach=paths[last].length-.065
-    const distance=.13+(reach-.13)*Math.min(1,progress/.85)
+    const distance=.13+(reach-.13)*Math.min(1,progress/traceEnd)
     paths.forEach(({curve,dot,length},i)=>{
       dot.visible=i>=first&&i<=last
       if(!dot.visible)return
@@ -340,6 +344,7 @@ export function create(){
   mountStrings(saddles,strings,batch)
   w.interval=step
   w.status=selected
+  w.statusArticle='controls'
   const start=[stringX(2,bridge),bridge,.392],end=[stringX(2,nut),nut,.396]
   const open=group(strings),short=group(strings)
   open.name='openString'
@@ -363,12 +368,63 @@ export function create(){
   })
   // One common time step resolves both peaks of the faster vibration.
   const tick=quarterPeriod/2
+  let replayAt
+  function inspectRoute(index){
+    replayAt=selectorTime(index)
+    return replayAt
+  }
   w.nextStep=(t,id)=>{
+    if(id==='controls')return inspectRoute(Math.floor(t/step)+1)
     if(id==='strings')return (Math.floor(t/tick+1e-6)+1)*tick
   }
   w.articleDiagram=(article,id,refresh)=>{
     stopped=false
-    if(id!=='strings'||article.classList.contains('guided'))return
+    replayAt=undefined
+    if(article.classList.contains('guided'))return
+    if(id==='controls'){
+      const panel=document.createElement('div')
+      panel.className='fret-compare'
+      panel.innerHTML='<div role="group" aria-label="Choose a pickup switch position and pause"></div>'
+      const group=panel.firstChild
+      const buttons=Array.from({length:5},(_,index)=>{
+        const button=document.createElement('button')
+        button.textContent=String(index+1)
+        button.setAttribute('aria-label','Position '+(index+1))
+        button.onclick=()=>refresh(true,inspectRoute(index))
+        group.append(button)
+        return button
+      })
+      group.onkeydown=event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.isComposing)return
+        const i=buttons.indexOf(event.target)
+        if(i<0)return
+        const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:buttons.length-1}[event.key]
+        if(next===undefined)return
+        event.preventDefault()
+        if(!buttons[next])return
+        buttons[next].focus()
+        buttons[next].click()
+      }
+      article.querySelector('.latin').after(panel)
+      let previous
+      const draw=(time,shown)=>{
+        panel.hidden=shown!=='controls'
+        if(panel.hidden||time!==replayAt)replayAt=undefined
+        const active=selected(time)
+        if(active===previous)return
+        previous=active
+        buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===active)))
+      }
+      // Play traces the route just chosen before cycling to the next
+      // setting. Preserve the return direction and ordinary mid-route pauses.
+      draw.advance=(time,elapsed)=>{
+        if(time===replayAt)time=Math.floor(time/step)*step
+        replayAt=undefined
+        return time+elapsed
+      }
+      return draw
+    }
+    if(id!=='strings')return
     const panel=document.createElement('div')
     panel.className='fret-compare'
     panel.innerHTML=`<div role="group" aria-label="Choose a vibrating length and pause">
