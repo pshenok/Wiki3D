@@ -1,4 +1,4 @@
-import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodRoute,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,exchangeSite,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodRoute,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import {onSeekLimit} from '../docs/lesson-slider.js'
 import assert from 'node:assert/strict'
@@ -916,6 +916,18 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   }
   assert.deepEqual(carbonExchange(mid),paused)
   assert.deepEqual(bloodPoint(start),bloodPoint(end))
+}
+{
+  const siteView={w:320,h:272}
+  const site=(point,lung,dock,buttons=[],direction=[1,0])=>
+    exchangeSite(point,siteView,dock,buttons,lung,[46,-35],direction)
+  assert.deepEqual(site([178,55],true),[46,35])
+  assert.deepEqual(site([107,160],false),[-46,0])
+  const tools={left:6,right:45,top:84,bottom:198}
+  assert.deepEqual(site([76,204],false,tools),[-46,26])
+  // Omit the name if the only open lane is used by the oxygen transfer.
+  assert.equal(site([70,150],false,tools,[{left:90,right:170,top:165,bottom:230}]),null)
+  assert.equal(site([302,82],true,null,[],[-1,0]),null)
 }
 {
   const landscape={w:250,h:272}

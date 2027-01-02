@@ -284,6 +284,25 @@ export function cellVisible([x,y],{w,h},dock,overlays=[]){
    !overlays.some(box=>x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom)
 }
 
+// The cell can cover the hand or much of a lung at phone scale. Put
+// the location beside the exchange, leaving both gas paths unobstructed.
+export function exchangeSite([x,y],{w,h},dock,overlays,lung,[cx,cy],[ox,oy]){
+ const side=Math.sign(cx)||1
+ const beside=[-side*46,0],diagonal=[side*46,cy<0?35:-35]
+ // Below the landscape zoom rail, drop the name below Reset as well.
+ const candidates=lung?[diagonal,beside]:[beside,[-side*46,26],diagonal]
+ for(const [dx,dy] of candidates){
+   // Keep the entire leader away from the 36 px oxygen sweep.
+   if(dx*ox+dy*oy>.84*Math.hypot(dx,dy))continue
+   const left=Math.min(x,x+dx-21),right=Math.max(x,x+dx+21)
+   const top=Math.min(y,y+dy-12),bottom=Math.max(y,y+dy+12)
+   if(left<2||top<2||right>w-2||bottom>h-2)continue
+   const hits=b=>b&&left<b.right&&right>b.left&&top<b.bottom&&bottom>b.top
+   if(!hits(dock)&&!overlays.some(hits))return [dx,dy]
+ }
+ return null
+}
+
 function carbonGuide(svg){
  const group=document.createElementNS(svg.namespaceURI,'g')
  group.setAttribute('class','carbon-exchange')
@@ -291,13 +310,30 @@ function carbonGuide(svg){
  group.innerHTML='<g/><circle r="3" fill="#94f7ee" stroke="#092133"/><text text-anchor="middle">CO<tspan font-size="10" dy="3">2</tspan></text>'
  svg.append(group)
  const [shaft,dot,label]=group.children
+ const site=document.createElementNS(svg.namespaceURI,'g')
+ site.setAttribute('class','exchange-site')
+ site.innerHTML='<path stroke="#091830" stroke-width="3"/><path stroke="#ffe0a0" stroke-width="1.5"/><text text-anchor="middle"/>'
+ group.append(site)
+ const [edge,leader,name]=site.children
  const arrow=exchangeArrow(shaft,'#94f7ee')
- return (exchange,[x,y],layout,dock,overlays)=>{
+ return (exchange,[x,y],layout,dock,overlays,direction)=>{
    group.setAttribute('display',exchange?'inline':'none')
    if(!exchange)return
    // Keep the two gas paths separate and clear of the zoom buttons.
    const [dx,dy]=carbonLabelOffset([x,y],layout,dock,overlays)
    const {outward,phase}=exchange
+   const pos=exchangeSite([x,y],layout,dock,overlays,outward,[dx,dy],direction)
+   site.setAttribute('display',pos?'inline':'none')
+   if(pos){
+     const [tx,ty]=pos
+     const path='M'+tx*.31+' '+ty*.31+'L'+tx*.54+' '+ty*.54
+     edge.setAttribute('d',path)
+     leader.setAttribute('d',path)
+     name.setAttribute('x',tx)
+     name.setAttribute('y',ty+5)
+     const title=outward?'Lung':'Hand'
+     if(name.textContent!==title)name.textContent=title
+   }
    group.setAttribute('transform','translate('+x+' '+y+')')
    label.setAttribute('x',dx)
    label.setAttribute('y',dy+5)
@@ -577,14 +613,15 @@ function routeGuide(viewer){
    const arrows=flowArrows(leg,point)
    const visible=cellVisible(point,layout,dock,overlays)
    const bounds={...layout,...controls,dock,bar:overlays[1]}
-   exchange(visible&&carbonExchange(progress),point,bounds,dock,overlays)
-   chamber(point,bounds,xy)
    const offset=visible?oxygenOffset(progress):null
+   const direction=offset===null?null:oxygenDirection(point,layout,dock,overlays)
+   exchange(visible&&carbonExchange(progress),point,bounds,dock,overlays,direction)
+   chamber(point,bounds,xy)
    oxygen.hidden=offset===null
    const transfer=visible&&oxygenArrow(progress)
    if(!transfer)arrow()
    if(offset!==null){
-     const [dx,dy]=oxygenDirection(point,layout,dock,overlays)
+     const [dx,dy]=direction
      if(transfer){
        const [from,tip]=transfer
        const wing=tip+4*Math.sign(from-tip)
