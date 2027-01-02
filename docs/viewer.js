@@ -80,7 +80,7 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer=fallback.software(model,scene,camera)
   }
   let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
-  let wholeModel=false
+  let wholeModel=false,locatorText=''
   const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
   let cam=initial(),before,zoom,detailCamera
@@ -100,7 +100,14 @@ export async function mount({$,openPart,icon,setPressed}){
     return {id,target,el,line:el.querySelector('line'),dot:el.querySelector('circle')}
   })
 
+  // Input and resize always redraw, even during a stationary lesson step.
+  let timer,dirty=true
   function request(){
+    dirty=true
+    clearTimeout(timer)
+    schedule()
+  }
+  function schedule(){
     if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)
   }
   function setResolution(ratio){
@@ -117,6 +124,7 @@ export async function mount({$,openPart,icon,setPressed}){
       detailCamera.y*=ratio
     }
     aspect=width/height
+    if(cam.trackedNumber)cam.trackedNumber=null
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
@@ -140,6 +148,12 @@ export async function mount({$,openPart,icon,setPressed}){
       time=diagram?.advance?.(time,elapsed)??time+elapsed
     }
     last=now
+    // Keep ticking below the 125 ms time cap without redrawing a held pose.
+    if(running&&!dirty&&diagram?.holdFrame?.(time)){
+      timer=setTimeout(schedule,75)
+      return
+    }
+    dirty=false
     const shown=wholeModel?'':focus
     // Thin retinal branches can fall between pixels on a small canvas.
     // The software renderer reuses its buffer while the size is unchanged.
@@ -158,6 +172,33 @@ export async function mount({$,openPart,icon,setPressed}){
     if(shown)diagram?.camera?.(yaw,pitch)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
     zoom=Math.min(width,height)*cam.zoom*factor/pose.span
+    // Bring a newly chosen arm into view without changing the angle
+    // or zoom. Leave direct panning and pinch gestures in control.
+    const number=diagram?.locatorNumber
+    // Remember the arm even at 1× so the first pinch or wheel event
+    // keeps the point under the fingers or cursor.
+    if(number){
+      camera.updateMatrixWorld()
+      const target=world.targets[focus]
+      target.updateWorldMatrix(true,false)
+      point.fromArray(target.userData.anchor).applyMatrix4(target.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+      // Follow only the projected displacement during rotation so a
+      // manual pan or pinch keeps its offset from the selected arm.
+      const offset=zoom*Math.max(0,1-1/(cam.zoom*cam.zoom))
+      if(number===cam.trackedNumber){
+        cam.x-=(point.x-cam.trackedX)*offset
+        cam.y+=(point.y-cam.trackedY)*offset
+      }else if(cam.zoom>1){
+        cam.x=-point.x*offset
+        cam.y=point.y*offset
+      }
+      cam.trackedX=point.x
+      cam.trackedY=point.y
+      cam.trackedNumber=number
+    }else if(cam.trackedNumber){
+      if(cam.zoom>1)cam.x=cam.y=0
+      cam.trackedNumber=null
+    }
     camera.left=(-width/2-cam.x)/zoom
     camera.right=(width/2-cam.x)/zoom
     camera.top=(height/2+cam.y)/zoom
@@ -167,9 +208,21 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
-    if(wholeModel){
+    if(wholeModel||number){
+      // A lesson can move the ring between several parts of one article.
+      // Measure the caption again only when the selected part changes.
+      const name=diagram?.locatorText||A[focus].name
+      if(name!==locatorText){
+        locatorText=name
+        locator.select(name)
+        locator.select.setNumber(diagram?.locatorNumber)
+      }
       locatePart(point,section,world.targets[focus],camera)
       locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
+    }else if(locatorText){
+      // End the numbered close-up when the counting activity stops.
+      locatorText=''
+      locator.select('')
     }
     space.classList.remove("pending")
     if(show&&!focus)place()
@@ -191,7 +244,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24
       // Keep a slow CPU renderer from monopolizing the UI thread.
-      setTimeout(request,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
+      timer=setTimeout(schedule,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
     }
   }
 
@@ -351,12 +404,17 @@ export async function mount({$,openPart,icon,setPressed}){
       $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
     }
-    locator.select(wholeModel?A[focus].name:'')
+    locatorText=''
+    locator.select('')
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
   function zoomAtMarker(factor){
-    zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
+    if(diagram?.locatorNumber){
+      cam.trackedNumber=null
+      zoomBy(factor)
+      if(cam.zoom<=1)cam.x=cam.y=0
+    }else zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
     cam=initial()

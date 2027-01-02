@@ -21,6 +21,24 @@ export function createLocator(space,radiusFor=()=>9){
   el.setAttribute('aria-hidden','true')
   // Outline the same geometry on bright and dark surfaces without blurring the canvas.
   el.innerHTML='<svg><use href="#locator-mark"/><g id="locator-mark"><line/><circle r="9"/></g></svg><span></span>'
+  // During counting the highlight already identifies the part. Put its
+  // number inside the ring so a long leader never crosses the other arms.
+  let badge
+  function setNumber(number){
+    if(number!=null&&!badge){
+      badge=document.createElementNS('http://www.w3.org/2000/svg','text')
+      badge.setAttribute('text-anchor','middle')
+      badge.setAttribute('dy','.35em')
+      badge.style.cssText='fill:#ffdf88;stroke:none;font-weight:700;font-size:13px'
+      el.querySelector('svg').append(badge)
+    }
+    if(badge){
+      line.style.visibility=number==null?'':'hidden'
+      badge.textContent=number??''
+      ring.style.fill=number==null?'':'#091729'
+    }
+  }
+  select.setNumber=setNumber
   const stage=space.parentElement
   stage.append(el)
   const label=el.querySelector('span'),line=el.querySelector('line'),ring=el.querySelector('circle')
@@ -98,6 +116,7 @@ export function createLocator(space,radiusFor=()=>9){
     line.setAttribute('y2',y+radius*dy/(d||1))
     ring.setAttribute('cx',x)
     ring.setAttribute('cy',y)
+    if(badge?.textContent)badge.setAttribute('transform',`translate(${x} ${y})`)
   }
   // Button and keyboard zoom have no pointer position. Use the visible
   // ring, or let the camera fall back to its default when off screen.

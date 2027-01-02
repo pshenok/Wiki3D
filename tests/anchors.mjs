@@ -166,7 +166,15 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,armKey,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
+  for(let i=0;i<8;i++){
+    assert.equal(armKey(i,'ArrowRight'),i===7?0:i+1)
+    assert.equal(armKey(i,'ArrowLeft'),i===0?7:i-1)
+    for(const key of ['ArrowUp','ArrowDown'])assert.equal(armKey(i,key),i<4?i+4:i-4)
+    assert.equal(armKey(i,'Home'),0)
+    assert.equal(armKey(i,'End'),7)
+    for(const key of ['Tab','Enter','Escape',' '])assert.equal(armKey(i,key),undefined)
+  }
   const octopus=create()
   // Preserve both paused stages and fractional progress across articles.
   const switchArticle=octopus.timeForArticle
@@ -221,6 +229,91 @@ console.log(n+' camera and label samples across four aspect ratios OK')
   // Compare local coordinates so rotating a rigid arm cannot pass.
   const point=(mesh,i)=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
   const tip=limb=>point(limb.children[0],limb.children[0].geometry.attributes.position.count-1)
+  // A tap on either surface should resolve to the same numbered arm.
+  // Aim through a ring near the middle of each curved limb.
+  for(const t of [0,3,5.4]){
+    octopus.update(t,'arms')
+    octopus.root.updateMatrixWorld(true)
+    for(const sign of [-1,1]){
+      const hit=p=>octopus.pickArm(new T.Raycaster(
+        p.clone().add(new T.Vector3(0,10*sign,0)),new T.Vector3(0,-sign,0)))
+      assert.equal(hit(new T.Vector3()),-1)
+      assert.equal(hit(new T.Vector3(8,0,8)),-1)
+      limbs.forEach((limb,index)=>{
+        const mesh=limb.children[0],{radialSegments,tubularSegments}=mesh.geometry.parameters
+        const start=Math.floor(.48*tubularSegments)*(radialSegments+1)
+        const center=new T.Vector3()
+        for(let i=0;i<radialSegments;i++)center.add(point(mesh,start+i))
+        assert.equal(hit(center.divideScalar(radialSegments).applyMatrix4(mesh.matrixWorld)),index)
+      })
+    }
+  }
+  // A near miss at a curled tip should count only within the pointer
+  // allowance. Use the deformed ring so a fixed rest pose cannot pass.
+  limbs.forEach((limb,index)=>{
+    const mesh=limb.children[0],n=mesh.geometry.parameters.radialSegments
+    const start=mesh.geometry.attributes.position.count-n-1
+    const center=new T.Vector3()
+    for(let i=0;i<n;i++)center.add(point(mesh,start+i))
+    center.divideScalar(n).applyMatrix4(mesh.matrixWorld)
+    for(let j=0;j<12;j++){
+      const angle=j*Math.PI/6
+      const origin=center.clone().add(new T.Vector3(.26*Math.cos(angle),10,.26*Math.sin(angle)))
+      const ray=new T.Raycaster(origin,new T.Vector3(0,-1,0))
+      if(octopus.pickArm(ray)!==-1)continue
+      assert.equal(octopus.pickArm(ray,.25),-1)
+      assert.equal(octopus.pickArm(ray,.27),index)
+      assert.equal(octopus.pickArm(ray,10),-1)
+      return
+    }
+    assert.fail('Expected clear space beside arm '+(index+1))
+  })
+  // Whole model uses the arm camera during counting. Check that the
+  // moving mantle never covers a curled tip at the sampled poses.
+  {
+    const {pitch,yaw}=octopus.view('arms')
+    const toward=new T.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+    for(const t of [0,.5,1.23,3.42,6.195,9.42,13.04]){
+      octopus.update(t,'',1,'arms')
+      octopus.root.updateMatrixWorld(true)
+      limbs.forEach((limb,index)=>{
+        const mesh=limb.children[0],n=mesh.geometry.parameters.radialSegments
+        const start=mesh.geometry.attributes.position.count-n-1
+        const p=point(mesh,start).lerp(point(mesh,start+n/2),.5).applyMatrix4(mesh.matrixWorld)
+        const ray=new T.Raycaster(p.addScaledVector(toward,10),toward.clone().negate())
+        assert.equal(octopus.pickArm(ray,.01),index,'Arm '+(index+1)+' at '+t)
+      })
+    }
+  }
+  // Aim through the mantle at an arm. Only the isolated arms view
+  // should accept this tap. A straight overhead tap works in both.
+  for(const id of ['arms','']){
+    octopus.update(0,id)
+    octopus.root.updateMatrixWorld(true)
+    const mesh=limbs[0].children[0]
+    const {radialSegments,tubularSegments}=mesh.geometry.parameters
+    const start=Math.floor(tubularSegments*.6)*(radialSegments+1)
+    const p=new T.Vector3()
+    for(let i=0;i<radialSegments;i++)p.add(point(mesh,start+i))
+    p.divideScalar(radialSegments).applyMatrix4(mesh.matrixWorld)
+    const through=dir=>octopus.pickArm(new T.Raycaster(p.clone().addScaledVector(dir,-10),dir))
+    assert.equal(through(new T.Vector3(0,-1,0)),0)
+    assert.equal(through(p.clone().sub(new T.Vector3(0,2.3,0)).normalize()),id?0:-1)
+  }
+  // At this angle arm 8 covers the end of arm 1. A tap just outside
+  // the silhouette should not jump to the hidden tip.
+  {
+    const mesh=limbs[0].children[0],n=mesh.geometry.parameters.radialSegments
+    const start=mesh.geometry.attributes.position.count-n-1
+    const center=point(mesh,start).lerp(point(mesh,start+n/2),.5).applyMatrix4(mesh.matrixWorld)
+    const direction=new T.Vector3(1,-.2,0).normalize()
+    const origin=center.addScaledVector(direction,-10)
+    assert.equal(octopus.pickArm(new T.Raycaster(origin,direction)),7)
+    origin.z-=.2
+    const near=new T.Raycaster(origin,direction)
+    assert.equal(octopus.pickArm(near),-1)
+    assert.equal(octopus.pickArm(near,.22),-1)
+  }
   const rest=limbs.map(tip),travel=limbs.map(()=>0)
   const pairWidth=cups=>{
     const mesh=cups.children[0],pair=mesh.geometry.attributes.position.count/20

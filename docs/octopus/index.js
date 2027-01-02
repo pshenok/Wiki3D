@@ -2,7 +2,7 @@ import {onSeekLimit} from '../lesson-slider.js'
 import {patch,relief,pigmentControl,skinControl} from './skin.js'
 import {jetDiagram} from './jet.js'
 import {grip,gripDiagram} from './grip.js'
-import {Color,ConeGeometry} from '../lib/three.module.min.js'
+import {Color,ConeGeometry,Raycaster} from '../lib/three.module.min.js'
 import {scene,curve,TAU,V} from '../lib/organics.js'
 import {tint,blend} from '../lib/animal-skin.js'
 const {sin,cos,PI}=Math
@@ -78,6 +78,15 @@ function flexArm(line,limb,cups,rows,phase){
   return {bend,anchor}
 }
 
+// Only move the article in response to a stage selection, never during playback.
+function revealDiagram(article,figure){
+  const panel=article.getBoundingClientRect()
+  const bounds=figure.getBoundingClientRect()
+  const top=article.querySelector('.article-controls').getBoundingClientRect().bottom
+  const overflow=bounds.bottom-panel.bottom
+  if(overflow>0 && bounds.top>top) article.scrollTop+=Math.min(overflow+4,bounds.top-top)
+}
+
 // Slow the pump for reading. Step samples the latter part of each
 // stroke so the mantle widths differ and the jet is still visible.
 const interval=3
@@ -130,6 +139,16 @@ export function armIndex(t){
   return Math.floor(t/interval)%8
 }
 
+// Left and right follow the ring. Up and down switch rows in the
+// four-column picker without changing the column.
+export function armKey(index,key){
+  if(key==='ArrowRight')return (index+1)%8
+  if(key==='ArrowLeft')return (index+7)%8
+  if(key==='ArrowUp'||key==='ArrowDown')return (index+4)%8
+  if(key==='Home')return 0
+  if(key==='End')return 7
+}
+
 // Preserve the mottling and restore the exact original colors on exit.
 function armHighlight(limb){
   const geometry=limb.geometry,skin=geometry.attributes.color
@@ -138,12 +157,18 @@ function armHighlight(limb){
     if(on&&!highlight){
       highlight=skin.clone()
       for(let i=0;i<skin.count;i++){
-        const light=.35+.65*skin.getX(i)
-        highlight.setXYZ(i,.035*light,.94*light,light)
+        // Keep the cyan cue below clipping in bright light. Map the
+        // original red pigment to teal shadows and pale blue flecks.
+        const light=skin.getX(i)**1.4
+        highlight.setXYZ(i,.12*light*light,.04+light,.12+.78*light)
       }
     }
     const color=on?highlight:skin
-    if(geometry.attributes.color!==color)geometry.setAttribute('color',color)
+    if(geometry.attributes.color===color)return
+    geometry.setAttribute('color',color)
+    // Keep the selected arm visible in the mantle's shadow. Each tinted
+    // limb owns its material, so the other seven keep their natural light.
+    limb.material.emissive.setHex(on?0x007076:0)
   }
 }
 
@@ -349,6 +374,40 @@ export function create(){
     tint(cups.children[0],(x,y,z,i)=>blend(rose,cream,[0,.34,1,.87,.27][i%5]),.52)
     swivel.push({a,arm,cups,highlight:armHighlight(limb),...flexArm(line,limb,cups,rows,j*2.22)})
   }
+  // Pick the closest surface, including the cups on the underside.
+  // A hit on the shared collar must not select an arm behind it.
+  function pickArm(ray,tolerance=0){
+    // In Whole model the mantle can hide a far arm. Test only visible
+    // surfaces so hidden body parts never block a close-up tap.
+    const surfaces=[]
+    root.traverseVisible(node=>{if(node.isMesh)surfaces.push(node)})
+    const parent=ray.intersectObjects(surfaces,false)[0]?.object.parent
+    if(parent)return swivel.findIndex(({arm,cups})=>parent===arm||parent===cups)
+    if(!tolerance)return -1
+    // The curled tips can be only a pixel wide. On a miss, check the
+    // center of each moving end ring without reaching through the body.
+    const tip=V([0,0,0]),opposite=V([0,0,0])
+    let selected=-1
+    for(const [index,{arm}] of swivel.entries()){
+      const mesh=arm.children[0],{parameters,attributes}=mesh.geometry
+      const n=parameters.radialSegments,start=attributes.position.count-n-1
+      tip.fromBufferAttribute(attributes.position,start)
+      opposite.fromBufferAttribute(attributes.position,start+n/2)
+      tip.lerp(opposite,.5).applyMatrix4(mesh.matrixWorld)
+      if(ray.ray.distanceToPoint(tip)>tolerance)continue
+      // A tap in empty space can be next to a tip hidden by another
+      // arm. Check the parallel sightline to the tip in this orthographic view.
+      const {origin,direction}=ray.ray
+      const depth=opposite.subVectors(tip,origin).dot(direction)
+      if(depth<ray.near||depth>ray.far)continue
+      const sight=new Raycaster(tip.addScaledVector(direction,-depth),direction,ray.near,depth)
+      const front=sight.intersectObjects(surfaces,false)[0]?.object.parent
+      if(front&&front!==arm&&front!==swivel[index].cups)continue
+      if(selected!==-1)return -1
+      selected=index
+    }
+    return selected
+  }
   let counting=false,lightTime=0,bodyTime=0
   function update(t=0,id='',aspect=1,article=id){
     raise(id==='mantle'?texture:.35)
@@ -361,19 +420,22 @@ export function create(){
     for(const pupil of pupils)pupil(openness)
     // Freeze the mantle and arms at the pose the reader was studying.
     // Only the pupils follow the light clock, even in Whole model.
-    if(article==='eyes')t=bodyTime
+    // Use the count clock only for the highlight. Holding the pose makes
+    // it possible to follow a single arm through a cluster of tips.
+    const selected=counting&&article==='arms'?swivel[armIndex(t)]:null
+    if(article==='eyes'||selected)t=bodyTime
+    else if(article==='arms')bodyTime=t
     const {q,rate}=pumpFrame(t)
     bulb.scale.set(1-.074*q,1+.063*q,1-.074*q)
-    const selected=counting&&id==='arms'?swivel[armIndex(t)]:null
     for(const limb of swivel){
       const {a,arm,cups,bend}=limb
       limb.highlight(limb===selected)
       if(arms.visible)bend(t)
       for(const g of [arm,cups])g.rotation.set(0,a-PI/2,.105*sin(a*3+1.46*t),'YXZ')
     }
-    const front=swivel[0].cups,left=swivel[6]
+    const front=swivel[0].cups,marked=selected||swivel[6]
     suckers.userData.anchor=front.userData.mark.clone().applyQuaternion(front.quaternion).toArray()
-    arms.userData.anchor=left.anchor.clone().applyQuaternion(left.arm.quaternion).toArray()
+    arms.userData.anchor=marked.anchor.clone().applyQuaternion(marked.arm.quaternion).toArray()
     const jet=Math.max(0,rate)
     water.visible=id==='mantle'
     if(water.visible){
@@ -387,20 +449,26 @@ export function create(){
     }
     flow.forEach((m,i)=>{
       const u=(t*.75+i/4)%1
-      m.visible=article!=='eyes'&&!water.visible&&jet>.01
+      // A frozen jet can look like another highlighted arm from above.
+      m.visible=!selected&&article!=='eyes'&&!water.visible&&jet>.01
       m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
       const width=(.049-.02*u)*jet
       m.scale.set(width,width,width*1.85)
     })
     root.rotation.y=id==='eyes'?0:.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[...eyes.userData.anchor,.82,.68,.025],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.47],eyes:[...eyes.userData.anchor,.82,.68,.025],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
-  const view=(id,aspect=1)=>camera(frames[id]||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
+  // Look nearly straight down in both views so the mantle clears the far tips.
+  const view=(id,aspect=1)=>camera((!id&&counting?frames.arms:frames[id])||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   // The light comparison has its own clock, including in Whole model.
   // Changing the light must not advance the jet or the sucker sequence.
   function timeForArticle(time,from,to){
+    if(from==='arms'&&counting){
+      time=bodyTime
+      counting=false
+    }
     if(from==='eyes'){
       lightTime=time
       return bodyTime
@@ -471,9 +539,10 @@ export function create(){
     if(id==='arms'){
       const row=document.createElement('div')
       row.className='arm-count'
-      row.innerHTML='<button aria-pressed="false">Count arms</button><span aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
+      row.innerHTML='<button aria-pressed="false">Count arms</button><span role="status" aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
       article.querySelector('.latin').after(row)
       const [toggle,number,choices]=row.children
+      const armName=document.createElement('span')
       const buttons=swivel.map((_,index)=>{
         const button=document.createElement('button')
         button.textContent=String(index+1)
@@ -482,43 +551,94 @@ export function create(){
         choices.append(button)
         return button
       })
+      choices.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home End')
+      choices.onkeydown=e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+        const index=buttons.indexOf(e.target)
+        if(index<0)return
+        const next=armKey(index,e.key)
+        if(next===undefined)return
+        e.preventDefault()
+        buttons[next].focus()
+        buttons[next].click()
+      }
+      // Count distinct highlights, including taps made out of order.
+      const seen=new Set()
       let previous=-1
       toggle.onclick=()=>{
+        seen.clear()
+        previous=null
         counting=!counting
         toggle.setAttribute('aria-pressed',String(counting))
         choices.hidden=!counting
-        refresh(counting)
+        refresh(true,counting?0:bodyTime)
       }
-      return (t,shown)=>{
-        row.hidden=shown!=='arms'
+      // Keep the toggle in both views so stopping the count preserves
+      // keyboard focus. Announce manual choices without narrating a loop.
+      const draw=(t,shown,playing)=>{
+        const live=playing?'off':'polite'
+        if(number.getAttribute('aria-live')!==live)number.setAttribute('aria-live',live)
         const current=counting?armIndex(t):-1
         if(previous===current)return
         previous=current
-        number.textContent=counting?'Arm '+(current+1)+' of '+buttons.length:''
-        buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)))
-      }
-    }
-    if(id==='mantle'||id==='siphon'){
-      const draw=jetDiagram(article,out=>refresh(true,out?0:interval))
-      let time=0,panel
-      if(id==='mantle'){
-        texture=.35
-        pigment=.5
-        panel=skinControl(article,(height,amount)=>{
-          texture=height
-          pigment=amount
-          refresh(true,time)
+        if(counting)seen.add(current)
+        draw.locatorText=counting?'Arm '+(current+1):''
+        const complete=seen.size===buttons.length
+        const progress=complete?'All 8 seen!':'Seen '+seen.size+' of '+buttons.length
+        // The numbered ring is visual only. Step must also identify a
+        // revisited arm when the visible count stays the same.
+        if(counting){
+          armName.textContent=draw.locatorText+'. '
+          number.replaceChildren(armName,progress)
+        }else number.replaceChildren()
+        draw.locatorNumber=counting?current+1:null
+        buttons.forEach((button,i)=>{
+          const pressed=String(i===current)
+          if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed)
+          const visited=seen.has(i)
+          if(button.hasAttribute('data-seen')===visited)return
+          button.toggleAttribute('data-seen',visited)
+          button.setAttribute('aria-label','Arm '+(i+1)+(visited?', seen':''))
         })
       }
-      return (t,shown)=>{
-        time=t
-        if(panel)panel.hidden=shown!=='mantle'
-        draw(pumpFrame(t))
-      }
+      draw.holdFrame=t=>counting&&previous===armIndex(t)
+      draw.pickInWhole=true
+      draw.pickButton=ray=>counting?buttons[pickArm(ray,ray.params.Points.threshold)]:undefined
+      return draw
     }
-    if(id!=='suckers')return
-    const draw=gripDiagram(article,index=>refresh(true,index*interval))
-    return t=>draw(t/interval)
+    if(id!=='mantle'&&id!=='siphon'&&id!=='suckers')return
+    let picked=false,previous,panel
+    function choose(time){
+      picked=true
+      refresh(true,time)
+    }
+    const suction=id==='suckers'
+    const draw=suction
+      ?gripDiagram(article,index=>choose(index*interval))
+      :jetDiagram(article,out=>choose(out?0:interval))
+    const figure=article.querySelector('.grip')
+    const caption=figure.querySelector('figcaption span')
+    if(id==='mantle'){
+      texture=.35
+      pigment=.5
+      panel=skinControl(article,(height,amount)=>{
+        texture=height
+        pigment=amount
+        refresh(true,previous??0)
+      })
+    }
+    return (time,shown,playing)=>{
+      if(panel)panel.hidden=shown!=='mantle'
+      const live=playing?'off':'polite'
+      if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+      draw(suction?time/interval:pumpFrame(time))
+      // Measure after the caption wraps. Step changes time while paused,
+      // and a direct choice can select the same instant again.
+      if(!playing&&(picked||(previous!==undefined&&previous!==time)))revealDiagram(article,figure)
+      previous=time
+      picked=false
+    }
   }
-  return {root,targets,update,view,interval,status,nextStep,articleDiagram,timeForArticle}
+  return {root,targets,update,view,interval,status,articleDiagram,timeForArticle,pickArm,
+    nextStep:(t,id,article)=>nextStep(t,counting?'arms':id,article)}
 }
