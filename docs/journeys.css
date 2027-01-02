@@ -209,3 +209,57 @@
 .article-controls .cat span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .copyFallback{padding:10px 22px 24px}
 .copyFallback input{color:#9af9fe;display:block;background:#19273d;border-radius:8px;padding:12px;width:100%;margin-top:15px;user-select:text}
+
+/* Guided articles move the side padding inside the scroll area. Measure
+   playback rows there, keeping height queries on the full article. */
+.guideScroll:has(.anatomy-motion){container:motion-article / inline-size}
+
+/* Leave room for the observation and the fixed journey navigation
+   when a short screen also needs the anatomy playback controls. */
+@container motion-article (max-height:375px){
+  #article.guided .guideScroll .article-controls{padding-block:0;margin-bottom:0}
+  #article.guided .eyebrow{display:none}
+  #article.guided h2[tabindex]{display:inline-block;margin:0 7px 0 0;font-size:20px}
+  #article.guided .latin{display:inline;font-size:13px}
+  #article.guided .anatomy-detail,#article.guided .anatomy-motion{margin:4px 0}
+  #article.guided .observe{font-size:15px;line-height:1.3;margin:6px 0;padding-left:9px}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #article.guided .observe{font-size:14px;line-height:1.25;margin:3px 0;padding-left:8px}
+  #article.guided:has(.anatomy-motion) .latin{display:none}
+  #article.guided .anatomy-motion p{font-size:14px;line-height:1.3}
+}
+
+/* Keep a three-line caption and its playback controls above the journey
+   bar. Reserve the same space for shorter steps to avoid moving buttons. */
+@container motion-article (max-height:330px){
+  #article.guided .anatomy-motion{margin-block:2px}
+  #article.guided .anatomy-motion p{font-size:14px;line-height:1.3;min-height:3lh}
+  #article.guided .anatomy-motion input{height:32px}
+  #article.guided .anatomy-motion>div:last-child{margin-top:2px}
+}
+@container motion-article (max-height:310px){
+  #article.guided .guideBar{padding-block:3px calc(3px + env(safe-area-inset-bottom))}
+  #article.guided h2[tabindex]{font-size:18px}
+  #article.guided .anatomy-motion button{min-height:36px}
+  #article.guided .anatomy-motion input{height:26px}
+  #article.guided .anatomy-motion p{line-height:1.25}
+}
+
+/* Let the article toolbar scroll away before the playback buttons do. */
+@container motion-article (max-height:280px){
+  #article.guided .guideScroll .article-controls{position:static}
+}
+@container motion-article (max-width:210px){
+  #article.guided .anatomy-motion p{min-height:4lh}
+}
+@container motion-article (max-height:330px){
+  #article.guided .anatomy-detail:has([data-detail=together]) + p.detail-note{
+    font-size:14px;line-height:1.25;margin:3px 0
+  }
+}
+@container motion-article (max-height:245px){
+  #article.guided .anatomy-detail:has([data-detail=together]){padding:1px;margin-block:2px}
+  #article.guided .anatomy-detail:has([data-detail=together]) button{min-height:34px}
+  #article.guided .anatomy-detail:has([data-detail=together]) ~ .observe{font-size:14px;line-height:1.2;margin:2px 0}
+}

@@ -130,6 +130,46 @@ export function motionCaption(step,guided,muscles){
   return guided?step.text:step.plain??step.text
 }
 
+// In guided articles the pinned navigation takes space below the lesson.
+// A shared position can open directly into playback without a button click.
+function fitGuidedLesson(box,slider){
+  const text=box.closest('.guideScroll')
+  if(!text)return
+  function fit(){
+    if(!text.clientHeight)return
+    // Comparing the intestines adds a color key above the observation.
+    // Fit both explanations while keeping the comparison buttons in view.
+    const comparing=slider.parentElement.hidden
+    const controls=comparing&&text.querySelector('.anatomy-detail:has([data-detail=together])')
+    if(comparing&&(!controls||!text.querySelector('.detail-note:not([hidden])')))return
+    const target=comparing?text.querySelector('.observe'):box
+    const panel=text.getBoundingClientRect(),lesson=target.getBoundingClientRect()
+    // Leave the reader's position alone once they scroll past the lesson.
+    if(lesson.bottom<=panel.top)return
+    const overflow=lesson.bottom+3-panel.bottom
+    if(overflow>0){
+      const toolbar=text.querySelector('.article-controls')
+      const clear=getComputedStyle(toolbar).position==='static'?toolbar.offsetHeight:0
+      const shift=Math.max(clear-text.scrollTop,Math.ceil(overflow))
+      const room=comparing?controls.getBoundingClientRect().top-panel.top:shift
+      if(room>0)text.scrollTop+=Math.min(shift,room)
+    }
+  }
+  box.addEventListener('click',()=>{
+    if(slider.parentElement.hidden)text.scrollTop=0
+    else fit()
+  })
+  text.addEventListener('click',event=>{
+    const choice=event.target.closest('.anatomy-detail:has([data-detail=together]) button')
+    if(!choice)return
+    if(choice.dataset.detail)fit()
+    else text.scrollTop=0
+  })
+  const observer=new ResizeObserver(fit)
+  observer.observe(box)
+  observer.observe(text)
+}
+
 export function motionControls(article,icon,motion,change,initial=null){
   let guideView
   const box=document.createElement('section')
@@ -150,6 +190,7 @@ export function motionControls(article,icon,motion,change,initial=null){
   const status=box.querySelector('[role=status]')
   const count=box.querySelector('span[hidden]')
   const slider=box.querySelector('input')
+  fitGuidedLesson(box,slider)
   // Keep the angle readable when the camera crops or hides the 3D guide.
   // The slider already announces the same measurement to screen readers.
   const angle=motion.measure?document.createElement('span'):null
