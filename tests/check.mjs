@@ -2503,6 +2503,24 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   console.log(filename+'.bin — '+Object.keys(meshes).length+' meshes decoded')
 }
 assert.deepEqual([...landmarks],[],'Unmatched anatomy labels')
+// Splitting bone into skull and jaw meshes must not erase surface grain.
+{
+  const {software}=await import('../docs/software.js')
+  let pixels
+  const engine=software({width:32,height:32,getContext:()=>({
+    createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:image=>{pixels=image.data.slice()}
+  })})
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0],extent:[100,100]}
+  const plate={group:'skeleton',key:'skull',style:[1,'bc9876',1,0],
+    vertices:[-.02,.02].flatMap(x=>[-.02,.02].flatMap(y=>[x,y,0,0,0,1,1]))}
+  engine.draw([{...plate,indices:[0,2,1,1,2,3]}],view)
+  const whole=pixels
+  assert.ok(new Set(whole.filter((_,i)=>i%4===0)).size>3)
+  engine.draw([{...plate,indices:[0,2,1]},{...plate,key:'mandible',indices:[1,2,3]}],view)
+  assert.ok(pixels.every((v,i)=>v===whole[i]))
+}
+
 // Equal normals across a shallow facet should not leave a dark line on
 // magnified bone. A deeper groove still needs a visible contact shadow.
 {
