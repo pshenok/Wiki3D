@@ -1159,6 +1159,13 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article h2[tabindex]{margin-left:32px;font-size:18px}
   #article .anatomy-motion[data-motion=circulation] p{min-height:4lh}
 }
+/* Keep the pacing row in reach beside the chest on short phones. */
+@container circulation-article (199px <= width < 260px) and (max-height:210px){
+  .anatomy-motion{margin-block:0}
+  .anatomy-motion button{min-height:38px;outline-offset:-2px}
+  #article [data-motion=circulation] input{height:26px}
+  #article .anatomy-motion[data-motion=circulation] p{font-size:13px;line-height:1.2;min-height:4lh}
+}
 /* Fit the joint angle, explanation and pacing controls together.
    Reserve the same toolbar space before Step starts the lesson. */
 @container motion-article (min-width:260px) and (max-height:240px){
