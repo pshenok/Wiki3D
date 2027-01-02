@@ -119,6 +119,9 @@ export function swallowScene(tube,stomach){
   }
 }
 
+// At 97% the back of the bite still intersects the ring. Keep the
+// passage open through the final slice, including on a reverse seek.
+const openingStart=.72,fullyOpen=.8,closingStart=.98
 export const swallowMotion={
   guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
@@ -146,9 +149,9 @@ export const swallowMotion={
   steps:[
     {from:0,at:0,text:'The yellow bite enters the esophagus.'},
     {from:0.12,at:.4,text:'Muscles squeeze behind the bite to push it along.'},
-    {from:0.72,at:.8,text:'A ring of muscle relaxes at the stomach entrance.'},
+    {from:openingStart,at:fullyOpen,text:'A ring of muscle relaxes at the stomach entrance.'},
     {from:0.88,at:.93,text:'The bite slides through the open ring.'},
-    {from:0.97,at:1,text:'The bite enters the stomach. The ring closes again.'}
+    {from:closingStart,at:1,text:'The ring closes to help keep food in the stomach.'}
   ]
 }
 
@@ -168,8 +171,15 @@ export function squeezeAt(progress){
 export function ringSection(progress){
   const distance=(biteHeight(progress)-entrance[1])/biteRadius
   const slice=Math.sqrt(Math.max(0,1-distance*distance))
-  const t=Math.max(0,Math.min(1,(progress-.72)/.08,(1-progress)/.03))
+  const t=Math.max(0,Math.min(1,(progress-openingStart)/(fullyOpen-openingStart),(1-progress)/(1-closingStart)))
   return {opening:t*t*(3-2*t),slice}
+}
+
+export function ringLabel(progress,compact){
+  if(progress<=openingStart||progress===1)return compact?'Closed':'Ring closed'
+  if(progress<fullyOpen)return 'Opening'
+  if(progress<=closingStart)return compact?'Open':'Ring open'
+  return 'Closing'
 }
 
 // Let the folds flatten as the passage opens. Keep the inner lining
@@ -271,7 +281,7 @@ export function swallowGuide(viewer){
     </g>`
   const [,line,target,inset,squeeze]=svg.children
   const [arrows,label]=squeeze.children
-  const [,,fibres,lining,folds,hole,food]=inset.children
+  const [,,fibres,lining,folds,hole,food,caption]=inset.children
   let lastOpening,lastSize,width,height,controls
   viewer.append(svg)
   return {
@@ -321,10 +331,10 @@ export function swallowGuide(viewer){
         label.style.display=show==='arrows'?'none':''
       }
       if(!visible)return
+      const state=ringLabel(progress,size<.86)
+      if(caption.textContent!==state)caption.textContent=state
       if(size!==lastSize){
         lastSize=size
-        const caption=inset.lastElementChild
-        caption.textContent=size<.86?'Ring':'Muscle ring'
         caption.setAttribute('font-size',Math.max(14,12/size))
       }
       const angle=Math.atan2(y-cy,x-cx)

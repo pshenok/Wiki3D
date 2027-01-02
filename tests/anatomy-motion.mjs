@@ -85,7 +85,7 @@ for(const hash of ['#hands','#feet@25','#hands@','#hands@-1','#hands@101','#hand
   assert.equal(sharedPosition(hash,'hands'),null)
 }
 assert.equal(motionPercent(1-Number.EPSILON),99)
-const {centre,wave,squeezeAt,squeezeLayout,swallowScene,swallowMotion,ringSection,ringProfile,ringInsetSize,ringInsetPosition,ringPointerOpacity}=await import('../docs/swallow.js')
+const {centre,wave,squeezeAt,squeezeLayout,swallowScene,swallowMotion,ringSection,ringLabel,ringProfile,ringInsetSize,ringInsetPosition,ringPointerOpacity}=await import('../docs/swallow.js')
 assert.deepEqual([0,.11,.4,.8,.93,1].map(p=>stepTarget(swallowMotion.steps,p,1)),[.4,.4,.8,.93,1,0])
 const overlay=[{left:12,right:121,top:12,bottom:48},{left:271,right:310,top:12,bottom:126}]
 assert.equal(squeezeLayout(70,122,28,0,312,overlay),null)
@@ -122,6 +122,13 @@ assert.equal(ringInsetPosition(320,164,true,false,158).fits,false)
 assert.equal(ringInsetPosition(320,175,true,false,90).fits,false)
 assert.equal(ringInsetSize(320,194,true,false),.86)
 assert.equal(ringInsetSize(900,800,false,false),1.55)
+assert.deepEqual(swallowMotion.steps.map(({at})=>ringLabel(at)),[
+  'Ring closed','Ring closed','Ring open','Ring open','Ring closed'
+])
+assert.equal(ringLabel(.76),'Opening')
+assert.equal(ringLabel(.99),'Closing')
+assert.equal(ringLabel(.93,true),'Open')
+assert.equal(ringLabel(1,true),'Closed')
 assert.deepEqual(swallowMotion.steps.map(({at})=>ringSection(at)),[
   {opening:0,slice:0},{opening:0,slice:0},{opening:1,slice:0},
   {opening:1,slice:1},{opening:0,slice:0}
@@ -135,6 +142,11 @@ for(let i=0;i<=1000;i++){
     assert.deepEqual(point,centre(point[1]))
   }
   const {opening,slice}=ringSection(i/1000)
+  if(slice>0){
+    assert.equal(opening,1)
+    assert.equal(ringLabel(i/1000),'Ring open')
+    assert.equal(stepIndex(swallowMotion.steps,i/1000),3)
+  }
   const {rim,lining,depth}=ringProfile(opening)
   assert.ok(rim>=18*slice&&rim<lining&&lining<33)
   assert.ok(Math.abs(rim+depth-lining)<1e-10)
