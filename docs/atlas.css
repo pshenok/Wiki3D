@@ -506,6 +506,13 @@ h1{max-width:6.4em;text-wrap:balance}
   #article:has(.lock-draft) :is(.eyebrow,.latin){display:none}
   #article:has(.lock-draft) h2[tabindex]{font-size:20px}
 }
+/* Leave two lines below both rows of gate controls on short phones. */
+@container lock-article (max-width:269px) and (max-height:220px){
+  #article .article-controls:has(~ .lock-gates){padding-block:0}
+  #article h2[tabindex]:has(~ .lock-gates){font-size:20px;margin:0}
+  .lock-gates{margin-top:4px;line-height:1.25}
+  .lock-gates>div{margin-bottom:5px}
+}
 @container lock-article (min-width:270px) and (max-height:220px){
   .lock-gates>div{grid-template-columns:repeat(4,1fr)}
   .lock-gates button{font-size:13px}
