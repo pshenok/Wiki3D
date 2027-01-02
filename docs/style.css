@@ -232,6 +232,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .digestive-view{margin-block:5px}
   #article .digestive-view + .detail-note{margin-top:0;font-size:15px;line-height:1.35}
 }
+/* Stomach has a swallowing lesson above the layer choices. Keep
+   both rows and the explanation visible as the layers change. */
+@container biliary-article (max-height:260px){
+  #article .article-controls:has(~ [data-motion=swallowing]){padding-block:0}
+  #article h2[tabindex]:has(~ [data-motion=swallowing]){font-size:20px;margin-block:0}
+  .anatomy-motion[data-motion=swallowing]{margin-block:3px}
+  [data-motion=swallowing] ~ .digestive-view{margin-block:3px}
+  #article [data-motion=swallowing] ~ .digestive-view + .detail-note{font-size:14px;line-height:1.25}
+}
 .bowel-opacity,.bowel-opacity label{display:flex;align-items:center;gap:6px;font-size:13px}
 .bowel-opacity label,.bowel-opacity input{min-width:0;flex:1}
 .bowel-opacity input{appearance:auto;cursor:pointer;touch-action:pan-y;margin:0;height:44px;accent-color:var(--cyan)}
