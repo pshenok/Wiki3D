@@ -925,6 +925,11 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   assert.deepEqual(site([107,160],false),[-46,0])
   const tools={left:6,right:45,top:84,bottom:198}
   assert.deepEqual(site([76,204],false,tools),[-46,26])
+  const rearHand=left=>exchangeSite([213,160],{w:320,h:235},
+    {left,right:310,top:12,bottom:126},[{left:103,right:217,top:179,bottom:222}],
+    false,[-46,-35],[1,0])
+  assert.deepEqual(rearHand(270),[35,-32])
+  assert.equal(rearHand(260),null)
   // Omit the name if the only open lane is used by the oxygen transfer.
   assert.equal(site([70,150],false,tools,[{left:90,right:170,top:165,bottom:230}]),null)
   assert.equal(site([302,82],true,null,[],[-1,0]),null)

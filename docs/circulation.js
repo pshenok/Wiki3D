@@ -291,6 +291,10 @@ export function exchangeSite([x,y],{w,h},dock,overlays,lung,[cx,cy],[ox,oy]){
  const beside=[-side*46,0],diagonal=[side*46,cy<0?35:-35]
  // Below the landscape zoom rail, drop the name below Reset as well.
  const candidates=lung?[diagonal,beside]:[beside,[-side*46,26],diagonal]
+ // In a rear view on narrow phones, CO₂ can flip to the left while
+ // oxygen still travels right. Use the gap above oxygen if Guides
+ // blocks the lower diagonal and the zoom rail leaves enough room.
+ if(!lung&&side*ox<0&&cy<0)candidates.push([-side*35,-32])
  for(const [dx,dy] of candidates){
    // Keep the entire leader away from the 36 px oxygen sweep.
    if(dx*ox+dy*oy>.84*Math.hypot(dx,dy))continue
