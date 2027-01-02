@@ -278,7 +278,6 @@ export function motionControls(article,icon,motion,change,initial=null){
       slow.setAttribute('aria-pressed','false')
     }
     if(lessonTitle&&active!==lessonTitle.isConnected){
-      latin.hidden=active&&latin.textContent===title.textContent
       // Move only headings so the slider and buttons retain keyboard focus.
       if(active){
         box.before(lessonTitle)
