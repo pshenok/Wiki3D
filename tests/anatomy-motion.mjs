@@ -5,7 +5,7 @@ import {project,transform} from '../docs/renderer.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
-import {digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
+import {absorptionVisibility,absorptionOffset,absorption,closeWaterDrop,chewing,chewingInset,stomachLabel,bowelLabel,mixLens,stomachMix,colonMix,throatDetail,swallowInset,foodSqueeze,digestion,foodPoint,foodLabel,foodFocus} from '../docs/digestion.js'
 import {hip,heel as hipHeel,swing,socketView,hipMotion,hipScene} from '../docs/hip.js'
 import {tipArc,tipTrail,landscapeLabel,gaugeOffset} from '../docs/hinge.js'
 import {tilt,heelTrail,ankle,ankleScene,ankleMotion} from '../docs/ankle.js'
@@ -784,11 +784,416 @@ export function checkSwallowMesh(vertices,indices){
   }
 }
 
+// The marker changes only inside the stomach and rewinds with the bite.
+// Food stays between the teeth as the lower row rises. Scrubbing
+// backwards must restore the same bite without replaying the animation.
+{
+  const mouth=digestion.steps[0].points
+  for(const t of [.02,.06,.04,.08]){
+    const [,y,z]=foodPoint(t)
+    assert.ok(y>=mouth[1][1]&&z>=mouth[1][2])
+  }
+  assert.deepEqual(foodPoint(.08),mouth[1])
+  assert.ok(foodPoint(.1)[1]<mouth[2][1])
+  // Size the diagram for the open jaw, including at the end of a chew.
+  for(const layout of [
+    {w:320,h:194,mobile:true},{w:167,h:272,mobile:true,compactLandscape:true},
+    {w:800,h:720,mobile:false}
+  ]){
+    const {w,h,mobile,compactLandscape}=layout
+    const label=foodLabel(w/2,58,46,1,layout)
+    const {x,y,scale}=chewingInset(label,46,layout)
+    assert.ok(scale>1&&scale<=(mobile?1.6:2))
+    assert.ok(x-17*scale>=(compactLandscape?50:0))
+    assert.ok(x+17*scale<=w-(mobile&&!compactLandscape?52:0))
+    assert.ok(y-8*scale>=label.ty+13)
+    assert.ok(y+30*scale<=h-(compactLandscape?47:68))
+    assert.equal(chewingInset({...label,ty:h-65},46,layout),null)
+  }
+  const paused=chewing(.02)
+  assert.equal(paused.gap,5)
+  assert.equal(chewing(.06).gap,5)
+  assert.equal(chewing(.04).gap,16)
+  assert.ok(chewing(0).spacing<chewing(0).radius)
+  assert.ok(chewing(.08).spacing>2*chewing(.08).radius)
+  // The second bite starts thinner. Its pieces stay put until the teeth
+  // touch them again. Reopening cannot undo either crushing stroke.
+  for(const start of [0,.04]){
+    const open=chewing(start),closed=chewing(start+.02)
+    for(let i=0;i<200;i++){
+      const bite=chewing(start+i/10000)
+      assert.equal(bite.spacing>open.spacing,bite.gap<2*open.height)
+      assert.equal(chewing(start+.02+i/10000).spacing,closed.spacing)
+    }
+  }
+  let previous=chewing(0)
+  for(let i=1;i<100;i++){
+    const bite=chewing(i/1000)
+    assert.ok(bite.height*2<=bite.gap)
+    assert.ok(bite.spacing>=previous.spacing&&bite.radius<=previous.radius)
+    assert.ok(bite.opacity>0&&bite.opacity<=previous.opacity)
+    previous=bite
+  }
+  for(const t of [.10,.12,.18,.34,1])assert.equal(chewing(t),null)
+  assert.deepEqual(chewing(.02),paused)
+}
+{
+  const stage=digestion.steps[3]
+  const paused=absorption(stage,stage.at)
+  assert.equal(paused.length,2)
+  assert.ok(paused[0].inset[0]<-3&&paused[1].inset[0]>3)
+  const last=new Map()
+  for(let i=430;i<650;i++){
+    for(const {inset:[x,y],point} of absorption(stage,i/1000)){
+      assert.ok(Math.hypot(x,y)+4<=16.5)
+      const key=point.join(',')
+      if(last.has(key))assert.ok(x<last.get(key))
+      last.set(key,x)
+    }
+  }
+  assert.equal(last.size,4)
+  assert.deepEqual(absorption(stage,stage.at),paused)
+}
+{
+  const stage=digestion.steps[4]
+  const last=new Map()
+  for(let i=650;i<900;i++){
+    const drops=absorption(stage,i/1000)
+    for(const {inset:[x,y],point} of drops){
+      const key=point.join(',')
+      assert.ok(Math.hypot(x,y)+5.6<=17.4)
+      if(last.has(key))assert.ok(Math.abs(x)>last.get(key))
+      last.set(key,Math.abs(x))
+    }
+  }
+  assert.equal(last.size,4)
+}
+for(const t of [0,.34,.649,.9,1])assert.equal(colonMix(t),null)
+{
+  const paused=colonMix(.74)
+  let previous=colonMix(.65)
+  assert.equal(previous.fill,'rgb(218,117,9)')
+  assert.equal(previous.radius,1.5)
+  assert.deepEqual(colonMix(.66),previous)
+  assert.ok(paused.radius>0&&paused.radius<previous.radius)
+  for(let i=651;i<900;i++){
+    const mix=colonMix(i/1000)
+    assert.ok(mix.radius<=previous.radius&&mix.offset<=previous.offset)
+    previous=mix
+  }
+  assert.equal(previous.radius,0)
+  assert.equal(previous.fill,'rgb(120,71,42)')
+  assert.deepEqual(colonMix(.74),paused)
+}
+// A zoomed drop fades before it clips against the landscape controls.
+{
+  const view={w:167,h:272,compactLandscape:true}
+  assert.deepEqual([45,48,51,54,70].map(x=>absorptionVisibility(x,120,view)),[0,0,.5,1,1])
+  assert.deepEqual([1,10,225,228,240].map(y=>absorptionVisibility(68,y,view)),[0,1,1,.5,0])
+  assert.equal(absorptionVisibility(164,120,view),0)
+  assert.equal(absorptionVisibility(40,120,{...view,compactLandscape:false}),1)
+}
+// The camera can carry the two earlier drops behind the zoom controls.
+{
+  const stage=digestion.steps[4]
+  const [a,b]=foodPoint(stage.at)
+  const screen=([x,y])=>[83+(x-a)*1300,142+(b-y)*1300]
+  const phone={w:320,h:175,mobile:true,overview:{right:120,bottom:48}}
+  // Follow the first turn at high zoom. The original release passes
+  // under Guides before the next regular release begins.
+  const [turnX,turnY]=foodPoint(.71)
+  const turn=([x,y])=>[160+(x-turnX)*756,64+(turnY-y)*756]
+  const early=absorption(stage,.71,1,756)
+  assert.equal(early.length,1)
+  assert.equal(absorptionVisibility(...turn(early[0].point),phone),0)
+  const bend=closeWaterDrop(stage,.71,turn,1,phone,early)
+  const [bx,by]=turn(bend.point)
+  assert.equal(bend.opacity,1)
+  assert.equal(absorptionVisibility(bx+bend.dx,by+bend.dy,phone),1)
+  assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,h:350},early),null)
+  assert.equal(closeWaterDrop(stage,.71,turn,1,{...phone,compactLandscape:true},early),null)
+  // At the last bend both earlier drops can be above the canvas.
+  // Scrubbing in either direction should reveal the same release site.
+  for(const progress of [.85,.86,.87,.88,.85]){
+    const [cx,cy]=foodPoint(progress)
+    const follow=([x,y])=>[160+(x-cx)*756,64+(cy-y)*756]
+    const active=absorption(stage,progress,1,756)
+    assert.ok(active.length>0&&active.length<3)
+    assert.ok(active.every(p=>follow(p.point)[1]<0))
+    const last=closeWaterDrop(stage,progress,follow,1,phone,active)
+    assert.deepEqual(last.point,foodPoint(stage.from+.735*(stage.end-stage.from)))
+    const [lx,ly]=follow(last.point)
+    assert.ok(last.opacity>.9&&last.dx<0)
+    assert.equal(absorptionVisibility(lx+last.dx,ly+last.dy,phone),1)
+    assert.equal(closeWaterDrop(stage,progress,()=>[160,64],1,phone,active),null)
+  }
+  const portrait=([x,y])=>[160+(x-a)*756,64+(b-y)*756]
+  const particles=absorption(stage,stage.at,1,756)
+  const [px,py]=portrait(particles[1].point)
+  assert.equal(absorptionVisibility(px+particles[1].dx,py+particles[1].dy,phone),0)
+  const visible=closeWaterDrop(stage,stage.at,portrait,1,phone,particles)
+  const [vx,vy]=portrait(visible.point)
+  assert.equal(visible.opacity,1)
+  assert.equal(absorptionVisibility(vx+visible.dx,vy+visible.dy,phone),1)
+  assert.equal(closeWaterDrop(stage,stage.at,portrait,1,{...phone,overview:null},particles),null)
+  const drop=closeWaterDrop(stage,stage.at,screen,1)
+  assert.equal(drop.opacity,1)
+  const [x,y]=screen(drop.point)
+  assert.ok(x>54&&x+drop.dx<83&&y+drop.dy<125)
+  assert.equal(closeWaterDrop(stage,stage.at,screen,-1),null)
+  assert.equal(closeWaterDrop(stage,stage.at,()=>[70,140],1),null)
+  for(let i=650;i<=900;i++){
+    const extra=closeWaterDrop(stage,i/1000,screen,1)
+    if(!extra)continue
+    assert.deepEqual(extra.point,drop.point)
+    assert.ok(absorption(stage,i/1000).length<3)
+  }
+}
+// The same caption position covers the full bowel route in front and
+// rear views, with room for particles between the marker and the label.
+for(const [w,h] of [[320,176],[320,194],[320,212],[320,234],[320,258],[390,361],[804,724]])for(const side of [1,-1]){
+  const layout={w,h,mobile:w<500,overview:{right:121,bottom:48}}
+  const scale=digestion.scale(w,h)
+  const project=([x,y])=>[w/2+side*x*scale,h/2+(1.188-y)*scale]
+  let first,center
+  for(let i=430;i<900;i++){
+    const [x,y]=project(foodPoint(i/1000))
+    const label=bowelLabel(project,61,layout,scale,x,y)
+    assert.ok(label&&label.tx>=x+(h<230?30:54)&&label.tx+61<=w-10&&label.ty+16<=h-62)
+    if(h<230)assert.ok(label.tx+61<=w-54)
+    for(const particle of absorption(digestion.steps[i<650?3:4],i/1000,side,scale)){
+      const [a,b]=project(particle.point)
+      const [dx]=absorptionOffset(particle,a,b,layout)
+      assert.ok(a+dx+7<label.tx)
+    }
+    first??=label
+    assert.deepEqual(label,first)
+    const lens=mixLens(label,61,x,y,layout,2)
+    const radius=layout.mobile?22:35
+    assert.ok(lens&&lens[1]+radius<label.ty-16)
+    center??=lens
+    assert.deepEqual(lens,center)
+    for(const drop of absorption(digestion.steps[i<650?3:4],i/1000,side,scale)){
+      const [a,b]=project(drop.point)
+      const [dx,dy]=absorptionOffset(drop,a,b,layout)
+      assert.ok(Math.hypot(lens[0]-a-dx,lens[1]-b-dy)>radius+7)
+    }
+  }
+  assert.equal(bowelLabel(project,61,layout,scale*2,w/2,h/2),null)
+}
+// On narrow landscape phones both names stay above the loops even
+// when the descending colon passes the lower edge of the label area.
+for(const w of [166,167,177,187,250,295,347,395]){
+  const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  const scale=digestion.scale(layout.w,layout.h)
+  const project=([x,y])=>[w/2+x*scale,136+(1.16-y)*scale]
+  let first,center
+  for(let i=43;i<90;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const label=bowelLabel(project,61,layout,scale,x,y)
+    assert.ok(label&&label.tx+61<=w-5&&label.ty-16>=50&&label.ty+16<y-20)
+    first??=label
+    assert.deepEqual(label,first)
+    const lens=mixLens(label,61,x,y,layout,2)
+    assert.ok(lens&&lens[0]-22>layout.overview.right&&lens[0]+22<w)
+    assert.ok(lens[1]-22>0&&lens[1]+22<label.ty-16)
+    center??=lens
+    assert.deepEqual(lens,center)
+    for(const drop of absorption(digestion.steps[i<65?3:4],i/100,1,scale)){
+      const [a,b]=project(drop.point)
+      const [dx,dy]=absorptionOffset(drop,a,b,layout)
+      assert.ok(Math.hypot(lens[0]-a-dx,lens[1]-b-dy)>29)
+    }
+  }
+  assert.equal(bowelLabel(project,61,layout,scale*2,94,100),null)
+  assert.equal(bowelLabel(project,61,layout,scale,-1,100),null)
+  assert.equal(bowelLabel(project,61,layout,scale,w+1,100),null)
+  if(w===187)assert.equal(bowelLabel(project,61,{...layout,w:250},scale,94,100).tx,184)
+}
+// The moving bite stays connected to a stationary lens across screen sizes.
+for(const [w,h] of [[167,272],[187,272],[320,194],[390,362],[396,518],[804,724]]){
+  const layout={w,h,mobile:w<396,compactLandscape:w<200,overview:{right:115,bottom:43}}
+  const scale=digestion.scale(w,h)
+  const project=([x,y])=>[w/2+x*scale,h/2+(1.16-y)*scale]
+  let center
+  for(let i=29;i<43;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const label=stomachLabel(project,60,layout,scale,x,y)
+    assert.ok(label.tx+60<=w-5&&label.ty<y)
+    assert.ok(w===167?label.ty+24<=y:label.tx>x)
+    const lens=mixLens(label,60,x,y,layout)
+    assert.ok(lens)
+    center??=lens
+    assert.deepEqual(lens,center)
+  }
+  assert.equal(stomachLabel(project,60,layout,scale,-1,100),null)
+  assert.equal(stomachLabel(project,60,layout,scale*3,100,100),null)
+}
+// Use the actual raised camera on short portrait phones. The caption
+// stays next to the stomach while the lens clears the top of the viewer.
+for(const h of [175,180,193]){
+  const layout={w:320,h,mobile:true,overview:{right:120,bottom:48}}
+  const scale=digestion.scale(320,h)
+  const cy=digestion.centerY(.437*h,scale,h-56)
+  const project=([x,y])=>[160+x*scale,cy+(digestion.mid[1]-y)*scale]
+  let previous
+  for(let t=29;t<43;t++){
+    const [x,y]=project(foodPoint(t/100))
+    const label=stomachLabel(project,60,layout,scale,x,y)
+    const lens=mixLens(label,60,x,y,layout)
+    assert.ok(lens&&lens[1]>=23&&lens[0]<=247)
+    assert.ok(label.ty+8<=h-68&&label.tx>x+20)
+    previous??=lens
+    assert.deepEqual(lens,previous)
+  }
+}
+// The magnified flecks stay above the name and clear of the bite,
+// Overview and zoom tools even when the reader pans to an edge.
+{
+  const phone={w:320,mobile:true,overview:{right:120,bottom:48}}
+  const label={tx:218,ty:98,side:1}
+  assert.deepEqual(mixLens(label,60,165,110,phone),[247,64])
+  assert.equal(mixLens(label,60,230,78,phone),null)
+  assert.equal(mixLens({...label,tx:154,side:-1},60,186,75,phone),null)
+  assert.equal(mixLens({...label,ty:50},60,165,70,phone),null)
+  const desktop={...phone,mobile:false}
+  assert.deepEqual(mixLens(label,60,165,110,desktop),[248,50])
+  assert.equal(mixLens({...label,ty:75},60,165,110,desktop),null)
+  assert.equal(mixLens({...label,tx:110},60,165,110,desktop),null)
+  assert.equal(mixLens(label,60,226,64,desktop),null)
+  const narrow={...phone,w:187,compactLandscape:true}
+  assert.deepEqual(mixLens({...label,tx:120},60,104,120,narrow),[150,64])
+  assert.equal(mixLens({tx:95,ty:142,side:-1},60,130,150,narrow),null)
+}
+for(const t of [0,.18,.28,.43,.51,1])assert.equal(stomachMix(t),null)
+{
+  const phone=digestion.scale(320,194)
+  const bite=stomachMix(.355,phone)
+  assert.equal(bite.size,12)
+  assert.equal(stomachMix(.355,phone*3).size,22)
+  assert.equal(bite.angle,stomachMix(.355).angle)
+  for(const t of [.28001,.42999])assert.ok(Math.abs(stomachMix(t,phone).size-16)<.001)
+  const paused=stomachMix(.34)
+  assert.ok(paused.offset>paused.radius)
+  let previous=stomachMix(.281)
+  for(let i=29;i<=42;i++){
+    const mix=stomachMix(i/100)
+    assert.ok(mix.angle>previous.angle&&mix.radius<previous.radius)
+    assert.ok(mix.offset>previous.offset&&mix.size<=22&&mix.size>16)
+    previous=mix
+  }
+  assert.deepEqual(stomachMix(.34),paused)
+}
+// The final bite used to slip under Guides on a 320 by 480 screen.
+for(const height of [194,203,234,267,362]){
+  const scale=digestion.scale(320,height)
+  const barTop=height-57
+  const y=digestion.centerY(.437*height,scale,barTop)
+  if(height>=234)assert.equal(y,.437*height)
+  for(let i=0;i<=100;i++){
+    const point=foodPoint(i/100)
+    const radius=Math.hypot(...point.map((v,j)=>v-digestion.mid[j]))*scale
+    assert.ok(y-radius>=12)
+    if(point[1]<=digestion.mid[1])assert.ok(y+radius+14<=barTop+1e-8)
+  }
+}
+// The entire bite, including its halo, clears Overview and Guides in
+// landscape even when rotating from the front to either profile.
+for(const [w,h] of [[250,272],[295,272],[340,327],[410,380]]){
+  const barTop=h-41,homeBottom=43
+  const initial=digestion.scale(w,h)
+  const {y,scale}=digestion.fitLandscape(digestion.centerY(.437*h,initial,barTop),initial,barTop,homeBottom)
+  assert.ok(scale>=initial*.9&&scale<=initial)
+  for(let i=0;i<=100;i++){
+    for(const zoom of [.5,1,2,6]){
+      const pan=digestion.landscapePanMin(w/2,scale,zoom)
+      const point=foodPoint(i/100)
+      const center=digestion.target(point,zoom)
+      const reach=scale*zoom*Math.hypot(point[0]-center[0],point[2]-center[2])
+      assert.ok(pan<0&&w/2+pan-reach>=73)
+    }
+    const radius=Math.hypot(...foodPoint(i/100).map((v,j)=>v-digestion.mid[j]))*scale
+    assert.ok(y-radius>=homeBottom+12)
+    if(foodPoint(i/100)[1]<=digestion.mid[1])assert.ok(y+radius<=barTop-12)
+  }
+}
 // Follow the same esophagus as the detailed swallowing lesson, then
 // visit the digestive organs in order without jumping at stage joins.
 assert.deepEqual(digestion.steps.map(s=>s.organ),[
   'Mouth','Esophagus','Stomach','Small intestine','Large intestine','Rectum'
 ])
+// Keep the cutaway still throughout a swallow, scaling down near the top.
+{
+  const layout={w:396,h:518,mobile:false,overview:{right:151,bottom:74}}
+  const detail=throatDetail([198,94],78,198,156,layout)
+  assert.equal(detail.scale,2)
+  assert.deepEqual(throatDetail([198,94],78,201,218,layout),detail)
+  assert.equal(throatDetail([198,76],78,198,156,layout).scale,1.5)
+  assert.equal(throatDetail([198,20],78,198,156,layout),null)
+  assert.equal(throatDetail([198,94],78,270,156,layout),null)
+  assert.equal(throatDetail([198,94],78,198,156,{...layout,mobile:true}).scale,1)
+}
+// The cutaway needs room above the label even during the first squeeze.
+for(const h of [175,193]){
+  const layout={w:320,h,mobile:true,overview:{right:121,bottom:49}}
+  const scale=digestion.scale(320,h)
+  const cy=digestion.centerY(.437*h,scale,h-56)
+  const project=([x,y])=>[160+x*scale,cy+(digestion.mid[1]-y)*scale]
+  const origin=project(foodPoint(.12))
+  let previous
+  for(let i=13;i<=27;i++){
+    const [x,y]=project(foodPoint(i/100))
+    const detail=throatDetail(origin,77,x,y,layout)
+    const label=detail.label??foodLabel(x,y,77,1,layout,true)
+    assert.ok(detail.center[1]+30<=label.ty&&label.ty+8<=h-68)
+    previous??=detail.center
+    assert.deepEqual(detail.center,previous)
+  }
+}
+// Follow the last bend without dropping the label or moving the section.
+for(const w of [167,177,187]){
+  const layout={w,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  const origin=[w/2,75]
+  for(const [x,y] of [origin,[w/2,100],[w/2+10,141]]){
+    const detail=throatDetail(origin,74,x,y,layout)
+    assert.deepEqual(detail.center,[w-32,66])
+    assert.ok(detail.below&&detail.label.ty>=y+22&&detail.label.tx+74<=w-5)
+  }
+  assert.equal(throatDetail(origin,74,-5,100,layout),null)
+}
+// The wall widens around the bite and contracts just behind it.
+for(const t of [.12,.28])assert.equal(swallowInset(t),null)
+for(const t of [.14,.18,.22,.26,.18]){
+  const {wall,y,pinchY,opacity}=swallowInset(t)
+  const radius=row=>wall[Math.round(row)+18][0]
+  assert.ok(pinchY<y-8)
+  assert.ok(radius(y)>8&&radius(pinchY)<2)
+  assert.ok(Math.abs(y)+6<18)
+  assert.equal(opacity,1)
+}
+// Even on a short phone the arrow tips clear the 10px marker
+// radius and leave room for their own stroke on both sides.
+for(const size of [140,180,258,640]){
+  const p=foodPoint(digestion.steps[1].at)
+  const project=([u,v])=>[u*size,-v*size]
+  const [a,b]=project(p)
+  const {x,y,gap}=foodSqueeze(p,project,size)
+  assert.ok(Math.hypot(x-a,y-b,gap)>=12-1e-8)
+  if(size===640)assert.equal(gap,size*.008+3)
+}
+// A long esophagus label still clears the bite on a 360px landscape phone.
+{
+  const layout={w:187,h:272,mobile:true,compactLandscape:true,overview:{right:115,bottom:43}}
+  for(const x of [90,94,97]){
+    const {tx,ty,side}=foodLabel(x,108,78,1,layout,true)
+    assert.equal(side,1)
+    assert.ok(tx+78<=layout.w-5&&ty>=130)
+  }
+  const stomach=foodLabel(106,143,62,1,layout)
+  assert.ok(stomach.ty<=121&&stomach.tx+62<=layout.w-5)
+  assert.equal(foodLabel(106,57,62,1,layout),null)
+  assert.equal(foodLabel(94,210,78,1,layout,true),null)
+}
 for(const [w,h,mobile,compactLandscape] of [
   [320,267,true,false],[390,362,true,false],[295,272,true,true],[760,740,false,false]
 ]){
@@ -798,7 +1203,16 @@ for(const [w,h,mobile,compactLandscape] of [
     const p=foodPoint(at)
     const x=w/2+p[0]*scale,y=h*(mobile?.437:.46)+(digestion.mid[1]-p[1])*scale
     const lines=organ.split(' ').length,width=organ==='Esophagus'?78:64
-    const {tx,ty,side}=foodLabel(x,y,width,lines,layout)
+    const {tx,ty,side}=foodLabel(x,y,width,lines,layout,organ==='Esophagus'||organ==='Large intestine')
+    if(organ==='Esophagus'){
+      const project=([u,v])=>[w/2+u*scale,y+(p[1]-v)*scale]
+      const pinch=foodSqueeze(p,project,scale)
+      assert.ok(pinch.y<y&&ty>y)
+      assert.ok(pinch.opacity===1&&pinch.gap>=7&&Math.abs(pinch.angle)<10)
+      assert.equal(foodSqueeze(p,()=>[x,y],scale),null)
+      for(const t of [.12,.27])assert.equal(foodSqueeze(foodPoint(t),project,scale),null)
+      assert.deepEqual(foodSqueeze(foodPoint(at),project,scale),pinch)
+    }
     assert.ok((tx-x)*side>=21)
     assert.ok(ty>=lines*8&&ty+lines*8<h-40)
     assert.ok(tx+side*width>0&&tx+side*width<w)
@@ -806,6 +1220,22 @@ for(const [w,h,mobile,compactLandscape] of [
   }
   assert.equal(foodLabel(-1,100,60,1,layout),null)
   assert.equal(foodLabel(w-8,150,60,1,layout).side,-1)
+  // Pan the bite beside the zoom tools and below the upper edge.
+  for(const [width,lines] of [[78,1],[64,2]]){
+    const x=w-48
+    const {tx,ty,side}=foodLabel(x,27,width,lines,layout,true)
+    assert.equal(side,-1)
+    assert.ok(ty-lines*8>=55&&tx-width>=10)
+    assert.ok(x-tx>=21&&x-tx<=Math.ceil(Math.min(w*.23,145)))
+    const overview=mobile?{right:121,bottom:48}:{right:170,bottom:74}
+    for(const x of [12,w-48]){
+      const label=foodLabel(x,33,width,lines,{...layout,overview})
+      assert.ok(label.ty-lines*8>=overview.bottom+7)
+      assert.equal(label.side,x===12?1:-1)
+    }
+    const other=foodLabel(30,100,width,lines,layout)
+    assert.ok(other.tx-30<=Math.ceil(Math.min(w*.23,145)))
+  }
 }
 {
   const organs=['esophagus','stomach','small_intestine','colon'].map(name=>({
@@ -814,6 +1244,17 @@ for(const [w,h,mobile,compactLandscape] of [
   const original=organs.map(d=>d.style)
   const skin={group:'skin',style:[2,'ffeecc',.1,1]}
   const focus=foodFocus([...organs,skin])
+  // A guided start and a rewind both emphasize the bite alone.
+  assert.ok(focus(0,true))
+  assert.equal(focus(.119,true),false)
+  const chewingStyles=organs.map(d=>d.style)
+  for(const [i,style] of chewingStyles.entries()){
+    assert.equal(style[1],'63758a')
+    assert.deepEqual(style.slice(2),original[i].slice(2))
+  }
+  assert.equal(skin.style[1],'ffeecc')
+  assert.ok(focus(0,false))
+  assert.deepEqual(organs.map(d=>d.style),original)
   for(const t of [.18,.34,.51,.74,.51]){
     assert.ok(focus(t,true))
     assert.equal(focus(t+.01,true),false)
@@ -826,8 +1267,120 @@ for(const [w,h,mobile,compactLandscape] of [
   assert.ok(focus(.51,false))
   assert.deepEqual(organs.map(d=>d.style),original)
   assert.ok(focus(.74,true))
+  const large=organs.map(d=>d.style)
+  // The last stop stays on the same mesh, including a direct seek.
+  assert.equal(focus(.90,true),false)
+  assert.equal(focus(1,true),false)
+  assert.deepEqual(organs.map(d=>d.style),large)
+  assert.ok(focus(0,true))
+  assert.deepEqual(organs.map(d=>d.style),chewingStyles)
   assert.ok(focus(1,true))
+  assert.deepEqual(organs.map(d=>d.style),large)
+  assert.ok(focus(1,false))
   assert.deepEqual(organs.map(d=>d.style),original)
+}
+// Water drops clear the bottom bar without losing their direction cue.
+for(const compactLandscape of [true,false]){
+  const layout={mobile:true,w:320,h:194,compactLandscape}
+  const bottom=layout.h-(compactLandscape?47:68)
+  const [dx,dy]=absorptionOffset({dx:-29,dy:-6},74,85,layout)
+  assert.equal(dx,compactLandscape?-20:-29)
+  assert.ok(dy<0&&Math.abs(Math.hypot(dx,dy)-Math.hypot(29,6))<1e-8)
+  for(const dx of [-.01,0,.01])assert.deepEqual(absorptionOffset({dx,dy:20},160,bottom-5,layout),[2*dx,5])
+  for(const dx of [-16,16]){
+    const [u,v]=absorptionOffset({dx,dy:12},160,bottom-5,layout)
+    assert.equal(v,5)
+    // A nutrient near the upper edge bends in the same lateral direction.
+    assert.deepEqual(absorptionOffset({dx,dy:-12},160,15,layout),[u,-5])
+    assert.equal(Math.sign(u),Math.sign(dx))
+    assert.ok(Math.abs(Math.hypot(u,v)-20)<1e-8)
+    assert.deepEqual(absorptionOffset({dx,dy:-12},160,bottom-5,layout),[dx,-12])
+    assert.deepEqual(absorptionOffset({dx,dy:12},160,bottom-20,layout),[dx,12])
+  }
+}
+// Pan either release point close to the edge. Keep the travel distance
+// until a second edge also limits the available space.
+for(const mobile of [true,false]){
+  const layout={mobile,w:320,h:240}
+  for(const sign of [-1,1]){
+    const x=sign<0?15:305
+    const particle={dx:sign*18,dy:-7}
+    const [u,v]=absorptionOffset(particle,x,80,layout)
+    assert.equal(u,sign*5)
+    assert.ok(v<0&&Math.abs(Math.hypot(u,v)-Math.hypot(18,7))<1e-8)
+    assert.deepEqual(absorptionOffset(particle,x,13,layout),[sign*5,-3])
+    assert.deepEqual(absorptionOffset(particle,160,80,layout),[sign*18,-7])
+  }
+}
+for(const stage of digestion.steps){
+  const {from,end,at,key}=stage
+  const active=key==='small'||key==='colon'
+  assert.deepEqual(absorption(stage,from),[])
+  assert.deepEqual(absorption(stage,end),[])
+  const paused=absorption(stage,at)
+  if(active){
+    // In Step mode both symbols must clear the bite and each other
+    // in the initial front view, even on a short landscape screen.
+    const [x,y]=foodPoint(at)
+    const profile=absorption(stage,at,0),back=absorption(stage,at,-1)
+    paused.forEach(({dx,dy},i)=>{
+      assert.equal(back[i].dx,-dx)
+      assert.ok(Math.abs(Math.abs(profile[i].dy)-Math.hypot(dx,dy))<1e-6)
+    })
+    for(const [w,h] of [[320,194],[295,272],[320,260],[390,362],[860,740]]){
+      const scale=digestion.scale(w,h)
+      const dots=absorption(stage,at,1,scale)
+      // Both arrows must finish fading in before the reading stop.
+      assert.ok(dots.filter(p=>p.opacity>=.9&&Math.hypot(p.dx,p.dy)>=14).length>=2)
+      if(h===194)assert.ok(dots.every(p=>Math.hypot(p.dx,p.dy)<=22.01))
+      if(h===740)assert.deepEqual(dots,paused)
+      const visible=dots.filter(p=>p.opacity>=.9).map(({point,dx,dy})=>
+        [(point[0]-x)*scale+dx,(y-point[1])*scale+dy])
+      assert.ok(visible.length>=2)
+      for(const [i,[u,v]] of visible.entries()){
+        assert.ok(Math.hypot(u,v)>=16)
+        assert.ok(Math.abs(x+u/scale)<.14)
+        for(const [a,b] of visible.slice(i+1))assert.ok(Math.hypot(u-a,v-b)>=13)
+      }
+    }
+    assert.match(motionCaption(stage,true,true),key==='small'?/Gold dots/:/Blue drops/)
+    assert.doesNotMatch(motionCaption(stage,false,true),/dots|drops/)
+  }else assert.deepEqual(paused,[])
+  for(let i=0;i<=100;i++){
+    const particles=absorption(stage,from+(end-from)*i/100)
+    assert.ok(particles.length<=3)
+    for(const {opacity,dx,dy,point} of particles){
+      assert.ok(opacity>0&&opacity<=1&&Number.isFinite(dx)&&Math.abs(dy)>0)
+      assert.ok(point.every(Number.isFinite))
+    }
+  }
+  assert.deepEqual(absorption(stage,at),paused)
+}
+// A sudden reversal in a schematic bend also jerks the tracking camera.
+// Check the turn between successive 3D segments, including the straight joins.
+for(const stage of digestion.steps.filter(s=>['stomach','small','colon'].includes(s.key))){
+  const {points,from,end}=stage
+  let previous
+  for(let i=1;i<points.length;i++){
+    const delta=points[i].map((v,k)=>v-points[i-1][k])
+    const length=Math.hypot(...delta)
+    assert.ok(length>0)
+    const direction=delta.map(v=>v/length)
+    if(previous)assert.ok(direction.reduce((sum,v,k)=>sum+v*previous[k],0)>Math.cos(Math.PI/10))
+    previous=direction
+  }
+  assert.deepEqual(foodPoint(from),points[0])
+  assert.deepEqual(foodPoint(end),points.at(-1))
+}
+// Scrub backwards through every stored bend. A seek exactly onto a
+// sample must keep its original coordinates, including at organ joins.
+for(const {from,end,points,times} of digestion.steps){
+  const lengths=[0]
+  for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+distance(points[i],points[i-1]))
+  for(let i=points.length-2;i>=0;i--){
+    const t=times?.[i]??from+(end-from)*lengths[i]/lengths.at(-1)
+    assert.deepEqual(foodPoint(t),points[i])
+  }
 }
 const stops=['head','esophagus','stomach','small_intestine','colon','colon']
 for(const [i,{from,at,points}] of digestion.steps.entries()){

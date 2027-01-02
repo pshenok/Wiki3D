@@ -76,7 +76,7 @@ const demonstrations=[
 const lessonEntries=lessonLinks(demonstrations)
 const motions=new Map(demonstrations.flatMap(motion=>motion.articles.map(key=>[key,motion])))
 
-let demo,motionScene,demoTimer
+let demo,motionScene,demoTimer,overview
 const guides=document.createElement('button')
 guides.id='motionGuides'
 guides.hidden=true
@@ -948,8 +948,22 @@ function size(){
    travel=Math.max(1,Math.min(cx-left,right-cx)-24)
    moveDivider(position)
  }
+ if(demo?.active){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   overview={right:home.right-area.left,bottom:home.bottom-area.top}
+   if(mobile.matches&&demo.motion.centerY){
+     const barTop=$('#bar').getBoundingClientRect().top-area.top
+     cy=demo.motion.centerY(cy,baseScale,barTop)
+   }
+ }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
+ if(demo?.active&&compactLandscape.matches&&demo.motion.fitLandscape){
+   const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+   const fit=demo.motion.fitLandscape(cy,baseScale,barTop,overview.bottom)
+   baseScale=fit.scale
+   cy=fit.y
+ }
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
@@ -976,7 +990,7 @@ function camera(){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
  }
- motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,compactLandscape:compactLandscape.matches,rot})
+ motionScene?.guide?.draw(p=>project(p,view,scale,cx,H/2),scale,{overview,progress:motionScene.progress,muscles:items!==motionScene.bones,w:W,h:H,mobile:mobile.matches,compactLandscape:compactLandscape.matches,rot})
 }
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
@@ -1310,7 +1324,9 @@ function limit(){
    const extra=axis=>Math.max(0,z-1)*baseScale*.5*articleSize.reduce(
      (span,length,i)=>span+length*Math.abs(rot[axis+i]),0)
    const x=W*.34+extra(0),y=extra(3)
-   cam.dx=clamp(cam.dx,-x,x)
+   const left=motionScene&&compactLandscape.matches&&demo.motion.landscapePanMin
+     ?Math.max(-x,demo.motion.landscapePanMin(cx,baseScale,z)):-x
+   cam.dx=clamp(cam.dx,left,x)
    cam.dy=clamp(cam.dy,.25*H-cy-y,.61*H-cy+y)
  }else{
    // Keep the head reachable and let a vertical swipe reveal the feet,

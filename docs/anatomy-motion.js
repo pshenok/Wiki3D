@@ -128,6 +128,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     '<button aria-pressed="false" aria-label="Half speed" title="Play at half speed">0.5×</button>'+
     '<button aria-pressed="false" title="Repeat after the last step">Loop</button>'+
     '<button aria-label="End '+motion.name+' demonstration">'+icon('X')+'</button></div>'
+  box.dataset.motion=motion.name
   article.querySelector('.latin').after(box)
   const [play,back,step,autoPause,slow,loop,exit]=box.querySelectorAll('button'),note=box.querySelector('p')
   const count=box.querySelector('span[hidden]')
@@ -139,6 +140,22 @@ export function motionControls(article,icon,motion,change,initial=null){
     angle.className='motion-angle'
     angle.setAttribute('aria-hidden','true')
     slider.after(angle)
+  }
+  const latin=article.querySelector('.latin')
+  // Blood and food journeys visit multiple organs beyond their host article.
+  // Keep the article name with its own text, below the active lesson.
+  const title=article.querySelector('h2')
+  const lessonTitle=['digestion','circulation'].includes(motion.name)?document.createElement('h2'):null
+  const related=lessonTitle&&document.createElement('div')
+  if(lessonTitle){
+    related.className='source-article'
+    related.innerHTML=icon('BookOpen')+'Related article'
+    lessonTitle.tabIndex=-1
+    if(motion.name==='circulation'){
+      const prefix=document.createElement('span')
+      prefix.textContent='Follow '
+      lessonTitle.append(prefix,'blood')
+    }else lessonTitle.textContent=motion.label
   }
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
@@ -187,6 +204,18 @@ export function motionControls(article,icon,motion,change,initial=null){
       autoPause.setAttribute('aria-pressed','false')
       speed=1
       slow.setAttribute('aria-pressed','false')
+    }
+    if(lessonTitle&&active!==lessonTitle.isConnected){
+      latin.hidden=active&&latin.textContent===title.textContent
+      // Move only headings so the slider and buttons retain keyboard focus.
+      if(active){
+        box.before(lessonTitle)
+        box.after(related,title,latin)
+      }else{
+        lessonTitle.remove()
+        related.remove()
+        box.before(title,latin)
+      }
     }
     if(run)updateStop()
     play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')

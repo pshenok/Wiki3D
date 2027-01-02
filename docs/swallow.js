@@ -27,7 +27,7 @@ export function centre(y){
     +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])
   return [axis(0),y,axis(2)]
 }
-const squeezeOffset=.029
+export const squeezeOffset=.029
 export function wave(y,food,gradient){
   // The tube opens around the bite and narrows just behind it.
   const offset=y-food
@@ -148,6 +148,9 @@ export const swallowMotion={
 const entrance=centre(biteHeight(.93))
 function biteHeight(progress){return 1.454-.274*progress}
 // Track the same contraction as the wall mesh, including on reverse seeks.
+export function squeezeAtHeight(y){
+  return squeezeAt((biteHeight(0)-y)/(biteHeight(0)-biteHeight(1)))
+}
 export function squeezeAt(progress){
   const opacity=Math.max(0,Math.min(1,(progress-.09)/.05,(.72-progress)/.05))
   return {point:centre(biteHeight(progress)+squeezeOffset),opacity}
