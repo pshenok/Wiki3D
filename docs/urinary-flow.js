@@ -310,17 +310,23 @@ function waveGuide(guide){
   group.innerHTML='<path fill="#102338"/><path stroke="#f3bb85" stroke-width="3" fill="none"/>'+
     '<ellipse rx="5" ry="7" fill="#ffce53" stroke="white"/>'+
     '<path d="M-15 -4L-6 0L-15 4ZM15 -4L6 0L15 4Z" fill="#75fff2" stroke="#102030"/>'
+  const [inside,edges,drop,arrows]=group.children
   guide.append(group)
+  let drawn
   return (tag,progress,left,view)=>{
     const inset=progress>0&&progress<1&&ureterInset(tag,left,view)
-    group.setAttribute('display',inset?'inline':'none')
+    const display=inset?'inline':'none'
+    if(group.getAttribute('display')!==display)group.setAttribute('display',display)
     if(!inset)return
     const {x,y:cy,scale}=inset
+    const transform='translate('+x+' '+cy+') scale('+scale+')'
+    if(group.getAttribute('transform')!==transform)group.setAttribute('transform',transform)
+    // Rotation can move the cutaway while the contraction stays paused.
+    if(progress===drawn)return
+    drawn=progress
     const {wall,y,pinch,opacity}=ureterWave(progress)
     const right=wall.join('L'),other=wall.reverse().map(([u,v])=>[-u,v]).join('L')
-    group.setAttribute('transform','translate('+x+' '+cy+') scale('+scale+')')
     group.setAttribute('opacity',opacity)
-    const [inside,edges,drop,arrows]=group.children
     inside.setAttribute('d','M'+right+'L'+other+'Z')
     edges.setAttribute('d','M'+right+'M'+other)
     drop.setAttribute('cy',y)
