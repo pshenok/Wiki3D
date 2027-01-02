@@ -84,7 +84,17 @@ export function focusFoot(legs,close){
   }
 }
 
-// Orbit the forward foot itself so its claws stay in view when turned.
+// Each batch stores the positive-Z arm second. Keep its matching
+// finger materials while excluding the other arm from the close-up.
+export function focusHand(arms,close){
+  for(const {geometry:g} of arms.children){
+    const half=g.index.count/2
+    g.setDrawRange(close?half:0,close?half:Infinity)
+  }
+}
+
+// Keep the orbit centered on the claws during a close-up.
+export const handView={center:[-1.56,1.69,.736],yaw:-.56,pitch:-.52,zoom:1.82}
 export const footView={center:[-.31,.115,-.626],yaw:-Math.PI/2,pitch:.76,zoom:3.84}
 
 // Keep the camera still between answers whenever all three rings fit.
@@ -347,6 +357,7 @@ export function create(){
   // advance the jaw nor skip the first digit when the article opens.
   const times={arms:0,legs:0,jaws:0}
   function timeForView(t,from,to){
+    if(from==='arms')focusHand(arms,false)
     if(from==='legs')focusFoot(legs,false)
     const track=id=>digits[id]?id:'jaws'
     times[track(from)]=t
@@ -402,6 +413,36 @@ export function create(){
       abs(tip[2]-point.z)<abs(foot.order[best][2]-point.z)?i:best,0)
   }
   function articleDiagram(article,id,refresh,lookAt,orbitCenter){
+    if(id==='arms'){
+      const views=document.createElement('div')
+      views.className='bite-views'
+      views.innerHTML='<button>Both arms</button><button>Hand close-up</button>'
+      views.firstChild.onclick=()=>lookAt(view('arms'))
+      views.lastChild.onclick=()=>lookAt(handView)
+      const note=document.createElement('div')
+      note.className='bite-stage'
+      article.querySelector('.latin').after(views,note)
+      const captions=['How many claws on one hand? Press Step to count.',
+        '1 of 2 · Follow the bright finger to its curved claw.',
+        '2 of 2 · Each finger ends in a separate claw.']
+      let close
+      return (t,shown,playing)=>{
+        views.hidden=note.hidden=shown!=='arms'
+        if(views.hidden)return
+        const focused=orbitCenter()===handView.center
+        trunk.visible=legs.visible=jaws.visible=!focused
+        focusHand(arms,focused)
+        if(close!==focused){
+          close=focused
+          views.firstChild.setAttribute('aria-pressed',String(!close))
+          views.lastChild.setAttribute('aria-pressed',String(close))
+        }
+        const live=playing?'off':'polite'
+        if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+        const text=captions[digitStep(t)%captions.length]
+        if(note.textContent!==text)note.textContent=text
+      }
+    }
     if(id==='legs'){
       const views=document.createElement('div')
       views.className='bite-views'
@@ -573,6 +614,7 @@ export function create(){
       pointer.visible=toe>0
       if(toe)pointer.position.fromArray(order[toe-1])
     }
+    legs.visible=true
     jaws.visible=id!=='legs'
     trunk.visible=id!=='legs'
     arms.visible=id!=='legs'
