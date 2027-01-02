@@ -600,6 +600,12 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   #article h2[tabindex]:has(~ .lung-lobes){display:inline-block;font-size:23px;margin:2px 7px 2px 0}
   #article .latin:has(~ .lung-lobes){display:inline;font-size:14px}
 }
+/* Keep the answer beside the lobe controls. On short screens the
+   pressed buttons already identify the lung and the selected lobe. */
+@container breath-article (max-height:315px){
+  #article .lung-lobes:not([hidden]) ~ .lead{font-size:15px;line-height:1.28;margin-top:5px}
+  .lung-lobes span{display:none}
+}
 @container breath-article (max-height:300px){
   #article .eyebrow:has(~ .lung-lobes){display:none}
 }
@@ -639,14 +645,13 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
 }
 /* Keep the lobe buttons in reach without scrolling the lung title
    under the sticky toolbar. The group retains its accessible name. */
-@container breath-article (max-height:214px){
+@container breath-article (max-height:225px){
   #article .article-controls:has(~ .lung-lobes){padding-block:0}
   .paired-context:has(+ .lung-speed){padding:1px;margin-block:2px}
   .lung-lobes:not([hidden]){margin-block:2px}
-  .lung-lobes span{display:none}
 }
 /* Reserve the focus outline below the lower row on short phones. */
-@container breath-article (max-height:190px) and (min-width:275px){
+@container breath-article (max-height:225px) and (min-width:275px){
   #article h2[tabindex]:has(~ .lung-lobes){font-size:20px;margin-block:0}
   .breathing:has(~ .lung-lobes){margin-top:2px}
   .paired-context:has(+ .lung-speed) button,.lung-lobes button{min-height:40px}

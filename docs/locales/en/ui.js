@@ -34,11 +34,11 @@ export const ui = {
   spineRegion:'Spine region', allRegions:'All',
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   lobeClues:{
-    r:'Which of these three lobes has no match in the left lung?',
-    l:'The left lung has two lobes. Choose Right to find the third one.',
-    upper:'Both lungs have an upper lobe. On the left, a notch in this lobe makes room for the heart.',
-    middle:'Only the right lung has a middle lobe. Switch to Left to compare the two lungs.',
-    lower:'Both lungs have a lower lobe. Switch sides to see it highlighted in the other lung.'
+    r:'Which lobe is only in the right lung?',
+    l:'Choose Right. Which lobe appears?',
+    upper:'The heart fits in the left lung’s notch.',
+    middle:'Only the right lung has a middle lobe.',
+    lower:'Switch sides to compare lower lobes.'
   },
   lungSide:{l:'Left lung',r:'Right lung'}, lobe:'lobe',
   lobeLocation:{l:'lobe of the left lung',r:'lobe of the right lung'},
