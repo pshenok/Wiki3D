@@ -869,15 +869,15 @@ function syncLessonKeys(){
  if(lessonStep)model.setAttribute('aria-description',lessonBack?ui.stepKey+' '+ui.backKey:ui.stepKey)
  else model.removeAttribute('aria-description')
 }
-let articleSize,airflowBottom,toolEdge
+let articleSize,controlTop,toolEdge
 function size(){
  clearTimeout(settleTimer)
  settleTimer=0
  lastDraw=''
  W=space.clientWidth;H=space.clientHeight
- if(breath?.active||focus==='heart'){
+ if(breath?.active||focus==='heart'||demo?.active){
    const bounds=space.getBoundingClientRect()
-   if(breath?.active)airflowBottom=$('#bar').getBoundingClientRect().top-bounds.top
+   controlTop=$('#bar').getBoundingClientRect().top-bounds.top
    toolEdge=mobile.matches?0:$('.tools').getBoundingClientRect().right-bounds.left
  }
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
@@ -992,13 +992,17 @@ function size(){
  tagCache.clear()
  limit();request()
 }
+function motionTarget(zoom,rot){
+ // Reserve the marker radius and a small gap above the control bar.
+ return demo.motion.target?.(motionScene.point,zoom,rot,(controlTop-cy-18)/baseScale)??demo.motion.mid
+}
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
  const mid=focus?lobeCenter(frame,cam.zoom):[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
-   const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
+   const target=motionTarget(cam.zoom,rot)
    for(let i=0;i<3;i++)center[i]+=target[i]-mid[i]
  }
  // The canvas extends beyond the viewport when the model is off center.
@@ -1143,7 +1147,7 @@ function renderFrame(t,autoplay){
    view.articulating=demo?.playing&&motionScene?.progress<1&&
      !document.hidden&&!pop.open&&items.some(d=>d.dynamic)
    engine.draw(items,view,moving)
-   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H,airflowBottom,toolEdge)
+   drawAirflow(breath?.phase,breath?.branches,breath?.active&&breath.guided?p=>project(p,view,scale,cx,H/2):null,view.rot[8]>.9,W,H,controlTop,toolEdge)
    $('#poster').hidden=true
    // A playback frame cannot stand in for a still frame after motion stops.
    if(beat||view.articulating)lastDraw=''
@@ -1325,8 +1329,9 @@ function applyZoom(f,x,y){
  }
  // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
  if(x!==undefined&&motionScene&&demo.motion.target){
-   const target=z=>demo.motion.target(motionScene.point,z)
-   const [dx,dy]=project(target(cam.zoom),{rot:transform(cam.yaw,cam.pitch),center:target(old)},baseScale*cam.zoom,0,0)
+   const rot=transform(cam.yaw,cam.pitch)
+   const target=z=>motionTarget(z,rot)
+   const [dx,dy]=project(target(cam.zoom),{rot,center:target(old)},baseScale*cam.zoom,0,0)
    cam.dx+=dx
    cam.dy+=dy
  }

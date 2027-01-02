@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated,oxygenOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -477,10 +477,38 @@ for(const [x,y] of [[0,-210],[0,210],[-70,-70],[40,0],[320,240]]){
 assert.deepEqual(flowArrows([[0,0],[100,0]],[74,0]),[])
 assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
 assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
+// The hand stays above Guides even when the arm tilts toward the viewer.
+for(const [w,h,bar] of [[320,267,211],[390,350,294],[296,272,232]]){
+  const scale=circulation.scale(w,h,true),cy=h*.437
+  const hand=bloodPoint(1)
+  for(const yaw of [0,1.3,Math.PI/2,Math.PI,-1.3])for(const pitch of [-.7,0,.33,.66,1]){
+    const rot=transform(yaw,pitch)
+    for(const zoom of [.5,1,1.5,4]){
+      const target=p=>circulation.target(p,zoom,rot,(bar-cy-18)/scale)
+      const center=target(hand)
+      const [,y]=project(hand,{rot,center},scale*zoom,w/2,cy)
+      assert.ok(y<=bar-18+1e-6)
+      if(zoom===1)assert.deepEqual(center,target(bloodPoint(.4)))
+    }
+  }
+}
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
   [null,36,18,0,0,0,18,36])
+// CO₂ moves out of blood at the lung and into blood at the hand.
+// Rewinding either stop must restore the same phase.
+for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
+  const mid=(start+end)/2
+  const paused=carbonExchange(mid)
+  assert.equal(paused.outward,outward)
+  assert.ok(Math.abs(paused.phase-.5)<1e-10)
+  assert.equal(carbonExchange(start).phase,0)
+  assert.equal(carbonExchange(end).phase,1)
+  assert.deepEqual(carbonExchange(mid),paused)
+  assert.deepEqual(bloodPoint(start),bloodPoint(end))
+}
+for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
