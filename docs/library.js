@@ -349,6 +349,7 @@ export const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'�
 const humanTitles=new Set(topics.map(k=>fold(sections[k].title)).filter(title=>title.startsWith('human ')))
 const journeyTitles=new Set(routes.map(r=>fold(r.title)))
 // Keep decimal points and formula symbols while accepting pasted titles and questions.
+const locationQuestion=/^(?:where is|where are|wheres) (.+?)(?: located)?$/
 function searchTerm(raw){
   const phrase=fold(raw).replace(/[“”"«»?!]|\.(?= |$)/g,'').trim()
   if(!phrase)return raw.trim()
@@ -358,7 +359,7 @@ function searchTerm(raw){
   if(journeyTitles.has(title))return title
   const question=phrase.match(/^how (?:does|do) (.+) work$/)||
     phrase.match(/^(?:what is|what are|whats) (.+)$/)||
-    phrase.match(/^(?:where is|where are|wheres) (.+?)(?: located)?$/)
+    phrase.match(locationQuestion)
   const subject=question?question[1].replace(/^(?:a|an|the) /,''):phrase
   const part=subject.replace(/^(?:my|our|your) /,'')
   if(part!==subject){
@@ -413,6 +414,7 @@ function getIndex(){
 export function matches(raw,scope='',kind=''){
   const query=searchTerm(raw)
   const singular=singularTopic(query)
+  const locate=ui.lang==='en'&&locationQuestion.test(fold(raw))
   const personal=ui.lang==='en'&&/\b(?:my|our|your) /.test(fold(raw))
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
@@ -443,7 +445,7 @@ export function matches(raw,scope='',kind=''){
     }
     if(!a)rank++
     if(!buckets.has(rank))buckets.set(rank,[])
-    buckets.get(rank).push(row)
+    buckets.get(rank).push(locate&&k==='human'&&a?{...row,locate:true}:row)
   }
   return [].concat(...[...buckets.keys()].sort((a,b)=>b-a).map(key=>buckets.get(key)))
 }
@@ -548,13 +550,13 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
     if(input)$('#clearSearch').hidden=!input.value
     for(const b of pop.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
     pos=q&&items.length?0:-1
-    function renderRow({a,k,path,title,journey,motion,subject},i){
+    function renderRow({a,k,path,title,journey,motion,subject,locate},i){
       if(motion!==undefined)return '<button class="result'+(pos===i?' chosen':'')+'" data-motion="'+motion+'">'+
         '<span class="badge" style="--tint:'+sections[section].tint+'">'+cover(section)+'</span>'+
         '<span><b>'+title+'</b><small>3D animation · '+subject+'</small></span>'+icon('Play')+'</button>'
       const s=sections[k]
       if(journey)return '<a class="result'+(pos===i?' chosen':'')+'" href="'+stepURL(journey,progress(journey).at)+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+text.journeys+' · '+journey.steps.length+' '+ui.journeys.stops+'</small></span>'+icon('Journey')+'</a>'
-      return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
+      return '<a class="result'+(pos===i?' chosen':'')+'" href="'+target(path)+(locate?'@body':'')+'" data-path="'+path+'"><span class="badge" style="--tint:'+s.tint+'">'+cover(k)+'</span><span><b>'+title+'</b><small>'+(a?s.title+' · '+(locate?ui.context:a.subtitle||a.system):s.field+' · '+total(k))+'</small></span>'+(isSaved(path)?icon('BookmarkCheck'):a?'':icon('Box'))+'</a>'
     }
     list.innerHTML=items.slice(0,show).map(renderRow).join('')
     if(!items.length){
@@ -601,7 +603,7 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     if(!a){if(e.target.closest('a'))pop.close();return}
     const path=a.dataset.path
-    if(visit&&topic(path)===section&&database[path]){e.preventDefault();visit(path)}
+    if(visit&&topic(path)===section&&database[path]){e.preventDefault();visit(path,a.hash.endsWith('@body'))}
     else pop.close()
   }
   refresh()

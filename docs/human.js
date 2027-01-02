@@ -2240,7 +2240,8 @@ function select(key){
    if(!focus)returnState={cam:{...cam},layer,full}
    sex=referenceFor(key)??sex
    focus=key;cam=pose();layer=articleLayer(key)
-   inBody=false;full=false
+   // A location search uses the current reference and default side.
+   inBody=location.hash==='#'+key+'@body';full=false
    detailControls()
    const entry=lessonEntries.get(key)
    if(entry&&!article.classList.contains('guided')){

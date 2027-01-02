@@ -109,8 +109,14 @@ for(const [term,id] of [
   ['Where’s my stomach?','stomach'],['Where is the small intestine?','small'],
   ['Where are your ribs?','ribs'],['Where is my spine?','spine']
 ]){
-  for(const scope of ['','human'])assert.equal(matches(term,scope)[0]?.path,'human/'+id,term)
+  for(const scope of ['','human']){
+    const first=matches(term,scope)[0]
+    assert.equal(first?.path,'human/'+id,term)
+    assert.equal(first.locate,true)
+  }
 }
+assert.ok(!matches('Where are your ribs?').some(row=>row.k!=='human'&&row.locate))
+assert.ok(!matches('my heart')[0].locate)
 assert.equal(matches('kidney')[0]?.path,'kidney')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
