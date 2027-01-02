@@ -119,7 +119,16 @@ assert.deepEqual(motionMatches('ELBOW be',lessons).map(d=>d.motion),[1])
 assert.deepEqual(motionMatches('mouth movement',lessons).map(d=>d.motion),[0])
 assert.equal(motionMatches('3D animations',lessons).length,2)
 for(const query of ['','a','an','arm','jaw flexion'])assert.deepEqual(motionMatches(query,lessons),[])
-assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
+const firstBridgeEntry=new Map()
+for(const [index,[a,b]] of bridges.entries()){
+  const pair=[a,b].sort().join('|')
+  const firstEntry=firstBridgeEntry.get(pair)
+  const entry=index+1
+  if(firstEntry!==undefined){
+    assert.fail(`Duplicate cross-topic link: ${a} ↔ ${b} (entries ${firstEntry} and ${entry} in docs/topics.js)`)
+  }
+  firstBridgeEntry.set(pair,entry)
+}
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')
 
