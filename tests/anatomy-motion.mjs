@@ -231,10 +231,19 @@ demo.move(.4)
 assert.deepEqual(bite.vertices,pausedBite)
 assert.deepEqual(wall.vertices,pausedWall)
 
-const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
+const {elbowMotion,elbowScene,elbow,wrist,wristAt,wristTrail,visibleWristTrail,elbowSweepRatio,bendArc,musclePair,muscleLayout}=await import('../docs/elbow.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(elbowMotion.steps,p,1)),[.25,.5,.75,1,0])
 assert.deepEqual(elbowMotion.steps.map(({at})=>elbowMotion.measure(at)),['0°','52°','104°','52°','0°'])
 const point=(key,position)=>({key,vertices:new Float32Array([...position,0,1,0,1])})
+// Keep the straight arm clear of the controls without moving a tall view.
+for(const h of [165,193,234,380]){
+  const barTop=h-56,normal=elbowMotion.scale(300,h,true)
+  const {cy,scale}=elbowMotion.portraitFrame(.437*h,normal,barTop)
+  const mid=elbowMotion.mid[1]
+  assert.ok(cy-(meshes.humerus_l.max[1]-mid)*scale>=4)
+  assert.ok(cy+(mid-meshes.hand_l.min[1])*scale<=barTop-4)
+  if(h===380)assert.deepEqual([cy,scale],[.437*h,normal])
+}
 const upper=point('humerus',elbow),lower=point('forearm',wrist),hand=point('hands',[.28,.74,.08])
 const arm=elbowScene([upper,lower,hand])
 const distance=(a,b)=>Math.hypot(...[0,1,2].map(i=>a[i]-b[i]))
@@ -272,6 +281,20 @@ for(let i=0;i<=40;i++){
   assert.ok(distance(forearm,wristAt(.91*(1-Math.cos(2*Math.PI*t))))<1e-6)
   assert.ok(Math.abs(Math.hypot(...palm.slice(3,6))-1)<1e-6)
   if(i===20)assert.ok(forearm[1]>elbow[1]&&forearm[2]>wrist[2])
+}
+// Keep the wrist arrow in frame at high zoom, even on the return trip.
+for(const [w,h,mobile,landscape] of [[320,234,true,false],[390,361,true,false],[167,272,true,true],[804,724,false,false]]){
+  const scale=elbowMotion.scale(w,h,mobile)*3
+  const view={rot:transform(elbowMotion.yaw,0),center:elbow}
+  const x=w/2,y=h*.437
+  const sweep=Array.from({length:41},(_,i)=>project(wristTrail(i/80).at(-1),view,scale,x,y))
+  const ratio=elbowSweepRatio(sweep,x,y,w,h-56,mobile,landscape)
+  assert.ok(ratio>0&&ratio<1)
+  for(const t of [.25,.5,.75]){
+    const trail=wristTrail(t).map(p=>project(p,view,scale*ratio,x,y))
+    assert.ok(trail.every(([a,b])=>a>=(landscape?52:8)&&b>=8&&b<h-64))
+    assert.ok(Math.hypot(trail[0][0]-trail.at(-1)[0],trail[0][1]-trail.at(-1)[1])>18)
+  }
 }
 const guideBar={left:103,right:217,top:211}
 const visibleTrail=points=>visibleWristTrail(points,320,267,guideBar)
@@ -470,6 +493,18 @@ for(const [w,h,x] of [[320,234,195],[360,249,217]]){
   assert.ok(pair.cy+(pair.offset+22)*pair.size<h-56)
   assert.ok(pair.cx+43*pair.size<x-.415*scale)
   assert.equal(muscleLayout(x,h*.4,scale*2,layout),null)
+}
+// In the shortest portrait view both rows sit beside the bottom controls.
+// Reserve the width of the three-digit angle in the reverse profile.
+for(const [h,x,side,w=320] of [[165,175,1,300],[166,125,-1,300],[184,187,1],[193,189,1],[193,130,-1],[212,192,1],[212,127,-1],[234,124,-1]]){
+  const layout={w,h,mobile:true,split:false,rot:transform(side*elbowMotion.yaw,0)}
+  const scale=elbowMotion.scale(w,h,true)
+  const pair=muscleLayout(x,h*.4,scale,layout)
+  assert.ok(pair&&pair.cy-(pair.offset+17)*pair.size-15>48)
+  assert.ok(pair.cy+(pair.offset+23)*pair.size<h)
+  assert.ok(pair.cx-43*pair.size>=6)
+  assert.ok(pair.cx+43*pair.size<x-(side>0?.415*scale:60))
+  assert.equal(muscleLayout(105,h*.4,scale,layout),null)
 }
 // Landscape phones place the zoom toolbar on the left.
 for(const [w,x] of [[250,166],[333,208],[374,229]]){

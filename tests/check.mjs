@@ -2357,6 +2357,26 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         // Six source triangles in the left foot have no orientation.
         assert.equal(degenerate,name==='foot_l'?6:0,name)
+        // Check the entire hand sweep against the left zoom controls
+        // in the 167 px viewer on a 321 × 320 landscape phone.
+        if(name==='hand_l'&&create===elbowScene){
+          const {elbowMotion}=await import('../docs/elbow.js')
+          const {scale,shift}=elbowMotion.landscapeFrame(167,272,45)
+          const r=transform(elbowMotion.yaw,0)
+          const [cx,,cz]=elbowMotion.mid
+          const v=bone.vertices
+          for(let step=0;step<=50;step++){
+            scene.move(step/100)
+            let left=Infinity,right=-Infinity
+            for(let j=0;j<v.length;j+=7){
+              const x=167/2+shift+scale*((v[j]-cx)*r[0]+(v[j+2]-cz)*r[2])
+              left=Math.min(left,x)
+              right=Math.max(right,x)
+            }
+            assert.ok(left>=50&&right<=162,'hand clearance at '+step+'%')
+          }
+          assert.equal(elbowMotion.landscapeFrame(203,272,45).shift,0)
+        }
         for(const t of [.25,.5,.75,0]){
           scene.move(t)
           for(let j=vertices.length;j<rest.length;j+=7){
