@@ -209,7 +209,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   marker.className='beat-arrow'
   marker.hidden=true
   marker.setAttribute('aria-hidden','true')
-  marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+  // A crisp rim keeps the white tip visible over bright vessel highlights.
+  const arrowPath='M3 12H21M14 5L21 12L14 19'
+  marker.innerHTML=`<svg viewBox="0 0 24 24"><path d="${arrowPath}" stroke="#07121f" stroke-width="5.5"/><path d="${arrowPath}"/></svg>`
   const label=document.createElementNS('http://www.w3.org/2000/svg','svg')
   label.classList.add('beat-label')
   label.setAttribute('aria-hidden','true')
