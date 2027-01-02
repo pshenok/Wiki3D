@@ -166,7 +166,11 @@ function openPart(key,push=true,state={}){
   // Save the view at departure so Back restores the chosen region or
   // paused demonstration. Leave modified clicks and new tabs alone.
   const lesson=article.querySelector('.lesson-link')
-  if(lesson)lesson.onclick=event=>{
+  // A direct article URL renders before the anatomy module adds its
+  // lesson link. Delegate so the first visit also saves the comparison.
+  article.onclick=event=>{
+    const lesson=event.target.closest('a.lesson-link')
+    if(!lesson)return
     if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
     const hash='#'+encodeURIComponent(key)+currentStudy().extra
     // Remember where a tapped link sat in the article. The controls
