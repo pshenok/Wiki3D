@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {create as humanEye} from '../docs/eye/index.js'
+import {create as humanEye,seekSignal,signalPercent} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -127,11 +127,158 @@ for(const s of [-1,1]){
   assert.deepEqual(crystal.scale,originalScale)
   model.update(near,'lens')
   assert.ok(fibers.some(f=>!f.visible))
-  model.update(5*model.interval)
+  // Both exposed cuts must meet each bundle all the way around its rim.
+  const bundles=model.targets.nerve.children.filter(m=>m.geometry?.type==='TubeGeometry')
+  assert.ok(bundles.length>1)
+  for(const bundle of bundles){
+    const {radialSegments:n,tubularSegments:length}=bundle.geometry.parameters
+    assert.equal(bundle.children.length,2)
+    bundle.children.forEach(({geometry},end)=>{
+      const {color,position}=geometry.attributes
+      assert.equal(color.count,position.count)
+      assert.ok(color.array.every(v=>v>0&&v<=1))
+      const reds=Array.from({length:color.count},(_,i)=>color.getX(i))
+      assert.ok(Math.max(...reds)-Math.min(...reds)>.2)
+      const points=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i))
+      const rim=Array.from({length:n},(_,i)=>new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i))
+      for(const edge of rim)assert.ok(points.some(point=>point.equals(edge)))
+      // Every peripheral cut must clear the core, even on the inside of the bend.
+      if(bundle!==bundles[0]){
+        const core=bundles[0].geometry.parameters.path
+        const center=core.getPoint(end),outward=core.getTangent(end).multiplyScalar(end?1:-1)
+        for(const point of rim)assert.ok(point.clone().sub(center).dot(outward)>.001)
+      }
+      const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()/2
+      const expected=rim.slice(2).reduce((area,p,i)=>area+triangleArea(rim[0],rim[i+1],p),0)
+      const index=geometry.index.array
+      let area=0
+      for(let i=0;i<index.length;i+=3)area+=triangleArea(points[index[i]],points[index[i+1]],points[index[i+2]])
+      assert.ok(Math.abs(area-expected)<1e-6)
+      assert.ok(index.length/3<400)
+    })
+  }
+  const signal=model.targets.nerve.getObjectByName('optic signal')
+  assert.ok(model.stepInArticle('nerve')&&!model.stepInArticle('retina'))
+  for(const id of ['','nerve']){
+    let lastX=0
+    for(let frame=0;frame<300;frame++){
+      const t=((id?0:4)+frame/100)*model.interval
+      model.update(t,id)
+      // Keep the close-up legible and leave room to rotate the bundle.
+      if(id && frame%25===0){
+        const {center,span}=model.view(id)
+        const target=new Vector3(...center)
+        model.root.updateMatrixWorld(true)
+        let radius=0
+        model.targets.nerve.traverseVisible(mesh=>{
+          if(!mesh.isMesh)return
+          const {position}=mesh.geometry.attributes
+          for(let i=0;i<position.count;i++){
+            vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+            radius=Math.max(radius,vertex.distanceTo(target))
+          }
+        })
+        assert.ok(radius>span*.44&&radius<span*.47)
+      }
+      assert.equal(signal.visible,!!id||frame>=45)
+      assert.equal(beam.visible,!id&&frame<100)
+      if(!signal.visible)continue
+      const {x,y,z}=signal.position
+      const u=(x-2.08)/1.7
+      assert.ok(x>=lastX&&u>0&&u<1)
+      lastX=x
+      close(y,-.47-.62*u+.106*Math.sin(Math.PI*u))
+      close(z,-.39-.21*u)
+      const axis=new Vector3(1,0,0).applyQuaternion(signal.quaternion)
+      const tangent=new Vector3(1.7,-.62+.106*Math.PI*Math.cos(Math.PI*u),-.21)
+      close(axis.dot(tangent.normalize()),1)
+    }
+    close(lastX,2.08+1.7*.93)
+  }
+  // The label sits below the nerve on narrow phones. Keep its reserved
+  // margin clear of the moving ring in the opening camera projection.
+  const {anchor,labelClearance}=model.targets.nerve.userData
+  const {yaw,pitch}=model.view('')
+  const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
+  const pin=new Vector3(...anchor).dot(up)
+  const ringVertex=new Vector3()
+  for(const step of [4.46,5,5.5,5.75,6]){
+    model.update(step*model.interval)
+    model.root.updateMatrixWorld(true)
+    for(const band of signal.children){
+      const positions=band.geometry.attributes.position
+      for(let i=0;i<positions.count;i++){
+        ringVertex.fromBufferAttribute(positions,i).applyMatrix4(band.matrixWorld)
+        assert.ok(Math.abs(ringVertex.dot(up)-pin)<labelClearance)
+      }
+    }
+  }
+  for(let percent=0;percent<=100;percent++){
+    const t=seekSignal(percent)
+    assert.equal(signalPercent(t),percent)
+    assert.equal(signalPercent(t+3*model.interval),percent)
+    if(percent)assert.ok(t>seekSignal(percent-1))
+    if(percent%50===0)close(t,percent/50*model.interval)
+    model.update(t,'nerve')
+    const point=signal.position.clone()
+    model.update(model.timeForView(t,'nerve',''))
+    close(signal.position.distanceTo(point),0)
+  }
+  // The ring settles before a reading stop and accelerates out of it.
+  // Do not announce the next caption while it is still approaching.
+  for(const stage of [0,1]){
+    const x=u=>{
+      model.update((stage+.45+.55*u)*model.interval,'nerve')
+      return signal.position.x
+    }
+    const middle=x(.51)-x(.50)
+    assert.ok(middle>0)
+    assert.ok(x(.01)-x(0)<middle*.05)
+    assert.ok(x(1)-x(.99)<middle*.05)
+    assert.equal(signalPercent((stage+.999)*model.interval),stage*50+49)
+    assert.equal(signalPercent((stage+1)*model.interval),stage*50+50)
+  }
+  // A paused signal must stay on the same nerve fibers when zooming in.
+  for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){
+    const t=(7*cycle+step)*model.interval
+    model.update(t)
+    const position=signal.position.clone()
+    const local=model.timeForView(t,'','nerve')
+    close(local,(step-4)*model.interval)
+    model.update(local,'nerve')
+    if(step>4)close(signal.position.distanceTo(position),0)
+    close(model.timeForView(local+cycle*3*model.interval,'nerve',''),step*model.interval)
+  }
+  close(model.timeForView(2*model.interval,'','nerve'),0)
+  // Pausing at the cornea must not open a flat lens marked Up close.
+  const lensStart=model.timeForView(model.interval,'','lens')
+  close(lensStart,0)
+  close(model.nextStep(lensStart,'lens'),near)
+  // A comparison can be paused halfway through its response. Keep the
+  // two settings independent of each other and of the optic nerve clock.
+  const savedSignal=5.75*model.interval
+  const rounding=1.5*model.interval
+  close(model.timeForView(rounding,'lens',''),model.interval)
+  const irisStart=model.timeForView(savedSignal,'','iris')
+  close(irisStart,0)
+  model.update(irisStart,'iris')
+  close(radius(),narrow)
+  close(model.timeForView(dim,'iris','lens'),rounding)
+  close(model.timeForView(rounding,'lens','nerve'),1.75*model.interval)
+  close(model.timeForView(1.75*model.interval,'nerve','iris'),dim)
+  close(model.timeForView(0,'iris',''),savedSignal)
+  close(model.timeForView(3*model.interval,'','iris'),0)
+  close(model.timeForView(0,'iris',''),3*model.interval)
+  model.update(5*model.interval,'retina')
+  assert.ok(!signal.visible&&!beam.visible)
+  model.update(7*model.interval)
+  assert.ok(!signal.visible)
   assert.deepEqual(crystal.scale,originalScale)
   assert.ok(fibers.every(f=>f.visible))
   assert.equal(beam.visible,true)
-  assert.equal(model.status(5*model.interval),0)
+  assert.equal(model.status(5*model.interval),5)
+  assert.equal(model.status(6*model.interval),6)
+  assert.equal(model.status(7*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {

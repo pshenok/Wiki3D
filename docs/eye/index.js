@@ -1,4 +1,5 @@
 import * as T from '../lib/three.module.min.js'
+import {onSeekLimit} from '../lesson-slider.js'
 
 // Anatomical cutaway. The visual axis follows +X, with the front of the
 // eye on the left. The exposed meridian is a plane through z = 0.
@@ -39,7 +40,39 @@ function surface(g,nu,nv,at,color,opt){
 // The three rays arrive together even though their lengths differ.
 const interval=1.6
 const progress=t=>t/interval+1e-9
-const status=t=>Math.floor(progress(t))%5
+const status=t=>Math.floor(progress(t))%7
+const nerveStage=t=>Math.floor(progress(t))%3
+
+// Skip the reading holds when dragging. The three Step positions sit
+// at the start, midpoint and end of the lesson slider.
+const travel=t=>Math.max(0,(progress(t)%1-.45)/.55)
+// Ease the signal into and out of each reading hold. The light rays
+// keep their own timing. Reserve 50 and 100 for the new captions.
+const transmitting=t=>status(t)>4||status(t)===4&&travel(t)>0
+const signalTravel=t=>(1-cos(PI*travel(t)))/2
+export function signalPercent(t){
+  const stage=nerveStage(t)
+  return stage===2?100:50*stage+Math.min(49,Math.round(50*signalTravel(t)))
+}
+export function seekSignal(percent){
+  const step=percent/50
+  if(Number.isInteger(step))return step*interval
+  const start=Math.floor(step)
+  // Invert the playback curve so dragging still positions the ring
+  // directly and resuming from a paused comparison never jumps.
+  const u=Math.acos(1-2*(step-start))/PI
+  return (start+.45+.55*u)*interval
+}
+
+// The isolated nerve repeats only the last three stops. Preserve the
+// fraction between stops when switching views during playback.
+function signalTime(t,from,to){
+  if(from==='nerve'&&to==='nerve')return t
+  const fraction=Math.max(0,t/interval-Math.floor(progress(t)))
+  if(from==='nerve')return (4+nerveStage(t)+fraction)*interval
+  if(to==='nerve')return Math.max(0,status(t)-4+fraction)*interval
+  return t
+}
 
 // Alternate a still comparison with a gradual response to the new setting.
 function comparisonPhase(t){
@@ -98,6 +131,41 @@ const comparisons={
   }
 }
 function articleDiagram(article,id,refresh){
+  if(id==='nerve'){
+    const label=article.querySelector('.latin')
+    const captions=['A signal leaves the retina','It travels along nerve fibers','It heads toward the brain']
+    const panel=document.createElement('label')
+    panel.className='eye-comparison signal-control'
+    // Mark the same three stops reached by Step, including the pause
+    // inside the bundle. Percentages describe the lesson, not distance.
+    const stops=captions.map((_,i)=>signalPercent(i*interval))
+    panel.innerHTML='Retina<input type="range" min="0" max="100" list="optic-stops" aria-label="Optic nerve lesson progress">To brain'+
+      '<datalist id="optic-stops">'+stops.map(value=>'<option value="'+value+'"></option>').join('')+'</datalist>'
+    label.after(panel)
+    const slider=panel.querySelector('input')
+    let currentTime=0
+    slider.onpointerdown=()=>refresh(true,currentTime)
+    slider.oninput=()=>refresh(true,seekSignal(slider.valueAsNumber))
+    onSeekLimit(slider,slider.onpointerdown)
+    // A blur refresh would replace the Play button contents between
+    // pointerdown and click. Restore live captions on the next draw.
+    return (time,shown,playing)=>{
+      currentTime=time
+      if(panel.hidden!==!shown)panel.hidden=!shown
+      panel.toggleAttribute('data-transmitting',!shown&&transmitting(time))
+      if(!shown)return
+      const text=captions[nerveStage(time)]
+      const percent=signalPercent(time)
+      if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
+      const stop=stops.indexOf(percent)
+      const step=stop<0?'':'Step '+(stop+1)+' of '+stops.length+'. '
+      const description=percent+'%. '+step+text
+      if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
+      const live=playing||document.activeElement===slider?'off':'polite'
+      if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
+      if(label.textContent!==text)label.textContent=text
+    }
+  }
   const choice=comparisons[id]
   if(!choice)return
   const panel=document.createElement('div')
@@ -112,9 +180,20 @@ function articleDiagram(article,id,refresh){
     group.append(button)
     return button
   })
+  group.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const target=['ArrowLeft','Home'].includes(e.key)?buttons[0]:
+      ['ArrowRight','End'].includes(e.key)?buttons[1]:null
+    if(!target)return
+    e.preventDefault()
+    target.focus()
+    target.click()
+  }
   article.querySelector('.latin').after(panel)
   let previous
-  return (time,shown)=>{
+  return (time,shown,playing)=>{
+    const live=playing?'off':'polite'
+    if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
     const hidden=!shown
     if(panel.hidden!==hidden)panel.hidden=hidden
     const {index}=comparisonPhase(time)
@@ -126,6 +205,22 @@ function articleDiagram(article,id,refresh){
 }
 
 export function create(){
+  // The iris and lens each have a separate experiment. Changing light
+  // or focus should not rewind a signal already on its way to the brain.
+  const comparisonTimes=new Map()
+  let pathTime=0
+  function timeForView(t,from,to){
+    if(comparisons[from]){
+      comparisonTimes.set(from,t)
+      t=pathTime
+    }
+    t=signalTime(t,from,to)
+    if(!comparisons[to])return t
+    pathTime=t
+    // A ray stop may coincide with the first frame of a transition.
+    // Start each new experiment with its first setting fully applied.
+    return comparisonTimes.get(to)??0
+  }
   const root=new T.Group(),targets={}
   function part(name,anchor){
     const g=targets[name]=new T.Group()
@@ -189,15 +284,123 @@ export function create(){
       if(i<4)vessel(u=>fork(.5+.39*u,-spread*.53*u),8,.012,hue)
     }
   }
-  const cap=ellipsoid(nerve,[2.08,-.47,-.39],[.13,.235,.235],0xffd9a4)
+  // Reserve space around the pin for the ring at the far end of the
+  // bundle. A constant screen margin covers only the center of the nerve.
+  nerve.userData.labelClearance=.86
   const cord=t=>[2.08+1.70*t,-.47-.62*t+.106*sin(PI*t),-.39-.21*t]
-  tube(nerve,series(16,cord),.324,0xe39c54,28)
+  function cordAxis(t){
+    return new T.Vector3(1.70,-.62+.106*PI*cos(PI*t),-.21).normalize()
+  }
+  // Close each cut with the tube's own rim so that rotating the nerve
+  // reveals solid bundles even at the steeper, brain-facing end.
+  const centers=series(18,i=>{
+    const angle=2.4*i*18,r=.86*Math.sqrt(i)
+    return [r*cos(angle),r*sin(angle)]
+  })
+  function nerveCap(body,center,rim,offset,sides,cutColor,core){
+    const boundary=Array.from({length:sides},(_,i)=>new T.Vector3().fromBufferAttribute(rim,offset+i))
+    const points=[],indices=[],colors=[],tint=new T.Color(cutColor)
+    function vertex(point,k){
+      colors.push(tint.r*k,tint.g*k,tint.b*k)
+      return points.push(point)-1
+    }
+    function fillCell(site,polygon){
+      const hub=vertex(site,1)
+      for(const point of polygon){
+        vertex(point,core?.51:.45)
+        vertex(point.clone().lerp(site,core?.18:.5),core?.93:.99)
+      }
+      for(let i=0;i<polygon.length;i++){
+        const a=hub+1+i*2,b=hub+1+(i+1)%polygon.length*2
+        indices.push(hub,a+1,b+1,a+1,a,b,b+1,a+1,b)
+      }
+    }
+    if(!core)fillCell(center,boundary)
+    else{
+      // Schematic bundles separated by fine partitions, not an axon count.
+      // https://morancore.utah.edu/section-04-ophthalmic-pathology/optic-nerve/
+      const u=boundary[0].clone().sub(center),v=boundary[sides/4].clone().sub(center)
+      const sites=centers.map(([x,y])=>center.clone().addScaledVector(u,x).addScaledVector(v,y))
+      for(const site of sites){
+        let polygon=boundary
+        // Clip to each perpendicular bisector. Squared distance differences
+        // vary linearly along an edge, so adjacent cells share a straight cut.
+        for(const other of sites){
+          if(other===site)continue
+          const difference=p=>p.distanceToSquared(site)-p.distanceToSquared(other)
+          const clipped=[]
+          let a=polygon.at(-1),da=difference(a)
+          for(const b of polygon){
+            const db=difference(b)
+            if((da<0)!==(db<0))clipped.push(a.clone().lerp(b,da/(da-db)))
+            if(db<0)clipped.push(b)
+            a=b
+            da=db
+          }
+          polygon=clipped
+        }
+        fillCell(site,polygon)
+      }
+    }
+    const face=new T.BufferGeometry().setFromPoints(points)
+    face.setIndex(indices)
+    face.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    face.computeVertexNormals()
+    const cap=add(body,face,0xffffff,{roughness:.7,vertexColors:true})
+    cap.material.userData.literalRGB=true
+  }
+  function bundle(path,radius,color,sides,cutColor,core=false){
+    const curve=new T.CatmullRomCurve3(path.map(pt))
+    const geometry=new T.TubeGeometry(curve,20,radius,sides)
+    const body=add(nerve,geometry,color,{roughness:.66})
+    for(const end of [0,1]){
+      const offset=end*geometry.parameters.tubularSegments*(sides+1)
+      const rim=geometry.attributes.position
+      const center=curve.getPoint(end)
+      nerveCap(body,center,rim,offset,sides,cutColor,core)
+    }
+  }
+  // Recess the core slightly at both ends. Coplanar caps otherwise
+  // obscure half of the outer bundles as the view rotates.
+  bundle(series(16,t=>cord(.005+.99*t)),.308,0xb07845,32,0xeec788,true)
   for(let j=0;j<13;j++){
     const a=j*2*PI/13
-    tube(nerve,series(13,t=>{const [x,y,z]=cord(t);return [x,y+.264*cos(a),z+.264*sin(a)]}),.075,j%2?0xffdf87:0xffc965,16)
+    const path=series(16,t=>{
+      const axis=cordAxis(t)
+      const up=new T.Vector3().crossVectors(new T.Vector3(0,0,1),axis).normalize()
+      const across=new T.Vector3().crossVectors(axis,up)
+      return pt(cord(t)).addScaledVector(up,.273*cos(a)).addScaledVector(across,.273*sin(a)).toArray()
+    })
+    bundle(path,.064,j%2?0xe7b86d:0xcd904c,10,0xffdfaa)
   }
-  const tip=ellipsoid(nerve,cord(1),[.057,.31,.316],0xffeba9)
-  tip.rotation.z=-.48
+
+  // A ring marks the signal's position across the bundle. Its plane
+  // follows the local direction of the cord, even when viewed from behind.
+  const signal=new T.Group()
+  signal.name='optic signal'
+  nerve.add(signal)
+  const band=(x,r,color,intensity)=>{
+    const mesh=add(signal,new T.TorusGeometry(.419,r,10,40),color,
+      {emissive:color,emissiveIntensity:intensity})
+    mesh.rotation.y=PI/2
+    mesh.position.x=x
+  }
+  band(-.071,.039,0x003451,.2)
+  band(.071,.039,0x003451,.2)
+  band(0,.064,0x26ffea,.83)
+  function traceSignal(t,id){
+    const close=id==='nerve'
+    const stage=close?nerveStage(t):status(t)-4
+    const u=signalTravel(t)
+    signal.visible=close||(!id&&transmitting(t))
+    if(!signal.visible)return
+    // Keep the first whole-eye stop between the sclera and the label pin.
+    const start=.085,middle=.37
+    const at=stage===0?start+(middle-start)*u:stage===1?middle+(.93-middle)*u:.93
+    signal.position.set(...cord(at))
+    signal.rotation.z=Math.atan2(-.62+.106*PI*cos(PI*at),Math.hypot(1.70,.21))
+    signal.rotation.y=Math.atan2(.21,1.70)
+  }
 
   // Keep the aperture fixed in the cutaway so all three rays clear it.
   // Only the isolated iris changes shape in response to light.
@@ -328,7 +531,7 @@ export function create(){
   }
   const frame={
     lens:[-1.52,0,0,3.85,-.2],cornea:[-2.39,0,0,3.85,-.85],
-    iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.96,-.14],
+    iris:[-1.94,0,0,3.65,-1.48],nerve:[2.96,-.72,-.45,2.28,-.14],
     retina:[.18,0,-.64,5.5,-.38],sclera:[.22,0,-.45,6.3,-.32]
   }
   function update(t=0,id=''){
@@ -336,21 +539,21 @@ export function create(){
     const amount=comparisons[id]?comparisonPhase(t).amount:0
     resizePupil(id==='iris'?-.14+.53*amount:0)
     accommodate(id==='lens'?amount:0,id==='lens')
-    cap.visible=id==='nerve'
-    beams.visible=!id
+    traceSignal(t,id)
+    beams.visible=!id&&status(t)<=4
     for(const mesh of fullIris)mesh.visible=!!id
     for(const mesh of cutIris)mesh.visible=!id
     crystal.visible=!!id
     halfLens.visible=!id
-    const phase=status(t)
-    const u=Math.max(0,(progress(t)%1-.45)/.55)
+    const phase=Math.min(status(t),4)
+    const u=travel(t)
     for(const {pulse,curve,stops} of flashes){
       const start=stops[phase],end=stops[phase+1]??start
       pulse.position.copy(curve.getPoint(start+u*(end-start)))
     }
     crystal.material.opacity=id?.87:.74
     glass.material.opacity=id?.64:.24
-    root.rotation.y=id&&!comparisons[id]?.033*sin(.39*t):0
+    root.rotation.y=id&&id!=='nerve'&&!comparisons[id]?.033*sin(.39*t):0
   }
   function view(id,aspect=1){
     const [x,y,z,span,yaw]=frame[id]||[.06,0,-.10,8.53/Math.min(1.23,Math.max(1,aspect)),-.085]
@@ -360,6 +563,6 @@ export function create(){
   function nextStep(t,id){
     if(comparisons[id])return (Math.floor(progress(t)/2)+1)*2*interval
   }
-  return {root,targets,view,update,interval,status,nextStep,articleDiagram,
-    statusInWhole:true,stepInArticle:id=>!!comparisons[id]}
+  return {root,targets,view,update,interval,status,nextStep,articleDiagram,timeForView,
+    statusInWhole:true,stepInArticle:id=>id==='nerve'||!!comparisons[id]}
 }

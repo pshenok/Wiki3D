@@ -191,6 +191,50 @@ h1{max-width:6.4em;text-wrap:balance}
 .gas-study button:first-child[aria-pressed=true]{background:#39d9e2}
 .gas-study button:nth-child(2)[aria-pressed=true]{background:#ffb94d}
 .gas-study span{display:block;min-height:3em}
+.signal-control{display:flex;align-items:center;gap:8px;font-size:14px;color:#bceef2;margin-top:6px}
+.signal-control input{appearance:auto;flex:1;min-width:0;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+/* Put the endpoints above the track when the article sits beside the eye.
+   Keep the track in place as the signal caption changes. */
+#article:has(.signal-control:not([hidden])){container:signal-article / inline-size}
+@container signal-article (max-width:260px){
+  #article .latin:has(+ .signal-control){font-size:14px}
+  .signal-control{display:grid;grid-template-columns:1fr auto;gap:0}
+  .signal-control input{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+}
+/* Allow two caption lines without moving the track under a finger. */
+@container signal-article (max-width:180px){
+  #article .latin:has(+ .signal-control){min-height:2lh}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
+}
+@media(orientation:landscape) and (max-width:420px){
+  .reading #article:has(.signal-control:not([hidden])){padding-inline:8px}
+}
+/* Give the eye experiments the full height between the playback and zoom
+   controls. Reserve a strip above the whole eye for the locator caption. */
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
+  #stage.scene.reading:has(.eye-comparison) #space{top:18px;bottom:calc(var(--sheet) + 6px);left:60px;right:48px}
+  #stage.scene.reading:has(.eye-comparison[hidden]) #space{top:42px}
+  .reading:has(.eye-comparison) #home{left:6px;top:5px;padding-inline:8px}
+  .reading:has(.eye-comparison) #home .icon{display:none}
+  .reading:has(.eye-comparison) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 7px)}
+  .reading:has(.eye-comparison) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
+}
+/* Split the landscape playback bar into two full touch targets. */
+@media(orientation:landscape) and (max-width:760px) and (max-height:510px){
+  .reading:has(.eye-comparison) #bar button{flex:1;padding:0;font-size:14px;height:clamp(32px,14vh,44px)}
+  .reading:has(.eye-comparison) #bar button .icon{display:block}
+}
+/* Keep the leader, but let the moving cyan band cross the nerve
+   without passing behind the gold locator ring. */
+.reading:has(.signal-control[data-transmitting]) .locator :is(circle,use){display:none}
+/* Keep the explanation in view when comparing two eye settings. */
+@media(orientation:portrait) and (max-height:600px){
+  #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .eye-comparison){display:none}
+  #article:has(.eye-comparison) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin:has(+ .eye-comparison){font-size:14px}
+  #article .eye-comparison>div{margin-top:6px}
+}
 @media(max-height:690px) and (max-width:760px){
  .scene #info{top:40px}
  header .brand{height:45px}
