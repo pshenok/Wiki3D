@@ -173,6 +173,11 @@ h1{max-width:6.4em;text-wrap:balance}
   .reading:has(.eye-comparison) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 7px)}
   .reading:has(.eye-comparison) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
 }
+/* Split the landscape playback bar into two full touch targets. */
+@media(orientation:landscape) and (max-width:760px) and (max-height:510px){
+  .reading:has(.eye-comparison) #bar button{flex:1;padding:0;font-size:14px;height:clamp(32px,14vh,44px)}
+  .reading:has(.eye-comparison) #bar button .icon{display:block}
+}
 /* Keep the leader, but let the moving cyan band cross the nerve
    without passing behind the gold locator ring. */
 .reading:has(.signal-control[data-transmitting]) .locator :is(circle,use){display:none}
