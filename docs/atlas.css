@@ -361,6 +361,17 @@ h1{max-width:6.4em;text-wrap:balance}
  :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }
 
+/* Keep both canal levels visible. The vertical zoom rail covers the
+   lower pool on portrait phones, especially at the filling stop. */
+@media(orientation:portrait) and (min-width:300px) and (max-width:760px) and (min-height:501px){
+  [data-section=lockchamber] .scene.reading .tools{top:5px}
+  [data-section=lockchamber] .scene.reading .stack{flex-direction:row}
+  [data-section=lockchamber] .scene.reading .stack hr{display:none}
+  [data-section=lockchamber] .scene.reading #home{top:6px}
+  [data-section=lockchamber] .scene.reading #space{top:46px;bottom:calc(var(--sheet) + 52px)}
+  [data-section=lockchamber] .scene.reading #bar{bottom:calc(var(--sheet) + 5px)}
+}
+
 /* Put playback above the canal on short phones. Keep Step in place
    as Play changes to Pause and leave the bypass visible below the boat. */
 @media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:500px){
