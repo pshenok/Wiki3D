@@ -472,7 +472,9 @@ function arrow(space){
  marker.className='airflow'
  marker.setAttribute('aria-hidden','true')
  marker.hidden=true
- marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+ // Keep the arrowhead distinct where it crosses the pale airway wall.
+ const arrowPath='M3 12H21M14 5L21 12L14 19'
+ marker.innerHTML=`<svg viewBox="0 0 24 24"><path d="${arrowPath}" stroke="#07121f" stroke-width="5.5"/><path d="${arrowPath}"/></svg>`
  space.append(marker)
  return function drawArrow(point,obstacles,width){
    marker.hidden=!point
