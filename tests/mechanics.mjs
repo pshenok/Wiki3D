@@ -274,6 +274,84 @@ await check('pulley', ({ moving, rope, load }, close, delta) => {
   return lift
 })
 
+// Check the experiment against the actual grip and crate, in both
+// directions. The close-up camera must stay still to show displacement.
+{
+  const {create,pullAt,pullTime}=await import('../docs/pulley/index.js')
+  const pulley=create()
+  const {rope,load}=pulley.targets
+  const start=load.position.y,grip=rope.userData.anchor[1]
+  const views=['load','moving','rope'].map(id=>pulley.view(id))
+  // Project the cargo and grip in Load and the full assembly in Rope.
+  // Both must stay clear of the frame while the slider moves.
+  const handle=rope.children.find(child=>child.isGroup)
+  function checkFrame(object,{center,span,yaw,pitch},aspect=1){
+    const origin=new Vector3(...center)
+    const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw))
+    const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
+    const {min,max}=new Box3().setFromObject(object)
+    for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+      const corner=new Vector3(x,y,z).sub(origin)
+      assert.ok(Math.abs(corner.dot(right))<span*.48)
+      assert.ok(Math.abs(corner.dot(up))<span*.48/aspect)
+    }
+  }
+  pulley.update(pullTime(4))
+  const unit=(grip-rope.userData.anchor[1])/4
+  assert.ok(unit>0)
+  for(let i=0;i<=20;i++){
+    const pull=i/5,t=pullTime(pull)
+    pulley.update(t)
+    checkFrame(handle,views[0])
+    checkFrame(load,views[0])
+    for(const aspect of [.55,.8,1])checkFrame(pulley.root,pulley.view('rope',aspect),aspect)
+    assert.ok(Math.abs(pullAt(t)-pull)<tolerance)
+    assert.ok(Math.abs(grip-rope.userData.anchor[1]-unit*pull)<tolerance)
+    assert.ok(Math.abs(load.position.y-start-unit*pull/2)<tolerance)
+    assert.deepEqual(['load','moving','rope'].map(id=>pulley.view(id)),views)
+  }
+  let t=0
+  for(const expected of [1,2,3,4,3,2,1,0,1]){
+    t=pulley.nextStep(t)
+    assert.ok(Math.abs(pullAt(t)-expected)<tolerance)
+  }
+  // Reverse at every slider tick. The same rope length must give the
+  // same crate height, then Step should continue toward the floor.
+  for(let tick=1;tick<=20;tick++){
+    const units=tick/5
+    pulley.update(pullTime(units))
+    const height=load.position.y
+    const returning=pullTime(units,true)
+    pulley.update(returning)
+    assert.ok(Math.abs(load.position.y-height)<tolerance)
+    assert.ok(Math.abs(pullAt(pulley.nextStep(returning))-(Math.ceil(units)-1))<tolerance)
+  }
+  // At the same height on opposite strokes the arrows should reverse.
+  // Compare the free end with the actual grip motion, including after seeks.
+  const directions=pulley.root.getObjectByName('Fixed pulley rope directions')
+  for(const returning of [false,true]){
+    for(let tick=0;tick<=20;tick++){
+      const time=pullTime(tick/5,returning)
+      pulley.update(time,'fixed')
+      assert.equal(directions.visible,tick>0&&tick<20)
+      if(!directions.visible)continue
+      const [support,free]=directions.children.map(a=>new Vector3(0,1,0).applyQuaternion(a.quaternion).y)
+      const y=rope.userData.anchor[1]
+      pulley.update(time+.001,'fixed')
+      assert.equal(Math.sign(rope.userData.anchor[1]-y),free)
+      assert.equal(support,-free)
+    }
+  }
+  for(const part of ['','rope','load','moving']){
+    pulley.update(pullTime(2),part)
+    assert.equal(directions.visible,false)
+  }
+  // Step past the currently displayed reading even between slider ticks.
+  for(const [position,expected] of [[1.8,2],[1.95,3],[3.99,3]]){
+    assert.ok(Math.abs(pullAt(pulley.nextStep(pullTime(position)))-expected)<tolerance)
+  }
+}
+
 await check('liftspan', ({ lift, weights }, close, delta) => {
   const span = lift.getObjectByName('roadway')
   const ferry = lift.getObjectByName('ferry')

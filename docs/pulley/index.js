@@ -50,6 +50,92 @@ function cargo(g){
   }
 }
 
+// Measure from the lowest crate position. One model unit is half the
+// moving wheel's full travel. The grip travels four of these units.
+const rate=.973,unit=.762
+export const pullAt=t=>2*(1-Math.cos(rate*t))
+// Each height occurs twice. Resume on the side of the cycle chosen
+// by the most recent slider movement, including after a direction change.
+export function pullTime(units,returning=false){
+  const angle=Math.acos(1-units/2)
+  return (returning?tau-angle:angle)/rate
+}
+
+const measuredPull=t=>Math.round(pullAt(t)*5)/5
+
+// Arrows show the next motion. Bars measure distance from the start.
+const lowering=(t,pull)=>pull===4||(pull>0&&t%(tau/rate)>Math.PI/rate)
+
+// Visit whole units in both directions, including after a manual seek.
+function nextStep(t){
+  const pull=measuredPull(t)
+  if(!lowering(t,pull))return pullTime(Math.floor(pull)+1)
+  return pullTime(Math.ceil(pull)-1,true)
+}
+
+function articleDiagram(article,id,refresh){
+  if(article.classList.contains('guided'))return
+  const panel=document.createElement('section')
+  panel.className='pulley-travel'
+  if(id==='fixed')panel.classList.add('fixed-wheel')
+  panel.innerHTML=`<div><em>Grip</em><i></i><b></b></div><div><em>Crate</em><i></i><b></b></div>
+    <input type="range" min="0" max="4" step="0.2" aria-label="Pull the grip down in model units">
+    <span></span>`
+  article.querySelector('.latin').after(panel)
+  const slider=panel.querySelector('input'),hint=panel.lastElementChild
+  const labels=panel.querySelectorAll('em')
+  const values=panel.querySelectorAll('b'),bars=panel.querySelectorAll('i')
+  // Pause at the actual frame on contact. Snapping to the rounded
+  // reading here would move the crate even before the thumb moves.
+  let time=0,last,wasReturning
+  const pause=()=>refresh(true,time)
+  slider.onpointerdown=pause
+  slider.onkeydown=e=>{
+    if(['Home','End','PageUp','PageDown'].includes(e.key)||e.key.startsWith('Arrow'))pause()
+  }
+  slider.oninput=()=>{
+    const value=slider.valueAsNumber
+    const previous=measuredPull(time)
+    if(value!==previous)time=pullTime(value,value<previous)
+    pause()
+  }
+  return t=>{
+    time=t
+    const pull=measuredPull(t)
+    const returning=lowering(t,pull)
+    if(last===pull&&wasReturning===returning)return
+    // At either turning point the grip and the crate are at rest.
+    if(pull===0||pull===4){
+      labels[0].textContent='Grip'
+      labels[1].textContent='Crate'
+    }else if(wasReturning!==returning||last===0||last===4){
+      labels[0].textContent=returning?'Grip ↑':'Grip ↓'
+      labels[1].textContent=returning?'Crate ↓':'Crate ↑'
+    }
+    wasReturning=returning
+    last=pull
+    slider.value=pull
+    const lift=pull/2
+    for(const [i,n] of [pull,lift].entries()){
+      values[i].textContent=n.toFixed(1)
+      bars[i].style.width=n*25+'%'
+    }
+    const units=n=>n+(n===1?' unit':' units')
+    slider.setAttribute('aria-valuetext','Grip down '+units(pull)+', crate up '+units(lift)+
+      (returning?'. Next the crate falls.':'. Next the crate rises.'))
+    if(id==='fixed'){
+      hint.textContent=pull===0?'Pull down. Which way does the other side go?':
+        pull===4?'The wheel turned. Its axle stayed still.':
+        returning?'Grip side up, other side down.':'Grip side down, other side up.'
+      return
+    }
+    hint.textContent=pull===0?'Pull down 4 units. How far will the crate rise?':
+      pull===4?'Crate up 2 units. Each strand shortened by 2.':
+      returning?'Let the grip rise. The crate falls half as far.':
+      'Each half shows how much one strand shortens.'
+  }
+}
+
 export function create(){
   const root=new T.Group()
   const fixed=group(root,[.439,.674,.196],R,Y)
@@ -72,11 +158,30 @@ export function create(){
   const handle=group(rope,null,2*R,0,0)
   cyl(handle,red,.113,.711,0,.13,0,12,'y')
   for(const s of [-1,1])cyl(handle,dark,.158,.107,0,.137+s*.367,0,16,'y')
-  const L=top-2*bottom+2*arc+2*Y-.311
+  // Leave room for the top of the grip below the fixed wheel.
+  const gripOrigin=-.52
+  const L=top-2*bottom+2*arc+2*Y-gripOrigin
   const stripes=Array.from({length:17},(_,i)=>cyl(rope,i===8?red:ink,.077,.068,0,0,0,12,'y'))
-  function update(t=0){
-    const shift=.077+.762*Math.sin(.973*t+.14)
-    const y=bottom+shift,end=.311-2*shift
+  // The two sides of the blue wheel carry the same rope in opposite
+  // directions. Keep the arrows beside the strands so the bands stay visible.
+  const arrows=group(root)
+  arrows.name='Fixed pulley rope directions'
+  const cyan=paint(0x65efff,0,.6)
+  for(const x of [-.33,2*R+.33]){
+    const arrow=group(arrows,null,x,Y-.49,0)
+    cyl(arrow,cyan,.045,.49,0,-.11,0,12,'y')
+    cyl(arrow,cyan,.15,.26,0,.23,0,16,'y',0)
+  }
+  function update(t=0,id=''){
+    const pull=measuredPull(t)
+    arrows.visible=id==='fixed'&&pull>0&&pull<4
+    if(arrows.visible){
+      const returning=lowering(t,pull)
+      arrows.children[0].rotation.z=returning?Math.PI:0
+      arrows.children[1].rotation.z=returning?0:Math.PI
+    }
+    const shift=.077+unit*(pullAt(t)/2-1)
+    const y=bottom+shift,end=gripOrigin-2*shift
     moving.position.y=load.position.y=bend.position.y=y
     handle.position.y=end
     b.rotation.z=shift/R
@@ -106,13 +211,16 @@ export function create(){
     })
   }
   function view(id,aspect=1){
-    const y=moving.position.y
+    const y=bottom+.077
     if(id==='fixed')return {center:[R,Y+.313,0],span:3.84,yaw:.34,pitch:.235}
-    if(id==='moving')return {center:[-R,y-.179,0],span:3.19,yaw:-.291,pitch:.103}
-    if(id==='rope')return {center:[.047,.984,0],span:5.96,yaw:.09,pitch:.127}
-    if(id==='load')return {center:[-R,y-2.463,0],span:3.29,yaw:.51,pitch:.35}
+    if(id==='moving')return {center:[-R,y-.179,0],span:4.7,yaw:-.291,pitch:.103}
+    // Follow the entire rope and the crate it lifts, including at rest.
+    if(id==='rope')return {center:[.047,-.24,0],span:10.5*Math.min(1,Math.max(.64,aspect)),yaw:.09,pitch:.127}
+    // Keep both ends of the experiment in frame, from the highest
+    // grip to the lowest crate, so their opposite motion is visible.
+    if(id==='load')return {center:[0,-1.82,0],span:6.85,yaw:.36,pitch:.18}
     return {center:[0,-.241,0],span:Math.max(5.975,10.625*Math.min(1,aspect)),yaw:.297,pitch:.136}
   }
   update()
-  return {root,targets:{fixed,moving,rope,load},update,view}
+  return {root,targets:{fixed,moving,rope,load},update,view,interval:Math.PI/(4*rate),nextStep,articleDiagram}
 }
