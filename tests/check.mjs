@@ -1981,6 +1981,24 @@ console.log('Subject and progress filters OK')
   assert.equal(frame[27],82)
   engine.draw([artery,{...shell,cutaway:false}],view)
   assert.equal(frame[27],82)
+  // Keep detail in the brightest part of the heart through a beat.
+  // The blue trace overlay must bypass the warm muscle material.
+  const wall=heartParts.find(d=>d.name==='heart')
+  for(const pulse of [0,-.025,-.057]){
+    const vertices=lobe.vertices.map((v,i)=>[-.436,.515,.737][i%7-3]??v)
+    const patch={key:wall.key,styles:wall.styles,pulse,vertices,indices:lobe.indices}
+    for(const style of [wall.styles.organs,wall.styles.heart]){
+      engine.draw([{...patch,style}],{...view,beating:!!pulse})
+      assert.equal(frame[31],255)
+      assert.ok(frame[28]>210&&frame[28]<250)
+      assert.ok(frame[28]>frame[29]+40)
+    }
+    const overlay={...patch,style:[1,'719bb8',.32,1],cutaway:true}
+    engine.draw([overlay],view)
+    const muted=frame.slice()
+    engine.draw([{...overlay,styles:undefined}],view)
+    assert.deepEqual(frame,muted)
+  }
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }
