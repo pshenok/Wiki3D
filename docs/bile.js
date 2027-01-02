@@ -11,10 +11,44 @@ const route=[
   [.94,-32,1110,14],[1,-40,1100,18]
 ]
 export function bilePoint(t){
+  return sample(bileTravel(t))
+}
+function sample(t){
   const i=route.findIndex(p=>p[0]>=t)
   const a=route[Math.max(0,i-1)],b=route[i]
   const f=i?(t-a[0])/(b[0]-a[0]):0
   return a.slice(1).map((v,k)=>(v+(b[k+1]-v)*f)/1000)
+}
+
+// The last stop explains what happens downstream of the modeled duct.
+// Keep the marker at its outlet while the drops spread in the inset.
+// https://www.ncbi.nlm.nih.gov/books/NBK542254/
+const outlet=.82
+function bileTravel(t){
+  return t<=.65?t:t>=outlet?1:.65+.35*(t-.65)/(outlet-.65)
+}
+
+function fatDiagram(svg){
+  const panel=document.createElementNS(svg.namespaceURI,'g')
+  panel.innerHTML=`
+    <rect width="60" height="108" rx="14" fill="#102a3d" stroke="#6094aa"/>
+    <text x="30" y="18" fill="white" text-anchor="middle" font-size="14" font-weight="600">Fat</text>
+    <circle cx="30" cy="35" r="10" fill="#ffce84"/>
+    <path d="M30 50v13m-5-5 5 5 5-5" fill="none" stroke="#a1f4ec" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#ffce84">${'<circle r="5"/>'.repeat(8)}</g>`
+  svg.append(panel)
+  const drops=[...panel.lastElementChild.children]
+  return (t,x,y,size)=>{
+    panel.setAttribute('display',t<outlet||x===null?'none':'inline')
+    if(t<outlet||x===null)return
+    panel.setAttribute('transform','translate('+x+' '+y+') scale('+size+')')
+    // Start with a compact cluster, then separate the eight drops.
+    const spread=.34+.66*Math.min(1,(t-outlet)/.14)
+    drops.forEach((drop,i)=>{
+      drop.setAttribute('cx',30+(i%3-1)*16*spread+(i>=6?8*spread:0))
+      drop.setAttribute('cy',85+(Math.floor(i/3)-1)*12*spread)
+    })
+  }
 }
 
 function trail(viewer){
@@ -22,13 +56,32 @@ function trail(viewer){
   svg.setAttribute('aria-hidden','true')
   svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1px #07121f)'
   svg.innerHTML='<polyline fill="none" stroke="#ffdf70" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 5"/>'
+  const showFat=fatDiagram(svg)
+  let x=null,y,size
   viewer.querySelector('.bile-marker').before(svg)
   return {
     remove(){svg.remove()},
-    draw(project,scale,{progress}){
+    resize(box,tools,{controlTop}){
+      // Use the side opposite the zoom rail, below Overview in portrait.
+      const left=tools.left>box.left+box.width/2
+      const top=left?54:14
+      size=Math.min(1,(controlTop-top-4)/108)
+      x=left?10:box.width-10-60*size
+      y=Math.max(top,(controlTop-size*108)/2)
+      if(size<.72)x=null
+    },
+    draw(project,scale,{progress:t}){
+      const progress=bileTravel(t)
       const points=route.filter(([t])=>t<progress).map(([t])=>t)
       points.push(progress)
-      svg.firstChild.setAttribute('points',points.map(t=>project(bilePoint(t)).slice(0,2).join(',')).join(' '))
+      const xy=points.map(p=>project(sample(p)).slice(0,2))
+      svg.firstChild.setAttribute('points',xy.join(' '))
+      // Give the sac more clearance than the slender ducts during zoom.
+      const clear=t>=outlet&&x!=null&&xy.every(([u,v],i)=>{
+        const pad=10+scale*(i<4?.021:.005)
+        return u<x-pad||u>x+60*size+pad||v<y-pad||v>y+108*size+pad
+      })
+      showFat(t,clear?x:null,y,size)
     }
   }
 }
@@ -49,6 +102,6 @@ export const bileMotion={
     {from:0,at:0,text:'The liver makes bile. The gallbladder stores it between meals.'},
     {from:.13,at:.38,text:'After a fatty meal, the gallbladder squeezes bile into the cystic duct.'},
     {from:.50,at:.65,text:'Bile joins the flow from the liver in the common bile duct.'},
-    {from:.82,at:1,text:'In the small intestine, bile helps split fat into tiny drops.'}
+    {from:outlet,at:1,text:'In the small intestine, bile helps split fat into tiny drops.'}
   ]
 }

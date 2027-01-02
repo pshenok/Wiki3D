@@ -2333,16 +2333,22 @@ for(let i=1;i<=1000;i++){
 // Count signed crossings because the sac and ducts overlap at their joins.
 // A nonzero winding keeps the marker inside at least one of the three shells.
 export function checkBileMesh(vertices,indices){
+  // The intestine is outside the mesh. The marker stops at the outlet
+  // while the diagram shows how bile disperses fat in the intestine.
+  const end=bileMotion.steps.at(-1).from
+  assert.notDeepEqual(bilePoint(end-.01),bilePoint(1))
+  assert.deepEqual(bilePoint(end),bilePoint(1))
+  assert.deepEqual(bilePoint(.93),bilePoint(1))
   const ray=new Ray(new Vector3(),new Vector3(.7,.38,.1).normalize())
   const points=Array.from({length:vertices.length/7},(_,i)=>new Vector3().fromArray(vertices,i*7))
   const hit=new Vector3()
   for(let i=0;i<=500;i++){
-    ray.origin.fromArray(bilePoint(i/500))
+    ray.origin.fromArray(bilePoint(i/500*end))
     let winding=0
     for(let j=0;j<indices.length;j+=3){
       const a=points[indices[j]],b=points[indices[j+1]],c=points[indices[j+2]]
       if(ray.intersectTriangle(a,b,c,false,hit))winding+=ray.intersectTriangle(a,b,c,true,hit)?1:-1
     }
-    assert.notEqual(winding,0,'Bile marker outside the duct at '+i/5+'%')
+    assert.notEqual(winding,0,'Bile marker outside the duct at '+i/5*end+'%')
   }
 }
