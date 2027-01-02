@@ -57,10 +57,10 @@ export const waterStages=[
 // Compare the same gap between the upper leaves in both directions.
 const midSwing=(hold+closed)/2
 export const gateStages=[
-  ['Closed',4.5,'The water levels match. The upper gates can open.'],
-  ['Opening',6-midSwing,'The leaves swing toward the walls. The gap widens.'],
-  ['Open',6,'Both leaves lie along the walls. The way is clear.'],
-  ['Closing',6+midSwing,'The leaves swing together to form a V.']
+  ['Closed',4.5,'The levels match. The dashes mark the boat’s width.'],
+  ['Opening',6-midSwing,'The gap widens. Do both dashed lines fit yet?'],
+  ['Open',6,'Both lines fit. The gap is wider than the boat.'],
+  ['Closing',6+midSwing,'The gap narrows as the leaves form a V.']
 ]
 export function upperStage(t){
   const delta=6-cycle(t).distance
@@ -703,6 +703,16 @@ export function create(){
   const direction=motionArrow(b,'levelDirection',1.47,0,1.43)
   const boat=group(c)
   hull(boat,red,hullLength,beam)
+  // Project the hull edges onto the matched water surfaces. Let the
+  // actual leaves occlude the dashes until the gap clears both sides.
+  const widthGuide=group(a)
+  widthGuide.name='boatWidth'
+  const edge=new T.Box3().setFromObject(boat).max.z
+  const white=new T.MeshBasicMaterial({color:0xffffff})
+  for(const side of [-1,1])for(let i=0;i<11;i++){
+    box(widthGuide,white,.154,.018,.054,-hullLength/2-.12-i*.25,highLevel+.03,side*edge)
+  }
+  batch(widthGuide)
   const lift=.146
   boat.scale.y=.51
   // The lower edge of the stripe sits at the surface throughout the lift.
@@ -717,6 +727,7 @@ export function create(){
   w.articleDiagram=(article,id,refresh)=>levelComparison(article,id,refresh,w.vesselMeasurements)
   wheelhouse(boat)
   w.motion.push((t,id)=>{
+    widthGuide.visible=id==='gates'&&state.phase===2
     const cutaway=id==='vessel'
     nearWall.visible=!cutaway
     floor.visible=cutaway

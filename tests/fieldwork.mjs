@@ -866,6 +866,35 @@ for(const [pool,openTime] of [[upper,6],[lower,0]]){
   assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
 }
 const hull=canal.targets.vessel.children[0]
+// Both dashed tracks follow the outer edges of the hull. At the halfway
+// stops they still hit the leaves, even though a gap is already visible.
+{
+  const guide=canal.targets.gates.getObjectByName('boatWidth')
+  const upper=gates.filter(g=>g.position.x<0)
+  assert.equal(upper.length,2)
+  const edge=new Box3().setFromObject(hull.children[0]).max.z
+  const p=guide.children[0].geometry.attributes.position
+  for(const [i,[,time]] of gateStages.entries()){
+    canal.update(time,'gates')
+    canal.root.updateMatrixWorld(true)
+    assert.ok(guide.visible)
+    for(const sign of [-1,1]){
+      const side=new Box3()
+      for(let j=0;j<p.count;j++)if(sign*p.getZ(j)>0){
+        side.expandByPoint(guide.children[0].localToWorld(new Vector3().fromBufferAttribute(p,j)))
+      }
+      const center=side.getCenter(new Vector3())
+      close(center.z,sign*edge)
+      assert.ok(side.min.y>waterline(middle)&&side.max.y<waterline(middle)+.05)
+      const path=new Raycaster(new Vector3(side.max.x,center.y,center.z),new Vector3(-1,0,0),0,side.max.x-side.min.x)
+      assert.equal(path.intersectObjects(upper).length===0,i===2)
+    }
+  }
+  for(const [time,id] of [[6,'water'],[6,'vessel'],[6,''],[3,'gates'],[9,'gates']]){
+    canal.update(time,id)
+    assert.equal(guide.visible,false)
+  }
+}
 // At phone height keep the passage arrows and cabin in frame, including
 // just before the flow stops and the passage disappears.
 {
