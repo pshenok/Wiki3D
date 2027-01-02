@@ -506,7 +506,15 @@ for(const [round,t] of gateQuestions.entries()){
           const swing=(Math.abs(gate.rotation.y)-shut)/(Math.PI-shut)
           if(percent===0)assert.match(text,/levels match/)
           else if(percent===100)assert.match(text,/boat can pass/)
-          else assert.ok(reading>0&&reading<100&&Math.abs(reading-100*swing)<1)
+          else{
+            assert.ok(reading>0&&reading<100&&Math.abs(reading-100*swing)<1)
+            // Halfway through the swing the tips still block the boat.
+            const fits=opening>1.113*scale
+            if(percent===50)assert.equal(fits,false)
+            if(percent===75)assert.equal(fits,true)
+            assert.match(text,fits?/The gap is wider than the boat/:/The gap is too narrow/)
+            assert.doesNotMatch(text,/boat can pass/)
+          }
         }
         if(!moving)close(gate.rotation.y,closedPose[round][i])
         else if(percent===100)close(Math.abs(gate.rotation.y),Math.PI)

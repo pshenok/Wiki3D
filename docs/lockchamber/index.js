@@ -141,6 +141,7 @@ export function gateClue(time){
 }
 const r=1.254,back=.412,span=2.068
 const hullLength=2.227,beam=1.113
+const planScale=15/r,planBeam=beam*planScale
 const gateOpening=delta=>1-ease(progress(delta,hold,closed))
 // The side view makes a gate look almost edge-on. Project the same
 // hinges and leaves from above so the widening passage stays visible.
@@ -150,7 +151,7 @@ function gateAngle(delta){
 export function gatePlan(time){
   const {distance,phase}=cycle(time)
   const angle=gateAngle(phase===2?6-distance:distance)
-  const length=15*Math.hypot(r,back)/r
+  const length=planScale*Math.hypot(r,back)
   const dy=length*Math.sin(angle)
   // Compare the gap between the leaves with the boat at the same scale.
   // Keep the band inside the three-pixel gate strokes as they fold back.
@@ -192,7 +193,10 @@ export function gateResultText(time){
   const open=gateOpening(phase===2?6-distance:distance)
   if(open===0)return 'The levels match at the '+side.toLowerCase()+' gates.'
   if(open===1)return 'The '+side.toLowerCase()+' gates are open. The boat can pass.'
-  return side+' gates '+percent(open)+'% open. The boat stays level.'
+  // A half swing does not clear half the channel. Compare the drawn
+  // passage with the boat, but wait for full opening before passing.
+  const gap=gatePlan(time).opening>planBeam?'The gap is wider than the boat.':'The gap is too narrow.'
+  return side+' gates '+percent(open)+'% open. '+gap
 }
 // Allow four seconds to watch one action. Play at the endpoint replays it.
 export function advanceGate(percent,seconds){
@@ -220,6 +224,7 @@ function gateChallenge(panel,controls,caption,refresh){
         <rect x="0" y="2" width="64" height="38" rx="5" fill="#104563"/>
         <path d="M2 5H62M2 37H62" stroke="#7a9bb1" stroke-width="3"/>
         <rect class="plan-opening" x="2" width="60" fill="#51d9ff" opacity=".42"/>
+        <path d="M2 ${21-planBeam/2}H62M2 ${21+planBeam/2}H62" stroke="white" stroke-dasharray="3 2"/>
         <g class="plan-gates">
           <path class="leaves" stroke="#ffd166" stroke-width="3" stroke-linecap="butt"/>
           <g fill="#fff" stroke="#102136"><circle cx="36" cy="6" r="3"/><circle cx="36" cy="36" r="3"/></g>
@@ -399,11 +404,11 @@ function gateChallenge(panel,controls,caption,refresh){
       if(answer!=='Neither'){
         // Keep the bow pointing downstream. Pan the same overhead view
         // to the active gate, with the boat on the chamber side.
-        const upper=answer==='Upper',hinge=upper?20:48,scale=15/r
-        const center=hinge+(upper?span:-span)*scale
+        const upper=answer==='Upper',hinge=upper?20:48
+        const center=hinge+(upper?span:-span)*planScale
         leaves.parentElement.setAttribute('transform','translate('+(hinge-36)+' 0)')
         plan.querySelector('.plan-boat').setAttribute('transform',
-          'translate('+center+' 21) scale('+hullLength*scale/2+' '+beam*scale/2+')')
+          'translate('+center+' 21) scale('+hullLength*planScale/2+' '+planBeam/2+')')
       }
       elevation.toggleAttribute('hidden',answer!=='Neither')
       scrub.hidden=false
