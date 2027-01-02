@@ -1036,6 +1036,9 @@ const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lu
     updateSingleBeat(single,phase,rate)
     assert.equal(single.textContent,action)
     assert.equal(single.ariaLabel,action+' in slow motion')
+    // A drag between two interior positions leaves the action unchanged.
+    const stable=Object.freeze({...single})
+    updateSingleBeat(stable,action==='Finish beat'?.61:0,rate)
   }
   for(const rate of [1,.25,'once'])assert.equal(singleBeatStart(.58,rate),0)
   for(const endpoint of [0,1,null])assert.equal(singleBeatStart(endpoint,0),0)

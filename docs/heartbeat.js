@@ -48,8 +48,10 @@ export function singleBeatStart(phase,rate){
 }
 export function updateSingleBeat(button,phase,rate){
   const resume=singleBeatStart(phase,rate)>0
-  button.textContent=resume?'Finish beat':'One beat'
-  button.ariaLabel=resume?'Finish beat in slow motion':'One beat in slow motion'
+  const action=resume?'Finish beat':'One beat'
+  if(button.textContent===action&&button.ariaLabel===action+' in slow motion')return
+  button.textContent=action
+  button.ariaLabel=action+' in slow motion'
   button.title=resume?'Continue from this position and stop when filled':'Watch one slow heartbeat and stop'
 }
 // The two filled endpoints show the same pose. Wrap past the duplicate
@@ -274,10 +276,14 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     previous=undefined
     updateSingleBeat(single,phase,playing?1:0)
     single.classList.toggle('active',once&&phase<1)
-    scrub.hidden=playing&&!slow
-    note.setAttribute('aria-live',playing&&slow?'off':'polite')
-    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+(once&&phase===1?'Loop':'Play')
-    speed.setAttribute('aria-pressed',String(slow))
+    // Seeking moves the model on every input. Keep the buttons and
+    // live region stable until a playback state actually changes.
+    const hide=playing&&!slow,live=playing&&slow?'off':'polite'
+    if(scrub.hidden!==hide)scrub.hidden=hide
+    if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+    const action=playing?'Pause':once&&phase===1?'Loop':'Play'
+    if(play.textContent!==action)play.innerHTML=icon(playing?'Pause':'Play')+action
+    if(speed.getAttribute('aria-pressed')!==String(slow))speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
   function start(paused,from=0){
