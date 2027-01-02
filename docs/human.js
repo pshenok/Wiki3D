@@ -142,7 +142,7 @@ let breath,beatTimer,lastDraw='',engine,items=[],W,H,cx,cy,plotWidth,baseScale,v
 const pose=()=>({yaw:-.32,pitch:0,zoom:1,dx:0,dy:0})
 let cam=pose()
 let sex='male',femaleReady=false,loading=false
-function loadingPanel(id,subject,reload){
+function loadingPanel(id,subject){
  const panel=document.createElement('div')
  panel.id=id
  panel.className='anatomy-loading'
@@ -155,7 +155,9 @@ function loadingPanel(id,subject,reload){
  retry.onpointerdown=e=>e.stopPropagation()
  retry.onclick=()=>{
    if(document.activeElement===retry)model.focus({preventScroll:true})
-   reload()
+   // One interruption can affect both files. Retry only failed requests.
+   if(mainLoad.failed)loadAnatomy()
+   if(referenceLoad.failed&&sex==='female')ensureFemale()
  }
  function setFailed(failed){
    message.textContent=failed?'Could not load '+subject+'.':'Loading '+subject+'…'
@@ -166,8 +168,8 @@ function loadingPanel(id,subject,reload){
  space.append(panel)
  return {panel,setFailed,get failed(){return !retry.hidden}}
 }
-const referenceLoad=loadingPanel('referenceLoading','female anatomy',ensureFemale)
-const mainLoad=loadingPanel('anatomyLoading','anatomy',loadAnatomy)
+const referenceLoad=loadingPanel('referenceLoading','female anatomy')
+const mainLoad=loadingPanel('anatomyLoading','anatomy')
 const loadingReference=referenceLoad.panel,anatomyStatus=mainLoad.panel
 const picker=document.createElement('div')
 picker.id='bodyReference'
