@@ -31,7 +31,7 @@ assert.deepEqual(landscapeLabel(165,188,91,1,32,250,272),{tx:188,ty:91})
 assert.equal(landscapeLabel(55,25,120,-1,61,250,272),null)
 assert.equal(landscapeLabel(226,249,90,1,32,250,272),null)
 
-const {motionCaption,stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
+const {lessonLinks,motionCaption,stepTarget,stepIndex,advanceMotion,cycleFrame,motionPercent,sharedPosition,sharedMotion,motionPosition}=await import('../docs/anatomy-motion.js')
 for(const {steps} of [ankleMotion,wristMotion,kneeMotion]){
   for(const step of steps){
     if(step.at===.25||step.at===.75)assert.ok(step.bones)
@@ -482,6 +482,19 @@ assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
   [null,36,18,0,0,0,18,36])
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
+{
+  const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
+  assert.equal(links.size,6)
+  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:3,arteries:5,esophagus:2,stomach:3})){
+    const food=['esophagus','stomach'].includes(article)
+    const motion=food?digestion:circulation
+    const link=links.get(article)
+    assert.equal(link.step,step)
+    assert.equal(link.total,motion.steps.length)
+    const position=sharedMotion(link.href,food?'small':'aorta',motion)
+    assert.equal(position.percent/100,motion.steps[step-1].at)
+  }
+}
 assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,true,true,true,false])
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
