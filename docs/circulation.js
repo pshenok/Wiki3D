@@ -461,7 +461,7 @@ function chamberGuide(svg){
  dot.setAttribute('stroke','white')
  key.append(dot)
  group.append(key)
- let active,last,lower
+ let active,last,lower,lastProgress
  return (point,layout,xy)=>{
    const step=circulation.steps.findLast(s=>layout.progress>=s.from)
    const anchor=step.chamber?xy(bloodPoint(step.at)):point
@@ -472,8 +472,11 @@ function chamberGuide(svg){
    const {tx,ty,side}=pos
    const icon=chamberKey(step,pos,layout,point)
    key.setAttribute('display',icon?'inline':'none')
-   if(icon){
-     key.setAttribute('transform','translate('+icon.x+' '+icon.y+') scale('+icon.scale+')')
+   if(icon)key.setAttribute('transform','translate('+icon.x+' '+icon.y+') scale('+icon.scale+')')
+   // Panning a paused lesson moves the key without changing its contents.
+   // Turning past the side view mirrors the chambers even at the same time.
+   if(icon&&(active!==icon.active||lastProgress!==layout.progress)){
+     lastProgress=layout.progress
      const pulse=chamberPulse(layout.progress)
      const cell=chamberCell(layout.progress,icon.active,pulse[1])
      const {gap,drop}=valveTip(cell.opening)
