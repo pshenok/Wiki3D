@@ -1666,6 +1666,28 @@ export const journeys={
       ]
     }
   },
+  digestion:{
+    title:'Follow a bite',
+    description:'Follow a bite of apple from your teeth to your intestines. Where do most nutrients leave the food?',
+    prompts:[
+      'Turn the molar. How do the bumps on top help crush an apple?',
+      'Press Step twice. Which row of teeth moves as you chew?',
+      'Press Step twice. What pushes the bite down?',
+      'Find the narrow entrance at the top. Below it, muscles mix the softened apple with acid and enzymes.',
+      'Most nutrients pass through the wall of these coils.',
+      'Try Together. The wider tube absorbs water.'
+    ],
+    quiz:{
+      ask:'Where does your body absorb most of the nutrients from the apple?',
+      choices:['Stomach','Small intestine','Large intestine'],
+      correct:1,
+      hints:[
+        'The stomach churns the food and mixes it with digestive juices. Follow the mixture into the coils.',
+        'The small intestine absorbs most nutrients through its wall. The remaining material moves on to the large intestine.',
+        'The large intestine takes up more water. Look one stop earlier for the coils where most nutrients enter the body.'
+      ]
+    }
+  },
   boatuphill: {
     title:'How does a boat go uphill?',
     description:'Watch a boat rise inside a canal lock. Find out what lifts it and predict when the gates will open.',

@@ -53,15 +53,30 @@ export function texture(gl){
   gl.activeTexture(gl.TEXTURE0)
 }
 
+// Use the same surface grain strength in the shader and the software
+// close-up. Fine noise can obscure the contours of tightly folded tissue.
+export function grainStrength(type){
+  if(type===1)return .64
+  if(type===10)return .56
+  if(type===11)return .38
+  return 1
+}
+
 export function tissue(d){
   if(d.group==='skeleton')return 1
   if(d.group==='muscles'||d.key==='diaphragm')return 2
+  // Respect the muted guide palette and translucent swallowing cutaway.
+  if(d.style?.[2]===1&&d.style[1]===d.styles?.organs?.[1]){
+    if(d.key==='stomach')return 10
+    if(d.key==='small'||d.key==='colon')return 11
+  }
   if(d.key==='lungs')return 3
   if(d.key==='brain'||d.key==='cerebellum')return 4
   if(d.name==='coronary_arteries')return 5
   if(d.group==='vessels')return 6
   if(d.key==='heart')return 7
   if(d.key==='liver')return 8
+  if(d.key==='kidneys')return 9
   return 0
 }
 

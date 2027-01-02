@@ -16,12 +16,21 @@ function setPressed(el,value){
 }
 const label=(selector,text)=> {const el=$(selector); el.title=text; el.setAttribute('aria-label',text)}
 let player, focus='', toast, returnLabel, returnControl
+let copyToast
+function dismissCopy(){
+  if(copyToast&&toast===copyToast){
+    clearTimeout(toast)
+    $('#message').hidden=true
+  }
+  copyToast=undefined
+}
 function notice(text){
   const m=$('#message')
   m.textContent=text
   m.hidden=false
   clearTimeout(toast)
   toast=setTimeout(()=>m.hidden=true,3400)
+  return toast
 }
 
 const creator=`<footer class="creator" lang="en">
@@ -94,6 +103,7 @@ function linkGroup(title,items,cross=false){
 }
 function openPart(key,push=true,state={}){
   if(!Object.hasOwn(A,key))return
+  dismissCopy()
   if(pop.open)pop.close()
   // Anatomy rebuilds its labels on return. Keep the original part ID.
   if(!focus){
@@ -118,19 +128,30 @@ function openPart(key,push=true,state={}){
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
   const copyButton=$('.copyLink')
-  const studyLink=link=>link+(copyButton.dataset.study??'')
-  $('.copyLink').onclick=async()=>{
+  function currentStudy(){
     const {percent,suffix=''}=player?.motionPosition??{}
     const position=(percent??'')+suffix
-    const link=new URL(urlFor(section,key),location.href).href+(position?'@'+position:'')
+    // A motion link already includes its study mode (for example, @40-beat).
+    const extra=position?'@'+position:(copyButton.dataset.study??'')
+    return {percent,extra}
+  }
+  let copyRequest=0
+  copyButton.onclick=async()=>{
+    dismissCopy()
+    // Clipboard permissions can settle after another step was copied.
+    const request=++copyRequest
+    const active=()=>request===copyRequest&&copyButton.isConnected&&!article.hidden&&!pop.open
+    const {percent,extra}=currentStudy()
+    const link=new URL(urlFor(section,key),location.href).href+extra
     try{
-      await navigator.clipboard.writeText(studyLink(link))
-      notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
+      await navigator.clipboard.writeText(link)
+      if(!active())return
+      copyToast=notice(percent==null?ui.discover.copied:'Link copied. Opens paused at '+percent+'%.')
     }catch{
-      if(a.id!==focus||pop.open)return
+      if(!active())return
       modal(percent==null?ui.discover.copy:'Copy link to this animation at '+percent+'%','<div class="copyFallback"><label>'+ui.discover.selectLink+'<input type="text" readonly></label></div>')
       const input=$('.copyFallback input')
-      input.value=studyLink(link)
+      input.value=link
       input.focus()
       input.select()
     }
@@ -142,16 +163,38 @@ function openPart(key,push=true,state={}){
   syncSaves()
   remember(a.path)
   player?.select(focus)
+  // Save the view at departure so Back restores the chosen region or
+  // paused demonstration. Leave modified clicks and new tabs alone.
+  const lesson=article.querySelector('.lesson-link')
+  if(lesson)lesson.onclick=event=>{
+    if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+    const hash='#'+encodeURIComponent(key)+currentStudy().extra
+    // Remember where a tapped link sat in the article. The controls
+    // above it can change height when the lesson restores a paused view.
+    // Keyboard and assistive activation return focus to the link instead.
+    const lessonOffset=event.detail===0?null:lesson.offsetTop-article.scrollTop
+    history.replaceState({...history.state,returnLesson:lesson.href,lessonOffset},'',hash)
+  }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.
   const organ=key==='pelvis'&&history.state?.pelvicView?.returnOrgan
-  const button=organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
+  const restoreLink=lesson&&lesson.href===state.previousURL&&history.state?.returnLesson===lesson.href
+  const offset=history.state?.lessonOffset
+  if(restoreLink&&Number.isFinite(offset)){
+    article.scrollTop=lesson.offsetTop-offset
+    // The phone may have rotated while the animation was open.
+    const rect=lesson.getBoundingClientRect()
+    if(rect.top<article.querySelector('.article-controls').getBoundingClientRect().bottom||
+       rect.bottom>article.getBoundingClientRect().bottom)lesson.scrollIntoView({block:'center'})
+  }
+  const button=restoreLink&&offset==null?lesson:organ&&$$('.pelvic-key button').find(el=>el.dataset.organ===organ)
   if(button&&button.getClientRects().length){
     button.focus({preventScroll:true})
     button.scrollIntoView({block:'nearest'})
   }else article.querySelector('h2').focus({preventScroll:true})
 }
 function home(push=true){
+  dismissCopy()
   if(pop.open)pop.close()
   const active=document.activeElement
   const restore=focus&&(article.contains(active)||active===$('#home')||active===document.body)
@@ -170,11 +213,11 @@ function home(push=true){
   }
   returnLabel=returnControl=undefined
 }
-function route(){
+function route(event){
   if(!section)return
   const hash=location.hash.slice(1)
   const id=anatomy?hash.split('@',1)[0]:hash
-  if(Object.hasOwn(A,id))openPart(id,false)
+  if(Object.hasOwn(A,id))openPart(id,false,{previousURL:event?.oldURL})
   else home(false)
 }
 function modal(title,markup){
@@ -186,7 +229,7 @@ function modal(title,markup){
 function catalog(type){searchDialog(type,visit,type==='section'?player?.shortcuts:undefined)}
 function help(){
   modal(ui.help,'<section class="help">'+ui.tips.map((s,i)=>'<p class="hint">'+icon(['Hand','MousePointerClick','PersonStanding'][i])+s+'</p>').join('')+
-    '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+(anatomy?' '+ui.backKey:'')+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
+    '<h3>'+ui.keys+'</h3><p>'+ui.keyboard+'</p><p>'+(anatomy?ui.lessonKeys:ui.modelKeys)+'</p><h3>'+ui.about+'</h3><p>'+ui.aboutText+'</p>'+
     '<h3>'+ui.credits+'</h3>'+ui.creditLines.map(p=>'<small>'+p+'</small>').join('')+creator+'</section>')
   for(const a of $$('.help a')){a.target='_blank';a.rel='noopener noreferrer'}
 }

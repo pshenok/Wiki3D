@@ -1,3 +1,5 @@
+import {onSeekLimit} from './lesson-slider.js'
+
 // A slow illustrative cycle. Keep the lung apices and the lower muscle
 // attachments fixed while the dome flattens and the lung bases descend.
 export function expansion(phase){
@@ -75,7 +77,10 @@ export function breathStage(phase){
 export function nextStep(phase){
  return ((breathStage(phase)+1)%4)/4
 }
-export function previousStep(phase){
+export function previousStep(phase,{starting=false}={}){
+ // Rest also represents the end of a breath. Only the initial pose
+ // of a single breath has no earlier step.
+ if(starting)return null
  return (breathStage(phase)-1)/4
 }
 export const breathingParts=['lungs','diaphragm','trachea','bronchi']
@@ -101,11 +106,12 @@ export function breathingControls(article,icon,initialBranches,change){
  let showBranches=initialBranches
  const box=document.createElement('div')
  box.className='breathing'
- box.innerHTML='<div><button class="breath-play"></button>'+
+ box.innerHTML='<div><button data-lesson-play class="breath-play"></button>'+
    '<button class="breath-once" title="Watch one inhale and exhale">One breath</button>'+
    '<button hidden class="breath-back" data-lesson-back aria-label="Previous breathing step">'+icon('ChevronLeft')+'</button><span hidden></span>'+
    '<button class="breath-step" data-lesson-step aria-label="Next breathing step">'+icon('Step')+'Step</button></div>'+
-   '<div hidden><input type="range" min="0" max="100" aria-label="Lung expansion">'+
+   '<div hidden><input type="range" min="0" max="100" list="breathSizes" aria-label="Lung expansion">'+
+   '<datalist id="breathSizes"><option value="0"></option><option value="50"></option><option value="100"></option></datalist>'+
    '<button class="breath-guides" aria-pressed="true" aria-label="Show breathing guides">Guides</button>'+
    '<button class="breath-end" aria-label="End breathing demonstration" title="End demonstration">'+icon('X')+'</button></div><span></span>'
  article.querySelector('.latin').after(box)
@@ -116,28 +122,41 @@ export function breathingControls(article,icon,initialBranches,change){
  compare.className='breath-compare'
  compare.setAttribute('role','group')
  compare.setAttribute('aria-label','Compare airflow at the same lung size')
- compare.innerHTML='<small></small><button>Inhale</button><button>Exhale</button>'
+ compare.innerHTML='<small></small><small aria-hidden="true"></small><button>Inhale</button><button>Exhale</button>'
  box.append(compare)
  const [inhale,exhale]=compare.querySelectorAll('button')
  inhale.onclick=()=>seek(compareBreath(phase,false))
  exhale.onclick=()=>seek(compareBreath(phase,true))
  let comparison
  let phase=0,elapsed=0,once=false,playing=false,active=false,previous
- function update(){
-   single.hidden=active
+ // The focused slider already includes the full caption in aria-valuetext.
+ // Keep the caption available for Step and the two comparison buttons.
+ function syncCaption(){
+   const live=playing||document.activeElement===bar?'off':'polite'
+   if(caption.getAttribute('aria-live')!==live)caption.setAttribute('aria-live',live)
+ }
+ bar.onfocus=bar.onblur=syncCaption
+ function update(reframe){
+   // Only entering or leaving the lesson changes which controls belong
+   // on screen. A slider drag can send many inputs in the same pose.
+   if(reframe){
+     single.hidden=active
+     back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=compare.hidden=!active
+   }
    const label=!active?'Play loop':playing?'Pause':once&&elapsed===breathEnd?'Replay':'Resume'
-   play.innerHTML=icon(playing?'Pause':'Play')+label
-   back.hidden=count.hidden=bar.parentElement.hidden=caption.hidden=!active
-   caption.setAttribute('aria-live',playing?'off':'polite')
+   if(play.textContent!==label)play.innerHTML=icon(playing?'Pause':'Play')+label
+   syncCaption()
    previous=undefined
    paint()
  }
  function paint(){
    const percent=expansionPercent(phase)
-   compare.hidden=!active
    const direction=hasFlow(phase)?(phase<.5?'in':'out'):''
    const hint=comparisonLabel(phase)
-   if(compare.firstElementChild.textContent!==hint)compare.firstElementChild.textContent=hint
+   if(compare.firstElementChild.textContent!==hint){
+     compare.firstElementChild.textContent=hint
+     compare.children[1].textContent=direction?'At '+percent+'%':'Halfway'
+   }
    if(comparison!==direction){
      comparison=direction
      inhale.setAttribute('aria-pressed',String(direction==='in'))
@@ -145,6 +164,7 @@ export function breathingControls(article,icon,initialBranches,change){
    }
    if(bar.valueAsNumber!==percent)bar.valueAsNumber=percent
    const starting=once&&elapsed===0
+   if(back.ariaDisabled!==String(starting))back.ariaDisabled=String(starting)
    const stage=starting?1:breathStage(phase)
    const position=stage+'/4'
    if(count.textContent!==position)count.textContent=position
@@ -162,8 +182,18 @@ export function breathingControls(article,icon,initialBranches,change){
  function setActive(on){
    const reframe=on!==active
    active=on
-   update()
+   update(reframe)
    change(reframe)
+   // The lung comparison controls disappear when breathing starts.
+   // Keep the full lesson below the sticky toolbar on short phones,
+   // then bring the selected lung view back when the lesson ends.
+   if(reframe&&article.querySelector('.lung-lobes')){
+     article.scrollTop=0
+     if(on&&box.getBoundingClientRect().bottom>article.getBoundingClientRect().bottom){
+       const toolbar=article.querySelector('.article-controls')
+       article.scrollTop=box.getBoundingClientRect().top-toolbar.getBoundingClientRect().bottom-2
+     }
+   }
  }
  function playOnce(paused=false){
    phase=paused ? .25 : 0
@@ -194,8 +224,12 @@ export function breathingControls(article,icon,initialBranches,change){
    setActive(true)
  }
  bar.onpointerdown=pause
+ onSeekLimit(bar,bar.onpointerdown)
  bar.oninput=()=>seek(phaseForExpansion(bar.valueAsNumber,phase))
- back.onclick=()=>seek(previousStep(phase),{starting:true})
+ back.onclick=()=>{
+   const previousPhase=previousStep(phase,{starting:once&&elapsed===0})
+   if(previousPhase!==null)seek(previousPhase,{starting:true})
+ }
  step.onclick=()=>seek(active?nextStep(phase):.25)
  guides.onclick=()=>{
    guides.setAttribute('aria-pressed',String(guides.getAttribute('aria-pressed')!=='true'))
@@ -205,9 +239,12 @@ export function breathingControls(article,icon,initialBranches,change){
    showBranches=initialBranches
    guides.setAttribute('aria-pressed','true')
    seek(0,{on:false})
-   play.focus()
+   const heart=article.querySelector('[data-detail="withHeart"][aria-pressed="true"]')
+   const clipped=play.getBoundingClientRect().bottom>article.getBoundingClientRect().bottom
+   const target=heart&&clipped?heart:play
+   target.focus()
  }
- update()
+ update(true)
  return {
    pause,start:playOnce,zoomOrigin:airwayZoomOrigin,
    get position(){return breathPosition(phase,showBranches,this.guided,once,elapsed)},
@@ -315,15 +352,25 @@ export function domeGuide(phase,project,width,height,split=false,left=0){
  const [x,y]=project(domePoint(expansion(phase)))
  const [,rest]=project(domePoint(0))
  // In split view the zoom buttons occupy the left margin.
- const edge=split?Math.min(width-87,project([.16,1.257,.080])[0]):
+ // Wider phones can still have too little space between the dome and
+ // the zoom buttons. Put the caption on the free side of the viewer.
+ const right=split||(left>0&&x>=left+8&&x-left<104+30&&width-x>=87+30)
+ let edge=right?Math.min(width-87,project([.16,1.257,.080])[0]):
    Math.max(left+104,project([-.16,1.257,.080])[0])
- if((split?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
+ // On narrow phones retain the moving dot and the resting line even
+ // when the text would cover the lungs. Keep the arrow off the toolbar.
+ const compact=split&&width<250&&edge-x<30
+ if(compact){
+   if(x<54||y>height-72)return null
+   edge=Math.min(width-23,x+54)
+ }
+ if((right?edge-x:x-edge)<30||x<8||x>width-8||rest<55||y>height-54)return null
  // Lift the reference label when the two lines approach each other.
  // Leave the windpipe caption clear on shallow landscape views.
  const lift=Math.max(0,21-(y-rest))
  const wind=flowGuide(phase,project,width,height,split,left)
- const restLabel=y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
- return {x,y,rest,edge,lift,restLabel,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
+ const restLabel=!compact&&y-rest>=4&&rest-lift>=55&&(!wind||rest-lift-wind.y>=22)
+ return {x,y,rest,edge,lift,restLabel,compact,direction:phase===0||phase===.5?'':phase<.5?'↓':'↑'}
 }
 function diaphragmMarker(space){
  const guide=document.createElement('div')
@@ -336,6 +383,8 @@ function diaphragmMarker(space){
    guide.hidden=!point
    if(!point)return
    const {x,y,rest,edge}=point
+   guide.classList.toggle('right',edge>x)
+   guide.classList.toggle('compact',point.compact)
    guide.style.transform='translate('+Math.min(edge,x)+'px,'+y+'px)'
    guide.style.width=Math.abs(x-edge)+'px'
    guide.lastElementChild.style.top=(rest-y-2)+'px'
@@ -348,20 +397,36 @@ function diaphragmMarker(space){
 
 // Hold the caption beside the windpipe while the arrows move. At both
 // turning points lung size is momentarily steady and airflow stops.
-export function flowGuide(phase,project,width,height,split=false,left=0){
+export function flowGuide(phase,project,width,height,split=false,left=0,homeRight=width){
  const [top,bottom]=airway.map(project)
- const y=Math.max(split?50:66,(top[1]+bottom[1])/2)
+ const y=Math.max(split?50:height<210?60:66,(top[1]+bottom[1])/2)
  // When zoom crops the top of the windpipe, keep the words below
  // Overview and angle the leader up to the visible tube above the fork.
  const lift=Math.max(0,y-bottom[1]+(split?0:4))
  const span=bottom[1]-top[1]
+ const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ // On short portrait screens the diaphragm caption is already
+ // just below Overview. Use the gap to the right of the windpipe.
+ const mid=(top[0]+bottom[0])/2
+ if(!split&&(height<190||lift&&mid<155)&&span>=20&&top[1]>=10&&bottom[1]<=70){
+   if(mid>homeRight+12&&mid+94<=width-52){
+     return {left:mid+12,y:(top[1]+bottom[1])/2,width:16,text,lift:0,right:true}
+   }
+ }
  if(span<20||lift>26||split&&lift)return null
  const x=top[0]+(bottom[0]-top[0])*(y-lift-top[1])/span
  const edge=split?Math.min(width-75,project([.16,1.43,0])[0]):
    Math.max(left+104,project([-.16,1.43,0])[0])
  const gap=split?edge-x:x-edge
- if(gap<36||(split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
- const text=phase===0||phase===.5?'No airflow':phase<.5?'Air in':'Air out'
+ if((split?x<55:x>width-55)||y>height-66||lift&&x<155)return null
+ // On a narrow split screen the tube has no space for a side label.
+ // Use the clear strip beside Overview while the windpipe is below it.
+ if(gap<36){
+   if(!split||top[1]<44||width-x<12||width-homeRight<52)return null
+   const room=Math.min(72,width-homeRight-8)
+   const start=Math.max(homeRight+4,Math.min(x-room/2,width-room-4))
+   return {left:start,y:24,width:room,text,lift:0,above:true}
+ }
  return {left:split?x+16:edge,y,width:gap-16,text,lift}
 }
 
@@ -376,6 +441,8 @@ function windpipeMarker(space){
  return point=>{
    line.hidden=!point
    if(!point)return
+   line.classList.toggle('above',!!point.above)
+   line.classList.toggle('right',!!point.right)
    line.style.transform='translate('+point.left+'px,'+point.y+'px)'
    line.style.width=point.width+'px'
    line.style.setProperty('--slope',Math.atan2(-point.lift,point.width)+'rad')
@@ -383,31 +450,54 @@ function windpipeMarker(space){
  }
 }
 
+// Fade each arrow independently as a zoomed branch passes behind a control.
+// Keep the arrow on the airway even when only one branch remains visible.
+export function airflowOpacity({x,y,size,opacity},obstacles,width=Infinity){
+ // A pan can clip just the arrowhead and leave a misleading white dash.
+ // Fade at either side without moving the arrow off the bronchus.
+ let clearance=Math.min(x,width-x)
+ for(const [l,t,r,b] of obstacles){
+   clearance=Math.min(clearance,Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b)))
+ }
+ return opacity*Math.max(0,Math.min(1,(clearance-size/2)/6))
+}
+
 export function airflowMarker(space){
  const split=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
  const markers=[arrow(space),arrow(space),arrow(space)]
  const dome=diaphragmMarker(space),windpipe=windpipeMarker(space)
- return function draw(phase,showBranches,project,front,width,height,bottom,left){
-   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left):null)
+ let obstacles=[]
+ function draw(phase,showBranches,project,front,width,height,bottom,left){
+   windpipe(project&&front?flowGuide(phase,project,width,height,split.matches,left,obstacles[0]?.[2]):null)
    dome(project&&front?domeGuide(phase,project,width,height,split.matches,left):null)
-   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null)
+   markers[0](project?airflow(phase,...airway.map(project),20,bottom):null,obstacles,width)
    const pair=showBranches&&project?branchFlow(phase,bronchialTree.map(project),bottom):[null,null]
-   markers[1](pair[0])
-   markers[2](pair[1])
+   markers[1](pair[0],obstacles,width)
+   markers[2](pair[1],obstacles,width)
  }
+ draw.resize=()=>{
+   const bounds=space.getBoundingClientRect()
+   obstacles=['#home','.tools'].map(selector=>{
+     const box=document.querySelector(selector).getBoundingClientRect()
+     return [box.left-bounds.left,box.top-bounds.top,box.right-bounds.left,box.bottom-bounds.top]
+   })
+ }
+ return draw
 }
 function arrow(space){
  const marker=document.createElement('div')
  marker.className='airflow'
  marker.setAttribute('aria-hidden','true')
  marker.hidden=true
- marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+ // Keep the arrowhead distinct where it crosses the pale airway wall.
+ const arrowPath='M3 12H21M14 5L21 12L14 19'
+ marker.innerHTML=`<svg viewBox="0 0 24 24"><path d="${arrowPath}" stroke="#07121f" stroke-width="5.5"/><path d="${arrowPath}"/></svg>`
  space.append(marker)
- return function drawArrow(point){
+ return function drawArrow(point,obstacles,width){
    marker.hidden=!point
    if(!point)return
-   const {x,y,angle,opacity,size}=point
+   const {x,y,angle,size}=point
    marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+angle+'rad) scale('+size/24+')'
-   marker.style.opacity=opacity
+   marker.style.opacity=airflowOpacity(point,obstacles,width)
  }
 }

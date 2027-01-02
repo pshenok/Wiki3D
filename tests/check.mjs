@@ -1,10 +1,15 @@
+import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
+import {bowelStudy,bowelOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import {checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
@@ -14,14 +19,45 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
+import {projectedUrineTrail,urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomStep,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
 import {paths} from '../docs/icons.js'
 import {ui,articles} from '../docs/locale.js'
+
+{
+  const root=await fs.mkdtemp(join(tmpdir(),'wiki3d-bridges-'))
+  try{
+    const source=await fs.readFile(new URL('../docs/sections.js',import.meta.url),'utf8')
+    const locale='export const ui={human:{},cell:{}}, articles={human:{heart:{related:[]}},cell:{nucleus:{related:[]}}}, languages={}, language="en"'
+    async function loadBridge(name,a,b){
+      const dir=join(root,name)
+      await fs.mkdir(dir)
+      await Promise.all([
+        fs.writeFile(join(dir,'package.json'),'{"type":"module"}'),
+        fs.writeFile(join(dir,'sections.js'),source),
+        fs.writeFile(join(dir,'locale.js'),locale),
+        fs.writeFile(join(dir,'topics.js'),'export const topics={human:["life","Heart","#000"],cell:["life","Cell","#000"]}, bridges='+JSON.stringify([[a,b]])),
+      ])
+      return import(pathToFileURL(join(dir,'sections.js')).href)
+    }
+    for(const [label,a,b,missing] of [
+      ['first','human/haert','cell/nucleus','human/haert'],
+      ['second','human/heart','cell/nucleuz','cell/nucleuz'],
+    ]){
+      await assert.rejects(loadBridge(label,a,b),{message:`Cannot link "${a}" and "${b}": article "${missing}" does not exist.`},
+        'bridge diagnostic must name the missing endpoint and its partner')
+    }
+    const {database: fixture}=await loadBridge('valid','human/heart','cell/nucleus')
+    assert.deepEqual(fixture['human/heart'].links,['cell/nucleus'])
+    assert.deepEqual(fixture['cell/nucleus'].links,['human/heart'])
+  }finally{
+    await fs.rm(root,{recursive:true,force:true})
+  }
+}
 
 assert.deepEqual(Object.keys(articles).sort(),Object.keys(sections).sort())
 for(const [id,s] of Object.entries(sections)){
@@ -44,6 +80,15 @@ for(const [term,target] of [['LED','led'],['solar','solar'],['p-n junction','jun
 assert.equal(matches('','', 'topics').length,Object.keys(sections).length)
 assert.equal(matches('','', 'articles').length,Object.keys(database).length)
 assert.deepEqual(matches('zzzzzzzzzz'),[])
+const octopusResults = matches('octopuses', '', 'topics').slice(0, 20)
+assert.ok(
+  octopusResults.some(result => result.path === 'octopus'),
+  'Searching for octopuses should find the octopus model on the first page'
+)
+for(const [term,target] of [['teeth','tooth'],['leaves','leaf'],['What are octopuses?','octopus']]){
+  assert.equal(matches(term,'','topics')[0]?.path,target,term)
+}
+assert.equal(matches('teeth','','articles')[0]?.path,'zipper/teeth')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
   ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],
@@ -74,7 +119,16 @@ assert.deepEqual(motionMatches('ELBOW be',lessons).map(d=>d.motion),[1])
 assert.deepEqual(motionMatches('mouth movement',lessons).map(d=>d.motion),[0])
 assert.equal(motionMatches('3D animations',lessons).length,2)
 for(const query of ['','a','an','arm','jaw flexion'])assert.deepEqual(motionMatches(query,lessons),[])
-assert.equal(new Set(bridges.map(pair=>pair.slice().sort().join('|'))).size,bridges.length)
+const firstBridgeEntry=new Map()
+for(const [index,[a,b]] of bridges.entries()){
+  const pair=[a,b].sort().join('|')
+  const firstEntry=firstBridgeEntry.get(pair)
+  const entry=index+1
+  if(firstEntry!==undefined){
+    assert.fail(`Duplicate cross-topic link: ${a} ↔ ${b} (entries ${firstEntry} and ${entry} in docs/topics.js)`)
+  }
+  firstBridgeEntry.set(pair,entry)
+}
 assert.ok(bridges.every(([a,b])=>database[a].group!==database[b].group))
 console.log(Object.keys(sections).length+' topics, previews, taxonomy and search OK')
 
@@ -146,7 +200,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airflowOpacity,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 for(const phase of [0,.001,.499,.5,.501,.999]){
@@ -202,6 +256,9 @@ for(const starting of [true,false]){
   assert.equal(timeAt(rest,{once:false,starting}),0)
   assert.equal(timeAt(.75,{once:true,starting}),7500)
 }
+assert.equal(previousStep(0,{starting:true}),null)
+assert.equal(previousStep(0,{starting:false}),.75)
+assert.equal(nextStep(0),.25)
 assert.equal(breathPosition(0,false,true,true,0).suffix,'-in-once')
 assert.equal(breathPosition(0,false,true,true,breathEnd).suffix,'-out-once')
 for(const key of ['kidneys','bladder']){
@@ -214,11 +271,23 @@ for(const key of ['kidneys','bladder']){
 }
 for(const side of ['','Left','Right']){
   const suffix=side?'-'+side.toLowerCase():''
-  assert.deepEqual(sharedLesson('#heart@40-beat'+suffix,'heart'),{percent:40,side,once:false})
-  assert.deepEqual(sharedLesson('#heart@40-beat'+suffix+'-once','heart'),{percent:40,side,once:true})
+  for(const slow of [true,false])for(const once of [true,false]){
+    const hash='#heart@40-beat'+suffix+(once?'-once':'')+(slow?'':'-normal')
+    assert.deepEqual(sharedLesson(hash,'heart'),{percent:40,side,once,slow})
+  }
+}
+for(const hash of ['#heart@40-beat-normal-normal','#heart@40-beat-normal-once','#lungs@40-beat-normal']){
+  assert.equal(sharedLesson(hash,hash.slice(1,6)),null)
 }
 for(let percent=0;percent<=100;percent++){
   assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat','lungs'),{percent,withHeart:true})
+  assert.deepEqual(sharedLesson('#lungs@'+percent+'-beat@heart','lungs'),{percent,withHeart:true})
+  for(const sex of ['male','female']){
+    const expected={percent,withHeart:true,sex}
+    const beat='#lungs@'+percent+'-beat'
+    assert.deepEqual(sharedLesson(beat+'-'+sex,'lungs'),expected)
+    assert.deepEqual(sharedLesson(beat+'@body-'+sex+'-both','lungs'),expected)
+  }
 }
 for(const hash of ['#lungs@40-beat-plain','#lungs@40-beat-once','#lungs@40-beat-left','#bronchi@40-beat','#heart','#heart@40-beat-once-once','#lungs@50-in-once-plain','#kidneys@50-flow-once','#heart@urinary','#heart@40','#heart@10-beat-lungs','#heart@01-beat','#lungs@101-out',
   '#lungs@60-in-left','#heart@40-beat-plain','#lungs@50-out-plain-plain','#kidneys@50-flow-plain','#lungs@50-out-airways-more','#kidneys@50-flow-','#bladder@100-beat','#hands@25-flow']){
@@ -332,6 +401,19 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.deepEqual({...windpipe(.25),text:'Air out'},windpipe(.75))
   const small=([x,y])=>[160+400*x,630-400*y]
   assert.equal(flowGuide(.25,small,320,267).y,66)
+  const upright=p=>p===airway[0]?[151,15]:[152,35]
+  for(const [phase,text] of [[0,'No airflow'],[.25,'Air in'],[.75,'Air out']]){
+    const tag=flowGuide(phase,upright,300,166,false,0,120)
+    assert.equal(tag.text,text)
+    assert.ok(tag.right&&tag.left>152&&tag.left+tag.width+66<=248)
+    assert.equal(tag.y,25)
+  }
+  assert.equal(flowGuide(.25,upright,300,166,false,0,145),null)
+  // A slightly taller viewport still has too little space to angle
+  // the leader over the resting diaphragm caption on a 300px phone.
+  const narrowTube=p=>p===airway[0]?[151.4,38]:[153,68]
+  assert.ok(flowGuide(.25,narrowTube,300,257,false,0,81).right)
+  assert.equal(flowGuide(.25,narrowTube,290,257,false,0,81),null)
   const cropped=p=>p===airway[0]?[150,-12]:p===airway[1]?[170,54]:[84,21]
   for(const phase of [0,.25,.5,.75]){
     const tag=flowGuide(phase,cropped,320,267)
@@ -348,6 +430,24 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   const enlarged=domeGuide(.5,magnified,804,724,false,90)
   assert.ok(enlarged.restLabel&&enlarged.edge>=194)
   assert.ok(flowGuide(.25,magnified,804,724,false,90).left>=194)
+  // When there is no room beside the trachea, use the free space
+  // above it without covering Overview or a magnified airway.
+  const narrow=([x,y])=>[108+400*x,650-400*y]
+  for(const phase of [0,.25,.5,.75]){
+    const tag=flowGuide(phase,narrow,167,272,true,0,115)
+    assert.ok(tag.above&&tag.left>=119&&tag.left+tag.width<=163)
+    assert.equal(tag.text,windpipe(phase).text)
+  }
+  assert.equal(flowGuide(.25,narrow,167,272,true,0,120),null)
+  assert.equal(flowGuide(.25,p=>[108,p===airway[0]?35:80],167,272,true,0,115),null)
+  // At 780 × 320 the article leaves 410 px and the tools take 65 px.
+  // Keep the full diaphragm guide on the right throughout the breath.
+  for(const phase of [0,.25,.5,.75]){
+    const project=([x,y])=>[196+406*x,640-406*y]
+    const dome=domeGuide(phase,project,410,272,false,65)
+    assert.ok(dome.edge>=dome.x+30&&dome.edge+87<=410)
+    assert.equal(dome.direction,phase===.25?'↓':phase===.75?'↑':'')
+  }
   // In landscape, place both labels on the side without zoom controls.
   for(const w of [250,295,333,395]){
     const landscape=([x,y])=>[w/2+400*x,630-400*y]
@@ -359,6 +459,19 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
       assert.ok(wind.y<dome.rest)
       assert.equal(wind.text,windpipe(phase).text)
     }
+  }
+  for(const w of [167,187,208]){
+    const project=([x,y])=>[w/2+22+400*x,640-400*y]
+    const inhale=domeGuide(.25,project,w,272,true)
+    const exhale=domeGuide(.75,project,w,272,true)
+    assert.ok(inhale.compact&&!inhale.restLabel)
+    assert.ok(inhale.edge<=w-23&&inhale.edge>=inhale.x+30)
+    assert.equal(inhale.direction,'↓')
+    assert.equal(exhale.direction,'↑')
+    assert.ok(Math.abs(inhale.y-exhale.y)<1e-8)
+    assert.equal(domeGuide(.5,project,w,272,true).direction,'')
+    assert.equal(domeGuide(.25,()=>[40,130],w,272,true),null)
+    assert.equal(domeGuide(.25,()=>[98,212],w,272,true),null)
   }
   const guide=phase=>domeGuide(phase,front,400,340)
   const start=guide(0),low=guide(.5)
@@ -380,6 +493,25 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   }
   assert.equal(domeGuide(.25,front,140,340),null)
   assert.equal(domeGuide(.25,front,400,140),null)
+}
+// At high zoom Overview can cover just one of the bronchial arrows.
+const obstacles=[[6,6,115,43],[6,84,45,198]]
+const visibleFlow=(x,y)=>airflowOpacity({x,y,size:28,opacity:.8},obstacles)
+assert.equal(visibleFlow(109,35),0)
+assert.equal(visibleFlow(186,32),.8)
+assert.equal(visibleFlow(115,60),.4)
+assert.equal(visibleFlow(40,120),0)
+assert.equal(visibleFlow(65,120),.8)
+// Moving one branch out of the frame must leave the opposite arrow intact.
+for(const width of [167,390,804])for(const size of [12,20,28]){
+  const opacity=x=>airflowOpacity({x,y:180,size,opacity:.8},[],width)
+  for(const edge of [d=>d,d=>width-d]){
+    assert.equal(opacity(edge(-2)),0)
+    assert.equal(opacity(edge(size/2)),0)
+    assert.equal(opacity(edge(size/2+3)),.4)
+    assert.equal(opacity(edge(size/2+6)),.8)
+    assert.equal(opacity(edge(60)),.8)
+  }
 }
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
@@ -425,6 +557,17 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     for(const part of parts)assert.deepEqual(located.parts.find(d=>d.name===part.name).style,part.style)
     assert.equal(located.parts.length,context.length)
     assert.deepEqual(context.map(d=>d.style),styles)
+    for(const sex of ['male','female']){
+      const source=sceneParts('skeleton','skull',true,sex)
+      const study=structureContext(source,'skull',name)
+      const painted=study.parts.filter(d=>d.paintedBone)
+      assert.deepEqual(painted.map(d=>d.name).sort(),['mandible','skull','teeth'])
+      for(const d of painted){
+        const selected=parts.find(p=>p.name===d.name)
+        assert.equal(d.style[1],selected?.style[1]??'738595')
+      }
+      assert.ok(!source.some(d=>d.paintedBone))
+    }
     const body=detailView(context,'skull',name,true)
     assert.equal(body.parts,context)
     assert.equal(body.selection,'')
@@ -441,6 +584,34 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
   assert.ok(!whole.parts.some(rounds))
+  for(const sex of ['female','male']){
+    assert.deepEqual(sharedSpineCloseup('#spine@'+sex),{sex,selection:''})
+    const closeup=sceneParts('skeleton','spine',false,sex)
+    const body=sceneParts('skeleton','spine',true,sex)
+    const all=detailView(body,'spine','',true).parts
+    const painted=all.filter(d=>d.paintedBone)
+    assert.equal(painted.length,3)
+    for(const region of Object.keys(spineRegions)){
+      const link='#spine'+studySuffix('spine',region,sex)
+      assert.equal(link,'#spine@body-'+sex+'-'+region)
+      assert.deepEqual(sharedBody(link,'spine'),{sex,selection:region})
+      const bone=painted.find(d=>d.name==='spine_'+region)
+      assert.equal(bone.style[1],spineRegions[region])
+      assert.equal(bone.vertices,body.find(d=>d.name===bone.name).vertices)
+      assert.equal(!!bone.referenceGeo,sex==='female')
+      assert.deepEqual(sharedSpineCloseup('#spine@'+sex+'-'+region),{sex,selection:region})
+      const [isolated]=detailView(closeup,'spine',region,false).parts
+      assert.equal(isolated.vertices,bone.vertices)
+      assert.equal(isolated.indices,bone.indices)
+      assert.equal(rounds(isolated),1)
+    }
+    assert.ok(body.every(d=>!d.paintedBone))
+  }
+  for(const hash of ['#spine@female-legs','#spine@male-lumbar-extra','#spine@body-female','#spine@cervical']){
+    assert.equal(sharedSpineCloseup(hash),undefined)
+  }
+  assert.equal(sharedBody('#spine@body-female-legs','spine'),undefined)
+  assert.equal(sharedBody('#spine@body-male-lumbar-extra','spine'),undefined)
   const overview=detailView(context,'spine','',true).parts
   assert.deepEqual(overview.filter(d=>d.paintedBone).map(d=>d.style),whole.parts.map(d=>d.style))
   assert.ok(overview.every((d,i)=>d.key==='spine'?!d.surfaceKey:d===context[i]))
@@ -493,6 +664,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
     assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
   }
+  const {skullLayer,skullTarget,sharedSkull}=await import('../docs/anatomy-detail.js')
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
   assert.ok(skull.every(d=>(d.surfaceKey??d.key)==='brain'))
@@ -512,6 +684,95 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
   assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
   assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
+  const femaleContext=sceneParts('organs','brain',true,'female')
+  for(const scene of [context,femaleContext]){
+    const study=detailView(scene,'brain','',true).parts
+    const cerebella=study.filter(d=>d.name==='cerebellum')
+    assert.equal(cerebella.length,1)
+    assert.equal(cerebella[0],scene.find(d=>d.name==='cerebellum'))
+    assert.equal(!!cerebella[0].referenceGeo,scene===femaleContext)
+    assert.deepEqual(cerebella[0].style.slice(2),[1,0])
+    assert.equal(structureContext(study,'brain','brainstem').parts.find(d=>d.name==='cerebellum').style[2],.24)
+    assert.equal(structureContext(study,'brain','cerebellum').selected[0].referenceGeo,cerebella[0].referenceGeo)
+  }
+  const femaleHead=structureContext(femaleContext,'brain','skull').parts
+  const {sharedHeadCloseup}=await import('../docs/anatomy-detail.js')
+  const sharedBrainCloseup=hash=>sharedHeadCloseup(hash,'brain')
+  for(const key of ['skull','mandible','cerebellum']){
+    const items=sceneParts(key==='cerebellum'?'organs':'skeleton',key,false,'female')
+    for(const selection of key==='skull'?['','jaws','teeth']:['']){
+      for(const sex of ['male','female']){
+        const hash='#'+key+'@'+sex+(selection?'-'+selection:'')
+        assert.deepEqual(sharedHeadCloseup(hash,key),{sex,selection})
+      }
+      const study=detailView(items,key,selection,false)
+      assert.ok(study.parts.length&&study.parts.every(d=>d.referenceGeo))
+      assert.deepEqual(bounds(key,study.parts),bounds(key,items.filter(d=>study.parts.some(p=>p.name===d.name))))
+    }
+    for(const suffix of ['-','-brainstem','-skull-45','-teeth-1','-body-male']){
+      assert.equal(sharedHeadCloseup('#'+key+'@female'+suffix,key),undefined)
+    }
+  }
+  assert.equal(sharedHeadCloseup('#mandible@female-teeth','mandible'),undefined)
+  assert.equal(sharedHeadCloseup('#brain@female-body-male-skull-45','brain'),undefined)
+  assert.equal(sharedHeadCloseup('#skull@female','brain'),undefined)
+  assert.equal(sharedHeadCloseup('#heart@female','heart'),undefined)
+  const femaleBrain=sceneParts('organs','brain',false,'female')
+  for(const selection of ['','brainstem','cerebellum','skull']){
+    for(const sex of ['male','female']){
+      const hash='#brain@'+sex+(selection?'-'+selection:'')
+      assert.deepEqual(sharedBrainCloseup(hash),{sex,selection})
+    }
+    const {parts}=detailView(femaleBrain,'brain',selection,false)
+    assert.equal(parts.length,selection==='skull'?6:selection?1:3)
+    for(const d of parts){
+      assert.ok(d.referenceGeo)
+      assert.equal(d.referenceGeo,femaleContext.find(part=>part.name===d.name).referenceGeo)
+    }
+  }
+  for(const sex of ['male','female'])for(const opacity of [0,1,24,99,100]){
+    assert.deepEqual(sharedBrainCloseup('#brain@'+sex+'-skull-'+opacity),{sex,selection:'skull',opacity})
+  }
+  for(const suffix of ['-teeth','-','-skull-01','-skull-101','-brainstem-24','-skull-']){
+    assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)
+  }
+  const femaleOverlay=detailView(femaleBrain,'brain','skull',false).parts
+  assert.deepEqual(femaleOverlay.filter(rounds).map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  const {studyJaw}=await import('../docs/jaw.js')
+  for(const study of [skull,enclosed,femaleHead,femaleOverlay]){
+    const original=study.map(d=>d.style.slice())
+    for(const percent of [0,1,24,36,83,99,100,99,0,100]){
+      const layer=skullLayer(study,percent)
+      const jaw=study===skull||study===femaleOverlay?layer.find(d=>d.name==='mandible'):undefined
+      assert.equal(studyJaw(layer),jaw)
+      const target=skullTarget(layer)
+      assert.equal(target,percent===100?'skull':'brain')
+      assert.ok(layer.some(d=>d.key===target&&d.style[2]===1))
+      assert.equal(layer.some(d=>d.key==='brain'),percent<100)
+      assert.equal(layer.filter(d=>d.cutaway).length,percent===0?0:3)
+      if(percent===0)assert.deepEqual(layer,study.filter(d=>!d.cutaway))
+      layer.forEach(d=>{
+        const source=study.find(part=>part.name===d.name)
+        if(!d.cutaway)return assert.equal(d,source)
+        const biased=(study===femaleHead||study===femaleOverlay)&&d.name==='skull'&&percent>0&&percent<100
+        assert.equal(d.frontShell,percent<100)
+        assert.equal(d.depthBias,biased?.006:0)
+        assert.equal(d.style[2],percent/100)
+        assert.equal(d.style[3],percent===100?0:1)
+        assert.equal(d.vertices,source.vertices)
+      })
+      assert.deepEqual(study.map(d=>d.style),original)
+    }
+  }
+  for(const sex of [undefined,'male','female']){
+    const prefix=sex?'body-'+sex+'-':''
+    for(const opacity of [0,1,36,100]){
+      assert.deepEqual(sharedSkull('#brain@'+prefix+'skull-'+opacity),{sex,selection:'skull',opacity})
+    }
+  }
+  for(const hash of ['#skull@skull-50','#brain@skull-101','#brain@skull-01','#brain@skull--1','#brain@skull-3x']){
+    assert.equal(sharedSkull(hash),undefined)
+  }
   assert.deepEqual(body.parts.map(d=>d.style),original)
   for(const name of ['brainstem','cerebellum']){
     const {selected,parts}=structureContext(body.parts,'brain',name)
@@ -556,6 +817,43 @@ for(const key of ['liver','gallbladder']){
     assert.deepEqual(context.map(d=>d.style),original)
   }
 }
+// At high zoom prefer a visible loop over an offscreen landmark.
+// Keep the preferred point if it fits or the whole organ is offscreen.
+{
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  const parts=[{key:'colon',vertices:new Float32Array(7)},
+    {key:'small',vertices:new Float32Array([2,0,0,0,0,0,0,1,0,0,0,0,0,0])}]
+  const outside=[4,0,0],inside=[2,0,0]
+  const locate=(point,scale=50)=>bowelLandmark(parts,view,scale,160,320,194,point,'small')
+  assert.deepEqual([...locate(outside)],[1,0,0])
+  assert.equal(locate(inside),inside)
+  assert.equal(locate(outside,200),outside)
+  const block={left:195,right:230,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,outside,'small',[block])],[2,0,0])
+  // In landscape the zoom buttons can cover the preferred marker even
+  // though it still fits inside the canvas.
+  const tools={left:250,right:285,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,inside,'small',[tools])],[1,0,0])
+  const patch=(key,z)=>({key,min:[-1,-1,z],max:[1,1,z],indices:[0,1,2],
+    vertices:new Float32Array([-1,-1,z,0,0,1,1, 1,-1,z,0,0,1,1, 0,1,z,0,0,1,1])})
+  const cover=z=>{const part=patch('small',z);part.vertices[15]=part.max[1]=1.5;return part}
+  const restored=z=>bowelLandmark([patch('colon',0),cover(z)],view,50,160,320,194,outside,'colon')
+  assert.equal(restored(1),outside)
+  assert.deepEqual([...restored(-1)],[0,1,0])
+  // Two folds share the middle third of the screen. Only the deeper
+  // fold on the right is visible through the gap in the small intestine.
+  function fold(key,x,z,size){
+    const part=patch(key,z)
+    for(let i=0;i<part.vertices.length;i+=7){
+      part.vertices[i]=x+size*part.vertices[i]
+      part.vertices[i+1]*=size
+    }
+    return part
+  }
+  const folds=[fold('colon',-.75,.5,.125),fold('colon',.75,0,.125),fold('small',-.75,1,.25)]
+  const visible=bowelLandmark(folds,view,50,160,320,194,outside,'colon')
+  assert.ok(visible[0]>0&&visible[0]<1)
+}
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -565,6 +863,20 @@ for(const key of ['small','colon']){
   assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
   assert.notEqual(pair[0].style[1],pair[1].style[1])
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  // Only crossing zero needs a new in-body landmark.
+  for(const [value,changed] of [[0,true],[61,true],[100,false],[28,false]]){
+    assert.equal(bowelOpacity(cut,value),changed)
+    assert.equal(bowelOpacity(cut,value),false)
+    assert.deepEqual(cut[1].style.slice(2),[value/100,value===100?0:1])
+    assert.deepEqual(cut[0].style,pair[0].style)
+    for(const sex of [undefined,'female','male']){
+      const link='#'+key+studySuffix(key,'inside',sex)+'-'+value
+      assert.deepEqual(bowelStudy(link,key),{sex,opacity:value})
+    }
+  }
+  for(const suffix of ['@inside-101','@inside--1','@inside-01','@together-12','@body-x-inside-41']){
+    assert.equal(bowelStudy('#'+key+suffix,key),undefined)
+  }
   assert.ok([...pair,...cut].every(d=>d.surfaceKey==='intestines'))
   assert.ok(pair.every(d=>!d.cutaway))
   assert.ok(!cut[0].cutaway&&cut[1].cutaway&&cut[1].style[3]===1)
@@ -590,6 +902,25 @@ for(const key of ['small','colon']){
 // Keep the current organ name away from the zoom controls on either side.
 {
   const {transform,project}=await import('../docs/renderer.js')
+  // A 360px landscape split leaves 187px for the urinary tract.
+  // Drop the kidney name below the organ and clear the moving arrows.
+  for(const yaw of [0,Math.PI]){
+    const rot=transform(yaw,0),view={w:187,h:272,scale:450,rot,left:false}
+    const screen=p=>project(p,{rot,center:[0,.98,0]},450,93.5,136)
+    const kidney=urineLabel(0,screen,view)
+    assert.ok(kidney.tx>=kidney.x&&kidney.tx+59<=187&&kidney.ty>kidney.y+35)
+    const tube=urineLabel(1,screen,view)
+    assert.ok(tube.tx>=tube.x+16&&tube.tx+59<=187)
+    assert.equal(urineLabel(0,()=>[126,196],view),null)
+    // A 321px split still needs the ureter tag to anchor its animated cutaway.
+    for(const w of [167,177,184]){
+      const narrow=p=>project(p,{rot,center:[0,.98,0]},450,w/2,136)
+      const [organ,duct,sac]=[0,1,2].map(stage=>urineLabel(stage,narrow,{...view,w}))
+      assert.ok(organ.ty>organ.y+35&&organ.tx+48<=w)
+      assert.ok(duct.tx>=duct.x+16&&duct.tx+48<=w)
+      assert.ok(sac.tx>=sac.x+18&&sac.tx+55<=w)
+    }
+  }
   for(const [w,h,scale,left] of [[320,268,470,true],[250,272,450,false],[780,700,1350,false]]){
     for(const yaw of [Math.PI-.15,0]){
       const rot=transform(yaw,0)
@@ -609,6 +940,8 @@ for(const key of ['small','colon']){
       assert.ok(!urineStartFits(magnified,view))
       assert.ok(!urineStartFits(()=>[100,50],{...view,mobile:true}))
       assert.ok(!urineStartFits(()=>[w-35,80],{...view,mobile:true}))
+      assert.ok(urineStartFits(()=>[w-35,80],{...view,mobile:true,topTools:true}))
+      assert.ok(!urineStartFits(()=>[w-35,42],{...view,mobile:true,topTools:true}))
       assert.ok(!urineStartFits(p=>[p[0]>0?5:w/2,h/2],view))
       const shift=urinePan(0,1,close,3)
       const reverse=urinePan(1,0,close,3)
@@ -665,6 +998,21 @@ for(const key of ['small','colon']){
           return b<=tag.y&&tag.y<=y&&Math.abs(tag.x-a-(x-a)*(tag.y-b)/(y-b))<1e-6
         })))
       }
+      if(w===250){
+        // Pan each organ under the horizontal toolbar. The ureter leader
+        // must follow the tube down to the new label row.
+        for(const stage of [0,1,2]){
+          const original=urineLabel(stage,screen,view)
+          const shifted=p=>{
+            const [x,y]=screen(p)
+            return [x,y-original.y+42]
+          }
+          const tag=urineLabel(stage,shifted,{...view,topTools:true})
+          assert.equal(tag.ty,68)
+          if(stage===1)assert.equal(tag.y,tag.ty)
+          assert.equal(urineLabel(stage,shifted,view).ty,42)
+        }
+      }
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){
@@ -676,6 +1024,28 @@ for(const key of ['small','colon']){
     }
   }
 }
+// Keep both arrowheads inside the clear part of a landscape viewer.
+for(const [width,topTools] of [[167,false],[187,false],[239,true],[320,true]]){
+  const scale=460
+  const zoom=urineZoomLimit(width,scale,topTools)
+  assert.ok(zoom>1&&zoom<=6)
+  for(const factor of [1.2,1.27]){
+    let z=1,steps=0
+    while(z<zoom&&steps<12){
+      z=urineZoomStep(z,factor,zoom)
+      steps++
+    }
+    assert.equal(z,zoom)
+    for(let i=0;i<steps;i++)z=urineZoomStep(z,1/factor,zoom)
+    assert.ok(Math.abs(z-1)<1e-10)
+    assert.equal(urineZoomStep(1,1/factor,zoom),1/factor)
+  }
+  for(let i=0;i<=100;i++){
+    const gap=Math.abs(urinePoint(0,i/100)[0]-urinePoint(1,i/100)[0])
+    assert.ok(gap*scale*zoom+32<=width-(topTools?0:52))
+  }
+}
+assert.equal(urineZoomLimit(320,460,true),6)
 // Both paths start at kidney height and finish at the bladder.
 assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
 assert.equal(urineFrame(5500).progress,.5)
@@ -691,11 +1061,102 @@ for(let percent=0;percent<=100;percent++){
   assert.equal(frame.progress,percent/100)
   assert.equal(frame.stage,percent===0?0:percent===100?2:1)
 }
+// Scale only for projected separation, including mirrored and tilted views.
+assert.equal(urineArrowScale([0,0],[21,0]),1)
+assert.equal(urineArrowScale([0,0],[0,0]),.65)
+assert.equal(urineArrowScale([12,9],[0,0]),.75)
+assert.equal(urineArrowScale([0,0],[12,9]),.75)
+// Even a short split view can show both contraction arrows. The cutaway
+// grows below a stationary label as more space becomes available.
+for(const [w,h,tx,ty,left,mobile] of [
+  [167,272,119,140,false,true],[320,234,106,88,true,true],
+  [390,361,135,150,true,true],[804,724,510,300,false,false]
+]){
+  const layout={w,h,mobile,zoom:1},tag={tx,ty}
+  const {x,y,scale}=ureterInset(tag,left,layout)
+  assert.ok(x-16*scale>=2&&x+16*scale<=w-2)
+  assert.ok(Math.abs(y-33*scale-ty-16)<1e-8)
+  assert.ok(y+33*scale<=h-(left?58:mobile?44:8)+1e-8)
+  assert.ok(scale>=1)
+  assert.equal(ureterInset(tag,left,{...layout,zoom:2}),null)
+  assert.equal(ureterInset({tx,ty:h-40},left,layout),null)
+}
+// The wide landscape layout puts Rotate and In body below the cutaway.
+for(const barTop of [226,245]){
+  const tag={tx:264,ty:125}
+  const {y,scale}=ureterInset(tag,false,{w:410,h:272,mobile:false,zoom:1,barTop})
+  assert.ok(scale>=1&&y+33*scale<=barTop-6)
+}
+// Keep the wave visible to the left of the label on short phones.
+for(const h of [175,193]){
+  const layout={w:320,h,mobile:true,zoom:1}
+  const tag={tx:107,ty:68}
+  const {x,y,scale}=ureterInset(tag,true,layout)
+  assert.ok(x-16*scale>=4&&x+16*scale<=tag.tx-56)
+  assert.ok(y-33*scale>=55&&y+33*scale<=h-58)
+  const narrow=ureterInset({...tag,tx:80},true,layout)
+  if(h===175)assert.equal(narrow,null)
+  else assert.equal(narrow.x,52)
+  assert.equal(ureterInset(tag,true,{...layout,h:150}),null)
+  assert.equal(ureterInset(tag,true,{...layout,zoom:2}),null)
+}
+// The cutaway stays open around the drop and narrows behind it.
+const pausedWave=ureterWave(.5)
+for(let percent=0;percent<=100;percent++){
+  const {wall,y,pinch,opacity}=ureterWave(percent/100)
+  assert.ok(y>pinch&&y+7<32&&pinch-4>-32)
+  assert.ok(opacity>=0&&opacity<=1)
+  const narrow=wall.reduce((a,b)=>a[0]<b[0]?a:b)
+  assert.ok(Math.abs(narrow[1]-pinch)<=2&&narrow[0]>0&&narrow[0]<3)
+  for(const [width,v] of wall)if(Math.abs(v-y)<=7)assert.ok(width>6)
+}
+assert.deepEqual(ureterWave(.5),pausedWave)
+assert.equal(ureterWave(0).opacity,0)
+assert.equal(ureterWave(1).opacity,0)
 for(const [i,side] of ['l','r'].entries()){
   const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
   assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
   assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
   const front=([x,y])=>[x*1000,-y*1000]
+  for(const t of [0,.01,1])assert.equal(urineSqueeze(i,t,front,1000),null)
+  assert.equal(urineSqueeze(i,.5,([x,y])=>[0,-y*1000],1000),null)
+  for(const scale of [340,1000,3000]){
+    const xy=([x,y])=>[x*scale,-y*scale]
+    const pinch=urineSqueeze(i,.5,xy,scale)
+    const [x,y]=xy(urinePoint(i,.5))
+    assert.ok(pinch.y<y&&Math.cos(pinch.angle)>0)
+    assert.ok(Math.hypot(x-pinch.x,y-pinch.y)>15)
+    assert.ok(pinch.opacity>.7&&pinch.opacity<=1)
+  }
+  // Crossing the foreshortening threshold should never jump a pixel
+  // or flash the chevrons on a slow scrub through a bend.
+  for(const scale of [274,340,1200]){
+    const xy=([x,y,z])=>[(-x*Math.cos(.15)+z*Math.sin(.15))*scale,-y*scale]
+    const mark=urineSqueeze(i,.5,xy,scale)
+    assert.ok(mark.opacity>.7)
+    if(scale===274)assert.ok(mark.size>=.7&&mark.size<.8)
+    if(scale===1200)assert.equal(mark.size,1)
+    let prev
+    for(let tick=0;tick<=1000;tick++){
+      const next=urineSqueeze(i,tick/1000,xy,scale)
+      if(prev&&next)assert.ok(Math.hypot(prev.x-next.x,prev.y-next.y)<.5)
+      assert.ok(Math.abs((prev?.opacity??0)-(next?.opacity??0))<.08)
+      prev=next
+    }
+  }
+  const trace=projectedUrineTrail(i)
+  let projections=0
+  const countPoint=p=>{projections++;return front(p)}
+  for(let j=1;j<=100;j++){
+    const t=j/100
+    assert.equal(trace(t,countPoint,'front',front(urinePoint(i,t))),'M'+urineTrail(i,t).map(front).join('L'))
+  }
+  assert.equal(projections,urineTrail(i,1).length-1)
+  for(const view of [front,([x,y,z])=>[z*600+5,20-y*600],front]){
+    for(const t of [1,.94,.93,.02,.4,1]){
+      assert.equal(trace(t,view,view,view(urinePoint(i,t))),'M'+urineTrail(i,t).map(view).join('L'))
+    }
+  }
   assert.equal(urineDirection(i,0,front),null)
   assert.equal(urineDirection(i,1,front),null)
   assert.equal(urineDirection(i,.5,()=>[20,20]),null)
@@ -722,6 +1183,20 @@ for(const [i,side] of ['l','r'].entries()){
   }
 }
 for(const key of ['kidneys','bladder']){
+  for(const sex of ['female','male']){
+    const prefix='#'+key+'@body-'+sex+'-urinary'
+    assert.deepEqual(sharedUrinaryBody(prefix,key),{sex,bookmark:null})
+    assert.equal('#'+key+urinaryBodySuffix(sex,null),prefix)
+    for(let percent=0;percent<=100;percent++){
+      const bookmark={time:urineTime(percent)}
+      const link='#'+key+urinaryBodySuffix(sex,bookmark)
+      assert.equal(link,prefix+'-'+percent)
+      assert.deepEqual(sharedUrinaryBody(link,key),{sex,bookmark})
+      assert.equal(sharedUrinaryBody(link,key==='kidneys'?'bladder':'kidneys'),undefined)
+      assert.equal(sharedLesson(link,key),null)
+    }
+    for(const suffix of ['-101','-00','-1-flow','-','-slow'])assert.equal(sharedUrinaryBody(prefix+suffix,key),undefined)
+  }
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
   const {parts,selection}=detailView(source,key,'urinary',false)
@@ -739,18 +1214,22 @@ for(const key of ['kidneys','bladder']){
     assert.notEqual(tube.style[1],kidney.style[1])
   }
   assert.equal(detailView(context,key,'urinary',true).parts,context)
-  const original=context.map(d=>d.style.slice())
-  const body=structureContext(context,key,'urinary')
-  assert.deepEqual(bounds(key,body.frameParts),frame)
-  assert.equal(body.parts.length,context.length)
-  assert.deepEqual(body.parts.slice(0,5),body.frameParts)
-  for(const part of parts){
-    const match=body.frameParts.find(d=>d.name===part.name)
-    assert.deepEqual(match.style,part.style)
-    assert.equal(match.min,context.find(d=>d.name===part.name).min)
-    assert.ok(!match.surfaceKey)
+  for(const sex of ['male','female']){
+    const context=sceneParts('organs',key,true,sex)
+    const original=context.map(d=>d.style.slice())
+    const body=structureContext(context,key,'urinary')
+    if(sex==='male')assert.deepEqual(bounds(key,body.frameParts),frame)
+    assert.equal(body.frameParts.length,5)
+    assert.deepEqual(body.parts.slice(5),context.filter(d=>d.group==='skeleton'||d.group==='skin'))
+    assert.deepEqual(body.parts.slice(0,5),body.frameParts)
+    for(const part of parts){
+      const match=body.frameParts.find(d=>d.name===part.name)
+      assert.deepEqual(match.style,part.style)
+      assert.equal(match.min,context.find(d=>d.name===part.name).min)
+      assert.ok(!match.surfaceKey)
+    }
+    assert.deepEqual(context.map(d=>d.style),original)
   }
-  assert.deepEqual(context.map(d=>d.style),original)
 }
 {
   const source=sceneParts('organs','lungs')
@@ -788,6 +1267,22 @@ for(const key of ['trachea','bronchi']){
   const styles=context.map(d=>d.style.slice())
   assert.equal(structureContext(context,key,''),null)
   for(const mode of ['airways','lungs']){
+    for(const sex of ['female','male']){
+      const link='#'+key+studySuffix(key,mode,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+mode)
+      assert.deepEqual(sharedBody(link,key),{sex,selection:mode})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-in',key),undefined)
+      const reference=sceneParts('organs',key,true,sex)
+      const study=structureContext(reference,key,mode)
+      const landmarks=reference.filter(d=>d.group==='skeleton'||d.group==='skin')
+      assert.deepEqual(study.parts.slice(mode==='lungs'?7:2),landmarks)
+      for(const part of study.frameParts){
+        const original=reference.find(d=>d.name===part.name)
+        assert.equal(part.vertices,original.vertices)
+        assert.equal(part.referenceGeo,original.referenceGeo)
+      }
+    }
     const {parts}=detailView(source,key,mode,false)
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
     assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
@@ -890,14 +1385,41 @@ for(const sex of ['male','female']){
     assert.deepEqual(sharedBody(link,key),{sex,selection:''})
     assert.equal(sharedStudy(link,key),undefined)
   }
+  for(const [key,choices] of [['brain',['brainstem','cerebellum']],['skull',['jaws','teeth']]]){
+    for(const selection of choices){
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+selection)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-45',key),undefined)
+    }
+  }
   const organs='#pelvis'+studySuffix('pelvis',sex,sex)
   assert.equal(organs,'#pelvis@body-'+sex+'-organs')
   assert.deepEqual(sharedBody(organs,'pelvis'),{sex,selection:sex})
 }
+assert.equal(sharedBody('#brain@body-female-teeth','brain'),undefined)
+assert.equal(sharedBody('#skull@body-male-brainstem','skull'),undefined)
+assert.equal(sharedBody('#brain@body-female-skull','brain'),undefined)
 assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
 assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
 for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
   '#feet@body-male-right-extra','#hands@body-male-both'])assert.equal(sharedBody(hash,'feet'),undefined)
+for(const sex of ['male','female']){
+  for(const [key,modes] of [['heart',['trace','isolated']],['arteries',Object.keys(vesselRegions.arteries)],['veins',Object.keys(vesselRegions.veins)]]){
+    for(const selection of modes){
+      const slug=selection==='isolated'?'coronary':selection
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+slug)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-beat',key),undefined)
+    }
+  }
+}
+assert.equal(sharedBody('#heart@body-male-isolated','heart'),undefined)
+assert.equal(sharedBody('#veins@body-female-head','veins'),undefined)
+assert.equal(sharedBody('#arteries@body-female-coronary','arteries'),undefined)
 assert.equal(sharedBody('#heart@body-male-left','heart'),undefined)
 assert.equal(sharedBody('#ovaries@body-male-right','ovaries'),undefined)
 assert.equal(pairedArticles.get('patella'),'l')
@@ -927,6 +1449,37 @@ for(const [key,initial] of pairedArticles){
       const lobes=parts.filter(d=>d.name.startsWith('lobe'))
       assert.equal(lobes.length,side==='l'?2:3)
       assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      const colors=parts.map(d=>d.style.slice())
+      for(const target of lobes){
+        const other=side==='l'?'r':'l'
+        const counterpart=matchingLobe(target.name,other)
+        if(target.name==='lobe86')assert.equal(counterpart,undefined)
+        else{
+          assert.equal(matchingLobe(counterpart,side),target.name)
+          const position=studySuffix(key,target.name).split('-')[1]
+          assert.equal(studySuffix(key,counterpart),(other==='l'?'@left-':'@right-')+position)
+        }
+        assert.equal(matchingLobe(target.name,''),undefined)
+        const study=highlightLobe(parts,target.name)
+        const frame=bounds(key,parts)
+        assert.equal(lobeCenter(frame,4),frame.mid)
+        frame.lobe=bounds(key,[target]).mid
+        for(const zoom of [.5,1,1.27,3,6,1]){
+          const center=lobeCenter(frame,zoom)
+          if(zoom<=1)assert.equal(center,frame.mid)
+          for(const [i,v] of frame.lobe.entries()){
+            const offset=(v-center[i])*zoom
+            assert.ok(Math.abs(offset-(v-frame.mid[i])*Math.min(zoom,1/zoom))<1e-10)
+          }
+        }
+        assert.equal(study.length,lobes.length)
+        assert.equal(study[0].name,target.name)
+        assert.equal(study[0].style[1],target.style[1])
+        assert.equal(study[0].style[2],1)
+        assert.ok(study.slice(1).every(d=>d.cutaway&&d.style[2]<.3))
+      }
+      assert.equal(highlightLobe(parts,side==='l'?'lobe86':'lobe88'),parts)
+      assert.deepEqual(parts.map(d=>d.style),colors)
       assert.ok(parts.some(d=>d.name==='lung_'+side))
       assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
       assert.deepEqual(both.map(d=>d.style),original)
@@ -957,25 +1510,39 @@ for(const [key,initial] of pairedArticles){
   assert.equal(trace.parts.length,original.length)
   assert.ok(trace.parts.slice(1).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   assert.deepEqual(original.map(d=>d.style),styles)
-  const body=sceneParts('organs','heart',true)
-  assert.equal(detailView(body,'heart','trace',true).parts,body)
-  const before=body.map(d=>d.style.slice())
-  assert.equal(structureContext(body,'heart',''),null)
-  for(const mode of ['trace','isolated']){
-    const {parts,selected}=structureContext(body,'heart',mode)
-    assert.equal(selected[0],parts[0])
-    assert.equal(parts[0].name,'coronary_arteries')
-    assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
-    assert.deepEqual(parts[0].style,isolated.parts[0].style)
-    assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
-      mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
-    assert.deepEqual(parts.filter(d=>!d.cutaway&&d!==selected[0]),
-      body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries'))
-    assert.deepEqual(body.map(d=>d.style),before)
+  for(const sex of ['male','female']){
+    const body=sceneParts('organs','heart',true,sex)
+    assert.equal(detailView(body,'heart','trace',true).parts,body)
+    const before=body.map(d=>d.style.slice())
+    assert.equal(structureContext(body,'heart',''),null)
+    for(const mode of ['trace','isolated']){
+      const {parts,selected}=structureContext(body,'heart',mode)
+      assert.equal(selected[0],parts[0])
+      assert.equal(parts[0].name,'coronary_arteries')
+      if(sex==='male')assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
+      const sourceArtery=body.find(d=>d.name==='coronary_arteries')
+      assert.equal(selected[0].vertices,sourceArtery.vertices)
+      assert.equal(selected[0].indices,sourceArtery.indices)
+      assert.deepEqual(parts[0].style,isolated.parts[0].style)
+      assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
+        mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
+      const background=body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries')
+      const shown=parts.filter(d=>!d.cutaway&&d!==selected[0])
+      assert.equal(shown.length,background.length)
+      shown.forEach((d,i)=>{
+        const source=background[i]
+        if(d.group==='skeleton'||d.group==='skin')return assert.equal(d,source)
+        assert.deepEqual({...d,style:source.style},source)
+        assert.deepEqual(d.style.slice(0,2),source.style.slice(0,2))
+        assert.equal(d.style[3],source.style[3])
+        assert.ok(d.style[2]>0&&d.style[2]<=source.style[2]*(d.key==='lungs'?.25:.5))
+      })
+      assert.deepEqual(body.map(d=>d.style),before)
+    }
   }
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
-const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
+const {tissue,grainStrength,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
 const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,previousBeatStop,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   // Both views show the same contraction through dropped frames and wraps.
@@ -1007,6 +1574,9 @@ const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lu
     updateSingleBeat(single,phase,rate)
     assert.equal(single.textContent,action)
     assert.equal(single.ariaLabel,action+' in slow motion')
+    // A drag between two interior positions leaves the action unchanged.
+    const stable=Object.freeze({...single})
+    updateSingleBeat(stable,action==='Finish beat'?.61:0,rate)
   }
   for(const rate of [1,.25,'once'])assert.equal(singleBeatStart(.58,rate),0)
   for(const endpoint of [0,1,null])assert.equal(singleBeatStart(endpoint,0),0)
@@ -1093,6 +1663,10 @@ for(const phase of [0,.2,squeezed,.7,1]){
     assert.equal(action,lungBeatCaption(phase,0).action)
     assert.equal(slider.valueAsNumber,percent)
     assert.equal(slider.text,action+', '+percent+'% of one beat')
+    // Resuming at a stop changes the action before the percentage moves.
+    const moving=lungBeatCaption(phase,.25).action
+    syncBeatSlider(slider,phase,moving)
+    assert.equal(slider.text,moving+', '+percent+'% of one beat')
     assert.equal(clock(5000,0),phase)
   }
 }
@@ -1101,6 +1675,13 @@ assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){
   const phase=percent/100
   assert.notEqual(beatFrame(phase).pulse,beatFrame(nextBeatStop(phase)).pulse)
+}
+for(const stop of [0,squeezed,1]){
+  const still=beatFrame(stop),resumed=beatFrame(stop,true)
+  assert.equal(resumed.pulse,still.pulse)
+  assert.equal(resumed.travel,0)
+  assert.equal(resumed.out,!still.out)
+  assert.equal(resumed.out,beatFrame(advanceBeat(stop,16,true,false)).out)
 }
 const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
 assert.equal(fullBeat.out,false)
@@ -1119,6 +1700,20 @@ for(const [start,end] of [[0,squeezed],[squeezed,1]]){
 }
 const front=[1,0,0,0,1,0,0,0,1]
 const face=([x,y])=>[x*1000,-y*1000]
+// The upper vessels sweep past Overview as the heart turns. The apex
+// must stay above the controls in both phone orientations.
+{
+  const {heartPhoneFrame}=await import('../docs/heartbeat.js')
+  const size=[.152,.16,.12]
+  for(const [w,h] of [[167,272],[250,272],[250,362]]){
+    const {cx,cy,scale}=heartPhoneFrame(w,h*.437,Math.min(w*.68/.16,h*.59/.168),size,h-56,114,43,45)
+    assert.ok(cx-.53*.16*scale>=51-1e-6&&cx+.53*.16*scale<=w-6+1e-6)
+    assert.ok(cy-.084*scale>=49-1e-6&&cy+.084*scale<h-56)
+  }
+  const {cx,cy,scale}=heartPhoneFrame(320,76,620,size,119,121,48,0)
+  assert.ok(cx-.08*scale>=127-1e-6&&cy+.084*scale<=112+1e-6)
+  assert.equal(heartPhoneFrame(390,175,1200,size,345,121,48,0).cx,195)
+}
 // Labels stay still as the flow arrow moves, clear of the camera buttons.
 const beatPhone={w:320,h:267,mobile:true,scale:1000}
 // At high magnification the vena cava caption used to sit behind Zoom.
@@ -1137,6 +1732,16 @@ for(const [side,x] of [['Right',119],['Left',146]]){
   assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
 }
 assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+for(const w of [167,187,217,218,249]){
+  const view={...beatPhone,w,split:true}
+  for(const side of ['Right','Left']){
+    const tag=vesselLabel(side,[76,92],vesselAnchor,view)
+    assert.ok(tag.compact&&tag.ty<30)
+    assert.ok(side==='Right'?tag.tx-72>72:tag.tx>72&&tag.tx+50<w)
+    assert.equal(vesselLabel(side,[42,92],vesselAnchor,view),null)
+    assert.equal(vesselLabel(side,[76,40],vesselAnchor,view),null)
+  }
+}
 for(const w of [250,295,333,395]){
   const split={...beatPhone,w,split:true}
   const anchor=[w/2,70]
@@ -1158,6 +1763,20 @@ for(const side of ['Right','Left']){
   assert.deepEqual(vesselZoomOrigin(side,face,front,320,267),[])
   assert.deepEqual(vesselZoomOrigin(side,centered,[...front.slice(0,8),-1],320,267),[])
   const zoomed=p=>centered(p).map((x,i)=>origin[i]+5*(x-origin[i]))
+  // Zoom before the first Step. Its pan should match zooming directly
+  // around the first highlighted vessel, on either side of the heart.
+  const pivot=[160,130]
+  const whole=p=>centered(p).map((v,i)=>pivot[i]+5*(v-pivot[i]))
+  const firstPan=vesselStepPan('',side,whole,front,5,pivot)
+  const first=p=>whole(p).map((v,i)=>v+firstPan[i])
+  const firstOrigin=vesselZoomOrigin(side,first,front,320,267)
+  assert.equal(firstOrigin.length,2)
+  origin.forEach((v,i)=>assert.ok(Math.abs(firstOrigin[i]-v)<1e-8))
+  // A pause during playback may find the previous vessel far off screen.
+  const offset=[164,230]
+  const panned=p=>whole(p).map((v,i)=>v+offset[i])
+  const pausePan=vesselStepPan('',side,panned,front,5,pivot,offset)
+  pausePan.forEach((v,i)=>assert.ok(Math.abs(v+offset[i]-firstPan[i])<1e-8))
   for(const phase of [0,.2,.4,.7,1]){
     const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
     assert.ok(x>0&&x<320&&y>0&&y<267)
@@ -1221,7 +1840,27 @@ const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
+assert.equal(tissue(meshes.kidney_l),tissue(meshes.kidney_r))
+for(const name of ['bladder','liver'])assert.notEqual(tissue(meshes.kidney_l),tissue(meshes[name]))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
+const gastricWall=sceneParts('organs','stomach').find(d=>d.key==='stomach')
+assert.equal(tissue(gastricWall),10)
+assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
+assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
+
+// Paired studies and the inactive digestive organs use teaching colors.
+for(const key of ['small','colon']){
+  const wall=sceneParts('organs',key).find(d=>d.key===key)
+  assert.equal(tissue(wall),11)
+  assert.ok(grainStrength(tissue(wall))>0)
+  assert.ok(grainStrength(tissue(wall))<grainStrength(tissue(gastricWall)))
+  assert.equal(tissue({...wall,style:[1,'63758a',1,0]}),0)
+  assert.equal(tissue({...wall,style:[1,wall.style[1],.28,1]}),0)
+  for(const selection of ['inside','together']){
+    const {parts}=detailView([wall],key,selection,false)
+    assert.ok(parts.length>=2&&parts.every(d=>tissue(d)!==11))
+  }
+}
 
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
@@ -1271,12 +1910,27 @@ function faceNormal({vertices:v,indices:f},i){
   const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
   return [y*w-z*t,z*u-x*w,x*t-y*u]
 }
+// Aim through a triangle on each decoded region from either side.
+async function checkSpinePicking(parts){
+  const {pick,transform}=await import('../docs/renderer.js')
+  const bones=parts.filter(d=>d.name.startsWith('spine_')).map(d=>({...d,key:'spine'}))
+  assert.equal(bones.length,3)
+  for(const {vertices,indices,name} of bones){
+    const center=[0,1,2].map(k=>indices.slice(0,3).reduce((sum,i)=>sum+vertices[7*i+k],0)/3)
+    for(const yaw of [-.85,Math.PI-.85]){
+      const view={rot:transform(yaw,0),center}
+      assert.equal(pick(bones,view,0,0,'parts'),name)
+      assert.equal(pick(bones,view,0,0,'skeleton'),'spine')
+    }
+  }
+}
 await MeshoptDecoder.ready
 for(const [file,records] of [['prostate',male],['female',female]]){
   const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
   if(file==='prostate')assert.deepEqual(Buffer.from(prostateBytes),bytes)
   const parts=Object.entries(records).map(([name,d])=>({...d,name}))
   decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
+  if(file==='female')await checkSpinePicking(parts)
   let offset=0
   for(const {name,bytes:[start,v,i,n,m],vertices,indices,min,max} of parts){
     assert.equal(start,offset)
@@ -1290,10 +1944,87 @@ for(const [file,records] of [['prostate',male],['female',female]]){
   }
   assert.equal(offset,bytes.length)
   if(file==='female'){
+    const {femaleBladder}=await import('../docs/anatomy-labels.js')
+    const bladder=parts.find(d=>d.name==='bladder')
+    const point=surfacePoint([{...bladder,key:'bladder'}],'bladder',femaleBladder)
+    assert.ok(Math.abs(point[0])<.01&&point[1]>bladder.max[1]-.025)
     // Keep all source triangles around the eye sockets, jaw and teeth.
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)
     }
+    // Check every child triangle before smoothing the female brain folds.
+    const {femaleBrainSurface}=await import('../docs/anatomy-surface.js')
+    for(const name of ['brain','brainstem','cerebellum']){
+      const mesh={...parts.find(d=>d.name===name),key:'brain',referenceGeo:{}}
+      const smooth=femaleBrainSurface(mesh)
+      assert.equal(smooth.name,name)
+      assert.deepEqual(smooth.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
+      assert.ok(smooth.vertices.every(Number.isFinite))
+      if(name==='cerebellum'){
+        assert.ok(smooth.indices.length>mesh.indices.length*3)
+        assert.ok(smooth.indices.length<mesh.indices.length*4)
+      }
+      let offset=0
+      for(let j=0;j<mesh.indices.length;j+=3){
+        const parent=faceNormal(mesh,j)
+        const [a,b,c]=mesh.indices.subarray(j,j+3)
+        const cut=(u,v)=>splitEdge(name==='cerebellum'?'female-cerebellum':name,mesh.vertices,u,v)
+        const children=1+cut(a,b)+cut(b,c)+cut(c,a)
+        for(let i=0;i<children;i++,offset+=3){
+          const child=faceNormal(smooth,offset)
+          const dot=parent.reduce((sum,x,k)=>sum+x*child[k],0)
+          assert.ok(dot>0||parent.every(x=>x===0),name+' reversed or collapsed face')
+        }
+      }
+      assert.equal(offset,smooth.indices.length)
+    }
+    // In the female reference both dental arches share one mesh.
+    // Move the lower arch rigidly with the chin, leaving the upper fixed.
+    const {jawScene,jawMask,jawSurface}=await import('../docs/jaw.js')
+    const head=parts.filter(d=>['mandible','teeth','skull'].includes(d.name)).map(d=>({...d,referenceGeo:{}}))
+    const scene=jawScene(head)
+    const teeth=head.find(d=>d.name==='teeth'),mask=jawMask(teeth)
+    const jaw=scene.items.find(d=>d.name==='mandible')
+    const bone=head.find(d=>d.name==='mandible')
+    const isolated=jawSurface(bone),moving=jawMask(bone)
+    assert.ok(moving.includes(0)&&moving.includes(1))
+    assert.equal(isolated.indices.length,bone.indices.filter(i=>moving[i]).length*16)
+    assert.ok(isolated.indices.every(i=>i>=moving.length||moving[i]))
+    assert.deepEqual(isolated.vertices,jaw.rest)
+    assert.deepEqual(isolated.indices,jaw.indices)
+    const [row,upper]=scene.items.filter(d=>d.name==='teeth')
+    assert.deepEqual(row.indices,teeth.indices.filter(i=>mask[i]))
+    assert.deepEqual(upper.indices,teeth.indices.filter(i=>!mask[i]))
+    assert.equal(upper.vertices,teeth.vertices)
+    assert.equal(upper.vertices,upper.rest)
+    assert.equal(upper.style,teeth.style)
+    assert.equal(row.paintedBone,true)
+    assert.equal(scene.items.find(d=>d.name==='skull'),head.find(d=>d.name==='skull'))
+    const count=mask.reduce((n,x)=>n+x,0)
+    assert.ok(count>2000&&mask.length-count>2000)
+    for(let i=0;i<teeth.indices.length;i+=3){
+      const [a,b,c]=teeth.indices.subarray(i,i+3)
+      assert.equal(mask[a],mask[b])
+      assert.equal(mask[b],mask[c])
+    }
+    const {checkChinMotion}=await import('./anatomy-motion.mjs')
+    checkChinMotion(scene,jaw,'female')
+    let chin=0
+    for(let i=7;i<jaw.rest.length;i+=7)if(jaw.rest[i+2]>jaw.rest[chin+2])chin=i
+    const distance=(a,b,i)=>Math.hypot(a[chin+1]-b[i+1],a[chin+2]-b[i+2])
+    for(const t of [.25,.5,.75]){
+      scene.move(t)
+      assert.ok(jaw.vertices[chin+1]<jaw.rest[chin+1])
+      for(let j=0;j<mask.length;j++){
+        const i=j*7
+        if(mask[j]){
+          assert.ok(row.vertices[i+1]<row.rest[i+1])
+          assert.ok(Math.abs(distance(jaw.rest,row.rest,i)-distance(jaw.vertices,row.vertices,i))<1e-6)
+        }else assert.equal(row.vertices[i+1],row.rest[i+1])
+      }
+    }
+    scene.move(1)
+    for(const part of [jaw,row])assert.deepEqual(part.vertices,part.rest)
     // Regressions in the upstream fit crossed the midline at the sternum
     // and left one clavicle and the corresponding ribs visibly displaced.
     for(const name of ['chest_muscles','clavicle','ribs','deltoid','humerus','hand']){
@@ -1345,8 +2076,13 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.ok(light<full*.4)
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
-  for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
-    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
+  const comparison=parts.filter(d=>['small_intestine','colon'].includes(d.name))
+    .map(d=>({...d,key:meshes[d.name].key,referenceGeo:{}}))
+  const loops=file==='female'?structureContext(comparison,'colon','inside').frameParts:[]
+  assert.ok(loops.every(d=>d.surfaceKey==='female-intestines'))
+  if(file==='female')assert.equal(loops.length,2)
+  for(const part of [...loops,...parts.filter(d=>referenceFor(d.key)||d.key==='bladder')]){
+    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2,small:1,colon:1})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){
@@ -1403,7 +2139,25 @@ for(const [key,choices] of Object.entries({
 }
 assert.equal(sharedStudy('#veins@head','veins'),undefined)
 assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
-assert.equal(sharedStudy('#lungs@40-in-airways','lungs'),undefined)
+// Landscape close-ups reserve eight pixels beyond either side of the
+// fitted lung. On wider screens the usual centred view still fits.
+for(const w of [167,187,250,340]){
+  const {cx,width}=lungViewport(w,45)
+  assert.ok(cx-width/2>=53-1e-6&&cx+width/2<=w-8+1e-6)
+  assert.equal(width,Math.min(w*.68,w-61))
+  if(w===340)assert.equal(cx,w/2)
+}
+for(const [mesh,view] of Object.entries({
+  lobe85:'right-upper',lobe86:'right-middle',lobe87:'right-lower',
+  lobe88:'left-upper',lobe89:'left-lower'
+})){
+  assert.equal(studySuffix('lungs',mesh),'@'+view)
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),mesh)
+  assert.equal(sharedStudy('#hands@'+view,'hands'),undefined)
+}
+for(const view of ['left-middle','right-upper-extra','lobe85','40-in-airways']){
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),undefined)
+}
 assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
 assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
 for(const key of ['uterus','ovaries','tubes']){
@@ -1467,6 +2221,27 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
       vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
   }
+  // The lobes share an article key. The closest surface must win
+  // regardless of draw order, including when viewing from behind.
+  const lung=['lobe85','lobe86'].map((name,i)=>({...triangle('heart',.1*i,.2),name,key:'lungs'}))
+  for(const parts of [lung,lung.slice().reverse()]){
+    assert.equal(pick(parts,view,0,0,'parts'),'lobe86')
+    assert.equal(pick(parts,{...view,rot:[-1,0,0,0,1,0,0,0,-1]},0,0,'parts'),'lobe85')
+    assert.equal(pick(parts,view,.3,0,'parts'),'')
+    assert.equal(pick(parts,view,0,0,'organs'),'lungs')
+  }
+  // In a cutaway the solid middle lobe wins through a faded lower
+  // lobe, but tapping the exposed rim still selects the lower lobe.
+  const middle={...triangle('heart',0,.1),name:'lobe86',key:'lungs'}
+  const lower={...triangle('heart',.1,.3),name:'lobe87',key:'lungs'}
+  const shell={...triangle('heart',.2,.5),name:'lung_r',key:'lungs'}
+  for(const parts of [[shell,middle,lower],[lower,middle,shell]]){
+    assert.equal(pickLobe(parts,view,0,0),'lobe87')
+    const cutaway=highlightLobe(parts,'lobe86')
+    assert.equal(pickLobe(cutaway,view,0,0),'lobe86')
+    assert.equal(pickLobe(cutaway,view,.12,0),'lobe87')
+    assert.equal(pickLobe(parts,view,.21,0),'')
+  }
   const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
   pelvic[0].group='skeleton'
   pelvic.push({...triangle('heart',.19,.3),key:'skin',group:'skin'})
@@ -1475,6 +2250,27 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
     assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
+  const radius=spineTurnRadius([{vertices:[1,0,2,0,0,0,0,4,8,6,0,0,0,0]}],[1,0,2])
+  assert.equal(radius,5)
+  assert.deepEqual(fitSpineTurn(167,45,radius,11),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(167,45,radius,14),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(250,45,radius,11),{cx:125,scale:11})
+  const neck={...triangle('spine',0,.003),name:'spine_cervical'}
+  const thoracic={...triangle('spine',0,.003),name:'spine_thoracic'}
+  for(let i=0;i<thoracic.vertices.length;i+=7)thoracic.vertices[i]+=.008
+  thoracic.min[0]+=.008
+  thoracic.max[0]+=.008
+  const column=[triangle('ribs',.1,.2),neck,thoracic]
+  assert.equal(spineAt(column,view,0,0,1000,false),'cervical')
+  assert.equal(spineAt(column,view,-9,0,1000,false),'')
+  assert.equal(spineAt(column,view,-9,0,1000,true),'cervical')
+  assert.equal(spineAt(column,view,4,0,1000,true),'')
+  assert.equal(spineAt(column,view,8,0,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,-6,-6,1000,false),'')
+  assert.equal(spineAt(column,view,-6,-6,1000,true),'cervical')
+  assert.equal(spineAt(column,view,14,-6,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,4,-9,1000,true),'')
+  assert.equal(spineAt(column,view,30,0,1000,true),'')
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   // The split follows the screen, even when the body is off center.
   const chest={...triangle('ribs',.2,.2),key:'chest',group:'muscles'}
@@ -1513,13 +2309,22 @@ const movingBones=new Map([
   ['foot_l',[[ankleScene,ankle]]],
   ['patella_l',[[kneeScene,knee]]]
 ])
+const urinary=detailView(sceneParts('organs','kidneys'),'kidneys','urinary',false)
+const renalParts=urinary.parts.filter(part=>part.key==='kidneys')
+assert.equal(renalParts.length,2)
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
+  const file=buffer.byteOffset?buffer.buffer.slice(buffer.byteOffset):buffer.buffer
+  decodeParts(renalParts,file,field==='lite')
   // The default paired view should reveal the sac even with an opaque liver.
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
+  const spine=Object.keys(spineRegions).map(region=>({name:'spine_'+region,...meshes['spine_'+region]}))
+  decodeParts(spine,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  if(field==='lite')for(const part of spine)Object.assign(part,part.preview)
+  await checkSpinePicking(spine)
   const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
-  decodeParts(pair,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  decodeParts([...pair,gastricWall],buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
   if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
   for(const center of [[-.05,1.14,.063],[-.044,1.15,.055],[-.04,1.155,.05]]){
     const visible=pitch=>pick(pair,{rot:transform(-.27,pitch),center},0,0,'organs')
@@ -1604,6 +2409,26 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
         }
         // Six source triangles in the left foot have no orientation.
         assert.equal(degenerate,name==='foot_l'?6:0,name)
+        // Check the entire hand sweep against the left zoom controls
+        // in the 167 px viewer on a 321 × 320 landscape phone.
+        if(name==='hand_l'&&create===elbowScene){
+          const {elbowMotion}=await import('../docs/elbow.js')
+          const {scale,shift}=elbowMotion.landscapeFrame(167,272,45)
+          const r=transform(elbowMotion.yaw,0)
+          const [cx,,cz]=elbowMotion.mid
+          const v=bone.vertices
+          for(let step=0;step<=50;step++){
+            scene.move(step/100)
+            let left=Infinity,right=-Infinity
+            for(let j=0;j<v.length;j+=7){
+              const x=167/2+shift+scale*((v[j]-cx)*r[0]+(v[j+2]-cz)*r[2])
+              left=Math.min(left,x)
+              right=Math.max(right,x)
+            }
+            assert.ok(left>=50&&right<=162,'hand clearance at '+step+'%')
+          }
+          assert.equal(elbowMotion.landscapeFrame(203,272,45).shift,0)
+        }
         for(const t of [.25,.5,.75,0]){
           scene.move(t)
           for(let j=vertices.length;j<rest.length;j+=7){
@@ -1805,12 +2630,42 @@ for(const route of routes){
 console.log(routes.length+' journeys, prompts, deep links and quizzes OK')
 
 
-import {filterJourneys,routeSubjects,nextUnfinished} from '../docs/journeys.js'
+import {filterJourneys,routeSubjects,nextUnfinished,progress} from '../docs/journeys.js'
 const start = new Map()
+const storage={getItem:k=>start.get(k)??null}
 const oldStore=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
-Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>start.get(k)??null}, configurable:true})
+Object.defineProperty(globalThis,'localStorage',{value:storage, configurable:true})
 try {
   assert.deepEqual(filterJourneys('', 'new'), routes)
+  // Broken progress should offer Start, without losing another valid journey.
+  const [malformed,outdated,valid]=routes
+  const checkNew=r=>{
+    const p=progress(r)
+    assert.deepEqual(p,{done:false,resume:false,at:0,action:ui.journeys.start},r.id)
+    assert.equal(stepURL(r,p.at),stepURL(r,0),r.id)
+    assert.ok(filterJourneys('','new').includes(r),r.id)
+    assert.ok(!filterJourneys('','resume').includes(r),r.id)
+    assert.ok(!filterJourneys('','done').includes(r),r.id)
+  }
+  start.set('wiki3d-route-'+malformed.id,'{broken')
+  start.set('wiki3d-route-'+outdated.id,JSON.stringify({path:'missing/stop',done:true}))
+  start.set('wiki3d-route-'+valid.id,JSON.stringify({path:valid.steps[1]}))
+  const checkResume=()=>{
+    assert.deepEqual(progress(valid),{done:false,resume:true,at:1,action:ui.journeys.resume})
+    assert.deepEqual(filterJourneys('','resume'),[valid])
+  }
+  checkNew(malformed)
+  checkNew(outdated)
+  checkResume()
+  const read=storage.getItem
+  try {
+    storage.getItem=()=>{throw new Error('Storage blocked')}
+    checkNew(valid)
+  } finally {
+    storage.getItem=read
+  }
+  checkResume()
+  start.clear()
   assert.deepEqual(nextUnfinished(routes.at(-1)),{route:routes[0],at:0})
   start.set('wiki3d-route-'+routes[1].id, JSON.stringify({path:routes[1].steps[0],done:true}))
   start.set('wiki3d-route-'+routes[2].id, JSON.stringify({path:routes[2].steps[1]}))
@@ -1897,6 +2752,20 @@ console.log('Subject and progress filters OK')
   engine.draw(cutaway,view)
   assert.equal(frame[27],163)
   assert.ok(frame[24]>frame[26])
+  // A translucent layer can cover a slight intersection without
+  // painting over a surface farther in front or shifting its footprint.
+  const behind=gap=>({...lobe,vertices:lobe.vertices.map((v,i)=>i%7===2?-gap:v)})
+  for(const moving of [false,true]){
+    const draw=layer=>{
+      engine.draw([branch,layer],view,moving)
+      return frame.slice()
+    }
+    const above=draw(lobe)
+    const below=draw(behind(.002))
+    assert.deepEqual(draw({...behind(.002),depthBias:.004}),above)
+    assert.deepEqual(draw({...behind(.006),depthBias:.004}),below)
+    if(!moving)assert.notDeepEqual(above,below)
+  }
   // Use the real cutaway styles with a synthetic subpixel vessel.
   const trace=detailView(sceneParts('organs','heart'),'heart','trace',false).parts
   const artery={...trace[0],indices:strip.indices,vertices:strip.vertices}
@@ -1907,6 +2776,24 @@ console.log('Subject and progress filters OK')
   assert.equal(frame[27],82)
   engine.draw([artery,{...shell,cutaway:false}],view)
   assert.equal(frame[27],82)
+  // Keep detail in the brightest part of the heart through a beat.
+  // The blue trace overlay must bypass the warm muscle material.
+  const wall=heartParts.find(d=>d.name==='heart')
+  for(const pulse of [0,-.025,-.057]){
+    const vertices=lobe.vertices.map((v,i)=>[-.436,.515,.737][i%7-3]??v)
+    const patch={key:wall.key,styles:wall.styles,pulse,vertices,indices:lobe.indices}
+    for(const style of [wall.styles.organs,wall.styles.heart]){
+      engine.draw([{...patch,style}],{...view,beating:!!pulse})
+      assert.equal(frame[31],255)
+      assert.ok(frame[28]>210&&frame[28]<250)
+      assert.ok(frame[28]>frame[29]+40)
+    }
+    const overlay={...patch,style:[1,'719bb8',.32,1],cutaway:true}
+    engine.draw([overlay],view)
+    const muted=frame.slice()
+    engine.draw([{...overlay,styles:undefined}],view)
+    assert.deepEqual(frame,muted)
+  }
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }
@@ -1924,8 +2811,9 @@ console.log('Subject and progress filters OK')
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
   const textures=[]
-  for(const key of ['lungs','thigh','chest']){
-    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+  for(const key of ['lungs','thigh','chest','kidneys','small','colon']){
+    const group=['thigh','chest'].includes(key)?'muscles':'organs'
+    const part={...plane,key,group,styles:{organs:plane.style}}
     view.center[0]=0
     engine.draw([part],view)
     const first=frame
@@ -1937,6 +2825,117 @@ console.log('Subject and progress filters OK')
       assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
   }
   assert.notDeepEqual(textures[1],textures[2])
+  // Check both actual kidneys from the front and back. The renal
+  // reflection should brighten a local patch without changing coverage
+  // or lifting the whole surface relative to the base capsule material.
+  for(const part of renalParts){
+    const center=bounds('kidneys',[part]).mid
+    for(const dir of [1,-1])for(const moving of [true,false]){
+      const kidney=moving?{...part,...part.preview}:part
+      const camera={center,extent:[7,14],rot:[dir,0,0,0,1,0,0,0,dir]}
+      engine.draw([{...kidney,key:'liver'}],camera,moving)
+      const base=frame
+      // Isolate the directional glint from the fill applied to the organ palette.
+      engine.draw([{...kidney,styles:undefined}],camera,moving)
+      const unfilled=frame
+      let glints=0,shade=0
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],base[i+3])
+        if(frame[i+3]!==255)continue
+        const lift=frame[i+1]-base[i+1]
+        if(lift>10)glints++
+        if(lift===0)shade++
+      }
+      assert.ok(glints>0&&shade>0,part.name+' should retain both a highlight and shade at direction '+dir+' with moving='+moving)
+      engine.draw([kidney],camera,moving)
+      let filled=0,peak=0,low=255
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],unfilled[i+3])
+        if(frame[i+3]!==255)continue
+        if(frame[i+2]>unfilled[i+2]+4)filled++
+        const lift=frame[i+1]-base[i+1]
+        peak=Math.max(peak,lift)
+        low=Math.min(low,lift)
+      }
+      assert.ok(peak-low>10,part.name+' should retain the local glint after fill')
+      assert.ok(filled>0,part.name+' should keep the cool fill on its capsule')
+    }
+  }
+  // The renal highlight follows the surface normal. Compare identical
+  // patches facing the second light and facing away from it.
+  view.center[0]=0
+  function renalLift(x){
+    const vertices=plane.vertices.map((v,i)=>[x,.22,.885][i%7-3]??v)
+    engine.draw([{...plane,vertices,key:'liver'}],view)
+    const base=frame[1]
+    engine.draw([{...plane,vertices,key:'kidneys'}],view)
+    return frame[1]-base
+  }
+  assert.ok(renalLift(-.41)>40)
+  assert.equal(renalLift(.41),0)
+  // Scrub across the stomach in both directions using the actual lesson
+  // palette and mesh. Hiding Guides should also restore the original wall.
+  const {foodFocus,digestion}=await import('../docs/digestion.js')
+  const gastricView={...view,center:bounds('stomach',[gastricWall]).mid,extent:[5,10]}
+  for(const moving of [true,false]){
+    const stomach=moving?{...gastricWall,...gastricWall.preview}:{...gastricWall}
+    const focus=foodFocus([stomach])
+    function renderStage(key,guided=true){
+      focus(digestion.steps.find(step=>step.key===key).at,guided)
+      engine.draw([stomach],gastricView,moving)
+      return frame
+    }
+    const active=renderStage('stomach')
+    assert.ok(active.some((v,i)=>i%4===3&&v===255))
+    // The lit wall should retain red-channel detail in both meshes.
+    const reds=active.filter((_,i)=>i%4===0&&active[i+3]===255)
+    assert.ok(Math.max(...reds)>200&&Math.max(...reds)<255)
+    const muted=renderStage('small')
+    assert.notDeepEqual(active,muted)
+    engine.draw([{...stomach,key:'other'}],gastricView,moving)
+    assert.deepEqual(muted,frame)
+    assert.deepEqual(renderStage('small',false),active)
+    assert.deepEqual(renderStage('esophagus'),muted)
+    assert.deepEqual(renderStage('stomach'),active)
+  }
+  // The stomach wall has a directional reflection. A grey teaching
+  // overlay should retain its neutral material even at the same angle.
+  function gastricLift(x,y=.27,z=.918){
+    const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
+    const part={...plane,vertices,key:'stomach',styles:{organs:plane.style}}
+    engine.draw([part],view)
+    const bright=frame[1]
+    engine.draw([{...part,key:'other'}],view)
+    return bright-frame[1]
+  }
+  // Keep the lower reflection softer than the main highlight.
+  const underside=gastricLift(.08,-.94,.33)
+  assert.ok(underside>6&&underside<gastricLift(.29)/2)
+  assert.ok(gastricLift(.29)>45)
+  assert.ok(gastricLift(-.29)<0)
+  // The light should pick out exposed bends without brightening the
+  // creases or tinting the muted organs in Follow food.
+  for(const key of ['small','colon'])for(const moving of [true,false]){
+    function foldLight(x,ao,style=plane.style){
+      const vertices=plane.vertices.map((v,i)=>[x,.28,.89,ao][i%7-3]??v)
+      const part={...plane,key,vertices,style,styles:{organs:plane.style}}
+      engine.draw([part],view,moving)
+      const fold=frame
+      engine.draw([{...part,key:'other'}],view,moving)
+      if(style!==plane.style)assert.deepEqual(fold,frame)
+      return fold[1]-frame[1]
+    }
+    assert.ok(foldLight(.36,1)>45)
+    assert.ok(foldLight(-.36,1)<0)
+    assert.ok(foldLight(.36,0)<0)
+    foldLight(.36,1,[1,'63758a',1,0])
+    // The actual organ colors are lighter than the test patch. Even
+    // under the strip light the red channel should retain headroom.
+    const wall=sceneParts('organs',key).find(d=>d.key===key)
+    const vertices=plane.vertices.map((v,i)=>[.36,.28,.89][i%7-3]??v)
+    engine.draw([{...plane,key,vertices,style:wall.style,styles:wall.styles}],view,moving)
+    assert.ok(frame[0]>200&&frame[0]<255)
+  }
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}
@@ -1951,11 +2950,99 @@ console.log('Subject and progress filters OK')
   engine.draw([shell],view)
   assert.ok(frame[3]>0&&frame[3]<255)
   assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  // Compare bright and recessed folds with each organ's actual palette.
+  // Context shells must stay neutral even when a study retains the organ key.
+  for(const part of [...sceneParts('organs','brain'),...sceneParts('organs','cerebellum')]){
+    function foldPatch(ao,style=part.style,styles=part.styles){
+      const vertices=plane.vertices.map((v,i)=>[-.436,.515,.737,ao][i%7-3]??v)
+      engine.draw([{...plane,vertices,key:part.key,style,styles}],view,true)
+      return frame
+    }
+    const lit=foldPatch(1),shade=foldPatch(.2)
+    assert.ok(lit[0]>210&&lit[0]<255)
+    assert.ok(lit[0]>shade[0]&&lit[1]>shade[1]+80&&lit[2]>shade[2]+80)
+    assert.equal(lit[3],shade[3])
+    for(const style of [[1,'718497',1,0],[1,part.style[1],.25,1]]){
+      assert.deepEqual(foldPatch(1,style),foldPatch(1,style,{}))
+    }
+  }
+  // The shell shares the WebGL bone tint without altering coverage
+  // or the lesson's explicitly painted landmarks.
+  for(const moving of [false,true]){
+    engine.draw([shell],view,moving)
+    const ivory=frame
+    engine.draw([{...shell,paintedBone:true}],view,moving)
+    assert.ok(ivory[0]>frame[0]&&ivory[2]<frame[2])
+    assert.equal(ivory[3],frame[3])
+    engine.draw([{...shell,key:'mandible'}],view,moving)
+    assert.deepEqual(frame,ivory)
+  }
+  // Exercise the actual depth comparison at the female skull overlap.
+  // A shallow intersection should look like a shell just in front of
+  // the brain. A deeper one must remain hidden, even during rotation.
+  const {skullLayer}=await import('../docs/anatomy-detail.js')
+  const headView={...view,extent:[1,2]}
+  function drawShell(z,referenceGeo,moving){
+    const skull={...shell,name:'skull',referenceGeo,
+      vertices:plane.vertices.map((v,i)=>i%7===2?z:v)}
+    engine.draw(skullLayer([brain,skull],36),headView,moving)
+    return frame
+  }
+  for(const moving of [false,true]){
+    engine.draw([brain],headView,moving)
+    const bare=frame
+    const front=drawShell(.001,null,moving)
+    assert.notDeepEqual(front,bare)
+    // Both folds are in front of the same brain pixel. Only the nearest
+    // should tint it, independent of the order of the triangles.
+    const near=plane.vertices.map((v,i)=>i%7===2?.001:v)
+    const far=plane.vertices.map((v,i)=>i%7===2?.0005:v)
+    for(const indices of [[0,1,2,3,4,5],[3,4,5,0,1,2]]){
+      const folded={...shell,name:'skull',indices,vertices:[...near,...far]}
+      engine.draw(skullLayer([brain,folded],36),headView,moving)
+      assert.deepEqual(frame,front)
+    }
+    // A tooth or jaw behind the cranium cannot tint the same pixel twice.
+    const skull={...shell,name:'skull',vertices:near}
+    const teeth={...shell,name:'teeth',vertices:far}
+    const jaw={...shell,key:'mandible',name:'mandible',vertices:far}
+    for(const bones of [[jaw,skull,teeth],[skull,teeth,jaw],[teeth,jaw,skull]]){
+      engine.draw(skullLayer([brain,...bones],36),headView,moving)
+      assert.deepEqual(frame,front)
+    }
+    assert.deepEqual(drawShell(-.003,null,moving),bare)
+    assert.deepEqual(drawShell(-.003,{},moving),front)
+    // The forehead still shows a small patch of exposed tissue with
+    // a 5 mm allowance. Check both sides of the 6 mm cutaway limit.
+    assert.deepEqual(drawShell(-.005,{},moving),front)
+    assert.deepEqual(drawShell(-.007,{},moving),bare)
+  }
   const airway={...plane,key:'trachea'}
   engine.draw([airway],view)
   const alone=frame
   engine.draw([airway,{...airway,key:'bronchi'},shell],view)
   assert.deepEqual(frame,alone)
+  // Keep the bright upper lobe below clipping, lift the shaded lower
+  // lobe and leave the translucent neighbours in the teaching palette.
+  const lung=detailView(sceneParts('organs','lungs'),'lungs','r',false)
+  const study=highlightLobe(lung.parts,'lobe85')
+  const lowerStudy=highlightLobe(lung.parts,'lobe87')
+  for(const moving of [true,false]){
+    function patch(part,x,y,z){
+      const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
+      engine.draw([{...plane,vertices,name:part.name,style:part.style,cutaway:part.cutaway}],view,moving)
+      return frame
+    }
+    const bright=patch(study[0],-.436,.515,.737)
+    // Grain can saturate individual pixels. Measure the whole patch.
+    const reds=bright.filter((_,i)=>i%4===0)
+    const mean=reds.reduce((sum,value)=>sum+value,0)/reds.length
+    assert.ok(mean>200&&mean<245)
+    const lower=lowerStudy[0]
+    const shaded=patch(lower,.6,-.6,.53)
+    assert.ok(shaded[0]>patch({...lower,name:'lung_r'},.6,-.6,.53)[0])
+    assert.deepEqual(patch(study[1],0,0,1),patch({...study[1],name:'lung_r'},0,0,1))
+  }
 }
 
 // Compare a tightly bounded organ with the same vertices inside a box that

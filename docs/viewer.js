@@ -80,10 +80,10 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer=fallback.software(model,scene,camera)
   }
   let width,height,aspect,playing=!reducedMotion.matches,show=true,focus='',time=0,last=0,frame
-  let wholeModel=false
+  let wholeModel=false,locatorText=''
   const locator=createLocator(space)
   const initial=()=>({yaw:0,pitch:0,x:0,y:0,zoom:1})
-  let cam=initial(),before,zoom
+  let cam=initial(),before,zoom,detailCamera
   const ray=new T.Raycaster(),mouse=new T.Vector2()
   const hitTarget=picker(world.targets)
   let diagram
@@ -100,7 +100,14 @@ export async function mount({$,openPart,icon,setPressed}){
     return {id,target,el,line:el.querySelector('line'),dot:el.querySelector('circle')}
   })
 
+  // Input and resize always redraw, even during a stationary lesson step.
+  let timer,dirty=true
   function request(){
+    dirty=true
+    clearTimeout(timer)
+    schedule()
+  }
+  function schedule(){
     if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)
   }
   function setResolution(ratio){
@@ -108,12 +115,24 @@ export async function mount({$,openPart,icon,setPressed}){
     renderer.setSize(Math.round(width*dpr),Math.round(height*dpr),false)
   }
   function size(){
+    const previousSize=Math.min(width,height)
     width=Math.max(1,space.clientWidth)
     height=Math.max(1,space.clientHeight)
+    if(detailCamera&&previousSize){
+      const ratio=Math.min(width,height)/previousSize
+      detailCamera.x*=ratio
+      detailCamera.y*=ratio
+    }
     aspect=width/height
+    if(cam.trackedNumber)cam.trackedNumber=null
     setResolution(devicePixelRatio||1)
     model.style.width=width+'px'
     model.style.height=height+'px'
+    if(diagram?.frameCenter){
+      const tools=$('.tools').getBoundingClientRect()
+      const box=space.getBoundingClientRect()
+      diagram.leftInset=tools.right<box.left+width/2?Math.max(0,(tools.right-box.left)/width):0
+    }
     if(current.category==='space')stars($('#stars'))
     for(const tag of tags)tag.width=0
     request()
@@ -123,8 +142,18 @@ export async function mount({$,openPart,icon,setPressed}){
   function draw(now){
     frame=0
     const running=playing&&!dialog.open&&!document.hidden&&!hovering&&!labels.contains(document.activeElement)
-    if(running)time+=last?Math.min(.125,(now-last)/1000):0
+    if(running){
+      const elapsed=last?Math.min(.125,(now-last)/1000):0
+      // A guided action can use the same Play button and frame clock.
+      time=diagram?.advance?.(time,elapsed)??time+elapsed
+    }
     last=now
+    // Keep ticking below the 125 ms time cap without redrawing a held pose.
+    if(running&&!dirty&&diagram?.holdFrame?.(time)){
+      timer=setTimeout(schedule,75)
+      return
+    }
+    dirty=false
     const shown=wholeModel?'':focus
     // Thin retinal branches can fall between pixels on a small canvas.
     // The software renderer reuses its buffer while the size is unchanged.
@@ -132,15 +161,44 @@ export async function mount({$,openPart,icon,setPressed}){
       const detail=shown&&!playing&&width*height<200000
       setResolution(detail?2:devicePixelRatio||1)
     }
-    world.update(time,shown,aspect)
+    world.update(time,shown,aspect,focus)
     diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
-    const center=point.fromArray(pose.center)
+    const center=point.fromArray(cam.center??pose.center)
+    if(cam.center)diagram?.frameCenter?.(center,yaw,pitch,pose.span/cam.zoom,aspect)
     camera.position.setFromSphericalCoords(100,Math.PI/2-pitch,yaw).add(center)
     camera.lookAt(center)
+    if(shown)diagram?.camera?.(yaw,pitch)
     const factor=(!shown&&section==='engine'&&aspect<.88)?Math.min(1.55,.92/aspect):1
     zoom=Math.min(width,height)*cam.zoom*factor/pose.span
+    // Bring a newly chosen arm into view without changing the angle
+    // or zoom. Leave direct panning and pinch gestures in control.
+    const number=diagram?.locatorNumber
+    // Remember the arm even at 1× so the first pinch or wheel event
+    // keeps the point under the fingers or cursor.
+    if(number){
+      camera.updateMatrixWorld()
+      const target=world.targets[focus]
+      target.updateWorldMatrix(true,false)
+      point.fromArray(target.userData.anchor).applyMatrix4(target.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+      // Follow only the projected displacement during rotation so a
+      // manual pan or pinch keeps its offset from the selected arm.
+      const offset=zoom*Math.max(0,1-1/(cam.zoom*cam.zoom))
+      if(number===cam.trackedNumber){
+        cam.x-=(point.x-cam.trackedX)*offset
+        cam.y+=(point.y-cam.trackedY)*offset
+      }else if(cam.zoom>1){
+        cam.x=-point.x*offset
+        cam.y=point.y*offset
+      }
+      cam.trackedX=point.x
+      cam.trackedY=point.y
+      cam.trackedNumber=number
+    }else if(cam.trackedNumber){
+      if(cam.zoom>1)cam.x=cam.y=0
+      cam.trackedNumber=null
+    }
     camera.left=(-width/2-cam.x)/zoom
     camera.right=(width/2-cam.x)/zoom
     camera.top=(height/2+cam.y)/zoom
@@ -150,9 +208,21 @@ export async function mount({$,openPart,icon,setPressed}){
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
     renderer.render(scene,camera)
-    if(wholeModel){
+    if(wholeModel||number){
+      // A lesson can move the ring between several parts of one article.
+      // Measure the caption again only when the selected part changes.
+      const name=diagram?.locatorText||A[focus].name
+      if(name!==locatorText){
+        locatorText=name
+        locator.select(name)
+        locator.select.setNumber(diagram?.locatorNumber)
+      }
       locatePart(point,section,world.targets[focus],camera)
       locator.pointAt((1+point.x)*width/2,(1-point.y)*height/2,width,height)
+    }else if(locatorText){
+      // End the numbered close-up when the counting activity stops.
+      locatorText=''
+      locator.select('')
     }
     space.classList.remove("pending")
     if(show&&!focus)place()
@@ -174,7 +244,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const cost=performance.now()-now
       const interval=gl?1000/45:1000/24
       // Keep a slow CPU renderer from monopolizing the UI thread.
-      setTimeout(request,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
+      timer=setTimeout(schedule,Math.max(gl?0:Math.min(110,cost*.38),interval-9-cost))
     }
   }
 
@@ -182,6 +252,10 @@ export async function mount({$,openPart,icon,setPressed}){
   // annotation dot follows its part even while a moving label is being tapped.
   function dock(){
     const rails=[[],[]], gap=width<510?41:49
+    // In the opening view, keep the two lower labels beneath the
+    // transparent wall. Only the dots need to follow the water and boat.
+    const lockGap=section==='lockchamber'&&height/2>2.05*zoom+36&&
+      !cam.yaw&&!cam.pitch&&!cam.x&&!cam.y&&cam.zoom<=1?2.05*zoom+5:0
     for(const tag of tags){
       const {target,el}=tag
       const p=point.fromArray(target.userData.anchor||[0,0,0]).applyMatrix4(target.matrixWorld).project(camera)
@@ -190,6 +264,7 @@ export async function mount({$,openPart,icon,setPressed}){
       el.hidden=false
       const side=tag.side??(x>width/2?1:0)
       if(tag.side==null||Math.abs(x-width/2)>width*.135)tag.side=x>=width/2?1:0
+      if(lockGap)tag.side=tag.id==='water'?1:0
       rails[tag.side??side].push({tag,x,y})
     }
     const anchors=rails.flat()
@@ -202,7 +277,9 @@ export async function mount({$,openPart,icon,setPressed}){
         const w=el.offsetWidth,h=el.offsetHeight
         const edge=Math.min(width*.365,Math.max(height*.48,width*.32))
         const left=clamp((width-w)/2+(side?1:-1)*edge,3,width-w-3)
-        const py=(y-height/2)*(width<500?1.38:1.13)+height/2
+        const py=lockGap&&tag.id!=='gates'
+          ?height/2+lockGap+h/2
+          :(y-height/2)*(width<500?1.38:1.13)+height/2
         const low=j?prev+spacing:h/2+3, high=height-h/2-3-(items.length-1-j)*spacing
         const aim=clamp(py,low,high)
         // A moving moon or a gear can pass behind either column. Leave
@@ -210,7 +287,7 @@ export async function mount({$,openPart,icon,setPressed}){
         const blocked=[]
         for(const anchor of anchors){
           const moon=section==='saturn'&&!['saturn','rings'].includes(anchor.tag.id)
-          const padding=moon?zoom*anchor.tag.target.scale.x+6:10
+          const padding=moon?zoom*anchor.tag.target.scale.x+6:Math.max(10,zoom*(anchor.tag.target.userData.labelClearance??0))
           if(anchor.x>left-padding && anchor.x<left+w+padding)
             blocked.push([anchor.y-padding-h/2,anchor.y+padding+h/2])
         }
@@ -285,54 +362,73 @@ export async function mount({$,openPart,icon,setPressed}){
     }
   }
 
+  // A close-up can replay a shorter segment of the whole animation.
+  function changeView(next,whole){
+    const from=wholeModel?'':focus
+    const to=whole?'':next
+    if(from!==to)time=world.timeForView?.(time,from,to)??time
+    focus=next
+    wholeModel=whole
+    updateWholeButton()
+  }
   function select(next){
+    detailCamera=null
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    if(next!==focus)time=world.timeForArticle?.(time,focus,next)??time
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
-      if(restart){playing=false;last=0;time=position}
+      if(restart){playing=false;last=0;time=position;reframeSelection()}
       buttons()
-    },({yaw,pitch,zoom=1})=>{
+    },({yaw,pitch,zoom=1,center})=>{
       // Compare the same instant from a different angle, even mid-step.
       const pose=world.view(next,aspect)
-      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom}
+      cam={...initial(),yaw:yaw-pose.yaw,pitch:pitch-pose.pitch,zoom,center}
+      // A custom orbit center belongs to this article. Keep the same
+      // camera object so later orbit, zoom and pan adjustments survive.
+      detailCamera=center?cam:null
       playing=false
       last=0
       buttons()
-    }):null
+    },()=>cam.center):null
     hovering=false
-    focus=next
-    wholeModel=!!focus&&$('#article').classList.contains('guided')&&
-      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+focus)
-    updateWholeButton()
+    changeView(next,!!next&&$('#article').classList.contains('guided')&&
+      ['prism/spectrum','neuron/axon','eclipse/moon'].includes(section+'/'+next))
     labels.hidden=!show||!!focus
     buttons()
     size()
   }
   function updateWholeButton(){
+    if(!wholeModel&&detailCamera)cam=detailCamera
     if(world.statusInWhole){
       $('#step').hidden=!!focus&&!wholeModel&&!world.stepInArticle?.(focus)
       if(focus&&!wholeModel)$('#article .latin').textContent=A[focus].subtitle
     }
-    locator.select(wholeModel?A[focus].name:'')
+    locatorText=''
+    locator.select('')
     const text=wholeModel?ui.discover.closeup:ui.discover.whole
     $('#home').innerHTML=icon(wholeModel?'Focus':'Layers')+'<span>'+text+'</span>'
   }
   function zoomAtMarker(factor){
-    zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
+    if(diagram?.locatorNumber){
+      cam.trackedNumber=null
+      zoomBy(factor)
+      if(cam.zoom<=1)cam.x=cam.y=0
+    }else zoomBy(factor,...locator.zoomOrigin(width/2,height/2))
   }
   function toggleWhole(){
-    wholeModel=!wholeModel
     cam=initial()
-    updateWholeButton()
+    changeView(focus,!wholeModel)
     buttons()
   }
   function pick(e){
-    if(focus)return ''
+    if(focus&&(!diagram?.pickButton||wholeModel&&!diagram.pickInWhole))return ''
     const box=space.getBoundingClientRect()
+    // Point targets use a screen-space allowance independent of zoom.
+    if(focus)ray.params.Points.threshold=(e.pointerType==='touch'?9:2)/zoom
     mouse.set((e.clientX-box.left)*2/width-1,1-(e.clientY-box.top)*2/height)
     ray.setFromCamera(mouse,camera)
-    return hitTarget(ray)
+    return focus?diagram.pickButton(ray):hitTarget(ray)
   }
   function buttons(){
     $('#zin').disabled=cam.zoom>=6
@@ -350,6 +446,11 @@ export async function mount({$,openPart,icon,setPressed}){
     cam.y=(cam.y-y)*cam.zoom/old+y+panY
     constrain()
     buttons()
+  }
+  function reframeSelection(){
+    // A prior drag or off-center pinch can move the selected claw outside
+    // the canvas. Reapply its framing only for an explicit choice or Step.
+    if(cam.center&&diagram?.frameCenter)cam.x=cam.y=0
   }
   function constrain(){
     cam.x=clamp(cam.x,-width*.45*cam.zoom,width*.45*cam.zoom)
@@ -402,8 +503,10 @@ export async function mount({$,openPart,icon,setPressed}){
     space.classList.remove('drag')
     if(!drag&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
-      const id=pick(e)
-      if(id)openPart(id)
+      const target=pick(e)
+      if(!target)return
+      if(focus)target.click()
+      else openPart(target)
     }
   }
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(evt,release)
@@ -422,9 +525,10 @@ export async function mount({$,openPart,icon,setPressed}){
     step.innerHTML=icon('Step')+'<span>'+ui.discover.step+'</span>'
     $('#spin').after(step)
     step.onclick=()=>{
+      reframeSelection()
       playing=false
       last=0
-      time=world.nextStep?.(time,wholeModel?'':focus,focus)??
+      time=diagram?.nextStep?.(time)??world.nextStep?.(time,wholeModel?'':focus,focus)??
         (Math.floor(time/world.interval+1e-6)+1.0000001)*world.interval
       buttons()
     }
@@ -437,6 +541,7 @@ export async function mount({$,openPart,icon,setPressed}){
     request()
   }
   $('#reset').onclick=()=>{
+    if(!wholeModel)detailCamera=null
     cam=initial()
     if(!world.keepTimeOnReset)time=0
     buttons()

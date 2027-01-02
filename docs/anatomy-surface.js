@@ -35,7 +35,9 @@ export function rounds(part,view){
 // Lengths are in model metres. Both faces sharing an edge use the same cut.
 const minLength={uterus:.002,heart:.004,liver:.004,pancreas:.001,brainstem:.002}
 export function splitEdge(name,v,a,b){
-  const min=minLength[name]
+  // A nearly collinear triangle in the female cerebellum has three
+  // submillimetre edges. Keep them intact on both adjoining faces.
+  const min=name==='female-cerebellum'?.001:minLength[name]
   if(!min)return true
   a*=7;b*=7
   return Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2])>min
@@ -44,7 +46,7 @@ export function splitEdge(name,v,a,b){
 // Interpolate a display surface for the coarser, rounded organ meshes.
 // All original vertices stay fixed. Each split edge gets one midpoint, so
 // adjacent triangles meet even when they traverse the edge in reverse.
-export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
+export function subdivide({vertices:v,indices:ids,key,name=key,surfaceKey},limit=.0005){
   // Keep the narrow tube wall within 0.1 mm of the source edges.
   if(key==='ureter')limit=Math.min(limit,.0001)
   // Preserve the hip sockets, thin ribs and gaps between vertebrae.
@@ -64,7 +66,7 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
   const indices=new Index(ids.length*4)
   // A short altitude matters more than edge length on narrow triangles in
   // the folds. Bound displacements on both sides of every shared edge.
-  const clearance=(key==='mandible'||key==='patella'||trunkBone||key==='ureter'||guarded.has(key))?new Float32Array(count).fill(limit):null
+  const clearance=(surfaceKey==='female-intestines'||key==='mandible'||key==='patella'||trunkBone||key==='ureter'||guarded.has(key))?new Float32Array(count).fill(limit):null
   if(clearance)for(let i=0;i<ids.length;i+=3){
     const a=ids[i]*7,b=ids[i+1]*7,c=ids[i+2]*7
     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
@@ -120,4 +122,12 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
     else emit([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca])
   }
   return {key,name,vertices:out.slice(0,next*7),indices:write===indices.length?indices:indices.slice(0,write)}
+}
+
+// The two cerebellum meshes require different edge thresholds.
+export function femaleBrainSurface(part){
+  if(part.name!=='cerebellum')return subdivide(part)
+  const result=subdivide({...part,name:'female-cerebellum'})
+  result.name=part.name
+  return result
 }

@@ -80,3 +80,13 @@ Each article needs `name`, `subtitle`, `body` (paragraphs separated by two line 
 ## Before review
 
 Check article focus, reset, pause, search, keyboard navigation and small screens. Open a direct link after a reload. Confirm the sources support the text and give credit for every asset. Never include access tokens, personal conversations, analytics or private deployment details. Explain any third-party restrictions before adding material. Original code contributions are under MIT, original articles and journey text under CC BY 4.0, and changes to the anatomy model under CC BY-SA 4.0. See [CREDITS.md](CREDITS.md).
+
+### Two-minute keyboard check
+
+Start the [local preview](README.md#run-locally) and open [Electric guitar](http://127.0.0.1:8000/?section=electricguitar). Use only the keyboard.
+
+1. From the overview, press **Tab** until a cyan outline surrounds the model. If you opened [Steel strings](http://127.0.0.1:8000/?section=electricguitar#strings) directly, press **Esc** instead to focus the model.
+2. If playback is paused, press **Space** to start it. Press **Space** to pause, then **.** (period) to advance one step. Playback should stay paused. Press **Right Arrow** to rotate the view.
+3. Tab to **Steel strings** and press **Enter**. Press **Tab** twice to move through **Open string** to **12th fret**. The cyan outline should follow the buttons.
+4. Press **Right Arrow** again. The view and fret selection should stay put. Press **Enter** to select **12th fret**.
+5. Press **Esc** to return to the overview with **Steel strings** focused. Press **/** to open search with the cursor in the search field, then **Esc** to close it.

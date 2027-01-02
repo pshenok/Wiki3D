@@ -367,10 +367,14 @@ function searchTerm(raw){
   }
   return part
 }
-// Try regular English plurals only against model names and IDs. Keep the
-// original query for exact matches, article text and formulas.
+const irregularTopicPlurals=new Map([['octopuses','octopus'],['teeth','tooth'],['leaves','leaf']])
+// Try singular forms against model names and IDs. Keep the original query
+// for exact matches, article text and formulas.
 function singularTopic(query){
-  if(ui.lang!=='en'||!/[a-z]{3}s$/.test(query)||/(ss|us|is)$/.test(query))return ''
+  if(ui.lang!=='en')return ''
+  const irregular=irregularTopicPlurals.get(query)
+  if(irregular)return irregular
+  if(!/[a-z]{3}s$/.test(query)||/(ss|us|is)$/.test(query))return ''
   if(/[^aeiou]ies$/.test(query))return query.slice(0,-3)+'y'
   if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
   return query.slice(0,-1)

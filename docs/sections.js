@@ -22,6 +22,8 @@ for(const [group,subject] of Object.entries(sections)){
   }
 }
 for(const [a,b] of bridges) {
+  const missing=[a,b].find(path=>!Object.hasOwn(database,path))
+  if(missing!==undefined)throw new Error(`Cannot link "${a}" and "${b}": article "${missing}" does not exist.`)
   database[a].links.push(b)
   database[b].links.push(a)
 }

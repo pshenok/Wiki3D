@@ -1,5 +1,6 @@
 import {male,female,prostateBytes} from './reference-data.js'
-import {rounds,subdivide} from './anatomy-surface.js'
+import {jawSurface,studyJaw} from './jaw.js'
+import {rounds,subdivide,femaleBrainSurface} from './anatomy-surface.js'
 import {contacts,texture,tissue,smoothArch,alignArchRims} from './anatomy-light.js'
 import { meshes, vertex, fragment } from './model.js'
 import { MeshoptDecoder } from './lib/meshopt.js'
@@ -112,7 +113,9 @@ function webgl(canvas, gl) {
         geo={dynamic:true,rest:d.rest,vertices:d.vertices,indices:d.indices,pose:d.pose}
         upload(geo)
         animated.set(d,geo)
-      }else if(geo.pose!==d.pose){
+      // The upper dental arch owns a lesson-only index buffer but
+      // shares its fixed vertices with the rest pose throughout.
+      }else if(geo.pose!==d.pose&&d.vertices!==d.rest){
         gl.bindBuffer(gl.ARRAY_BUFFER,geo.vertexBuffer)
         gl.bufferSubData(gl.ARRAY_BUFFER,0,d.vertices)
         geo.pose=d.pose
@@ -123,11 +126,22 @@ function webgl(canvas, gl) {
     // side. Use the same boundary for the depth and color passes.
     const boundary=Math.floor(canvas.width*(v.splitAt??.5))
     if(v.split)gl.scissor(boundary,0,canvas.width-boundary,canvas.height)
-    function drawParts(depthOnly){
+    function drawParts(depthOnly,shellOnly=false){
+      let shellReady=false
       for(const d of items){
         const [id,col,alpha,order]=d.style
-        if(depthOnly&&order)continue
-        gl.depthMask(!order)
+        if(shellOnly?!d.frontShell:depthOnly&&order)continue
+        // The teeth, jaw and cranium form one translucent layer.
+        // Compare their depths before blending any of them over the brain.
+        if(!depthOnly&&d.frontShell&&!shellReady){
+          gl.colorMask(false,false,false,false)
+          gl.uniform1i(u.pass,1)
+          drawParts(true,true)
+          gl.uniform1i(u.pass,ready?2:0)
+          gl.colorMask(true,true,true,true)
+          shellReady=true
+        }
+        gl.depthMask(shellOnly||!order)
         gl.uniform1i(u.tissue,tissue(d))
         if(!depthOnly){
           if(d.group==='skeleton')gl.uniform1i(u.paintedBone,d.paintedBone?1:0)
@@ -142,10 +156,20 @@ function webgl(canvas, gl) {
         const geo=d.previewGeo||d.referenceGeo||byName.get(d.name)
         if(!geo.vao)upload(geo)
         gl.bindVertexArray(geo.vao)
+        // Offset only the depth of the cutaway along the viewing axis.
+        // Orthographic projection keeps the screen coordinates unchanged.
+        if(d.depthBias){
+          const c=v.center,b=d.depthBias
+          gl.uniform3f(u.center,c[0]-b*r[6],c[1]-b*r[7],c[2]-b*r[8])
+        }
         const clip=v.split&&d.group==='muscles'
         if(clip)gl.enable(gl.SCISSOR_TEST)
-        gl.drawElements(gl.TRIANGLES,geo.indices.length,geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
+        const type=geo.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
+        if(!depthOnly&&d.frontShell)gl.depthFunc(gl.EQUAL)
+        gl.drawElements(gl.TRIANGLES,geo.indices.length,type,0)
+        if(!depthOnly&&d.frontShell)gl.depthFunc(gl.LESS)
         if(clip)gl.disable(gl.SCISSOR_TEST)
+        if(d.depthBias)gl.uniform3fv(u.center,v.center)
       }
     }
     gl.uniform1i(u.pass,1)
@@ -285,7 +309,10 @@ export function sceneParts(layer,key,inBody=false,sex='male') {
       q.push({...d,surfaceKey:key,style:d.styles.heart,hover:0,pulse:0})
       continue
     }
-    const active=d.key===key || (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
+    // The cerebellum has its own article. Include it in the whole brain
+    // using the current body's mesh before fading the surrounding anatomy.
+    const active=d.key===key || (inBody && key==='brain' && d.key==='cerebellum') ||
+      (key==='skull' && d.key==='mandible') || (key==='heart' && d.name==='coronary_arteries')
     if(key) {
       if(active){
         const [id,col]=d.styles[articleLayer(key)]||[1,d.color]
@@ -339,6 +366,7 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
+  const hiddenColon=d=>d.key==='colon'&&d.cutaway&&d.style[2]===0
   function restore(){
     surfaces.clear()
     for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
@@ -346,13 +374,57 @@ export async function renderer(canvas,forceCPU=false) {
     engine=webgl(canvas,gl)
   }
   return {gpu,canvas,restore,draw(items,view,moving){
+    // Keep both organs in the camera bounds and slider state, but skip
+    // subdivision, shading and rasterization of the fully hidden colon.
+    if(items[0]?.key==='small'&&items.some(hiddenColon))items=items.filter(d=>!hiddenColon(d))
     if(gpu&&gl.isContextLost())return
+    // Refine only the isolated female brain. Preserve the source folds
+    // during rotation and reuse the same surfaces across opacity changes.
+    const brainKey=items[0]?.surfaceKey??items[0]?.key
+    if(items[0]?.referenceGeo&&(brainKey==='brain'||brainKey==='cerebellum')&&
+       items.every(d=>(d.surfaceKey??d.key)===brainKey)){
+      selectSurface('female-brain')
+      return engine.draw(items.map(d=>{
+        const jaw=d.name==='mandible'
+        if(!jaw&&(moving||!rounds(d)))return d
+        if(!surfaces.has(d.name))surfaces.set(d.name,jaw?jawSurface(d):femaleBrainSurface(d))
+        const geo=surfaces.get(d.name)
+        return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      }),view,moving)
+    }
+    // Match the isolated jaw to the opening frame of Move jaw. Keep
+    // the two references separate even when changing via a shared link.
+    // The isolated brain overlay also needs the jaw without the hyoid.
+    // Keep its surface beside the brain cache while the slider moves.
+    const jaw=studyJaw(items)
+    if(jaw){
+      const refineBrain=jaw.surfaceKey==='brain'
+      const key=jaw.referenceGeo?'female-jaw':'male-jaw'
+      selectSurface(refineBrain?'brain':key)
+      if(!surfaces.has(key))surfaces.set(key,jawSurface(jaw))
+      const geo=surfaces.get(key)
+      items=items.map(d=>d!==jaw?d:gpu?{...d,previewGeo:geo}:{...d,...geo})
+      if(!refineBrain)return engine.draw(items,view,moving)
+    }
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
+    // Only refine the two foreground organs. Reuse the same surfaces
+    // after a drag, and keep software rotation on the light body meshes.
+    if(items[0]?.surfaceKey==='female-intestines'){
+      if(moving)return engine.draw(gpu?items:referenceDetail(items,true),view,true)
+      selectSurface('female-intestines')
+      return engine.draw(items.map(d=>{
+        if(d.surfaceKey!=='female-intestines')return d
+        if(!surfaces.has(d.name))surfaces.set(d.name,subdivide(d))
+        const geo=surfaces.get(d.name)
+        return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      }),view,false)
+    }
     // In body views put the active organ first. Detect the female scene
     // by its motion records even when the selected organ has no preview.
     const largeReference=items.length>10&&items.some(d=>d.motion)
-    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!referenceFor(items[0].key)){
+    const spineDetail=items[0]?.surfaceKey==='spine'&&items[0].referenceGeo
+    if(largeReference||items.some(d=>d.dynamic)||items[0]?.referenceGeo&&!spineDetail&&!referenceFor(items[0].key)){
       selectSurface(null)
       if(!gpu&&largeReference)items=referenceDetail(items,moving)
       return engine.draw(items,view,moving)
@@ -371,10 +443,14 @@ export async function renderer(canvas,forceCPU=false) {
     // Keep the original pelvic and tubular meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
     const pelvicStudy=key==='pelvis-female'||key==='pelvis-male'
-    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
+    // The bowel loops already have over 8,000 source triangles each.
+    // Reuse the refined surface as soon as the camera stops.
+    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||
+      key==='bronchi'||key==='trachea'||key==='aorta'||key==='small'||key==='colon')
     const close=!(moving&&(dense||softwarePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
-    if(close)selectSurface(key)
+    // Both references use the same region names but different vertices.
+    if(close)selectSurface(spineDetail?'female-spine':key)
     engine.draw(items.map(d=>{
       // Mixed scenes must not pick a preview from the other reference.
       if(d.referenceGeo&&!close)return d
@@ -415,7 +491,12 @@ function nearest(items,o,dir,layer,background) {
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2
     for(let k=0;k<3;k++){
-      let d=dir[k]||.000001
+      const d=dir[k]
+      // A parallel ray on a box face stays on that face at every depth.
+      if(d===0){
+        if(o[k]<part.min[k]||o[k]>part.max[k])continue outer
+        continue
+      }
       const m=(part.min[k]-o[k])/d, M=(part.max[k]-o[k])/d
       start=Math.max(start,Math.min(m,M));end=Math.min(end,Math.max(m,M))
       if(start>end)continue outer
@@ -437,7 +518,7 @@ function nearest(items,o,dir,layer,background) {
       const w=(dx*qx+dy*qy+dz*qz)/det
       if(w<0||w+u>1)continue
       const t=(cx*qx+cy*qy+cz*qz)/det-penalty
-      if(t>best){best=t;winner=part.key}
+      if(t>best){best=t;winner=layer==='parts'?part.name:part.key}
     }
   }
   return winner

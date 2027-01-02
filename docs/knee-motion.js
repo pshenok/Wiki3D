@@ -1,4 +1,4 @@
-import {bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
+import {jointTarget,bendDegrees,hingeScene,jointSurface,muscleLayer,tipArc,landscapePhone,landscapeLabel} from './hinge.js'
 
 // Simplified side view. Approximate the knee with one hinge and let the
 // patella slide through a shorter arc along the front of the femur.
@@ -37,7 +37,13 @@ export function kneeScene(parts,thigh=[]){
   }
 }
 
+// In landscape the zoom tools sit directly over the kneecap at 6×.
+// Aim between its path and the hinge, keeping the camera still on replay.
+const kneeCloseup=jointTarget([.081,.46,.002])
 export const kneeMotion={
+  target(point,zoom,landscape=landscapePhone?.matches){
+    return landscape?kneeCloseup.call(this,point,zoom):this.mid
+  },
   hasMuscles:true,
   name:'knee',label:'Bend knee',keywords:'thigh hamstrings quadriceps kneecap patella flexion extension shin',
   mid:[.08,.46,-.024],yaw:-1.45,
@@ -69,21 +75,51 @@ export function kneeAngleX(jx,y,side,scale,{w,h,mobile,compactLandscape}){
   const right=w-(mobile&&!compactLandscape&&y<140?54:8)
   if(jx<left||jx>right)return null
   const room=(side>0?jx-left:right-jx)-30
-  const offset=Math.min(.07*scale+12,room)
+  // Below the muscle name, keep the angle beyond the fully bent shin.
+  const clearance=mobile&&!compactLandscape&&h<193?56:0
+  const offset=Math.min(Math.max(clearance,.07*scale+12),room)
   return offset>=.05*scale+6?jx-side*offset:null
 }
 
+// When the full name would sit above the zoom buttons, use the space
+// beside them instead. Measure the resting pose so the label stays put
+// as the kneecap glides and the quadriceps label appears above it.
+export function compactKneecap(restX,jy,h){
+  if(restX<107||restX>=127||jy<108||jy+31>h-64)return null
+  return {tx:101,ty:jy+31}
+}
+
+const shortPortrait=(mobile,h)=>mobile&&h>=165&&h<228
+
 // On short phones the muscle anchor can sit level with Overview.
 // Drop the label below the button without moving the anchor off the muscle.
-export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile}){
+export function kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,split=false,capY=Infinity}){
   const ty=mobile?Math.max(60,py):py
-  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-32)return null
-  const edge=dir>0?w-(mobile&&ty<136?54:8):mobile?8:w*.0335+56
+  const short=shortPortrait(mobile,h)&&(!split||h>=193)
+  const tiny=short&&h<193
+  if(px<=8||px>=w-8||py<=24||ty>=h-68||ty>=jy-(tiny?6:short?18:32))return null
+  // In landscape the zoom stack moves to the left. A short leader
+  // can use the space above it unless the kneecap already occupies it.
+  if(split&&capY<ty+26)return null
+  const left=split&&ty+12>h*.52-60?52:8
+  const edge=dir>0?w-(mobile&&!split&&ty<136?54:8):mobile?left:w*.0335+56
   const room=dir*(edge-px)
   const gap=.022*scale+10
   if(room>gap+86&&py>64&&py<jy-38)return {dx:dir*gap,dy:0,font:14}
-  if(!mobile||room<88||ty-py>18)return null
-  return {dx:dir*Math.min(gap,room-76),dy:ty-py,font:13}
+  if(!mobile||room<(tiny?77:83)||ty-py>(tiny?26:short?21:18))return null
+  const narrow=room<88
+  return {dx:dir*Math.min(gap,room-(narrow?71:76)),dy:ty-py,font:narrow?12:13}
+}
+
+// The arrow sweeps farther than the gold angle. Fit both at a fixed
+// radius through the bend and return, even when the ankle is off screen.
+const sectorRadius=.14,arrowGap=.018
+export function kneeGuideRatio(x,y,w,barTop,side,scale,tools){
+  let edge=side<0?w:0
+  if(tools&&side<0&&tools.left>x)edge=tools.left
+  if(tools&&side>0&&tools.right<x)edge=tools.right
+  const room=Math.min(barTop-y-9,Math.abs(edge-x)-9)
+  return room>0?Math.min(1,room/((sectorRadius+arrowGap)*scale)):1
 }
 
 function kneeGuide(viewer){
@@ -94,20 +130,29 @@ function kneeGuide(viewer){
   svg.innerHTML='<g stroke="#ffda87" stroke-width="1.6" fill="none">'+
     '<path stroke-dasharray="3 4"/><path fill="#ffda87" fill-opacity=".14"/><path/></g>'+
     '<g stroke="#a5fffa" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-    '<path/><path d="M-6 -5L0 0L-6 5"/></g>'+
+    '<g id="knee-arrow"><path/><path d="M-6 -5L0 0L-6 5"/></g></g>'+
     '<g fill="#ffda87" font-size="14" font-weight="600"><text>Kneecap</text><text/></g>'
   const [line,arc,leader]=svg.firstElementChild.children
   const trail=svg.children[1]
-  const [curve,arrow]=trail.children
+  const [curve,arrow]=trail.firstElementChild.children
+  // When the arc moves closer to the joint, the shin can completely
+  // cover it. Redraw the same path above the model with a dark outline.
+  const overlay=svg.cloneNode(false)
+  overlay.style.cssText='position:absolute;inset:0'
+  overlay.innerHTML='<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+    '<use href="#knee-arrow" stroke="#071524" stroke-width="6"/>'+
+    '<use href="#knee-arrow" stroke="#a5fffa" stroke-width="3"/></g>'
+  viewer.append(overlay)
   const [label,angle]=svg.lastElementChild.children
   const pull=document.createElementNS(svg.namespaceURI,'g')
   pull.innerHTML='<path fill="none" stroke="#ffbea6" stroke-width="1.5"/>'+
     '<circle r="3" fill="#ffbea6"/><text fill="#ffbea6" font-size="14" font-weight="600" y="5"/>'
   svg.append(pull)
   const [pointer,,name]=pull.children
+  let bar
   viewer.prepend(svg)
   return {
-    remove:()=>svg.remove(),
+    remove(){svg.remove();overlay.remove()},
     draw(project,scale,{progress:t,rot,w,h,muscles,mobile}){
       const side=-Math.sign(rot[6])
       const [x,y]=project(tipArc(knee,front,glide(t)).at(-1))
@@ -115,40 +160,56 @@ function kneeGuide(viewer){
       const tx=x+side*(.038*scale+12)
       const visible=Math.abs(rot[6])>.77&&y>50&&y<h-50
       svg.setAttribute('display',visible?'inline':'none')
+      overlay.style.display='none'
       if(!visible)return
-      const tip=[knee[0],knee[1]-.14,knee[2]]
+      if(!bar||bar.w!==w||bar.h!==h){
+        const top=document.getElementById('bar').getBoundingClientRect().top
+        const tools=document.querySelector('.tools').getBoundingClientRect()
+        const bounds=viewer.getBoundingClientRect()
+        bar={w,h,top:top-bounds.top,left:tools.left-bounds.left,right:tools.right-bounds.left}
+      }
+      const ratio=kneeGuideRatio(jx,jy,w,bar.top,side,scale,bar)
+      const tip=[knee[0],knee[1]-sectorRadius*ratio,knee[2]]
       const radians=flex(t)
       line.setAttribute('d','M'+[jx,jy]+'L'+project(tip))
       arc.setAttribute('d','M'+[jx,jy]+'L'+tipArc(knee,tip,radians).map(project).join('L')+'Z')
-      const point=landscapePhone?.matches?landscapeLabel(x,tx,y-8,side,61,w,h):
+      // Reserve a second row below the muscle name on short phones.
+      const stacked=muscles&&shortPortrait(mobile,h)&&!landscapePhone?.matches&&jy>66
+      const compact=landscapePhone?.matches&&side<0&&muscles&&compactKneecap(project(front)[0],jy,h)
+      const point=landscapePhone?.matches?compact||landscapeLabel(x,tx,y-8,side,61,w,h):
         (side>0?tx+68<w:tx-68>0)?{tx,ty:y-8}:null
-      const fits=!!point
+      if(stacked&&point)point.ty=Math.max(87,point.ty)
+      const fits=point&&(!!compact||Math.abs(point.tx-x)>.024*scale)
+      label.setAttribute('font-size',compact?12:14)
       label.setAttribute('display',fits?'inline':'none')
       leader.setAttribute('display',fits?'inline':'none')
-      if(point){
+      if(fits){
         leader.setAttribute('d','M'+[x,y]+'L'+[point.tx-side*4,point.ty-4])
         label.setAttribute('x',point.tx)
         label.setAttribute('y',point.ty)
         label.setAttribute('text-anchor',side>0?'start':'end')
       }
-      const ax=kneeAngleX(jx,jy-10,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
+      const ay=stacked?Math.max(h<193?83:87,jy-10):jy-10
+      const ax=kneeAngleX(jx,ay,side,scale,{w,h,mobile,compactLandscape:landscapePhone?.matches})
       angle.setAttribute('display',ax===null?'none':'inline')
       if(ax!==null)angle.setAttribute('x',ax)
-      angle.setAttribute('y',jy-10)
+      angle.setAttribute('y',ay)
       angle.setAttribute('text-anchor',side>0?'end':'start')
       const degrees=bendDegrees(radians)
       if(degrees!==angle.textContent)angle.textContent=degrees
       // The same bend occurs twice. Show the direction of the next movement.
       const speed=Math.sin(2*Math.PI*t)
-      trail.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
+      const opacity=Math.min(1,Math.abs(speed)*2)
+      trail.setAttribute('opacity',ratio<1?0:opacity)
       pull.style.display='none'
       if(Math.abs(speed)<.01)return
       const sign=Math.sign(speed)
       const active=muscles&&kneePull(t)
-      if(active&&!landscapePhone?.matches&&Math.abs(rot[6])>.9){
+      if(active&&Math.abs(rot[6])>.9){
         const [px,py]=project(active.anchor)
         const dir=-side*sign
-        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile})
+        const tag=kneePullLabel(px,py,jy,dir,scale,{w,h,mobile,
+          split:landscapePhone?.matches,capY:fits&&dir===side?point.ty:Infinity})
         if(tag){
           pull.style.display=''
           pull.setAttribute('opacity',Math.min(1,Math.abs(speed)*2))
@@ -161,12 +222,19 @@ function kneeGuide(viewer){
           if(name.textContent!==active.name)name.textContent=active.name
         }
       }
-      const begin=radians-sign*.21
-      const points=tipArc(knee,tip,begin-sign*.35,-sign*.35,.018).map(project)
+      // Extend the tail on very short arcs so the head still reads as
+      // an arrow when the kneecap fills the left side of the screen.
+      const radius=(sectorRadius+arrowGap)*scale*ratio
+      const span=ratio<1?Math.min(.7,Math.max(.35,21/radius)):.35
+      const points=tipArc(knee,tip,radians-sign*.56,-sign*span,arrowGap*ratio).map(project)
       // A clipped arrowhead leaves a line with no direction.
       if(points.some(([u,v])=>u<8||u>w-8||v<8||v>h-8)){
         trail.setAttribute('opacity',0)
         return
+      }
+      if(ratio<1){
+        overlay.style.display=''
+        overlay.style.opacity=opacity
       }
       const [a,b]=points[11],[c,d]=points[12]
       curve.setAttribute('d','M'+points.join('L'))

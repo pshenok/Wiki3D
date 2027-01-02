@@ -15,20 +15,20 @@
 [Human ear](https://wiki3d.online/?section=ear) · [Jellyfish](https://wiki3d.online/?section=jellyfish) · [Turbofan engine](https://wiki3d.online/?section=jet) · [Saturn](https://wiki3d.online/?section=saturn)
 
 <!-- catalog:start -->
-Version 0.10.0 includes **623 interactive models, 2158 articles, 2033 two-way connections and 69 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
+Version 0.10.0 includes **681 interactive models, 2333 articles, 2195 two-way connections and 70 guided journeys**. [Browse the illustrated catalog](CATALOG.md) to find a topic and its source files.
 
 | Subject | Models | Articles | Examples |
 | --- | ---: | ---: | --- |
 | Life science | 83 | 368 | Human body, Octopus, Worker honey bee |
 | Space | 47 | 167 | Ceres, Kepler’s orbit, Titan |
-| Earth science | 43 | 157 | Inside a geode, Water cycle, Barrier island |
-| Engineering | 76 | 263 | Turbofan engine, Robotic arm, Suspension bridge |
-| Physics | 34 | 114 | Ball in flight, Uniform circular motion, Balancing torques |
-| Chemistry | 26 | 86 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
+| Earth science | 43 | 158 | Inside a geode, Water cycle, Barrier island |
+| Engineering | 85 | 290 | Turbofan engine, Robotic arm, Suspension bridge |
+| Physics | 59 | 189 | Ball in flight, Uniform circular motion, Balancing torques |
+| Chemistry | 49 | 155 | Ethane rotation, Molecular handedness, Dichloroethene isomers |
 | Mathematics | 37 | 124 | Helicoid, Hyperbolic paraboloid, Napkin ring paradox |
 | Architecture | 48 | 155 | Pantheon dome, Mongolian ger, Great Pyramid |
 | Computing | 27 | 87 | RGB pixels, Rule 90, Binary search |
-| Electronics | 16 | 48 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
+| Electronics | 17 | 51 | Resistor color code, Parallel-plate capacitor, Step-down transformer |
 | Musical instruments | 27 | 84 | Piano action, Frame harp, Panpipes |
 | Inventions | 27 | 84 | Sundial, Laminated padlock, Rotary telephone |
 | Wildlife | 47 | 157 | Tufted owl, Flamingo, American white pelican |
@@ -56,7 +56,7 @@ python3 -m http.server 8000 --directory docs --bind 127.0.0.1
 
 Open [Wiki3D](http://127.0.0.1:8000/), [Lungs](http://127.0.0.1:8000/?section=human#lungs), [How we hear](http://127.0.0.1:8000/?section=speaker&journey=hearing#cone) or [all journeys](http://127.0.0.1:8000/?view=journeys). ES modules and model loading require HTTP. The checkout runs as supplied, without a package install, account or API key. After editing articles or the registry, run `npm run catalog` to refresh the English bundle, README totals and illustrated catalog.
 
-Use drag to rotate, wheel or pinch to zoom, and Shift-drag or two fingers to move. Press **/** for global search, **0** to reset the camera, **Esc** to close an article. With the model focused, use **Shift + arrow keys** to pan and **Space** to toggle playback or rotation. Save a topic or individual article with the bookmark icon. **Recent** remembers the latest page for each of the last 60 topics. Bookmarks, journey progress, layout preferences and history stay in this browser. Clear history from Recent. On models with a **Step** button, press **.** (period) while the model has focus to pause and advance one step. **Copy article link** opens the same detail on another device without including your journey progress.
+Use drag to rotate, wheel or pinch to zoom, and Shift-drag or two fingers to move. Press **/** for global search, **0** to reset the camera, **Esc** to close an article. With the model focused, use **Shift + arrow keys** to pan and **Space** to toggle playback or rotation. Save a topic or individual article with the bookmark icon. **Recent** remembers the latest page for each of the last 60 topics. Bookmarks, journey progress, layout preferences and history stay in this browser. Clear history from Recent. On models with a **Step** button, press **.** (period) while the model has focus to pause and advance one step. In Human Body, keep the model focused and press **Shift + Space** to play or pause the lesson, or **,** (comma) to revisit the previous step when available. **Copy article link** opens the same detail on another device without including your journey progress.
 
 ## Run checks
 

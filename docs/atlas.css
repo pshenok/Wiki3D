@@ -8,20 +8,66 @@ header{gap:clamp(16px,2.5vw,56px);padding-inline:3%}
 #search .icon{flex:none}
 #rail{max-width:min(27vw,470px)}
 h1{max-width:6.4em;text-wrap:balance}
-:is(.eye-comparison,.cradle-comparison)>div{display:flex;gap:7px;margin:12px 0 6px}
-:is(.eye-comparison,.cradle-comparison) button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
-:is(.eye-comparison,.cradle-comparison) button[aria-pressed=true]{background:#66ebee;color:#041424}
-:is(.eye-comparison,.cradle-comparison) span{font-size:15px;color:#bceef2}
+:is(.eye-comparison,.cradle-comparison,.swing-trips)>div{display:flex;gap:7px;margin:12px 0 6px}
+:is(.eye-comparison,.cradle-comparison,.swing-trips) button{flex:1;min-height:44px;background:#183147;color:#def0ff;border-radius:12px;font-size:14px;font-weight:600}
+:is(.eye-comparison,.cradle-comparison,.swing-trips) button[aria-pressed=true]{background:#66ebee;color:#041424}
+:is(.eye-comparison,.cradle-comparison,.swing-trips) span{font-size:15px;color:#bceef2}
+.swing-trips{margin-top:12px;color:#def0ff;font-size:15px;font-variant-numeric:tabular-nums}
+.swing-trips .swing-counts{margin:5px 0 0;justify-content:space-between}
+.swing-trips .swing-counts span{color:#ff967d;flex:1;min-width:0;overflow-wrap:anywhere}
+.swing-counts progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:3px;overflow:hidden;color:inherit;background:#284056}
+/* Separate the outward and return legs at the far turning point. */
+.swing-counts progress{mask-image:linear-gradient(to right,#000 calc(50% - 1px),transparent 0 calc(50% + 1px),#000 0)}
+.swing-counts progress::-webkit-progress-bar{background:#284056}
+.swing-counts progress::-webkit-progress-value{background:currentColor}
+.swing-counts progress::-moz-progress-bar{background:currentColor}
+.swing-trips .swing-counts span:nth-child(2){color:#76bcff}
+.swing-trips .swing-counts span:last-child{color:#55e2dc}
+.swing-trips button{padding:0}
+.swing-summary{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cradle-energy{display:grid;grid-template-columns:auto auto;gap:5px;margin:10px 0;font-size:14px;line-height:1.3;color:#ffcf70;font-variant-numeric:tabular-nums}
 .cradle-energy b+b{text-align:right;color:var(--cyan)}
 .cradle-energy i{font-style:normal}
 .cradle-energy div{grid-column:1/-1;background:var(--cyan);height:9px;border-radius:6px;overflow:hidden}
 .cradle-energy em{display:block;background:#ffcf70;height:100%;transform-origin:left}
 @media(max-width:760px) and (max-height:690px){
-  #article .eyebrow:has(~ .cradle-comparison){display:none}
-  #article:has(.cradle-comparison) h2[tabindex]{font-size:24px;margin:3px 0}
-  #article .cradle-comparison>div{margin-top:6px}
+  #article .eyebrow:has(~ :is(.cradle-comparison,.swing-trips)){display:none}
+  #article:has(:is(.cradle-comparison,.swing-trips)) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article :is(.cradle-comparison,.swing-trips)>div{margin-top:6px}
   .cradle-energy{margin:6px 0}
+}
+@media(max-height:600px) and (orientation:portrait), (max-width:550px) and (max-height:380px){
+  #article:has(.swing-trips) .article-controls{padding-block:0;margin-bottom:0}
+  #article:has(.swing-trips) h2[tabindex]{font-size:20px;line-height:23px;margin:0}
+  #article .latin:has(+ .swing-trips){display:block;font-size:13px;line-height:17px}
+  #article .swing-trips{margin-top:3px;font-size:14px;line-height:18px}
+  #article .swing-trips span{font-size:14px}
+  #article .swing-trips>div.swing-counts{margin:1px 0 4px}
+  #article .swing-trips>div[role=group]{margin:4px 0}
+}
+/* Leave two lines for the explanation under the time buttons. */
+@media(min-width:300px) and (max-height:480px) and (orientation:portrait){
+  .reading #article:has(.swing-trips){padding-inline:4vw}
+  #article:has(.swing-trips) h2[tabindex]{display:inline-block;font-size:18px;margin-right:7px}
+  #article .latin:has(+ .swing-trips){display:inline}
+}
+@media(max-height:439px) and (orientation:portrait){
+  #article .swing-trips{margin-top:1px}
+  #article .swing-trips>div[role=group]{margin-block:2px}
+}
+/* Keep playback beside the pendulums in both views so Step stays put. */
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
+  #stage.scene.reading:has(.swing-trips) #space{top:48px;left:64px;right:52px;bottom:calc(var(--sheet) + 6px)}
+  #stage.scene.reading:has(.swing-trips) #bar{left:8px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 10px)}
+  #stage.scene.reading:has(.swing-trips) #bar button{flex-direction:column;gap:2px;padding:0;width:48px;height:48px;font-size:12px}
+}
+/* Keep the trip counts aligned as they gain digits on a split screen. */
+@media(max-width:460px) and (orientation:landscape){
+  .reading #article:has(.swing-trips){padding-inline:9px}
+  #article:has(.swing-trips) h2[tabindex]{font-size:18px}
+  #article .swing-trips>div{gap:4px}
+  #article .swing-trips .swing-counts span{text-align:center;font-size:13px}
+  .swing-counts b{display:block}
 }
 #article .detail{margin-top:14px}
 .src a{display:inline;line-height:1.65;overflow-wrap:anywhere}
@@ -105,6 +151,46 @@ h1{max-width:6.4em;text-wrap:balance}
  header .brand{height:54px;font-size:23px;gap:8px}
 }
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
+ [data-section=gaugepressure] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=gaugepressure] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=reynolds] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=reynolds] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=pipeflow] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=pipeflow] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=filters] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=filters] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=viscosity] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=viscosity] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=zfactor] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=zfactor] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=avogadro] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=avogadro] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=crystals] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=crystals] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=vapourpressure] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=vapourpressure] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=heattransfer] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=heattransfer] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=heatpump] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=heatpump] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=equilibrium] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=equilibrium] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=electrolysis] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=electrolysis] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=stretch] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=stretch] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=throttling] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=throttling] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=adiabatic] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=adiabatic] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=coaster] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=coaster] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=dewpoint] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=dewpoint] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=amine] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=amine] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
+ [data-section=glycol] .scene:not(.reading) #rail .heading{position:static;margin:12px var(--g) 4px}
+ [data-section=glycol] .scene:not(.reading) #rail #info{position:static;margin:0 var(--g)}
  .scene:not(.reading){--cx:50%;--floor:calc(16px + env(safe-area-inset-bottom))}
  #rail,.scene #rail,h1{max-width:none}
  .scene h1{font-size:clamp(20px,5vw,28px);margin:0}
@@ -129,6 +215,32 @@ h1{max-width:6.4em;text-wrap:balance}
  [data-section=solar] .marker{font-size:12px}
  [data-section=solar] .marker:not(.leader) span{padding:3px 4px}
 }
+/* Keep the cut edge clear of Play on short portrait screens. */
+@media(orientation:portrait) and (min-width:300px) and (min-height:420px) and (max-height:600px){
+  @media(max-width:319px){
+    .reading:has(.enamel-views:not([hidden])) #home{left:6px;padding-inline:8px}
+    .reading:has(.enamel-views:not([hidden])) #home .icon{display:none}
+  }
+  #stage.scene.reading:has(.enamel-views:not([hidden])) #space{top:40px;bottom:calc(var(--sheet) + 4px);left:60px;right:48px}
+  .reading:has(.enamel-views:not([hidden])) #bar{left:5px;transform:none;bottom:calc(var(--sheet) + 7px)}
+  .reading:has(.enamel-views:not([hidden])) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
+}
+@media(orientation:landscape) and (max-width:420px){
+  .reading #article:has(.enamel-views:not([hidden])){padding-inline:8px}
+  #article .enamel-views{gap:4px}
+  #article .enamel-views button{padding-inline:6px}
+  .enamel-views span[role=status]{font-size:14px;line-height:1.25}
+}
+.enamel-views{flex-wrap:wrap}
+.enamel-views button[aria-pressed=true]{background:var(--cyan);color:#071824}
+.enamel-views span{flex-basis:100%;color:#bceef2;font-size:15px;line-height:1.35}
+@media(max-height:600px){
+  #article:has(.enamel-views) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .enamel-views){display:none}
+  #article:has(.enamel-views) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin:has(+ .enamel-views){font-size:14px}
+  #article .enamel-views{margin-top:6px}
+}
 @media(max-width:449px){
  .scene h1{font-size:20px}
 }
@@ -145,6 +257,50 @@ h1{max-width:6.4em;text-wrap:balance}
 .gas-study button:first-child[aria-pressed=true]{background:#39d9e2}
 .gas-study button:nth-child(2)[aria-pressed=true]{background:#ffb94d}
 .gas-study span{display:block;min-height:3em}
+.signal-control{display:flex;align-items:center;gap:8px;font-size:14px;color:#bceef2;margin-top:6px}
+.signal-control input{appearance:auto;flex:1;min-width:0;height:44px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+/* Put the endpoints above the track when the article sits beside the eye.
+   Keep the track in place as the signal caption changes. */
+#article:has(.signal-control:not([hidden])){container:signal-article / inline-size}
+@container signal-article (max-width:260px){
+  #article .latin:has(+ .signal-control){font-size:14px}
+  .signal-control{display:grid;grid-template-columns:1fr auto;gap:0}
+  .signal-control input{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+}
+/* Allow two caption lines without moving the track under a finger. */
+@container signal-article (max-width:180px){
+  #article .latin:has(+ .signal-control){min-height:2lh}
+  #article h2[tabindex]{font-size:24px;margin:3px 0}
+}
+@media(orientation:landscape) and (max-width:420px){
+  .reading #article:has(.signal-control:not([hidden])){padding-inline:8px}
+}
+/* Give the eye experiments the full height between the playback and zoom
+   controls. Reserve a strip above the whole eye for the locator caption. */
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
+  #stage.scene.reading:has(.eye-comparison) #space{top:18px;bottom:calc(var(--sheet) + 6px);left:60px;right:48px}
+  #stage.scene.reading:has(.eye-comparison[hidden]) #space{top:42px}
+  .reading:has(.eye-comparison) #home{left:6px;top:5px;padding-inline:8px}
+  .reading:has(.eye-comparison) #home .icon{display:none}
+  .reading:has(.eye-comparison) #bar{left:5px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 7px)}
+  .reading:has(.eye-comparison) #bar button{width:44px;height:44px;flex-direction:column;gap:2px;padding:0;font-size:12px}
+}
+/* Split the landscape playback bar into two full touch targets. */
+@media(orientation:landscape) and (max-width:760px) and (max-height:510px){
+  .reading:has(.eye-comparison) #bar button{flex:1;padding:0;font-size:14px;height:clamp(32px,14vh,44px)}
+  .reading:has(.eye-comparison) #bar button .icon{display:block}
+}
+/* Keep the leader, but let the moving cyan band cross the nerve
+   without passing behind the gold locator ring. */
+.reading:has(.signal-control[data-transmitting]) .locator :is(circle,use){display:none}
+/* Keep the explanation in view when comparing two eye settings. */
+@media(orientation:portrait) and (max-height:600px){
+  #article:has(.eye-comparison) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .eye-comparison){display:none}
+  #article:has(.eye-comparison) h2[tabindex]{font-size:24px;margin:3px 0}
+  #article .latin:has(+ .eye-comparison){font-size:14px}
+  #article .eye-comparison>div{margin-top:6px}
+}
 @media(max-height:690px) and (max-width:760px){
  .scene #info{top:40px}
  header .brand{height:45px}
@@ -153,6 +309,15 @@ h1{max-width:6.4em;text-wrap:balance}
  #note{font-size:13px}#guide{margin-top:11px;gap:5px}
  .scene #info{margin-top:16px}
  .scene h1{font-size:30px}
+}
+/* Mobile captions overlap the canvas. Frame the caption and model together
+   so the keyboard focus line never runs through the instructions. */
+@media(max-width:760px) and (min-height:511px),(max-width:1024px) and (orientation:portrait){
+ .scene:not(.reading) #space:has(#model:focus-visible){outline:none}
+ .scene:not(.reading):has(#model:focus-visible)::before{
+   content:"";position:absolute;inset:4px 4px calc(var(--floor) + 62px);
+   outline:2px solid var(--cyan);pointer-events:none;z-index:1
+ }
 }
 @media(max-height:510px) and (orientation:landscape){
  header{height:46px;flex-wrap:nowrap;gap:10px;padding:0 12px}
@@ -196,19 +361,48 @@ h1{max-width:6.4em;text-wrap:balance}
  :is([data-section=moon],[data-section=eye]) .scene:not(.reading) #rail{top:auto;bottom:12px;max-width:30vw}
 }
 
+/* Put playback above the canal on short phones. Keep Step in place
+   as Play changes to Pause and leave the bypass visible below the boat. */
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:500px){
+  #stage.scene.reading:has(.lock-quiz) #space{left:0;right:48px;top:50px;bottom:calc(var(--sheet) + 6px)}
+  .reading:has(.lock-quiz) #home{top:5px;left:6px;padding-inline:8px}
+  .reading:has(.lock-quiz) #home .icon{display:none}
+  .reading:has(.lock-quiz) #bar{left:111px;transform:none;top:3px;bottom:auto}
+  .reading:has(.lock-quiz) #bar button{gap:4px;width:67px;padding:0}
+}
+/* Keep Step clear of zoom and leave one row for all four stages. */
+@media(min-width:300px) and (max-width:319px) and (orientation:portrait) and (min-height:420px) and (max-height:500px){
+  .reading:has(.lock-quiz) #bar button{width:61px;gap:2px}
+  .reading #article:has(.lock-quiz,.lock-gates){padding-inline:10px}
+}
+/* Give the side view both banks of the canal on narrow landscape phones. */
+@media (orientation:landscape) and (max-width:480px){
+  #stage.scene.reading:has(.lock-quiz) #space{left:0;top:60px}
+  .reading:has(.lock-quiz) .tools{left:6px;top:48px;transform:none}
+  .reading:has(.lock-quiz) .stack{flex-direction:row}
+  .reading:has(.lock-quiz) .stack hr{display:none}
+  .reading:has(.lock-quiz) #home .icon{display:none}
+}
 .lock-levels{margin-top:12px;font-size:15px;line-height:1.4;color:#d7e9fa}
 .lock-levels>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
 .lock-levels button{min-height:44px;border-radius:12px;background:#193044;font-size:14px}
 .lock-levels button[aria-pressed=true]{background:var(--cyan);color:#071824}
 .lock-levels>button{width:100%;color:var(--cyan)}
+.lock-levels:has(.lock-quiz),.lock-quiz{scroll-margin-block:62px 6px}
 .lock-quiz>div{display:flex;gap:5px;margin-top:5px}
 .lock-quiz button{flex:1}
-.lock-quiz input{appearance:auto;display:block;width:100%;height:44px;margin:5px 0 0;cursor:pointer;touch-action:pan-y;accent-color:var(--cyan)}
+.lock-quiz button[aria-describedby="lock-clue"]{color:#ffd166;box-shadow:0 0 0 2px currentColor}
+.lock-quiz .gate-scrub{align-items:center;gap:8px}
+.lock-quiz svg{flex:none;width:64px;height:44px}
+.lock-quiz .lock-feedback{align-items:center}
+.lock-quiz .lock-feedback output{margin-top:0;flex:1}
+.lock-quiz input{appearance:auto;display:block;min-width:0;flex:1;height:44px;cursor:pointer;touch-action:pan-y;accent-color:var(--cyan)}
 .lock-quiz output{display:block;min-height:2.8em;margin-top:5px}
 .lock-quiz>div:last-child button:last-child{color:var(--cyan)}
 .lock-levels span{display:block;min-height:3em}
 #article:has(.lock-levels){container:lock-article / size}
 @container lock-article (max-height:340px){
+  .lock-levels:has(.lock-quiz),.lock-quiz{scroll-margin-block-start:50px}
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article h2[tabindex]{font-size:24px;margin:3px 0}
   #article .eyebrow{font-size:11px}
@@ -219,17 +413,88 @@ h1{max-width:6.4em;text-wrap:balance}
 @container lock-article (max-width:295px){
   .lock-gates>div{grid-template-columns:repeat(2,1fr)}
 }
+/* Leave room for the three gate choices beside the model. */
+@media(max-width:460px) and (orientation:landscape){
+  .reading #article:has(.lock-quiz){padding-inline:8px}
+}
+/* Share spare width after measuring the words. Neither needs more
+   room than Upper or Lower, including when the focus ring is visible. */
+@container lock-article (max-width:195px){
+  .lock-quiz [role=group]{margin-inline:-2px}
+  .lock-quiz [role=group] button{flex:1 1 auto;font-size:12.5px}
+  .lock-quiz [role=group] button:focus-visible:not([aria-describedby]){outline-offset:0}
+}
+@container lock-article (max-width:195px) and (max-height:245px){
+  #article .latin:has(+ .lock-levels .lock-quiz){display:none}
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz){font-size:20px;margin:0}
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])){display:none}
+  .lock-quiz{line-height:1.25}
+  .lock-quiz output{min-height:5em}
+}
+/* Reserve both lines while the playback state changes during a drag. */
+@container lock-article (max-width:265px){
+  .lock-quiz:has(.gate-scrub:not([hidden]))>strong{display:block;min-height:2.8em}
+}
+@container lock-article (max-height:305px) and (max-width:265px){
+  #article .latin:has(+ .lock-levels .lock-quiz:not([hidden])){display:none}
+}
 @container lock-article (max-height:305px) and (max-width:295px){
   #article .eyebrow:has(~ .lock-levels .lock-quiz:not([hidden])),
   #article .eyebrow:has(~ .lock-gates),#article .latin:has(+ .lock-gates){display:none}
+}
+/* Keep the challenge within reach at every water level on short phones. */
+@container lock-article (max-height:245px){
+  #article .eyebrow:has(~ .lock-levels .lock-quiz){display:none}
+}
+@container lock-article (max-height:245px) and (min-width:275px){
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz){display:inline-block;font-size:20px;margin:0 7px 0 0}
+  #article .latin:has(+ .lock-levels .lock-quiz){display:inline;font-size:13px}
+  .lock-levels:has(.lock-quiz)>span{min-height:2.8em;margin-bottom:5px}
+}
+@container lock-article (max-height:190px) and (min-width:275px){
+  /* Keep the last row visible when the side view appears after a guess. */
+  #article .article-controls:has(~ .lock-levels .lock-quiz){padding-block:0}
+  .lock-levels:has(.lock-quiz){margin-top:0;line-height:1.25}
+  .lock-levels:has(.lock-quiz)>div{margin-bottom:4px}
+  .lock-quiz>div{margin-top:3px}
+  /* The usual focus outline crosses the question and water diagram
+     in a 3px gap. Keep the gold answer border outside the cyan ring. */
+  .lock-quiz button:focus-visible{outline-offset:0}
+  .lock-quiz button[aria-describedby]:focus-visible{outline-offset:-4px}
+  .lock-quiz .lock-feedback{min-height:40px}
+  .lock-quiz .lock-feedback svg{height:40px}
+  #article h2[tabindex]:has(~ .lock-levels .lock-quiz:not([hidden])),
+  #article .latin:has(+ .lock-levels .lock-quiz:not([hidden])){display:none}
+}
+@container lock-article (max-height:160px) and (min-width:275px){
+  /* Reserve exactly two lines so the last button clears the screen edge. */
+  .lock-levels:has(.lock-quiz)>span,.lock-quiz output{min-height:2.5em;margin-bottom:0}
+  .lock-quiz .lock-feedback{min-height:35px}
+  .lock-quiz .lock-feedback svg{height:35px}
 }
 .lock-draft>div{display:grid;grid-template-columns:5.4em 1fr 4.9em;align-items:center;gap:6px;min-height:26px;color:#fff7e6}
 .lock-draft>div+div{color:#ffc342}
 .lock-draft i{height:6px;background:currentColor;transform-origin:left}
 .lock-draft b{font-weight:inherit}
+/* Put both bars on a common full-width scale when the words
+   would otherwise squeeze the measurement down to zero. */
 @container lock-article (max-width:240px){
   .lock-draft{font-size:13px}
   #article .eyebrow:has(~ .lock-levels .lock-draft){display:none}
+  .lock-draft>div{grid-template-columns:1fr auto;gap:3px;margin-top:6px}
+  .lock-draft i{grid-column:1/-1;grid-row:2}
+}
+@container lock-article (max-width:195px){
+  .lock-levels:has(.lock-draft)>div{grid-template-columns:repeat(2,1fr)}
+}
+@container lock-article (max-height:260px){
+  #article:has(.lock-draft) :is(.eyebrow,.latin){display:none}
+  #article:has(.lock-draft) h2[tabindex]{font-size:20px}
+}
+@container lock-article (min-width:270px) and (max-height:220px){
+  .lock-gates>div{grid-template-columns:repeat(4,1fr)}
+  .lock-gates button{font-size:13px}
+  .lock-levels.lock-gates span{min-height:2.8em}
 }
 
 .fret-compare{margin-top:12px;font-size:15px;line-height:1.4;color:#bceef2}
@@ -237,3 +502,59 @@ h1{max-width:6.4em;text-wrap:balance}
 .fret-compare>div{display:flex;gap:6px;margin-bottom:6px}
 .fret-compare button{flex:1;min-height:44px;border-radius:12px;background:#183147;color:#def0ff;font-size:14px}
 .fret-compare button[aria-pressed=true]{background:var(--cyan);color:#041424}
+
+.pulley-travel{margin:12px 0;color:#ff9977;font-size:15px;font-variant-numeric:tabular-nums}
+.pulley-travel div{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;line-height:1.55}
+.pulley-travel div+div{color:#ffce76}
+.pulley-travel em{font-style:normal}
+.pulley-travel i{height:6px;background:currentColor}
+.pulley-travel div:first-child i{background:linear-gradient(to right,currentColor calc(50% - 1px),transparent 0 calc(50% + 1px),currentColor 0)}
+.pulley-travel b{text-align:right}
+.pulley-travel input{display:block;width:100%;height:44px;appearance:auto;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+.pulley-travel span{display:block;text-wrap:balance;min-height:3em;color:#c7eef4;line-height:1.4}
+@media(max-height:510px) and (orientation:landscape){
+  #article .eyebrow:has(~ .pulley-travel){display:none}
+  #article:has(.pulley-travel) h2[tabindex]{font-size:24px;margin:3px 0}
+  .pulley-travel{margin:4px 0;font-size:14px}
+}
+@media(max-height:640px) and (orientation:portrait){
+  #article:has(.pulley-travel) .article-controls{padding-block:2px;margin-bottom:0}
+  #article .eyebrow:has(~ .pulley-travel){display:none}
+  #article:has(.pulley-travel) h2[tabindex]{display:inline-block;font-size:21px;line-height:24px;margin:0 7px 0 0}
+  #article .latin:has(+ .pulley-travel){display:inline;font-size:13px}
+  .pulley-travel{margin:4px 0;font-size:14px}
+}
+/* Keep the comparison and its explanation together on short screens. */
+@media(max-width:460px) and (max-height:380px) and (orientation:landscape){
+  .reading #article:has(.pulley-travel){padding-inline:9px}
+  #article:has(.pulley-travel) .article-controls{padding-block:0}
+  #article:has(.pulley-travel) h2[tabindex]{font-size:19px;margin:0}
+  #article .latin:has(+ .pulley-travel){font-size:13px;line-height:17px}
+  .pulley-travel div{grid-template-columns:3.75em 1fr 2.25em}
+}
+/* Share the toolbar with the title to fit two lines of feedback
+   below the slider without reducing its touch target. */
+@media(min-width:300px) and (max-height:480px) and (orientation:portrait){
+  #article:has(.pulley-travel) .article-controls{padding-block:0}
+  #article:has(.pulley-travel) .cat{width:40px}
+  #article:has(.pulley-travel) .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article:has(.pulley-travel) h2[tabindex]{display:flex;align-items:center;position:sticky;top:0;z-index:3;width:fit-content;max-width:calc(100% - 156px);min-height:40px;margin:-40px 0 0 34px;font-size:15px;line-height:1.1}
+  #article .latin:has(+ .pulley-travel){display:block;line-height:17px}
+  .pulley-travel{margin-top:2px}
+}
+/* Put playback beside the vertical rope so the grip and crate can
+   travel farther on screen without covering the slider or caption. */
+@media(min-width:300px) and (orientation:portrait) and (min-height:420px) and (max-height:600px){
+  #stage.scene.reading:has(.pulley-travel) #space{top:48px;bottom:calc(var(--sheet) + 6px)}
+  #stage.scene.reading:has(.pulley-travel) #bar{left:8px;transform:none;flex-direction:column;bottom:calc(var(--sheet) + 10px)}
+  #stage.scene.reading:has(.pulley-travel) #bar button{flex-direction:column;gap:2px;padding:0;width:48px;height:48px;font-size:12px}
+}
+@media(max-width:360px) and (orientation:portrait) and (max-height:480px){
+  .reading #article:has(.pulley-travel.fixed-wheel){padding-inline:10px}
+  #article:has(.pulley-travel.fixed-wheel) h2[tabindex]{font-size:18px}
+}
+.parcel-stops{margin:8px 0 14px;color:#e5f1fc;font-size:15px;line-height:1.45}
+.parcel-stops strong{color:#ffcb66}
+#article .parcel-stops p{margin:3px 0 8px}
+.parcel-stops [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.parcel-stops button{min-height:42px;padding:5px 12px;border:1px solid #7992a4;border-radius:9px;background:#193044}

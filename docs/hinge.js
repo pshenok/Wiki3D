@@ -52,7 +52,7 @@ export const wrist=[.256,.886,.017]
 // Keep the lowest point of the fingertip or toe sweep above the 56 px
 // toolbar area, with space for the arrow shaft and its head.
 export function sweepScale(h,reach,arrow){
-  const room=Math.max(.2*h,.563*h-56-arrow-6)
+  const room=Math.max(.15*h,.563*h-56-arrow-6)
   return room/reach
 }
 
@@ -119,9 +119,13 @@ export function drawTrail(trail,points,progress){
 
 // Bring the degree readout closer on narrow screens, but keep the
 // numbers clear of the joint. The shaded arc can stand alone at high zoom.
-export function gaugeOffset(room,radius){
+export function gaugeOffset(room,radius,compact=false){
   const offset=Math.min(12+radius,room-34)
-  return offset>=6+.75*radius?offset:null
+  const minimum=6+.75*radius
+  if(offset>=minimum)return offset
+  // The two digits and degree sign fit in 29 px. Give up the extra
+  // text padding before hiding the readout beside the wrist.
+  return compact&&room>=minimum+29?minimum:null
 }
 
 // Keep the resting position visible in profile, behind the moving bones.
@@ -142,18 +146,18 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
   viewer.prepend(svg)
   return {
     svg,trail,remove:()=>svg.remove(),
-    draw(project,scale,{rot,progress,w,h,mobile}){
+    draw(project,scale,{rot,progress,w,h,mobile},minLabelY=0){
       svg.setAttribute('opacity',Math.min(1,Math.max(0,3*(Math.abs(rot[6])-.5))))
       const [jx,jy]=project(joint)
       const side=Math.sign(rot[6])
       const landscape=landscapePhone?.matches
       // Nudge the readout below the last zoom button when it just clears it.
-      const ty=mobile&&!landscape&&side>0&&jy>=132?Math.max(jy,140):jy
+      const ty=mobile&&!landscape&&side>0&&jy>=132?Math.max(jy,140):Math.max(jy,minLabelY)
       const left=landscape?52:mobile?6:w*.0335+56
       const right=w-(mobile&&!landscape&&ty<140?54:6)
       const edge=side>0?right:left
       const room=side*(edge-jx)
-      const offset=gaugeOffset(room,labelOffset*scale)
+      const offset=gaugeOffset(room,labelOffset*scale,landscape&&joint===wrist)
       const visible=jy>14&&jy<h-14&&jx>0&&jx<w&&Math.abs(rot[6])>.72
       gauge.setAttribute('display',visible?'inline':'none')
       const radians=rotation(progress)
@@ -188,6 +192,7 @@ export function restGuide(viewer,joint,tip,rotation,pose,labelOffset=.05){
       // Leave a small screen-space gap between the arc and the bones.
       const points=tipTrail(joint,tip,rotation,progress,15/scale).map(project)
       drawTrail(trail,points,progress)
+      return points
     }
   }
 }

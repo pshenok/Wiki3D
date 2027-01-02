@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {create as humanEye} from '../docs/eye/index.js'
+import {create as humanEye,seekSignal,signalPercent} from '../docs/eye/index.js'
 import {triangle} from '../docs/lagrange/index.js'
 import {rate,create as satellites} from '../docs/orbitplanes/index.js'
 import {profile} from '../docs/leewaves/index.js'
@@ -11,13 +11,60 @@ import {create as buoyancy} from '../docs/buoyancy/index.js'
 import {create as ballValve} from '../docs/ballvalve/index.js'
 import {create as valve} from '../docs/gatevalve/index.js'
 import {create as archDam} from '../docs/archdam/index.js'
-import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateResultTime,matchingGate} from '../docs/lockchamber/index.js'
+import {create as lock,waterStages,gateStages,upperStage,gateQuestions,gateChoiceKey,gateStep,advanceGate,gateResultTime,gateResultText,gatePlan,gateElevation,gateClue,gateHint,matchingGate} from '../docs/lockchamber/index.js'
 import {create as speaker} from '../docs/speaker/index.js'
 import {create as sound} from '../docs/soundwave/index.js'
 import {create as pore} from '../docs/stoma/index.js'
 import {Box3,Raycaster,Vector3} from '../docs/lib/three.module.min.js'
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,[a,b].join(' vs '))
+// The optional marker must reach the hillside, join the displayed stream
+// and return to its starting sea position without changing the full overview.
+{
+  const {create,stopSeconds}=await import('../docs/watercycle/index.js')
+  const w=create(),marker=w.root.getObjectByName('guided water parcel')
+  assert.ok(marker,'the water cycle has a guided parcel')
+  const river=w.targets.runoff.children.find(o=>o.geometry?.type==='TubeGeometry').geometry.parameters.path
+  const at=t=>{w.update(t,'parcel');return marker.position.clone()}
+  w.update(17,'')
+  assert.equal(marker.visible,false)
+  const start=at(0),cloud=at(stopSeconds),rain=at(2*stopSeconds)
+  const land=at((2+.12+.88*.66)*stopSeconds),stream=at(3*stopSeconds)
+  assert.ok(start.x<-.9&&start.y<.4&&cloud.y>3&&rain.y>2.2&&land.y<rain.y-1)
+  close(rain.x,land.x);close(rain.z,land.z)
+  const ray=new Raycaster(new Vector3(land.x,10,land.z),new Vector3(0,-1,0))
+  w.root.updateMatrixWorld(true)
+  const hillside=ray.intersectObjects(w.root.children.filter(o=>o.geometry?.type==='BufferGeometry'))[0]
+  assert.ok(hillside&&Math.abs(land.y-hillside.point.y-.17)<.03)
+  close(stream.x,land.x);assert.ok(stream.z>land.z+.2)
+  const halfway=at(2.4*stopSeconds)
+  assert.ok(land.y<halfway.y&&halfway.y<rain.y)
+  // A route through the centre of an opaque cloud loses its only marker.
+  const {pitch,yaw}=w.view('parcel',1.4),towardViewer=new Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+  for(let i=0;i<=32;i++){
+    const position=at((1+i/32)*stopSeconds)
+    w.root.updateMatrixWorld(true);ray.set(position,towardViewer)
+    assert.equal(ray.intersectObject(w.targets.condensation,true).length,0,'cloud hides the marker')
+  }
+  // At least half the final stop tracks the actual curve, not a straight
+  // chord that cuts across its meander. The samples must move downstream.
+  let hits=0,previousU=0
+  for(let i=0;i<=80;i++){
+    const point=at((3+i/80)*stopSeconds)
+    const u=(river.getPoint(0).x-point.x)/(river.getPoint(0).x-river.getPoint(1).x)
+    if(u<0||u>1)continue
+    const riverPoint=river.getPoint(u)
+    if(Math.abs(riverPoint.z-point.z)<.002&&point.y>riverPoint.y&&point.y-riverPoint.y<.3){
+      assert.ok(u>=previousU-1e-8);previousU=u;hits++
+    }
+  }
+  assert.ok(hits>40&&previousU>.94)
+  close(start.distanceTo(at(4*stopSeconds)),0)
+  assert.ok(start.distanceTo(at(4*stopSeconds-.001))<.012)
+  for(const id of ['', 'condensation', 'precipitation','runoff','evaporation']){
+    w.update(9,id);assert.equal(marker.visible,false)
+  }
+}
 for(const s of [-1,1]){
   const [x,y,z]=triangle(s)
   close(Math.hypot(x,y,z),3)
@@ -127,11 +174,158 @@ for(const s of [-1,1]){
   assert.deepEqual(crystal.scale,originalScale)
   model.update(near,'lens')
   assert.ok(fibers.some(f=>!f.visible))
-  model.update(5*model.interval)
+  // Both exposed cuts must meet each bundle all the way around its rim.
+  const bundles=model.targets.nerve.children.filter(m=>m.geometry?.type==='TubeGeometry')
+  assert.ok(bundles.length>1)
+  for(const bundle of bundles){
+    const {radialSegments:n,tubularSegments:length}=bundle.geometry.parameters
+    assert.equal(bundle.children.length,2)
+    bundle.children.forEach(({geometry},end)=>{
+      const {color,position}=geometry.attributes
+      assert.equal(color.count,position.count)
+      assert.ok(color.array.every(v=>v>0&&v<=1))
+      const reds=Array.from({length:color.count},(_,i)=>color.getX(i))
+      assert.ok(Math.max(...reds)-Math.min(...reds)>.2)
+      const points=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i))
+      const rim=Array.from({length:n},(_,i)=>new Vector3().fromBufferAttribute(bundle.geometry.attributes.position,end*length*(n+1)+i))
+      for(const edge of rim)assert.ok(points.some(point=>point.equals(edge)))
+      // Every peripheral cut must clear the core, even on the inside of the bend.
+      if(bundle!==bundles[0]){
+        const core=bundles[0].geometry.parameters.path
+        const center=core.getPoint(end),outward=core.getTangent(end).multiplyScalar(end?1:-1)
+        for(const point of rim)assert.ok(point.clone().sub(center).dot(outward)>.001)
+      }
+      const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()/2
+      const expected=rim.slice(2).reduce((area,p,i)=>area+triangleArea(rim[0],rim[i+1],p),0)
+      const index=geometry.index.array
+      let area=0
+      for(let i=0;i<index.length;i+=3)area+=triangleArea(points[index[i]],points[index[i+1]],points[index[i+2]])
+      assert.ok(Math.abs(area-expected)<1e-6)
+      assert.ok(index.length/3<400)
+    })
+  }
+  const signal=model.targets.nerve.getObjectByName('optic signal')
+  assert.ok(model.stepInArticle('nerve')&&!model.stepInArticle('retina'))
+  for(const id of ['','nerve']){
+    let lastX=0
+    for(let frame=0;frame<300;frame++){
+      const t=((id?0:4)+frame/100)*model.interval
+      model.update(t,id)
+      // Keep the close-up legible and leave room to rotate the bundle.
+      if(id && frame%25===0){
+        const {center,span}=model.view(id)
+        const target=new Vector3(...center)
+        model.root.updateMatrixWorld(true)
+        let radius=0
+        model.targets.nerve.traverseVisible(mesh=>{
+          if(!mesh.isMesh)return
+          const {position}=mesh.geometry.attributes
+          for(let i=0;i<position.count;i++){
+            vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+            radius=Math.max(radius,vertex.distanceTo(target))
+          }
+        })
+        assert.ok(radius>span*.44&&radius<span*.47)
+      }
+      assert.equal(signal.visible,!!id||frame>=45)
+      assert.equal(beam.visible,!id&&frame<100)
+      if(!signal.visible)continue
+      const {x,y,z}=signal.position
+      const u=(x-2.08)/1.7
+      assert.ok(x>=lastX&&u>0&&u<1)
+      lastX=x
+      close(y,-.47-.62*u+.106*Math.sin(Math.PI*u))
+      close(z,-.39-.21*u)
+      const axis=new Vector3(1,0,0).applyQuaternion(signal.quaternion)
+      const tangent=new Vector3(1.7,-.62+.106*Math.PI*Math.cos(Math.PI*u),-.21)
+      close(axis.dot(tangent.normalize()),1)
+    }
+    close(lastX,2.08+1.7*.93)
+  }
+  // The label sits below the nerve on narrow phones. Keep its reserved
+  // margin clear of the moving ring in the opening camera projection.
+  const {anchor,labelClearance}=model.targets.nerve.userData
+  const {yaw,pitch}=model.view('')
+  const up=new Vector3(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch))
+  const pin=new Vector3(...anchor).dot(up)
+  const ringVertex=new Vector3()
+  for(const step of [4.46,5,5.5,5.75,6]){
+    model.update(step*model.interval)
+    model.root.updateMatrixWorld(true)
+    for(const band of signal.children){
+      const positions=band.geometry.attributes.position
+      for(let i=0;i<positions.count;i++){
+        ringVertex.fromBufferAttribute(positions,i).applyMatrix4(band.matrixWorld)
+        assert.ok(Math.abs(ringVertex.dot(up)-pin)<labelClearance)
+      }
+    }
+  }
+  for(let percent=0;percent<=100;percent++){
+    const t=seekSignal(percent)
+    assert.equal(signalPercent(t),percent)
+    assert.equal(signalPercent(t+3*model.interval),percent)
+    if(percent)assert.ok(t>seekSignal(percent-1))
+    if(percent%50===0)close(t,percent/50*model.interval)
+    model.update(t,'nerve')
+    const point=signal.position.clone()
+    model.update(model.timeForView(t,'nerve',''))
+    close(signal.position.distanceTo(point),0)
+  }
+  // The ring settles before a reading stop and accelerates out of it.
+  // Do not announce the next caption while it is still approaching.
+  for(const stage of [0,1]){
+    const x=u=>{
+      model.update((stage+.45+.55*u)*model.interval,'nerve')
+      return signal.position.x
+    }
+    const middle=x(.51)-x(.50)
+    assert.ok(middle>0)
+    assert.ok(x(.01)-x(0)<middle*.05)
+    assert.ok(x(1)-x(.99)<middle*.05)
+    assert.equal(signalPercent((stage+.999)*model.interval),stage*50+49)
+    assert.equal(signalPercent((stage+1)*model.interval),stage*50+50)
+  }
+  // A paused signal must stay on the same nerve fibers when zooming in.
+  for(const cycle of [0,1,5])for(const step of [4,4.75,5,5.8,6,6.99]){
+    const t=(7*cycle+step)*model.interval
+    model.update(t)
+    const position=signal.position.clone()
+    const local=model.timeForView(t,'','nerve')
+    close(local,(step-4)*model.interval)
+    model.update(local,'nerve')
+    if(step>4)close(signal.position.distanceTo(position),0)
+    close(model.timeForView(local+cycle*3*model.interval,'nerve',''),step*model.interval)
+  }
+  close(model.timeForView(2*model.interval,'','nerve'),0)
+  // Pausing at the cornea must not open a flat lens marked Up close.
+  const lensStart=model.timeForView(model.interval,'','lens')
+  close(lensStart,0)
+  close(model.nextStep(lensStart,'lens'),near)
+  // A comparison can be paused halfway through its response. Keep the
+  // two settings independent of each other and of the optic nerve clock.
+  const savedSignal=5.75*model.interval
+  const rounding=1.5*model.interval
+  close(model.timeForView(rounding,'lens',''),model.interval)
+  const irisStart=model.timeForView(savedSignal,'','iris')
+  close(irisStart,0)
+  model.update(irisStart,'iris')
+  close(radius(),narrow)
+  close(model.timeForView(dim,'iris','lens'),rounding)
+  close(model.timeForView(rounding,'lens','nerve'),1.75*model.interval)
+  close(model.timeForView(1.75*model.interval,'nerve','iris'),dim)
+  close(model.timeForView(0,'iris',''),savedSignal)
+  close(model.timeForView(3*model.interval,'','iris'),0)
+  close(model.timeForView(0,'iris',''),3*model.interval)
+  model.update(5*model.interval,'retina')
+  assert.ok(!signal.visible&&!beam.visible)
+  model.update(7*model.interval)
+  assert.ok(!signal.visible)
   assert.deepEqual(crystal.scale,originalScale)
   assert.ok(fibers.every(f=>f.visible))
   assert.equal(beam.visible,true)
-  assert.equal(model.status(5*model.interval),0)
+  assert.equal(model.status(5*model.interval),5)
+  assert.equal(model.status(6*model.interval),6)
+  assert.equal(model.status(7*model.interval),0)
 }
 // The reservoir cutaway exposes both levels on the same center plane.
 {
@@ -347,6 +541,16 @@ for(const s of [-1,1]){
   assert.deepEqual(openings,openings.slice().reverse())
 }
 const orbits=satellites(),canal=lock(),wave=sound()
+// Compare the same horizontal waterline at each step, even on the next cycle.
+for(const aspect of [.7,2]){
+  const initial=canal.view('',aspect)
+  assert.equal(initial.yaw,0)
+  for(let step=1;step<=16;step++){
+    canal.update(step*canal.interval)
+    assert.deepEqual(canal.view('',aspect),initial)
+  }
+}
+canal.update(0)
 const [upper,lower,middle]=canal.targets.water.children
 const gates=canal.targets.gates.getObjectsByProperty('name','gate')
 const nearWall=canal.targets.gates.getObjectByName('nearWall')
@@ -381,6 +585,22 @@ for(const i of [1,2]){
   close(poses[1][i],poses[3][i])
   assert.ok(poses[0][i]<poses[1][i]&&poses[1][i]<poses[2][i])
 }
+// Both stage panels have four stops. The quiz has only three answers.
+for(const stages of [waterStages,gateStages]){
+  const n=stages.length
+  assert.equal(gateChoiceKey(0,'ArrowLeft',n),3)
+  assert.equal(gateChoiceKey(3,'ArrowRight',n),0)
+  assert.equal(gateChoiceKey(1,'End',n),3)
+  assert.equal(gateChoiceKey(2,'Home',n),0)
+  assert.equal(gateChoiceKey(2,'Tab',n),undefined)
+}
+for(const i of [0,1,2]){
+  assert.equal(gateChoiceKey(i,'Home'),0)
+  assert.equal(gateChoiceKey(i,'End'),2)
+  assert.equal(gateChoiceKey(i,'ArrowLeft'),[2,0,1][i])
+  assert.equal(gateChoiceKey(i,'ArrowRight'),[1,2,0][i])
+  for(const key of ['Tab','Enter',' ','ArrowUp','ArrowDown'])assert.equal(gateChoiceKey(i,key),undefined)
+}
 // The challenge must hide the answer in the gate pose, even at equal levels.
 const closedPose=gateQuestions.map(t=>{
   canal.update(t,'water')
@@ -394,7 +614,39 @@ assert.deepEqual(gateQuestions.map(matchingGate),['Neither','Upper','Neither','L
 for(const pose of closedPose)assert.deepEqual(pose,closedPose[0])
 // Scrubbing the result can change the water level or swing the gate,
 // never both. The boat follows the water throughout.
+assert.deepEqual(gateQuestions.map(t=>gateClue(t).match(/rising|highest|falling|lowest/)[0]),
+  ['rising','highest','falling','lowest'])
+for(const time of gateQuestions){
+  for(const choice of ['Upper','Lower','Neither']){
+    const correct=matchingGate(time)
+    if(choice===correct)continue
+    const hint=gateHint(time,choice)
+    const {gap,match,y}=gateElevation(time,choice)
+    assert.equal(match,correct)
+    if(choice==='Neither')assert.equal(gap,null)
+    else{
+      assert.deepEqual(gap,choice==='Upper'?{x:9,canal:8}:{x:55,canal:32})
+      close(Math.abs(gap.canal-y),correct==='Neither'?12:24)
+    }
+    if(correct==='Neither'){
+      assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+      assert.match(hint,time<6?/Rising/:/Falling/)
+    }else{
+      if(choice==='Neither'){
+        assert.match(hint,correct==='Upper'?/top/:/bottom/)
+        assert.match(hint,/One end matches/)
+      }else assert.match(hint,choice==='Upper'?/below the upper/:/above the lower/)
+    }
+  }
+}
+// Resume at the scrubbed position, stop exactly at the outcome and replay.
+assert.deepEqual([0,25,50,75,100].map(gateStep),[25,50,75,100,0])
+assert.deepEqual([.5,24.99,37,63,99.99].map(gateStep),[25,25,50,75,100])
+assert.equal(advanceGate(37,.08),39)
+assert.equal(advanceGate(99,.125),100)
+assert.equal(advanceGate(100,0),0)
 for(const [round,t] of gateQuestions.entries()){
+  assert.equal(gateClue(gateResultTime(round,100)),gateClue(round<2?6:0))
   const lift=matchingGate(t)==='Neither'
   let previous
   for(let percent=0;percent<=100;percent++){
@@ -404,7 +656,27 @@ for(const [round,t] of gateQuestions.entries()){
     const y=middle.position.y
     const boat=canal.targets.vessel.userData.anchor[1]
     close(boat-poses[0][2],2*(y-poses[0][1]))
+    const text=gateResultText(time)
+    const reading=Number(text.match(/([0-9]+)%/)?.[1])
     if(lift){
+      const travel=(y-poses[0][1])/(poses[2][1]-poses[0][1])
+      if(percent===100)assert.match(text,/levels match/)
+      else{
+        assert.ok(Math.abs(reading-100*(round===0?travel:1-travel))<1)
+        assert.ok(text.includes(round===0?'way up':'way down'))
+        assert.ok(reading<100)
+      }
+      const level=gateElevation(time)
+      close(level.y,32-24*travel)
+      assert.equal(level.direction,percent===100?null:round===0?'up':'down')
+      if(level.direction==='up')assert.ok(level.y+13<40)
+      if(level.direction==='down')assert.ok(level.y-18>=2-1e-9)
+      if(percent===100)assert.equal(level.gap,null)
+      else{
+        assert.equal(level.gap.x,round===0?9:55)
+        close(Math.abs(level.gap.canal-level.y),24*(round===0?1-travel:travel))
+      }
+      assert.equal(level.match,percent<100?'Neither':round===0?'Upper':'Lower')
       assert.deepEqual(gates.map(g=>g.rotation.y),closedPose[round])
       if(percent)assert.ok(round===0?y>previous:y<previous)
       previous=y
@@ -413,6 +685,34 @@ for(const [round,t] of gateQuestions.entries()){
       assert.equal(matchingGate(time),matchingGate(t))
       for(const [i,gate] of gates.entries()){
         const moving=(gate.position.x<0)===(round===1)
+        if(moving){
+          // The top view uses 15 pixels for half the channel width.
+          // Compare its endpoints with the actual rotating gate leaves.
+          const {x,dy,opening}=gatePlan(time)
+          close(opening,Math.max(0,(36-dy-1.5)-(6+dy+1.5)))
+          if(percent===0)assert.equal(opening,0)
+          if(percent===100)close(opening,27)
+          if(percent)assert.ok(opening>=gatePlan(gateResultTime(round,percent-1)).opening)
+          const scale=15/Math.abs(gate.position.z)
+          const length=gate.getObjectByName('leaf').geometry.parameters.width*scale
+          close(x-36,length*Math.cos(gate.rotation.y))
+          close(dy,length*Math.abs(Math.sin(gate.rotation.y)))
+          if(percent===0)close(dy,15)
+          if(percent===100)close(dy,0)
+          const shut=Math.abs(closedPose[round][i])
+          const swing=(Math.abs(gate.rotation.y)-shut)/(Math.PI-shut)
+          if(percent===0)assert.match(text,/levels match/)
+          else if(percent===100)assert.match(text,/boat can pass/)
+          else{
+            assert.ok(reading>0&&reading<100&&Math.abs(reading-100*swing)<1)
+            // Halfway through the swing the tips still block the boat.
+            const fits=opening>1.113*scale
+            if(percent===50)assert.equal(fits,false)
+            if(percent===75)assert.equal(fits,true)
+            assert.match(text,fits?/The gap is wider than the boat/:/The gap is too narrow/)
+            assert.doesNotMatch(text,/boat can pass/)
+          }
+        }
         if(!moving)close(gate.rotation.y,closedPose[round][i])
         else if(percent===100)close(Math.abs(gate.rotation.y),Math.PI)
         else if(percent)assert.ok(Math.abs(gate.rotation.y)>Math.abs(closedPose[round][i]))
@@ -566,6 +866,27 @@ for(const [pool,openTime] of [[upper,6],[lower,0]]){
   assert.ok(clear>1.3*light(),'Open gate still casts a shadow across the channel')
 }
 const hull=canal.targets.vessel.children[0]
+// At phone height keep the passage arrows and cabin in frame, including
+// just before the flow stops and the passage disappears.
+{
+  const {center,pitch,span}=canal.view('water',320/98)
+  const point=new Vector3()
+  let extent=0
+  for(const t of [0,1.63,3,4.37,6,7.63,9,10.37]){
+    canal.update(t,'water')
+    canal.root.updateMatrixWorld(true)
+    canal.root.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return
+      const vertices=mesh.geometry.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
+        const y=(point.y-center[1])*Math.cos(pitch)-(point.z-center[2])*Math.sin(pitch)
+        extent=Math.max(extent,Math.abs(y))
+      }
+    })
+  }
+  assert.ok(extent/span>.44&&extent/span<.47)
+}
 // At the lowest water level the near wall must not hide the hull.
 canal.update(0)
 canal.root.updateMatrixWorld(true)
@@ -584,7 +905,8 @@ const floor=canal.targets.water.getObjectByName('chamberFloor')
 const wet=[middle.material,middle.getObjectByName('ripples').material]
 // At each gate, the yellow bar spans the actual difference between the
 // two adjacent water surfaces. It disappears at equal levels, even before
-// the leaves start moving. Changing views at the same time must hide it.
+// the leaves start moving. The overview and water lesson share the
+// same cues. Switching to the boat or gate detail hides both bars.
 const gaps=nearWall.getObjectsByProperty('name','levelGap')
 assert.equal(gaps.length,2)
 for(let i=0;i<=120;i++){
@@ -600,8 +922,15 @@ for(let i=0;i<=120;i++){
     close(bounds.max.y,Math.max(h,other))
   }
   close(gaps[0].scale.y+gaps[1].scale.y,waterline(upper)-waterline(lower))
-  canal.update(t,['','vessel','gates'][i%3])
+  canal.update(t,i%2?'vessel':'gates')
   assert.ok(gaps.every(mark=>!mark.visible))
+  canal.update(t)
+  for(const mark of gaps){
+    const other=waterline(mark.position.x<0?upper:lower)
+    assert.equal(mark.visible,Math.abs(other-h)>1e-6)
+    close(mark.scale.y,Math.abs(other-h))
+    close(mark.position.y,(other+h)/2)
+  }
 }
 canal.update(0)
 canal.root.updateMatrixWorld(true)

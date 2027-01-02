@@ -1,4 +1,5 @@
 import * as T from '../lib/three.module.min.js'
+import {articles} from '../locale.js'
 const {sin,cos,PI,max,min,exp}=Math,tau=2*PI
 const V=(...p)=>new T.Vector3(...p)
 const matte=color=>new T.MeshStandardMaterial({color,roughness:.93,side:T.DoubleSide,flatShading:true})
@@ -46,6 +47,37 @@ function island(g){
     for(const k of [1,.73])add(g,new T.ConeGeometry(r*k,r*2.53,7),needle,x,y+r*(1+(1-k)*4),z)
   }
 }
+export const stopSeconds=5
+const stopAt=t=>Math.floor(t/stopSeconds)%4
+function parcelControls(article,id,seek){
+  if(id!=='parcel')return
+  const copy=articles.watercycle.parcel.guide
+  const panel=document.createElement('section')
+  panel.className='parcel-stops'
+  panel.innerHTML='<div aria-live="polite"><strong></strong><p></p></div><div role="group"><button></button><button></button></div>'
+  const [status,controls]=panel.children,[title,note]=status.children,[back,next]=controls.children
+  controls.setAttribute('aria-label',copy.group)
+  back.textContent=copy.back
+  let stop=0
+  back.onclick=()=>seek(true,((stop+3)%4)*stopSeconds)
+  next.onclick=()=>seek(true,((stop+1)%4)*stopSeconds)
+  article.querySelector('.latin').after(panel)
+  // Always enter at the sea, even if the overview has been running for a while.
+  seek(true,0)
+  let lastStop=-1
+  return (time,shown,playing)=>{
+    panel.hidden=shown!=='parcel'
+    if(panel.hidden)return
+    const live=playing?'off':'polite'
+    if(status.getAttribute('aria-live')!==live)status.setAttribute('aria-live',live)
+    stop=stopAt(time)
+    if(stop===lastStop)return
+    lastStop=stop
+    title.textContent=copy.stops[stop][0]
+    note.textContent=copy.stops[stop][1]
+    next.textContent=stop===3?copy.return:copy.next
+  }
+}
 export function create(){
   const root=new T.Group(),targets={}
   function part(key,p){
@@ -56,6 +88,7 @@ export function create(){
   }
   const sea=part('evaporation',[-2.3,1.07,.7]),cloud=part('condensation',[.12,3.38,.22])
   const rain=part('precipitation',[2.36,2.38,.47]),stream=part('runoff',[.67,.42,.988])
+  const parcel=part('parcel',[-2.33,.2,1.21])
   island(root)
   add(root,new T.BoxGeometry(6.8,.225,4.2),matte(0x583f37),0,-.674)
   add(sea,new T.BoxGeometry(2.59,.571,4.19),matte(0x199ed7),-2.103,-.285)
@@ -92,7 +125,44 @@ export function create(){
   }))
   add(stream,new T.TubeGeometry(path,76,.111,9),matte(0x178edb))
   for(let j=0;j<13;j++)markers.push([add(stream,new T.SphereGeometry(.056,10,6),flat(0x9af7ff)),path,j/13,.186])
-  function update(t=0){
+  // Trace a single parcel over the very same stream curve as the blue water.
+  // The marker sits just above each surface so it also reads in the CPU renderer.
+  const marker=new T.Group()
+  marker.name='guided water parcel'
+  parcel.add(marker)
+  add(marker,new T.OctahedronGeometry(.165),flat(0xffb526))
+  add(marker,new T.TorusGeometry(.204,.025,7,23),flat(0x552e04))
+  const seaStart=V(-2.33,.19,1.21),cloudStop=V(.12,3.58,.98)
+  const rainX=2.02,rainZ=.07,rainTop=V(rainX,2.43,rainZ)
+  const rainFoot=V(rainX,ground(rainX,rainZ)+.17,rainZ)
+  const rise=new T.QuadraticBezierCurve3(seaStart,V(-2.31,2.21,1.12),cloudStop)
+  // Pass along the near edge of the cloud. A chord through its core
+  // hides the child's marker behind an opaque cloud for much of this stop.
+  const drift=new T.CubicBezierCurve3(cloudStop,V(1.06,3.51,1.61),V(2.19,2.2,1.37),rainTop)
+  const join=(3.3-rainX)/4.8,joinPoint=path.getPoint(join),mouth=path.getPoint(1)
+  function trace(time){
+    const stop=stopAt(time)
+    // Briefly dwell at each stop; stepping lands on that same pose.
+    const u=max(0,(time/stopSeconds%1-.12)/.88)
+    const p=marker.position
+    if(stop===0)rise.getPoint(u,p)
+    else if(stop===1)drift.getPoint(u,p)
+    else if(stop===2&&u<.66)p.lerpVectors(rainTop,rainFoot,u/.66)
+    else if(stop===2){
+      const f=(u-.66)/.34,z=rainZ+(joinPoint.z-rainZ)*f
+      const offset=joinPoint.y-ground(rainX,joinPoint.z)
+      p.set(rainX,ground(rainX,z)+.17+offset*f,z)
+    }else if(u<.88){
+      path.getPoint(join+(1-join)*u/.88,p)
+      p.y+=.17
+    }else{
+      const f=(u-.88)/.12
+      p.copy(mouth);p.y+=.17;p.lerp(seaStart,f)
+    }
+  }
+  function update(t=0,id=''){
+    marker.visible=id==='parcel'
+    if(marker.visible)trace(t)
     cloud.position.x=.138*sin(.74*t)
     sun.rotation.z=t*.087
     flecks.forEach((o,i)=>o.scale.set(1.87+sin(t+i),.12,.289))
@@ -103,9 +173,9 @@ export function create(){
     }
   }
   function view(id,aspect=1){
-    const [x,y,z,w,pitch]=({evaporation:[-1.96,1.36,.36,5.16,.24],condensation:[1.02,3.23,.19,5.77,.22],precipitation:[1.98,2.19,.26,3.86,.27],runoff:[.68,.35,.6,6.32,.83]})[id]||[0,1.34,0,8.96,.36]
+    const [x,y,z,w,pitch]=({parcel:[0,1.58,0,7.85,.32],evaporation:[-1.96,1.36,.36,5.16,.24],condensation:[1.02,3.23,.19,5.77,.22],precipitation:[1.98,2.19,.26,3.86,.27],runoff:[.68,.35,.6,6.32,.83]})[id]||[0,1.34,0,8.96,.36]
     return {center:[x,y,z],span:w/min(id?1.18:1.34,max(1,aspect)),yaw:id==='runoff'?.27:-.32,pitch}
   }
   update()
-  return {root,targets,update,view}
+  return {root,targets,update,view,articleDiagram:parcelControls}
 }

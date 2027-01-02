@@ -51,7 +51,7 @@ export function jetDiagram(article,pauseAt){
     if(out!==last){
       refill.setAttribute('aria-pressed',String(!out))
       squeeze.setAttribute('aria-pressed',String(out))
-      caption.textContent=out?'Water jets out. The push on the octopus goes the other way.':'The mantle widens. Water enters around the head.'
+      caption.textContent=out?'Water jets out and pushes the octopus the other way.':'The mantle widens. Water enters around the head.'
       outLabel.setAttribute('opacity',out?1:0)
       inLabel.setAttribute('opacity',out?0:1)
       last=out
