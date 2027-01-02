@@ -215,6 +215,30 @@ export function motionControls(article,icon,motion,change,initial=null){
       lessonTitle.append(prefix,'blood')
     }else lessonTitle.textContent=motion.label
   }
+  const question=motion.question?document.createElement('fieldset'):null
+  const answer=question&&document.createElement('output')
+  if(question){
+    question.className='motion-question'
+    const legend=document.createElement('legend')
+    legend.textContent=motion.question
+    question.append(legend)
+    for(const step of motion.steps){
+      if(!step.choice)continue
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent=step.choice
+      button.onclick=()=>{
+        held=null
+        progress=step.at
+        set(true,false)
+        button.setAttribute('aria-current','true')
+        answer.textContent=step.feedback
+        question.scrollIntoView({block:'nearest'})
+      }
+      question.append(button)
+    }
+    question.append(answer)
+  }
   let active=initial!==null,playing=false,progress=(initial?.percent??0)/100,previous
   let muscles=initial?.muscles??true
   let stop=1,guided=initial?.guided??true,speed=1,held=null
@@ -268,6 +292,10 @@ export function motionControls(article,icon,motion,change,initial=null){
     if(status.textContent!==message)status.textContent=message
   }
   function set(on,run,announce=''){
+    if(answer&&answer.textContent){
+      question.querySelector('[aria-current]').removeAttribute('aria-current')
+      answer.textContent=''
+    }
     const reframe=on!==active
     active=on;playing=run;previous=undefined
     if(!on){
@@ -283,8 +311,10 @@ export function motionControls(article,icon,motion,change,initial=null){
       if(active){
         box.before(lessonTitle)
         box.after(related,title,latin)
+        if(question)related.before(question)
       }else{
         lessonTitle.remove()
+        question?.remove()
         related.remove()
         box.before(title,latin)
       }
