@@ -86,12 +86,44 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     {index:0,lift:1,pressure:0},{index:1,lift:0,pressure:0},
     {index:2,lift:0,pressure:1},{index:3,lift:1,pressure:0},{index:0,lift:1,pressure:0}
   ])
-  const {create,pumpFrame,armIndex,pupilFrame}=await import('../docs/octopus/index.js')
+  const {create,pumpFrame,armIndex,pupilFrame,responseTime,responsePercent,aperture}=await import('../docs/octopus/index.js')
   const octopus=create()
+  // Preserve both paused stages and fractional progress across articles.
+  const switchArticle=octopus.timeForArticle
+  assert.equal(switchArticle(3,'','eyes'),0)
+  assert.equal(switchArticle(0,'eyes',''),3)
+  assert.equal(switchArticle(4.9,'suckers','eyes'),0)
+  assert.equal(switchArticle(2.7,'eyes','suckers'),4.9)
+  assert.equal(switchArticle(5.1,'suckers','mantle'),5.1)
+  assert.equal(switchArticle(5.1,'mantle','eyes'),2.7)
+  assert.equal(switchArticle(3,'eyes','arms'),5.1)
+  for(const dim of [true,false]){
+    for(let percent=0;percent<=100;percent++){
+      const t=responseTime(dim,percent)
+      assert.equal(responsePercent(t),percent)
+      assert.equal(pupilFrame(t).dim,dim)
+      assert.equal(responsePercent(t+2*octopus.interval),percent)
+      if(percent<100)assert.equal(octopus.nextStep(t,'eyes'),responseTime(dim,100))
+    }
+    assert.equal(pupilFrame(responseTime(dim,0)).openness,Number(!dim))
+    assert.equal(pupilFrame(responseTime(dim,100)).openness,Number(dim))
+  }
+  // During a light change, Step should reach the shape described by
+  // the current caption before switching the light back.
+  for(let tick=0;tick<2400;tick++){
+    const t=tick/100,frame=pupilFrame(t)
+    const moving=frame.openness!==Number(frame.dim)
+    const next=octopus.nextStep(t,'eyes')
+    assert.equal(next,octopus.nextStep(t,'','eyes'))
+    assert.ok(next>t&&next<=t+octopus.interval)
+    const dim=moving?frame.dim:!frame.dim
+    assert.deepEqual(pupilFrame(next),{dim,openness:Number(dim)})
+    assert.equal(octopus.nextStep(next,'eyes'),next+octopus.interval)
+  }
   // Step must change the displayed stage even during the transition
   // before a key pose, including on the last stage of either cycle.
-  for(const id of ['','siphon','mantle','suckers','arms','eyes']){
-    const stage=id==='eyes'?t=>Number(pupilFrame(t).dim):id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
+  for(const id of ['','siphon','mantle','suckers','arms']){
+    const stage=id==='arms'?armIndex:id==='suckers'?t=>grip(t/octopus.interval).index:octopus.status
     const count=id==='arms'?8:id==='suckers'?4:2
     for(let i=0;i<=2400;i++){
       const t=i/100,next=octopus.nextStep(t,id)
@@ -247,6 +279,24 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     mesh.geometry.computeBoundingBox()
     return mesh.geometry.boundingBox.getSize(new T.Vector3()).y
   })
+  const highlights=eyes.getObjectsByProperty('name','eye reflection')
+  assert.equal(highlights.length,2)
+  const irises=eyes.getObjectsByProperty('name','iris')
+  assert.equal(irises.length,2)
+  const initial=irises.map(m=>m.geometry.attributes.position.array.slice())
+  // Keep the opening legible against the amber band, with the same
+  // pigment attached to each vertex as the iris stretches.
+  const irisPigment=irises.map(mesh=>{
+    const {color}=mesh.geometry.attributes
+    let inner=0,band=0
+    for(let i=0;i<color.count;i+=15){
+      inner+=color.getY(i)
+      band+=color.getY(i+5)
+    }
+    assert.ok(band>2*inner)
+    return color.array.slice()
+  })
+  const pupilColors=pupils.map(mesh=>mesh.geometry.attributes.color.array.slice())
   const narrow=heights()
   assert.equal(pupilFrame(0).dim,false)
   for(let i=0;i<=60;i++){
@@ -255,10 +305,76 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     const [a,b]=heights()
     assert.equal(a,b)
     assert.ok(Math.abs(a-(.066+.16*pupilFrame(t).openness))<1e-6)
+    const reference=aperture(pupilFrame(t).openness)
+    assert.ok(Math.abs(a-2*reference.height)<1e-6)
+    assert.ok(Math.abs(pupils[0].geometry.boundingBox.getSize(new T.Vector3()).x-2*reference.width)<1e-6)
     if(i===30)assert.ok(a>3*narrow[0])
+    // The colored surface meets the aperture at every light level.
+    // Its outer rim stays fixed and the pigment returns without drift.
+    for(const [eye,iris] of irises.entries()){
+      const pos=iris.geometry.attributes.position
+      const width=.168-.044*pupilFrame(t).openness
+      // The soft sky reflection follows the eye surface. Keep enough
+      // contrast to read the opening and restore it exactly on replay.
+      const colors=pupils[eye].geometry.attributes.color.array
+      if(i===30){
+        assert.notDeepEqual(colors,pupilColors[eye])
+        assert.ok(Math.max(...colors)<.2&&Math.max(...colors)-Math.min(...colors)>.09)
+      }
+      if(i===60)assert.deepEqual(colors,pupilColors[eye])
+      // The soft reflection stays on the pupil dome through dilation.
+      const glint=highlights[eye].geometry.attributes.position
+      for(let j=0;j<glint.count;j++){
+        const x=glint.getX(j),y=glint.getY(j)
+        assert.ok(Math.hypot(x/width,y/(a/2))<1)
+        const surface=.159+.157*Math.sqrt(1-(x/.237)**2-(y/.208)**2)
+        const offset=glint.getZ(j)-surface
+        assert.ok(offset>0&&offset<.001)
+      }
+      for(let j=0;j<pos.count;j+=15){
+        const edge=Math.hypot(pos.getX(j)/(width-.003),pos.getY(j)/(a/2-.002))
+        assert.ok(Math.abs(edge-1)<1e-5)
+        for(let k=0;k<3;k++)assert.equal(pos.array[3*(j+14)+k],initial[eye][3*(j+14)+k])
+      }
+      if(i===30||i===60)assert.deepEqual(iris.geometry.attributes.color.array,irisPigment[eye])
+      if(i===60)assert.deepEqual(pos.array,initial[eye])
+    }
   }
-  octopus.update(octopus.interval,'eyes')
+  // The whole-model toggle keeps the lighting experiment active.
+  // Closing the article restores the normal overview at the same time.
+  const pose=()=>[octopus.root.rotation.y,bulb.scale.x,...arms.userData.anchor,...suckers.userData.anchor]
+  // Opening the eye comparison mid-stroke must not reset the body
+  // to the first swimming frame, even when the light changes twice.
+  octopus.update(4.9,'')
+  const still=pose()
+  const light=switchArticle(4.9,'','eyes')
+  octopus.update(light,'',1,'eyes')
+  assert.deepEqual(pose(),still)
+  for(const t of [0,2.25,3,5.25]){
+    octopus.update(t,'eyes')
+    // Orbit around the pupil surface at every light level.
+    octopus.root.updateMatrixWorld(true)
+    const eyeCenter=new T.Vector3().fromArray(octopus.view('eyes').center)
+    const dome=pupils.find(p=>p.parent.position.x>0)
+    const apex=new T.Vector3().fromBufferAttribute(dome.geometry.attributes.position,0)
+    assert.ok(eyeCenter.distanceTo(apex.applyMatrix4(dome.matrixWorld))<1e-6)
+    const expected=heights()
+    octopus.update(t,'',1,'eyes')
+    assert.ok(eyes.visible&&arms.visible&&suckers.visible)
+    assert.deepEqual(heights(),expected)
+    assert.deepEqual(pose(),still)
+    // The zoom pivot should land on the pupil dome even as it widens.
+    octopus.root.updateMatrixWorld(true)
+    const pivot=new T.Vector3().fromArray(eyes.userData.anchor).applyMatrix4(eyes.matrixWorld)
+    const near=pupils.find(p=>p.parent.position.x>0)
+    const center=new T.Vector3().fromBufferAttribute(near.geometry.attributes.position,0).applyMatrix4(near.matrixWorld)
+    assert.ok(pivot.distanceTo(center)<1e-6)
+    assert.ok(!siphon.children.some(m=>m.geometry.type==='SphereGeometry'&&m.visible))
+  }
+  octopus.update(switchArticle(5.25,'eyes',''),'')
+  assert.deepEqual(pose(),still)
   octopus.update(octopus.interval,'')
+  assert.notDeepEqual(pose(),still)
   assert.deepEqual(heights(),narrow)
   octopus.update(0,'suckers')
   assert.ok(arms.visible&&suckers.visible&&!eyes.visible)

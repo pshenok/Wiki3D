@@ -132,7 +132,7 @@ export async function mount({$,openPart,icon,setPressed}){
       const detail=shown&&!playing&&width*height<200000
       setResolution(detail?2:devicePixelRatio||1)
     }
-    world.update(time,shown,aspect)
+    world.update(time,shown,aspect,focus)
     diagram?.(time,shown,playing)
     const pose=world.view(shown,aspect)
     const yaw=pose.yaw+cam.yaw,pitch=clamp(pose.pitch+cam.pitch,-1.54,1.54)
@@ -289,6 +289,7 @@ export async function mount({$,openPart,icon,setPressed}){
     if(next&&!focus)before=cam
     cam=(!next&&before)?before:initial()
     if(!next)before=null
+    if(next!==focus)time=world.timeForArticle?.(time,focus,next)??time
     diagram=next?world.articleDiagram?.($('#article'),next,(restart,position=0)=>{
       if(restart){playing=false;last=0;time=position}
       buttons()
