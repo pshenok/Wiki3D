@@ -742,10 +742,22 @@ header #bodyReference{margin:0 auto;flex:none}
 @container brain-article (max-height:160px){
   .skull-opacity :is(input,button):focus-visible{outline-offset:-2px}
 }
+/* Use the space above the toolbar for the skull explanation on short
+   desktop-width screens. The mobile toolbar already sits at the top. */
+@media (min-width:761px) and (max-height:360px){
+  #article:has(.brain-parts) .article-controls{margin-top:-20px}
+}
 /* On short, wide phones keep the reference switch above the fold
    without shortening the skull opacity slider or its touch targets. */
 @media (orientation:landscape){
   @container brain-article (width > 275px) and (max-height:275px){
+    #article h2[tabindex]:has(~ .brain-parts){font-size:20px;margin-block:0}
+    #article .brain-parts{padding:1px;margin-block:2px}
+    #article .brain-parts button{min-height:34px}
+  }
+  @container brain-article (width > 275px) and (max-height:335px){
+    #article .skull-opacity:not([hidden]) + #bodyReference{margin-bottom:4px}
+    #article .skull-opacity:not([hidden]) ~ .lead{margin-top:4px;font-size:15px}
     #article .brain-parts{grid-template-columns:repeat(4,auto);gap:2px}
     #article .brain-parts button{font-size:13px;white-space:nowrap}
   }
