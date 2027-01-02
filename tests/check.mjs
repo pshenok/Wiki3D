@@ -5,7 +5,7 @@ import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
-import {checkChin,checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
+import {checkJawMesh,checkLimbMuscle,checkSwallowMesh} from './anatomy-motion.mjs'
 import {sections, database, urlFor, bridges} from '../docs/sections.js'
 import {mergeLocale} from '../docs/locale.js'
 import {rounds,subdivide,splitEdge} from '../docs/anatomy-surface.js'
@@ -1462,13 +1462,13 @@ for(const [file,records] of [['prostate',male],['female',female]]){
       assert.equal(mask[a],mask[b])
       assert.equal(mask[b],mask[c])
     }
-    checkChin(jaw,0,'female')
+    const {checkChinMotion}=await import('./anatomy-motion.mjs')
+    checkChinMotion(scene,jaw,'female')
     let chin=0
     for(let i=7;i<jaw.rest.length;i+=7)if(jaw.rest[i+2]>jaw.rest[chin+2])chin=i
     const distance=(a,b,i)=>Math.hypot(a[chin+1]-b[i+1],a[chin+2]-b[i+2])
     for(const t of [.25,.5,.75]){
       scene.move(t)
-      checkChin(jaw,t,'female')
       assert.ok(jaw.vertices[chin+1]<jaw.rest[chin+1])
       for(let j=0;j<mask.length;j++){
         const i=j*7

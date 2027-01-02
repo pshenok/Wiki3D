@@ -654,7 +654,7 @@ for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,
 
 // The foremost point can be at the tooth sockets. Keep the marker
 // below them and within 0.1 mm of the moving bone in both references.
-export function checkChin({vertices,indices},t,sex){
+function checkChin({vertices,indices},t,sex){
   const point=new Vector3(...chinAt(t,sex)),face=new Triangle(),hit=new Vector3()
   if(t===0)assert.ok(point.y<1.515&&point.z>.055)
   for(let i=0;i<indices.length;i+=3){
@@ -663,7 +663,15 @@ export function checkChin({vertices,indices},t,sex){
     face.c.fromArray(vertices,indices[i+2]*7)
     if(face.closestPointToPoint(point,hit).distanceTo(point)<.0001)return
   }
-  assert.fail('Chin marker missed the mandible at '+t)
+  assert.fail('Chin marker missed the '+sex+' mandible at '+t)
+}
+
+export function checkChinMotion(scene,jaw,sex){
+  for(let frame=0;frame<=40;frame++){
+    const t=frame/40
+    scene.move(t)
+    checkChin(jaw,t,sex)
+  }
 }
 
 export function checkJawMesh(name,raw,indices){
@@ -701,11 +709,7 @@ export function checkJawMesh(name,raw,indices){
     assert.equal(faces.length,part.indices.filter(i=>mask[i]).length*16)
     assert.ok(faces.every(i=>i>=n||mask[i]))
     assert.ok(rest.length>original.length)
-    for(let frame=0;frame<=40;frame++){
-      const t=frame/40
-      scene.move(t)
-      checkChin(scene.items[0],t,'male')
-    }
+    checkChinMotion(scene,scene.items[0],'male')
   }
   scene.move(.5)
   for(let k=0;k<n;k++){
