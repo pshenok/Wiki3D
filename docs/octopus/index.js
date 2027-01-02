@@ -84,7 +84,14 @@ function revealDiagram(article,figure){
   const bounds=figure.getBoundingClientRect()
   const top=article.querySelector('.article-controls').getBoundingClientRect().bottom
   const overflow=bounds.bottom-panel.bottom
-  if(overflow>0 && bounds.top>top) article.scrollTop+=Math.min(overflow+4,bounds.top-top)
+  if(bounds.top<=top||overflow<=0&&!article.scrollTop)return
+  const shift=overflow>0?overflow+4:0
+  // A partly hidden title looks like a stray line below the sticky bar.
+  // Keep the full title or align the stage buttons with the bar instead.
+  const room=bounds.top-top
+  const title=article.querySelector('h2').getBoundingClientRect()
+  if(title.top-shift<top&&title.bottom-shift>top)article.scrollTop+=room
+  else if(shift)article.scrollTop+=Math.min(shift,room)
 }
 
 // Slow the pump for reading. Step samples the latter part of each

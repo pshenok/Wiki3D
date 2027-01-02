@@ -1,6 +1,6 @@
 import {locatePart,spineSideCaption} from '../docs/locator.js'
 import * as T from '../docs/lib/three.module.min.js'
-import {grip} from '../docs/octopus/grip.js'
+import {grip,cupWall} from '../docs/octopus/grip.js'
 import {topics} from '../docs/topics.js'
 import assert from 'node:assert/strict'
 // Keep the label between Overview and the rotation bar, left of the spine.
@@ -156,6 +156,18 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // Each arm and its two rows of cups must move together. The overview
 // labels should track those structures through the entire motion.
 {
+  // The wall thins without pulling the water boundary or rim away.
+  let lengths
+  for(let i=0;i<=20;i++){
+    const {dome,fibers}=cupWall(i/20)
+    assert.ok(dome.endsWith('187 73'))
+    const segments=fibers.slice(1).split('M').map(line=>line.split(/[ L]/).map(Number))
+    assert.equal(segments.length,9)
+    const next=segments.map(([x,y,u,v])=>Math.hypot(x-u,y-v))
+    assert.ok(next.every((length,j)=>length>10&&(!lengths||length<lengths[j])))
+    assert.deepEqual(segments[4].slice(2),[150,46.5])
+    lengths=next
+  }
   // Contact precedes suction. Pressure equalizes before the rim lifts.
   for(let i=0;i<400;i++){
     const {index,lift,pressure}=grip(i/100)
