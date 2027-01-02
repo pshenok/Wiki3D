@@ -15,6 +15,8 @@ function project(item, view, w, h, dst) {
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const liver=type===8
   const hover = item.hover || 0, pulse = item.pulse || 0
+  const lobeFill=type===3&&!item.cutaway&&opacity>=.9&&item.name?.startsWith('lobe')
+    ? .12-.075*red : 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
   for (let i=0; i<v.length; i+=7) {
@@ -86,6 +88,17 @@ function project(item, view, w, h, dst) {
         const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65
         a*=.2+.8*step(.049,.110,Math.sqrt(dx*dx+dy*dy+dz*dz))
         r+=.13*f; g+=.01*f
+      }
+      // The darker lower lobes need fill where the lung curves away.
+      // Soften the brightest reds as in WebGL, leaving overlays alone.
+      if(lobeFill){
+        r+=lobeFill*shadow
+        g+=.058*shadow
+        b+=.085*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
       }
       if (!bone&&(kind===1 || kind===7)) {
         r*=.98+.02*r; g*=.82+.18*g; b*=.85+.15*b

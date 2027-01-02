@@ -1,4 +1,4 @@
-import {referenceFor,sceneParts} from './renderer.js'
+import {referenceFor,sceneParts,pick} from './renderer.js'
 
 // Default to one side when the gap between paired structures would leave
 // little room for detail. Left and right always refer to the model's body.
@@ -10,9 +10,48 @@ export const pairedArticles=new Map([
 
 // The five lobes have numeric mesh IDs. Keep the same colour for each
 // corresponding lobe on both sides, only in the single-lung study view.
-const lobes={
-  lobe85:['r','f59884'],lobe86:['r','dc774c'],lobe87:['r','ab5069'],
-  lobe88:['l','f59884'],lobe89:['l','ab5069']
+export const lobes={
+  lobe85:['r','f59884','upper'],lobe86:['r','dc774c','middle'],lobe87:['r','ab5069','lower'],
+  lobe88:['l','f59884','upper'],lobe89:['l','ab5069','lower']
+}
+
+// Match by anatomical position. The middle lobe has no left counterpart.
+export function matchingLobe(name,side){
+  const position=lobes[name]?.[2]
+  if(!position)return
+  return Object.keys(lobes).find(key=>lobes[key][0]===side&&lobes[key][2]===position)
+}
+
+// The full lung surface would obscure the highlighted lobe from behind.
+export function highlightLobe(parts,name){
+  if(!lobes[name]||!parts.some(d=>d.name===name))return parts
+  return parts.filter(d=>lobes[d.name]).map(d=>d.name===name
+    ?{...d,style:[1,d.style[1],1,0]}
+    :{...d,cutaway:true,style:[1,'91bace',.22,1]}
+  ).sort((a,b)=>a.style[3]-b.style[3])
+}
+
+// Ignore the outer shell. A highlighted lobe is visible through its
+// translucent neighbors, which remain selectable outside its silhouette.
+export function pickLobe(parts,view,x,y){
+  const lung=parts.filter(d=>lobes[d.name])
+  if(!lung.some(d=>d.cutaway))return pick(lung,view,x,y,'parts')
+  return pick(lung.filter(d=>!d.cutaway),view,x,y,'parts')||
+    pick(lung.filter(d=>d.cutaway),view,x,y,'parts')
+}
+
+// Reserve space on both sides for the widest turn of the lower lobes.
+// Narrow split screens need a smaller span as well as a lateral shift.
+export function lungViewport(w,rail){
+  const width=Math.max(1,Math.min(w*.68,w-rail-16))
+  return {width,cx:Math.max(w/2,rail+8+width/2)}
+}
+
+// Keep the entire lung framed at normal scale. As the reader zooms in,
+// reduce the selected lobe's projected distance from the centre by 1/zoom.
+export function lobeCenter({mid,lobe},zoom){
+  if(!lobe||zoom<=1)return mid
+  return lobe.map((v,i)=>v+(mid[i]-v)/(zoom*zoom))
 }
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
@@ -90,10 +129,16 @@ for(const pair of [bowel,biliary])for(const key of [pair.inner,pair.outer]){
   studyViews[key]=namedViews('together','inside')
 }
 const comparing=(key,choice)=>digestivePairs.has(key)&&(choice==='together'||choice==='inside')
-for(const key of ['bronchi','trachea'])studyViews[key]=namedViews('airways','lungs')
+const airwayViews=namedViews('airways','lungs')
+for(const key of ['bronchi','trachea'])studyViews[key]=airwayViews
+const airwayStudy=(key,choice)=>studyViews[key]===airwayViews&&Object.hasOwn(airwayViews,choice)
 // A plain link opens the default view. For hands and feet that is the
 // left side, so the view showing both sides needs its own link.
 const sides={l:'left',r:'right','':'both'}
+// Use anatomical names in shared links so mesh IDs stay internal.
+for(const [name,[side,,label]] of Object.entries(lobes)){
+  studyViews.lungs[name]=sides[side]+'-'+label
+}
 for(const [key,initial] of pairedArticles){
   const choices={...sides,...studyViews[key]}
   delete choices[initial]
@@ -106,6 +151,7 @@ export function sharedBody(hash,key){
   if(!hash.startsWith(prefix))return
   const [sex,word,...extra]=hash.slice(prefix.length).split('-')
   if(extra.length||!['male','female'].includes(sex))return
+  if(airwayStudy(key,word))return {sex,selection:word}
   if((referenceFor(key)??sex)!==sex)return
   if(!pairedArticles.has(key)){
     if(comparing(key,word))return {sex,selection:word}
@@ -117,6 +163,7 @@ export function sharedBody(hash,key){
   if(selection!==undefined)return {sex,selection}
 }
 export function studySuffix(key,selection,body){
+  if(body&&airwayStudy(key,selection))return '@body-'+body+'-'+selection
   if(body){
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
@@ -316,6 +363,10 @@ function lungOverlay(items,opacity=.28){
   return items.filter(d=>lobes[d.name]).map(d=>({...d,cutaway:true,style:[1,'89bedc',opacity,1]}))
 }
 
+// Keep the rib cage and silhouette as landmarks in chest comparisons.
+// Other organ layers can obscure the smaller airway and vessel branches.
+const chestLandmarks=items=>items.filter(d=>d.group==='skeleton'||d.group==='skin')
+
 // Keep the beating heart in its own reference body. The full aorta
 // replaces the short arch used in the isolated close-up.
 function heartbeatContext(items){
@@ -323,8 +374,7 @@ function heartbeatContext(items){
   if(!heart.some(d=>d.key==='heart'))return null
   const vessels=items.filter(d=>d.key==='aorta'||d.name==='vena_cava_inferior')
     .map(d=>({...d,style:[3,d.style[1],.48,1]}))
-  const landmarks=items.filter(d=>d.group==='skeleton'||d.group==='skin')
-  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...landmarks]}
+  return {parts:[...heart,...vessels,...lungOverlay(items,.34),...chestLandmarks(items)]}
 }
 
 // Keep both articles on the same chest view while the locator stays on
@@ -336,9 +386,8 @@ function airwayContext(items,selection){
   if(!tubes.some(d=>d.key==='trachea')||!tubes.some(d=>d.key==='bronchi'))return null
   const lungs=lungOverlay(items)
   const frameParts=[...tubes,...lungs]
-  const background=items.filter(d=>d.key!=='trachea'&&d.key!=='bronchi'&&d.key!=='lungs')
   const foreground=selection==='lungs'?frameParts:tubes
-  return {parts:[...foreground,...background],frameParts}
+  return {parts:[...foreground,...chestLandmarks(items)],frameParts}
 }
 
 // Draw the selected branches before the surrounding translucent network.

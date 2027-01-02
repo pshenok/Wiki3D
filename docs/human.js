@@ -6,7 +6,7 @@ import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
 import { ui } from './locale.js'
-import {digestivePairs} from './anatomy-detail.js'
+import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
@@ -282,7 +282,89 @@ reducedMotion.addEventListener('change',event=>{
 function showsHeartbeat(){
  return !breath?.active&&((focus==='heart'&&!selection&&!inBody)||(focus==='lungs'&&selection==='withHeart'))
 }
+function lobeName(name){
+ const [side,,position]=lobes[name]
+ return ui.lobeNames[position]+' '+ui.lobeLocation[side]
+}
+function compactLobeName(tip,key){
+ const [side,,position]=lobes[key]
+ tip.textContent=ui.lungSide[side]+'\n'+ui.lobeNames[position]+' '+ui.lobe
+ tip.classList.add('lobe-side')
+}
+function lobeAt([x,y]){
+ if(!engine||!view||!loadingReference.hidden||inBody||breath?.active||selection==='withHeart')return
+ return pickLobe(items,view,(x-cx)/scale,(H/2-y)/scale)
+}
+function lungYaw(side){
+ return side==='l'?-1.32:side==='r'?1.32:angles('lungs')
+}
+function selectLung(side,name){
+ // Keep a reader's rotation while refitting the new extent. From the
+ // original view, turn to the side to expose the fissures as usual.
+ const turned=cam.yaw!==lungYaw(selection)||cam.pitch!==0
+ selection=side
+ if(name)lungStudy(article.querySelector('.lung-lobes'),side,name)
+ if(turned){
+   spin(false)
+   cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+ }else reset()
+ sync()
+}
+function tapLobe(pt){
+ const name=lobeAt(pt)
+ const panel=article.querySelector('.lung-lobes')
+ if(!name||!panel)return
+ if(!panel.hidden)return panel.querySelector('[data-lobe="'+name+'"]')?.click()
+ selectLung(lobes[name][0],name)
+}
+function lungStudy(panel,side,initial){
+ panel.hidden=side!=='l'&&side!=='r'
+ // Breathing and In body temporarily hide the isolated lung. Keep the
+ // selection for the return trip, but never apply it to the wider view.
+ if(panel.hidden&&panel.dataset.side===selection)return
+ if(panel.hidden)side=''
+ if(panel.dataset.side!==side){
+   // Keep the same highlight on a direct switch between lungs. Both
+   // and With heart clear it when they remove the single-lung controls.
+   const previous=panel.querySelector('[aria-pressed=true]')?.dataset.lobe
+   initial??=matchingLobe(previous,side)
+   panel.dataset.side=side
+   panel.replaceChildren()
+   if(!side)return
+   const title=document.createElement('span')
+   title.textContent=ui.highlightLobe
+   panel.append(title)
+   for(const [name,[lung,color,label]] of Object.entries(lobes)){
+     if(lung!==side)continue
+     const button=document.createElement('button')
+     button.textContent=ui.lobeNames[label]
+     // The short layout hides the heading. Keep the side in each button's name.
+     button.ariaLabel=lobeName(name)
+     button.style.setProperty('--lobe','#'+color)
+     button.dataset.lobe=name
+     setPressed(button,name===initial)
+     button.onclick=()=>{
+       // Hold the same angle while comparing highlighted lobes.
+       if(autoplay)spin(false)
+       const active=panel.querySelector('[aria-pressed=true]')
+       if(active)setPressed(active,false)
+       setPressed(button,active!==button)
+       // Even at normal scale, a pan can hide the next lobe behind the controls.
+       // Keep the viewing angle and magnification as the target changes.
+       cam.dx=cam.dy=0
+       sync()
+     }
+     panel.append(button)
+   }
+ }
+ if(!side)return
+ const selected=panel.querySelector('[aria-pressed=true]')
+ panel.firstElementChild.textContent=selected?.ariaLabel??ui.highlightLobe
+ return selected?.dataset.lobe
+}
+
 function detailControls(){
+ article.querySelector('.lung-lobes')?.remove()
  article.querySelector('.lung-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
@@ -397,7 +479,8 @@ function detailControls(){
          return
        }
      }
-     if(!inBody&&(paired||eggPath)&&value===selection)return
+     if(!inBody&&(paired||eggPath||airway)&&value===selection)return
+     if(lungs&&!inBody&&[selection,value].some(side=>side==='l'||side==='r'))return selectLung(value)
      if(inBody&&paired&&['','l','r'].includes(value)){
        spin(false)
        if(selection===value)return
@@ -479,6 +562,32 @@ function detailControls(){
    slider.onpointerdown=()=>{pausedByUser=true;setRate(0)}
    slider.oninput=()=>{pausedByUser=true;setRate(0,slider.valueAsNumber/100)}
    group.after(speed)
+   const panel=document.createElement('div')
+   panel.className='lung-lobes'
+   panel.setAttribute('role','group')
+   panel.ariaLabel=ui.highlightLobe
+   // Follow the visible lobes from top to bottom. Keep Tab and Space
+   // available for moving focus and clearing a highlight independently.
+   panel.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const buttons=[...panel.querySelectorAll('[data-lobe]')]
+     const i=buttons.indexOf(e.target)
+     if(i<0)return
+     const positions={ArrowUp:i-1,ArrowLeft:i-1,ArrowDown:i+1,ArrowRight:i+1,
+       Home:0,End:buttons.length-1}
+     if(!Object.hasOwn(positions,e.key))return
+     e.preventDefault()
+     const target=buttons[positions[e.key]]
+     if(!target)return
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
+   speed.after(panel)
+   if(Object.hasOwn(lobes,selection)){
+     const initial=selection
+     selection=lobes[initial][0]
+     lungStudy(panel,selection,initial)
+   }
  }
  if(eggPath){
    const note=document.createElement('p')
@@ -527,6 +636,7 @@ function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
 function sync(){
+ if(lobes[hov])highlight('')
  if(focus==='pelvis'){
    highlight('')
    // Swing leg teaches hip mechanics in the Bones view.
@@ -608,8 +718,21 @@ function sync(){
    flow?.remove()
    flow=null
  }
+ const panel=article.querySelector('.lung-lobes')
+ const lobe=panel&&lungStudy(panel,inBody?'':visible.selection)
+ if(panel){
+   // The highlighted surface is the answer, including on a shared link.
+   // Restore the breathing introduction outside the single-lung view.
+   const lead=article.querySelector('.lead')
+   const position=lobe?lobes[lobe][2]:'intro'
+   const text=panel.hidden?A.lungs.summary:ui.lobeClues[panel.dataset.side][position]
+   lead.setAttribute('aria-live',panel.hidden?'off':'polite')
+   if(lead.textContent!==text)lead.textContent=text
+ }
  const copy=article.querySelector('.copyLink')
- if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,inBody&&digestivePairs.has(focus)?selection:visible.selection,inBody&&sex)
+ // The body overlay is added after the isolated article selection.
+ const overlay=inBody&&(digestivePairs.has(focus)||focus==='trachea'||focus==='bronchi')
+ if(copy)copy.dataset.study=demo?.active?'':studySuffix(focus,overlay?selection:(lobe??visible.selection),inBody&&sex)
  const eggContext=article.querySelector('.egg-context')
  if(eggContext)eggContext.hidden=visible.selection!=='together'||!!demo?.active
  const note=article.querySelector('.detail-note')
@@ -661,6 +784,11 @@ function sync(){
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
  frame=breath?.active?bounds(breathingParts):focus?bounds(focus,!inBody&&visible.selection&&focus!=='heart'?items:undefined):null
+ if(lobe){
+   items=highlightLobe(items,lobe)
+   const selected=items.find(d=>d.name===lobe)
+   if(selected)frame.lobe=bounds(focus,[selected]).mid
+ }
  if(comparingPelvis()){
    // Keep the small organs at the same scale on both sides of the comparison.
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
@@ -744,6 +872,20 @@ function size(){
  }
  cx=focus?W/2:$('#bar').offsetLeft-space.offsetLeft
  if(mobile.matches)cx=W/2
+ if(breath?.active)drawAirflow.resize()
+ // In landscape the zoom rail can cover the outer fissures. Shift the
+ // fitted view just enough to clear it, keeping both lungs at one scale.
+ const lungStudyOpen=focus==='lungs'&&!inBody&&!breath?.active
+ const fitLungs=lungStudyOpen&&compactLandscape.matches
+ let lungWidth
+ if(fitLungs||breath?.active&&compactLandscape.matches){
+   const edge=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+   // Keep the same centre at full inhale. The longer breathing scene
+   // already fits vertically and needs its scale for the airway arrows.
+   const fit=lungViewport(W,edge)
+   cx=fit.cx
+   lungWidth=fit.width
+ }
  cy=H/2
  plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
@@ -756,7 +898,28 @@ function size(){
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
    if(urinary)room=H*(mobile.matches?.67:.76)
-   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys')){
+   if(fitLungs)room=Math.min(room,lungWidth*(height+.008)/(span+.008))
+   // On short portrait screens the lower lobes can slip behind Rotate.
+   // Keep the apices beside Overview and leave room for the rounded bases.
+   if(lungStudyOpen&&mobile.matches&&!compactLandscape.matches&&H<280){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-6
+     room=Math.min(room,Math.max(1,bottom-12))
+     cy=Math.min(cy,bottom-room/2)
+   }
+   // On short phones, lift the breathing scene without shrinking
+   // the bronchi below the minimum length for their flow arrows.
+   if(breath?.active&&mobile.matches&&!compactLandscape.matches){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     cy=Math.min(cy,bottom-room/2-5)
+   }
+   // Keep the full windpipe below Overview and leave room for the
+   // diaphragm to descend without changing scale during inhalation.
+   if(breath?.active&&compactLandscape.matches){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
+     room=Math.min(room,Math.max(1,bottom-66))
+     cy=clamp(cy,48+room/2,bottom-18-room/2)
+   }
+   if(mobile.matches&&!inBody&&(urinary||focus==='kidneys'||fitLungs)){
      const top=space.getBoundingClientRect().top
      const bottom=$('#bar').getBoundingClientRect().top-top-6
      // The tall combined view fits beside Overview. The pair can overlap it.
@@ -800,7 +963,7 @@ function size(){
 function camera(){
  const rot=transform(cam.yaw,cam.pitch)
  scale=baseScale*cam.zoom
- const mid=focus?frame.mid:[0,full?.86:1.28,0]
+ const mid=focus?lobeCenter(frame,cam.zoom):[0,full?.86:1.28,0]
  const center=mid.map((v,i)=>v-rot[i]*cam.dx/scale+rot[i+3]*(cam.dy+cy-H/2)/scale)
  if(motionScene){
    const target=demo.motion.target?.(motionScene.point,cam.zoom)??demo.motion.mid
@@ -935,7 +1098,7 @@ function renderFrame(t,autoplay){
    const highlightMode=comparingPelvis()?2:1
    for(const d of items){
      if(breath?.active)d.stretch=breathTransform(d.key,amount)
-     d.hover=hov&&d.key===hov?highlightMode:0
+     d.hover=hov&&(d.key===hov||lobes[hov]&&d.name===hov)?highlightMode:0
      d.pulse=(d.key==='heart'||d.name==='coronary_arteries'||d.name==='arch'||d.name==='vena_cava_superior')?pulse:0
    }
    view.beating=running
@@ -1119,6 +1282,12 @@ function applyZoom(f,x,y){
  let mul=cam.zoom/old
  cam.dx=cam.dx*mul+((x??cx)-cx)*(1-mul)
  cam.dy=cam.dy*mul+((y??cy)-cy)*(1-mul)
+ if(x!==undefined&&frame?.lobe){
+   const rot=transform(cam.yaw,cam.pitch)
+   const [dx,dy]=project(lobeCenter(frame,cam.zoom),{rot,center:lobeCenter(frame,old)},baseScale*cam.zoom,0,0)
+   cam.dx+=dx
+   cam.dy+=dy
+ }
  // Wheel and pinch keep the chosen point fixed even as the camera follows a moving target.
  if(x!==undefined&&motionScene&&demo.motion.target){
    const target=z=>demo.motion.target(motionScene.point,z)
@@ -1128,6 +1297,10 @@ function applyZoom(f,x,y){
  }
 }
 function limit(){
+ // Keyboard movement and resizing can move a different lobe under a
+ // stationary pointer. Drop the preview and any queued pick, keeping
+ // the reader's selected lobe in the article.
+ if(focus==='lungs')highlight('')
  const z=cam.zoom
  cam.pitch=clamp(cam.pitch,-1.48,1.48)
  if(focus){
@@ -1157,7 +1330,7 @@ function articlePose(){
  if(breath?.active)return
  cam.yaw=angles(focus)
  if(selection&&!inBody&&digestivePairs.has(focus))cam.pitch=digestivePairs.get(focus).pitch??0
- if(focus==='lungs'&&(selection==='l'||selection==='r')&&!inBody)cam.yaw=selection==='l'?-1.32:1.32
+ if(focus==='lungs'&&!inBody)cam.yaw=lungYaw(selection)
  if(selection==='urinary')cam.yaw=Math.PI-.15
  // Leave the rib cage in view without losing the fine coronary branches.
  if(focus==='heart'&&inBody&&selection)cam.zoom=1.45
@@ -1184,6 +1357,7 @@ $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);la
 $('#spin').onclick=()=>spin(!autoplay)
 $('#context').onclick=()=>{inBody=!inBody;reset();sync()}
 const points=new Map()
+let lobeTimer,previewingLobe=false
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
 function local(e){let r=space.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function hit(pt){
@@ -1200,15 +1374,79 @@ function sampleHover(time){
  moveTime=time
  hoverAt(hoverPoint)
 }
-function hoverAt(pt){
- const key=hit(pt)
+function hoverAt(pt,touch=false){
+ const key=focus==='lungs'?lobeAt(pt)||'':hit(pt)
  highlight(key)
  const tip=$('#hover')
  if(!key||[...labels.children].some(el=>!labels.hidden&&el.dataset.key===key&&el.style.display!== 'none')){tip.hidden=true;return}
  tip.hidden=false
- tip.textContent=A[key].name
+ tip.classList.remove('lobe-side')
+ tip.textContent=lobes[key]?lobeName(key):A[key].name
+ // In landscape the left margin holds the zoom rail. Use the free
+ // space beside Overview so a held name leaves the fissures visible.
+ if(lobes[key]&&compactLandscape.matches){
+   const room=space.getBoundingClientRect().right-$('#home').getBoundingClientRect().right
+   compactLobeName(tip,key)
+   if(room>=tip.offsetWidth+5){
+     tip.style.left=(W-tip.offsetWidth-3)+'px'
+     tip.style.top='4px'
+     return
+   }
+   tip.classList.remove('lobe-side')
+   tip.textContent=lobeName(key)
+ }
+ // Keep the full pair visible while comparing lobes. Check the highest
+ // projected corner of each lobe again after a tilt, pan or zoom.
+ if(lobes[key]&&!mobile.matches){
+   const box=space.getBoundingClientRect()
+   const home=$('#home').getBoundingClientRect()
+   const left=(W-tip.offsetWidth)/2
+   const top=home.top-box.top+(home.height-tip.offsetHeight)/2
+   if(left>=home.right-box.left+10&&top>=5&&items.every(part=>{
+     if(!lobes[part.name])return true
+     const upper=part.min.map((v,i)=>view.rot[i+3]>0?part.max[i]:v)
+     return project(upper,view,scale,cx,H/2)[1]>top+tip.offsetHeight+8
+   })){
+     tip.style.left=left+'px'
+     tip.style.top=top+'px'
+     return
+   }
+ }
+ if(touch){
+   // Keep the name clear of the finger and the bottom toolbar.
+   const origin=space.getBoundingClientRect().top
+   const top=$('#home').getBoundingClientRect().bottom-origin+5
+   const floor=$('#bar').getBoundingClientRect().top-origin-5
+   // A full-width tooltip can cover the other lobes on short phones.
+   // Use the opposite margin when the name fits below the controls.
+   if(W>=300&&W<=440&&H<=380){
+     const right=pt[0]<W/2
+     const ceiling=right?$('#reset').getBoundingClientRect().bottom-origin+6:top
+     compactLobeName(tip,key)
+     const last=floor-tip.offsetHeight
+     if(last>=ceiling){
+       tip.style.left=(right?W-tip.offsetWidth-5:5)+'px'
+       tip.style.top=clamp(pt[1]-tip.offsetHeight/2,ceiling,last)+'px'
+       return
+     }
+     tip.classList.remove('lobe-side')
+     tip.textContent=lobeName(key)
+   }
+   const bottom=floor-tip.offsetHeight
+   const above=Math.max(top,pt[1]-95)
+   const below=pt[1]+56
+   const row=above+tip.offsetHeight+20<=pt[1]?above:Math.min(bottom,below)
+   tip.style.left=Math.max(0,(W-tip.offsetWidth)/2)+'px'
+   tip.style.top=Math.max(5,Math.min(bottom,row))+'px'
+   return
+ }
  tip.style.left=clamp(pt[0]+17,5,W-tip.offsetWidth-5)+'px'
  tip.style.top=clamp(pt[1]-46,5,H-45)+'px'
+}
+function stopLobePreview(){
+ clearTimeout(lobeTimer)
+ if(previewingLobe)highlight('')
+ previewingLobe=false
 }
 space.addEventListener('pointerdown',e=>{
  const label=e.target.closest('.call')
@@ -1217,16 +1455,24 @@ space.addEventListener('pointerdown',e=>{
  // A touch on a label may start a pinch. Only activate it after a single tap.
  space.setPointerCapture(e.pointerId)
  if(points.size>=2)return
+ stopLobePreview()
  tapLabel=label
  cancelAnimationFrame(moveRAF)
  points.set(e.pointerId,local(e))
  initial=local(e);dragged=points.size>1;highlight('');spin(false)
  space.classList.add('drag')
+ if(!dragged&&focus==='lungs'&&e.pointerType==='touch'){
+   lobeTimer=setTimeout(()=>{
+     if(focus!=='lungs')return
+     hoverAt(initial,true)
+     previewingLobe=!!lobes[hov]
+   },400)
+ }
 })
 space.addEventListener('pointermove',e=>{
  const pt=local(e)
  if(!points.has(e.pointerId)){
-   if(e.pointerType==='mouse'&&!autoplay&&(!focus||comparingPelvis())&&!e.target.closest('.call')){
+   if(e.pointerType==='mouse'&&!autoplay&&(!focus||focus==='lungs'||comparingPelvis())&&!e.target.closest('.call')){
      hoverPoint=pt
      if(!moveRAF)moveRAF=requestAnimationFrame(sampleHover)
    }
@@ -1235,6 +1481,7 @@ space.addEventListener('pointermove',e=>{
  const prev=points.get(e.pointerId)
  const dx=pt[0]-prev[0],dy=pt[1]-prev[1]
  if(!dragged&&Math.hypot(pt[0]-initial[0],pt[1]-initial[1])<(tapLabel?8:4))return
+ if(!dragged)stopLobePreview()
  dragged=true
  points.set(e.pointerId,pt)
  if(points.size>=2){
@@ -1253,11 +1500,14 @@ space.addEventListener('pointermove',e=>{
 })
 function release(e){
  if(!points.has(e.pointerId))return
+ const held=previewingLobe
+ stopLobePreview()
  points.delete(e.pointerId)
  if(!points.size){
     space.classList.remove('drag');request()
-    if(!dragged&&e.type==='pointerup'){
+    if(!held&&!dragged&&e.type==='pointerup'){
       if(tapLabel)return tapLabel.click()
+      if(focus==='lungs')return tapLobe(local(e))
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)

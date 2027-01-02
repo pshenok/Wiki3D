@@ -33,6 +33,22 @@ export const ui = {
   skullView:'Skull parts', wholeSkull:'Skull', jaws:'Jaws', teeth:'Teeth',
   spineRegion:'Spine region', allRegions:'All',
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
+  lobeClues:{
+    r:{
+      intro:'Which lobe is only in the right lung?',
+      upper:'Choose Left. Compare the lower edge.',
+      middle:'Only the right lung has a middle lobe.',
+      lower:'Choose Left to compare lower lobes.'
+    },
+    l:{
+      intro:'Choose Right. Which lobe appears?',
+      upper:'The heart fits in the left lung’s notch.',
+      lower:'Choose Right to compare lower lobes.'
+    }
+  },
+  lungSide:{l:'Left lung',r:'Right lung'}, lobe:'lobe',
+  lobeLocation:{l:'lobe of the left lung',r:'lobe of the right lung'},
+  highlightLobe:'Tap a lobe or choose below', lobeNames:{upper:'Upper',middle:'Middle',lower:'Lower'},
   bodySide:'Side of the body', leftSide:'Left', bothSides:'Both', rightSide:'Right', leftLobes:'2 lobes', rightLobes:'3 lobes',
   controls:'Model controls', canvas:'Drag to rotate. Use the arrow keys to turn and plus or minus to zoom.',
   playing:'Playing', paused:'Paused', rotating:'Rotating', rotationPaused:'Rotation paused',

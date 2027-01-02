@@ -437,7 +437,7 @@ function nearest(items,o,dir,layer,background) {
       const w=(dx*qx+dy*qy+dz*qz)/det
       if(w<0||w+u>1)continue
       const t=(cx*qx+cy*qy+cz*qz)/det-penalty
-      if(t>best){best=t;winner=part.key}
+      if(t>best){best=t;winner=layer==='parts'?part.name:part.key}
     }
   }
   return winner

@@ -14,7 +14,7 @@ import {male,female,prostateBytes} from '../docs/reference-data.js'
 import {motionGeometry,decodeParts,referenceFor,bounds,articleLayer,sceneParts,surfacePoint} from '../docs/renderer.js'
 import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
-import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
+import {matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
 import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
@@ -146,7 +146,7 @@ console.log(ids.length+' articles, '+bridges.length+' bidirectional cross-topic 
 // Lower teeth belong to the skull mesh. Show the jaw that supports them
 // in the skull close-up without changing the standalone mandible article.
 // Breathing illustrates a moving dome under both lungs, with a fixed airway.
-const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
+const {expansionPercent,comparisonLabel,compareBreath,breathPosition,breathingScene,domeGuide,flowGuide,bronchialTree,branchFlow,airflowOpacity,airway,airwayZoomOrigin,airflow,expansion,phaseForExpansion,breathTransform,nextStep,previousStep,advanceBreath,breathEnd,phaseAt,timeAt,breathStage,breathingParts}=await import('../docs/breathing.js')
 assert.deepEqual([0,.25,.5,.75].map(nextStep),[.25,.5,.75,0])
 assert.deepEqual([.25,.5,.75,0].map(previousStep),[0,.25,.5,.75])
 for(const phase of [0,.001,.499,.5,.501,.999]){
@@ -202,6 +202,9 @@ for(const starting of [true,false]){
   assert.equal(timeAt(rest,{once:false,starting}),0)
   assert.equal(timeAt(.75,{once:true,starting}),7500)
 }
+assert.equal(previousStep(0,{starting:true}),null)
+assert.equal(previousStep(0,{starting:false}),.75)
+assert.equal(nextStep(0),.25)
 assert.equal(breathPosition(0,false,true,true,0).suffix,'-in-once')
 assert.equal(breathPosition(0,false,true,true,breathEnd).suffix,'-out-once')
 for(const key of ['kidneys','bladder']){
@@ -339,6 +342,19 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   assert.deepEqual({...windpipe(.25),text:'Air out'},windpipe(.75))
   const small=([x,y])=>[160+400*x,630-400*y]
   assert.equal(flowGuide(.25,small,320,267).y,66)
+  const upright=p=>p===airway[0]?[151,15]:[152,35]
+  for(const [phase,text] of [[0,'No airflow'],[.25,'Air in'],[.75,'Air out']]){
+    const tag=flowGuide(phase,upright,300,166,false,0,120)
+    assert.equal(tag.text,text)
+    assert.ok(tag.right&&tag.left>152&&tag.left+tag.width+66<=248)
+    assert.equal(tag.y,25)
+  }
+  assert.equal(flowGuide(.25,upright,300,166,false,0,145),null)
+  // A slightly taller viewport still has too little space to angle
+  // the leader over the resting diaphragm caption on a 300px phone.
+  const narrowTube=p=>p===airway[0]?[151.4,38]:[153,68]
+  assert.ok(flowGuide(.25,narrowTube,300,257,false,0,81).right)
+  assert.equal(flowGuide(.25,narrowTube,290,257,false,0,81),null)
   const cropped=p=>p===airway[0]?[150,-12]:p===airway[1]?[170,54]:[84,21]
   for(const phase of [0,.25,.5,.75]){
     const tag=flowGuide(phase,cropped,320,267)
@@ -355,6 +371,24 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   const enlarged=domeGuide(.5,magnified,804,724,false,90)
   assert.ok(enlarged.restLabel&&enlarged.edge>=194)
   assert.ok(flowGuide(.25,magnified,804,724,false,90).left>=194)
+  // When there is no room beside the trachea, use the free space
+  // above it without covering Overview or a magnified airway.
+  const narrow=([x,y])=>[108+400*x,650-400*y]
+  for(const phase of [0,.25,.5,.75]){
+    const tag=flowGuide(phase,narrow,167,272,true,0,115)
+    assert.ok(tag.above&&tag.left>=119&&tag.left+tag.width<=163)
+    assert.equal(tag.text,windpipe(phase).text)
+  }
+  assert.equal(flowGuide(.25,narrow,167,272,true,0,120),null)
+  assert.equal(flowGuide(.25,p=>[108,p===airway[0]?35:80],167,272,true,0,115),null)
+  // At 780 × 320 the article leaves 410 px and the tools take 65 px.
+  // Keep the full diaphragm guide on the right throughout the breath.
+  for(const phase of [0,.25,.5,.75]){
+    const project=([x,y])=>[196+406*x,640-406*y]
+    const dome=domeGuide(phase,project,410,272,false,65)
+    assert.ok(dome.edge>=dome.x+30&&dome.edge+87<=410)
+    assert.equal(dome.direction,phase===.25?'↓':phase===.75?'↑':'')
+  }
   // In landscape, place both labels on the side without zoom controls.
   for(const w of [250,295,333,395]){
     const landscape=([x,y])=>[w/2+400*x,630-400*y]
@@ -366,6 +400,19 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
       assert.ok(wind.y<dome.rest)
       assert.equal(wind.text,windpipe(phase).text)
     }
+  }
+  for(const w of [167,187,208]){
+    const project=([x,y])=>[w/2+22+400*x,640-400*y]
+    const inhale=domeGuide(.25,project,w,272,true)
+    const exhale=domeGuide(.75,project,w,272,true)
+    assert.ok(inhale.compact&&!inhale.restLabel)
+    assert.ok(inhale.edge<=w-23&&inhale.edge>=inhale.x+30)
+    assert.equal(inhale.direction,'↓')
+    assert.equal(exhale.direction,'↑')
+    assert.ok(Math.abs(inhale.y-exhale.y)<1e-8)
+    assert.equal(domeGuide(.5,project,w,272,true).direction,'')
+    assert.equal(domeGuide(.25,()=>[40,130],w,272,true),null)
+    assert.equal(domeGuide(.25,()=>[98,212],w,272,true),null)
   }
   const guide=phase=>domeGuide(phase,front,400,340)
   const start=guide(0),low=guide(.5)
@@ -387,6 +434,25 @@ assert.deepEqual(branchFlow(.5,fork),[null,null])
   }
   assert.equal(domeGuide(.25,front,140,340),null)
   assert.equal(domeGuide(.25,front,400,140),null)
+}
+// At high zoom Overview can cover just one of the bronchial arrows.
+const obstacles=[[6,6,115,43],[6,84,45,198]]
+const visibleFlow=(x,y)=>airflowOpacity({x,y,size:28,opacity:.8},obstacles)
+assert.equal(visibleFlow(109,35),0)
+assert.equal(visibleFlow(186,32),.8)
+assert.equal(visibleFlow(115,60),.4)
+assert.equal(visibleFlow(40,120),0)
+assert.equal(visibleFlow(65,120),.8)
+// Moving one branch out of the frame must leave the opposite arrow intact.
+for(const width of [167,390,804])for(const size of [12,20,28]){
+  const opacity=x=>airflowOpacity({x,y:180,size,opacity:.8},[],width)
+  for(const edge of [d=>d,d=>width-d]){
+    assert.equal(opacity(edge(-2)),0)
+    assert.equal(opacity(edge(size/2)),0)
+    assert.equal(opacity(edge(size/2+3)),.4)
+    assert.equal(opacity(edge(size/2+6)),.8)
+    assert.equal(opacity(edge(60)),.8)
+  }
 }
 const wind=phase=>airflow(phase,[20,20],[20,100])
 assert.equal(wind(0),null)
@@ -795,6 +861,22 @@ for(const key of ['trachea','bronchi']){
   const styles=context.map(d=>d.style.slice())
   assert.equal(structureContext(context,key,''),null)
   for(const mode of ['airways','lungs']){
+    for(const sex of ['female','male']){
+      const link='#'+key+studySuffix(key,mode,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+mode)
+      assert.deepEqual(sharedBody(link,key),{sex,selection:mode})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-in',key),undefined)
+      const reference=sceneParts('organs',key,true,sex)
+      const study=structureContext(reference,key,mode)
+      const landmarks=reference.filter(d=>d.group==='skeleton'||d.group==='skin')
+      assert.deepEqual(study.parts.slice(mode==='lungs'?7:2),landmarks)
+      for(const part of study.frameParts){
+        const original=reference.find(d=>d.name===part.name)
+        assert.equal(part.vertices,original.vertices)
+        assert.equal(part.referenceGeo,original.referenceGeo)
+      }
+    }
     const {parts}=detailView(source,key,mode,false)
     assert.deepEqual(parts.slice(0,2).map(d=>d.name),['trachea','bronchi'])
     assert.ok(parts.slice(0,2).every(d=>d.style[2]===1&&d.style[3]===0))
@@ -934,6 +1016,37 @@ for(const [key,initial] of pairedArticles){
       const lobes=parts.filter(d=>d.name.startsWith('lobe'))
       assert.equal(lobes.length,side==='l'?2:3)
       assert.equal(new Set(lobes.map(d=>d.style[1])).size,lobes.length)
+      const colors=parts.map(d=>d.style.slice())
+      for(const target of lobes){
+        const other=side==='l'?'r':'l'
+        const counterpart=matchingLobe(target.name,other)
+        if(target.name==='lobe86')assert.equal(counterpart,undefined)
+        else{
+          assert.equal(matchingLobe(counterpart,side),target.name)
+          const position=studySuffix(key,target.name).split('-')[1]
+          assert.equal(studySuffix(key,counterpart),(other==='l'?'@left-':'@right-')+position)
+        }
+        assert.equal(matchingLobe(target.name,''),undefined)
+        const study=highlightLobe(parts,target.name)
+        const frame=bounds(key,parts)
+        assert.equal(lobeCenter(frame,4),frame.mid)
+        frame.lobe=bounds(key,[target]).mid
+        for(const zoom of [.5,1,1.27,3,6,1]){
+          const center=lobeCenter(frame,zoom)
+          if(zoom<=1)assert.equal(center,frame.mid)
+          for(const [i,v] of frame.lobe.entries()){
+            const offset=(v-center[i])*zoom
+            assert.ok(Math.abs(offset-(v-frame.mid[i])*Math.min(zoom,1/zoom))<1e-10)
+          }
+        }
+        assert.equal(study.length,lobes.length)
+        assert.equal(study[0].name,target.name)
+        assert.equal(study[0].style[1],target.style[1])
+        assert.equal(study[0].style[2],1)
+        assert.ok(study.slice(1).every(d=>d.cutaway&&d.style[2]<.3))
+      }
+      assert.equal(highlightLobe(parts,side==='l'?'lobe86':'lobe88'),parts)
+      assert.deepEqual(parts.map(d=>d.style),colors)
       assert.ok(parts.some(d=>d.name==='lung_'+side))
       assert.ok(parts.every(d=>(d.min[0]+d.max[0]>0)===(side==='l')))
       assert.deepEqual(both.map(d=>d.style),original)
@@ -1410,7 +1523,25 @@ for(const [key,choices] of Object.entries({
 }
 assert.equal(sharedStudy('#veins@head','veins'),undefined)
 assert.equal(sharedStudy('#heart@60-beat','heart'),undefined)
-assert.equal(sharedStudy('#lungs@40-in-airways','lungs'),undefined)
+// Landscape close-ups reserve eight pixels beyond either side of the
+// fitted lung. On wider screens the usual centred view still fits.
+for(const w of [167,187,250,340]){
+  const {cx,width}=lungViewport(w,45)
+  assert.ok(cx-width/2>=53-1e-6&&cx+width/2<=w-8+1e-6)
+  assert.equal(width,Math.min(w*.68,w-61))
+  if(w===340)assert.equal(cx,w/2)
+}
+for(const [mesh,view] of Object.entries({
+  lobe85:'right-upper',lobe86:'right-middle',lobe87:'right-lower',
+  lobe88:'left-upper',lobe89:'left-lower'
+})){
+  assert.equal(studySuffix('lungs',mesh),'@'+view)
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),mesh)
+  assert.equal(sharedStudy('#hands@'+view,'hands'),undefined)
+}
+for(const view of ['left-middle','right-upper-extra','lobe85','40-in-airways']){
+  assert.equal(sharedStudy('#lungs@'+view,'lungs'),undefined)
+}
 assert.equal(sharedStudy('#uterus@left','uterus'),undefined)
 assert.equal(sharedStudy('#pelvis@female','tubes'),undefined)
 for(const key of ['uterus','ovaries','tubes']){
@@ -1473,6 +1604,27 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     const part=sceneParts('vessels','').find(d=>d.key===key)
     return {...part,min:[-r,-r,z],max:[r,r,z],indices:[0,1,2],
       vertices:[-r,-r,z,0,0,1,1, r,-r,z,0,0,1,1, 0,r,z,0,0,1,1]}
+  }
+  // The lobes share an article key. The closest surface must win
+  // regardless of draw order, including when viewing from behind.
+  const lung=['lobe85','lobe86'].map((name,i)=>({...triangle('heart',.1*i,.2),name,key:'lungs'}))
+  for(const parts of [lung,lung.slice().reverse()]){
+    assert.equal(pick(parts,view,0,0,'parts'),'lobe86')
+    assert.equal(pick(parts,{...view,rot:[-1,0,0,0,1,0,0,0,-1]},0,0,'parts'),'lobe85')
+    assert.equal(pick(parts,view,.3,0,'parts'),'')
+    assert.equal(pick(parts,view,0,0,'organs'),'lungs')
+  }
+  // In a cutaway the solid middle lobe wins through a faded lower
+  // lobe, but tapping the exposed rim still selects the lower lobe.
+  const middle={...triangle('heart',0,.1),name:'lobe86',key:'lungs'}
+  const lower={...triangle('heart',.1,.3),name:'lobe87',key:'lungs'}
+  const shell={...triangle('heart',.2,.5),name:'lung_r',key:'lungs'}
+  for(const parts of [[shell,middle,lower],[lower,middle,shell]]){
+    assert.equal(pickLobe(parts,view,0,0),'lobe87')
+    const cutaway=highlightLobe(parts,'lobe86')
+    assert.equal(pickLobe(cutaway,view,0,0),'lobe86')
+    assert.equal(pickLobe(cutaway,view,.12,0),'lobe87')
+    assert.equal(pickLobe(parts,view,.21,0),'')
   }
   const pelvic=['pelvis','bladder','uterus'].map((key,i)=>({...triangle('heart',.15-.04*i,[.2,.1,.03][i]),key}))
   pelvic[0].group='skeleton'
@@ -1963,6 +2115,27 @@ console.log('Subject and progress filters OK')
   const alone=frame
   engine.draw([airway,{...airway,key:'bronchi'},shell],view)
   assert.deepEqual(frame,alone)
+  // Keep the bright upper lobe below clipping, lift the shaded lower
+  // lobe and leave the translucent neighbours in the teaching palette.
+  const lung=detailView(sceneParts('organs','lungs'),'lungs','r',false)
+  const study=highlightLobe(lung.parts,'lobe85')
+  const lowerStudy=highlightLobe(lung.parts,'lobe87')
+  for(const moving of [true,false]){
+    function patch(part,x,y,z){
+      const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
+      engine.draw([{...plane,vertices,name:part.name,style:part.style,cutaway:part.cutaway}],view,moving)
+      return frame
+    }
+    const bright=patch(study[0],-.436,.515,.737)
+    // Grain can saturate individual pixels. Measure the whole patch.
+    const reds=bright.filter((_,i)=>i%4===0)
+    const mean=reds.reduce((sum,value)=>sum+value,0)/reds.length
+    assert.ok(mean>200&&mean<245)
+    const lower=lowerStudy[0]
+    const shaded=patch(lower,.6,-.6,.53)
+    assert.ok(shaded[0]>patch({...lower,name:'lung_r'},.6,-.6,.53)[0])
+    assert.deepEqual(patch(study[1],0,0,1),patch({...study[1],name:'lung_r'},0,0,1))
+  }
 }
 
 // Compare a tightly bounded organ with the same vertices inside a box that
