@@ -93,9 +93,15 @@ function project(item, view, w, h, dst) {
         const sheen=(.11*band*wall+.29*core*core)*shadow
         const underside=pow4(sat(.08*nx-.94*ny+.33*nz))
         const bounce=underside*underside*underside*shadow
-        r=r*.95+sheen+.155*bounce
-        g=g*.84+.94*sheen+.086*bounce
-        b=b*.87+.93*sheen+.079*bounce
+        // Keep the warm fill in the shadow of the inner bend. Roll off
+        // the red channel like the WebGL shader before it clips to 255.
+        r=r*.95+sheen+.155*bounce+.048*red*shadow
+        g=g*.84+.94*sheen+.086*bounce+(.038+.103*diffuse)*green*shadow
+        b=b*.87+.93*sheen+.079*bounce+(.121+.047*diffuse)*blue*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
       }
       if (kind===7) {
         const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65

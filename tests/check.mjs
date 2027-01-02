@@ -1969,6 +1969,9 @@ console.log('Subject and progress filters OK')
     }
     const active=renderStage('stomach')
     assert.ok(active.some((v,i)=>i%4===3&&v===255))
+    // The lit wall should retain red-channel detail in both meshes.
+    const reds=active.filter((_,i)=>i%4===0&&active[i+3]===255)
+    assert.ok(Math.max(...reds)>200&&Math.max(...reds)<255)
     const muted=renderStage('small')
     assert.notDeepEqual(active,muted)
     engine.draw([{...stomach,key:'other'}],gastricView,moving)
