@@ -999,6 +999,15 @@ for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
 }
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
+// Each prediction must pause with a completed transfer and a visible arrow.
+const choices=circulation.steps.filter(step=>step.choice)
+assert.deepEqual(choices.map(step=>step.choice),['Lungs','Hand'])
+for(const {choice,at,feedback} of choices){
+  assert.ok(feedback)
+  assert.deepEqual(carbonExchange(at),{outward:choice==='Lungs',phase:1})
+  assert.equal(oxygenated(at),choice==='Lungs')
+  assert.ok(oxygenArrow(at))
+}
 assert.equal(circulation.scale(390,362,true),.98*362)
 assert.equal(circulation.scale(860,740,false),1.16*740)
 {

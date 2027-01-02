@@ -659,7 +659,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .anatomy-motion>div{display:flex;gap:6px;flex-wrap:wrap}
 .anatomy-motion>div:last-child{margin-top:6px}
 .anatomy-motion>div:last-child button[aria-pressed]{flex:1 1 auto;white-space:nowrap;padding-inline:6px}
-.anatomy-motion button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
+.motion-question{margin:12px 0;padding:0;min-width:0;border:0;font-size:15px}
+.motion-question legend{padding:0;margin-bottom:6px;font-weight:600}
+.motion-question button{display:inline-flex;width:84px;margin-right:6px;color:var(--cyan)}
+.motion-question output:not(:empty){display:block;margin-top:6px;line-height:1.4}
+.anatomy-motion button,.motion-question button{min-width:44px;min-height:44px;padding:0 10px;gap:5px;border-radius:12px;background:#193044;font-size:14px}
 .anatomy-motion button[aria-pressed="true"]{background:var(--cyan);color:#0c2030}
 .anatomy-motion>div:first-child button:first-child{flex:1;color:var(--cyan)}
 .anatomy-motion>div>span{align-self:center;width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}

@@ -98,15 +98,18 @@ export const circulation={
    return !point||zoom<=1?center:point.map((v,i)=>v+(center[i]-v)/(zoom*zoom))
  },
  guide:routeGuide,
+ question:'Where does blood pick up oxygen?',
  steps:[
   {entry:'veins',link:'Follow blood from the hand',from:0,at:0,text:'Follow a red blood cell on a simplified route from hand veins to the heart.'},
   {entry:'heart',link:'Follow blood through the heart',from:.20,at:.20,chamber:'Right atrium',partner:.24,text:'Blood fills the right atrium. The tricuspid valve opens to let blood into the right ventricle.'},
   {from:.23,at:.24,approachMs:1000,chamber:'Right ventricle',partner:.20,text:'Next, the tricuspid valve shuts to stop backflow. The right ventricle pumps blood through the pulmonary artery to the lungs.'},
-  {entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
+  {choice:'Lungs',feedback:'Yes! Oxygen moves from the air sacs in the lungs into the blood.',
+   entry:'lungs',link:'See where blood picks up oxygen',from:.38,at:.40,approachMs:1500,text:'In the lung, blood releases carbon dioxide\u00a0(CO₂), gains oxygen\u00a0(O₂) and turns brighter red.'},
   {from:.53,at:.55,chamber:'Left atrium',partner:.60,text:'Oxygen-rich blood returns through the pulmonary veins to the left atrium. The mitral valve opens.'},
   {from:.58,at:.60,approachMs:1200,chamber:'Left ventricle',partner:.55,text:'Next, the mitral valve shuts. Both ventricles squeeze together. The left one pumps blood into the aorta.'},
   {entry:'arteries',link:'Follow blood down the arm',from:.64,at:.70,text:'The aorta carries blood to the body. Follow a branch down the arm to the hand.'},
-  {from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
+  {choice:'Hand',feedback:'Here oxygen leaves the blood and enters hand cells. Try the other stop.',
+   from:.98,at:1,text:'Hand cells take in oxygen\u00a0(O₂) and release CO₂ into the blood. Blood turns darker red.'}
  ]
 }
 
