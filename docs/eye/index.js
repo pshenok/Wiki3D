@@ -136,7 +136,11 @@ function articleDiagram(article,id,refresh){
     const captions=['A signal leaves the retina','It travels along nerve fibers','It heads toward the brain']
     const panel=document.createElement('label')
     panel.className='eye-comparison signal-control'
-    panel.innerHTML='Retina<input type="range" min="0" max="100" aria-label="Signal progress along the optic nerve">To brain'
+    // Mark the same three stops reached by Step, including the pause
+    // inside the bundle. Percentages describe the lesson, not distance.
+    const stops=captions.map((_,i)=>signalPercent(i*interval))
+    panel.innerHTML='Retina<input type="range" min="0" max="100" list="optic-stops" aria-label="Optic nerve lesson progress">To brain'+
+      '<datalist id="optic-stops">'+stops.map(value=>'<option value="'+value+'"></option>').join('')+'</datalist>'
     label.after(panel)
     const slider=panel.querySelector('input')
     let currentTime=0
@@ -153,7 +157,9 @@ function articleDiagram(article,id,refresh){
       const text=captions[nerveStage(time)]
       const percent=signalPercent(time)
       if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
-      const description=percent+'%, '+text
+      const stop=stops.indexOf(percent)
+      const step=stop<0?'':'Step '+(stop+1)+' of '+stops.length+'. '
+      const description=percent+'%. '+step+text
       if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
       const live=playing||document.activeElement===slider?'off':'polite'
       if(label.getAttribute('aria-live')!==live)label.setAttribute('aria-live',live)
