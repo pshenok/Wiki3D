@@ -182,7 +182,8 @@ export function create(){
     [-1.77,3.1,.264,.361],[-1.72,3.09,.02,.02]],'skull',false,.63)
   const lower=group(jaws,[-2.015,2.833,0])
   lower.name='mandible'
-  loft(lower,[[-1.68,-.024,0,0],[-1.61,-.016,.103,.227],[-1.38,-.016,.13,.318],
+  const chin=new T.Vector3(-1.68,-.024,0)
+  loft(lower,[[chin.x,chin.y,0,0],[-1.61,-.016,.103,.227],[-1.38,-.016,.13,.318],
     [-1.06,-.02,.129,.34],[-.69,-.012,.136,.365],[-.38,.014,.18,.405],
     [-.1,.058,.225,.436],[.125,.085,.172,.286],[.21,.087,.01,.01]],'chin',false,.72)
   oval(lower,[-.922,.098,0],[.647,.074,.249],0x973e39,24)
@@ -338,6 +339,19 @@ export function create(){
     tint(fold,u=>blend(deep,edge,u*u))
     folds.push({side,mesh:fold})
   }
+  // Project the model's hinge and front of the chin onto a plane just
+  // outside the cheek. Only a side view preserves their separation.
+  const travel=group(root,[lower.position.x,lower.position.y,.64])
+  travel.name='jaw travel'
+  const tip=group(travel)
+  tip.name='jaw tip'
+  const axis=new T.Vector3(0,0,1)
+  const arc=t=>chin.clone().applyAxisAngle(axis,.21+.288*t).toArray()
+  for(let i=0;i<5;i++)tube(travel,[arc((i+.1)/5),arc((i+.65)/5)],.014,gold,1,6)
+  oval(travel,[0,0,0],.036,gold,10)
+  batch(travel)
+  travel.add(new T.Mesh(ring,ivoryRing))
+  oval(tip,chin.toArray(),.051,gold,12)
   const frames={
     jaws:[-2.764,2.943,0,2.72,-.404,.12],
     arms:[-1.32,1.795,.736,1.08,-.55,-.28],
@@ -551,21 +565,30 @@ export function create(){
       if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
     }
     slider.onfocus=slider.onblur=syncLive
-    return (t,shown,playing)=>{
+    const draw=(t,shown,playing)=>{
       time=t
       views.hidden=note.hidden=control.hidden=!shown
       announce=!!shown&&!playing
       syncLive()
-      const phase=status(t),text=captions[phase]
+      const phase=status(t)
       const percent=bitePercent(lower.rotation.z,phase)
       previous=percent
       if(slider.valueAsNumber!==percent)slider.value=percent
       const value=phases[phase]+', '+percent+'% toward the narrow gap'
       if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
+    }
+    draw.camera=(yaw,pitch)=>{
+      travel.visible=Math.cos(yaw)>.99999&&abs(pitch)<.004
+      const phase=status(time)
+      const text=travel.visible
+        ?phases[phase]+' · The ring marks the hinge. The dot tracks the tip.'
+        :captions[phase]
       if(note.textContent!==text)note.textContent=text
     }
+    return draw
   }
   function update(t=0,id=''){
+    travel.visible=false
     const toe=id==='legs'?digitStep(t)%4:0
     reach.visible=toe===2
     for(const {pointer,guide,order} of pointers){
@@ -593,7 +616,7 @@ export function create(){
       (phase===1?-1:1)*sin(Math.PI*(t/interval-stage(t)))
     const angle=.354+.144*swing
     if(lower.rotation.z===angle)return
-    lower.rotation.z=angle
+    tip.rotation.z=lower.rotation.z=angle
     for(const {side,mesh} of folds){
       const g=mesh.geometry,p=g.attributes.position
       for(let i=0;i<p.count;i++){

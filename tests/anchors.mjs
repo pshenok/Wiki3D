@@ -597,6 +597,8 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     assert.equal(bitePercent(jaw.rotation.z,rex.status(t)),percent)
   }
   // Frame both rows throughout the bite, including on a square canvas.
+  const guide=rex.root.getObjectByName('jaw travel')
+  const marker=guide.getObjectByName('jaw tip').children[0]
   const {center,span}=rex.view('jaws')
   const origin=new T.Vector3().fromArray(center)
   for(let percent=0;percent<=100;percent++){
@@ -604,6 +606,13 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     rex.update(t,'jaws')
     assert.equal(bitePercent(jaw.rotation.z,rex.status(t)),percent)
     rex.root.updateMatrixWorld(true)
+    // The side guide sits in front of the cheek, at the same projected
+    // position as the chin. Its hinge must stay still through the bite.
+    const dot=marker.getWorldPosition(new T.Vector3())
+    const chin=jaw.localToWorld(new T.Vector3(-1.68,-.024,0))
+    assert.ok(Math.hypot(dot.x-chin.x,dot.y-chin.y)<1e-6)
+    assert.equal(guide.position.x,jaw.position.x)
+    assert.equal(guide.position.y,jaw.position.y)
     for(const {yaw,pitch,zoom} of Object.values(jawViews)){
       for(const row of crowns){
         for(let i=10;i<row.geometry.attributes.position.count;i+=stride){
