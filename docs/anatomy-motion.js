@@ -120,7 +120,10 @@ export function motionPercent(progress){
 export function lessonLinks(motions){
   const links=new Map()
   for(const {articles,steps} of motions)steps.forEach(({entry,link,at},i)=>{
-    if(entry)links.set(entry,{href:'#'+articles[0]+'@'+motionPercent(at),label:link,step:i+1,total:steps.length})
+    if(!entry)return
+    // Open a local stop on its own article so Exit keeps the reader there.
+    const host=articles.includes(entry)?entry:articles[0]
+    links.set(entry,{href:'#'+host+'@'+motionPercent(at),label:link,step:i+1,total:steps.length})
   })
   return links
 }
