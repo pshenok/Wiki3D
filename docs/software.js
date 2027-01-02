@@ -121,7 +121,7 @@ function project(item, view, w, h, dst, depthOnly=false) {
     } else {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
-      const gloss=bone?.2:type===3?.47:type===2||type===4?.68:1
+      const gloss=bone?.2:type===10?.48:type===3?.47:type===2||type===4?.68:1
       if(capsule){r*=.87;g*=.89;b*=.83}
       let shine=capsule?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
         :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
@@ -147,6 +147,22 @@ function project(item, view, w, h, dst, depthOnly=false) {
       }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
+      if(type===10){
+        const wall=pow4(sat(.29*nx+.27*ny+.918*nz))
+        const band=pow4(wall),core=pow4(band)
+        const sheen=(.11*band*wall+.29*core*core)*shadow
+        const underside=pow4(sat(.08*nx-.94*ny+.33*nz))
+        const bounce=underside*underside*underside*shadow
+        // Keep the warm fill in the shadow of the inner bend. Roll off
+        // the red channel like the WebGL shader before it clips to 255.
+        r=r*.95+sheen+.155*bounce+.048*red*shadow
+        g=g*.84+.94*sheen+.086*bounce+(.038+.103*diffuse)*green*shadow
+        b=b*.87+.93*sheen+.079*bounce+(.121+.047*diffuse)*blue*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
+      }
       if (kind===7) {
         const dx=(px-.017)*1.1, dy=(py-1.303)*1.4, dz=(pz-.055)*.65
         a*=.2+.8*step(.049,.110,Math.sqrt(dx*dx+dy*dy+dz*dz))
@@ -490,7 +506,7 @@ function textureSurface(image,depth,view,item,region){
         const z=chest?c*9:c*18
         variation+=strands*sample(64*(x+.53*Math.sin(b*37))-.5,64*y-.5,64*(z+.43*Math.cos(b*29))-.5)
       }
-      const light=1+variation*(type===1?.64:1)
+      const light=1+variation*(type===1?.64:type===10?.56:1)
       pixels[i]*=light
       pixels[i+1]*=light
       pixels[i+2]*=light

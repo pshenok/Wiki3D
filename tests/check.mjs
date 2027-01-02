@@ -1710,6 +1710,10 @@ assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
 assert.equal(tissue(meshes.kidney_l),tissue(meshes.kidney_r))
 for(const name of ['bladder','liver'])assert.notEqual(tissue(meshes.kidney_l),tissue(meshes[name]))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
+const gastricWall=sceneParts('organs','stomach').find(d=>d.key==='stomach')
+assert.equal(tissue(gastricWall),10)
+assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
+assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
@@ -2128,7 +2132,7 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
   const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
-  decodeParts(pair,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  decodeParts([...pair,gastricWall],buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
   if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
   for(const center of [[-.05,1.14,.063],[-.044,1.15,.055],[-.04,1.155,.05]]){
     const visible=pitch=>pick(pair,{rot:transform(-.27,pitch),center},0,0,'organs')
@@ -2626,6 +2630,46 @@ console.log('Subject and progress filters OK')
   }
   assert.ok(renalLift(-.41)>40)
   assert.equal(renalLift(.41),0)
+  // Scrub across the stomach in both directions using the actual lesson
+  // palette and mesh. Hiding Guides should also restore the original wall.
+  const {foodFocus,digestion}=await import('../docs/digestion.js')
+  const gastricView={...view,center:bounds('stomach',[gastricWall]).mid,extent:[5,10]}
+  for(const moving of [true,false]){
+    const stomach=moving?{...gastricWall,...gastricWall.preview}:{...gastricWall}
+    const focus=foodFocus([stomach])
+    function renderStage(key,guided=true){
+      focus(digestion.steps.find(step=>step.key===key).at,guided)
+      engine.draw([stomach],gastricView,moving)
+      return frame
+    }
+    const active=renderStage('stomach')
+    assert.ok(active.some((v,i)=>i%4===3&&v===255))
+    // The lit wall should retain red-channel detail in both meshes.
+    const reds=active.filter((_,i)=>i%4===0&&active[i+3]===255)
+    assert.ok(Math.max(...reds)>200&&Math.max(...reds)<255)
+    const muted=renderStage('small')
+    assert.notDeepEqual(active,muted)
+    engine.draw([{...stomach,key:'other'}],gastricView,moving)
+    assert.deepEqual(muted,frame)
+    assert.deepEqual(renderStage('small',false),active)
+    assert.deepEqual(renderStage('esophagus'),muted)
+    assert.deepEqual(renderStage('stomach'),active)
+  }
+  // The stomach wall has a directional reflection. A grey teaching
+  // overlay should retain its neutral material even at the same angle.
+  function gastricLift(x,y=.27,z=.918){
+    const vertices=plane.vertices.map((v,i)=>[x,y,z][i%7-3]??v)
+    const part={...plane,vertices,key:'stomach',styles:{organs:plane.style}}
+    engine.draw([part],view)
+    const bright=frame[1]
+    engine.draw([{...part,key:'other'}],view)
+    return bright-frame[1]
+  }
+  // Keep the lower reflection softer than the main highlight.
+  const underside=gastricLift(.08,-.94,.33)
+  assert.ok(underside>6&&underside<gastricLift(.29)/2)
+  assert.ok(gastricLift(.29)>45)
+  assert.ok(gastricLift(-.29)<0)
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}

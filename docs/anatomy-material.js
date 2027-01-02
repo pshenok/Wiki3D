@@ -86,12 +86,14 @@ void main(){
    bool capsule=tissue==8||tissue==9;
    bool muscle=tissue==2;
    bool vessel=tissue==5||tissue==6;
+   bool stomach=tissue==10;
    float broad=texture(grain,p*3.8).r-.5;
    float pores=texture(grain,p*34.).r-.5;
    float detail=texture(grain,p*12.+.32*broad).r-.5;
    float variation=.14*broad+.11*detail+.095*pores;
    // Fine variations belong to the surface and stay put during rotation.
    vec2 micro=vec2(dFdx(pores),dFdy(pores));
+   if(stomach)micro*=.28;
    vec3 coat=normalize(n-vec3(micro*(bone?.13:capsule?.07:.24),0.));
    h=sat(dot(coat,normalize(vec3(-.49,.58,.83))));
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
@@ -110,6 +112,10 @@ void main(){
      float strands=texture(grain,axis+vec3(.53*sin(p.y*37.),0.,.43*cos(p.y*29.))).r-.5;
      variation+=.29*strands;
      gloss=.71;
+   }else if(stomach){
+     variation*=.56;
+     c*=vec3(.95,.84,.87);
+     gloss=.48;
    }else if(tissue==3){
      variation+=.14*detail+.2*pores;
      c=mix(c,vec3(.82,.39,.42),.16);
@@ -149,6 +155,15 @@ void main(){
    }
    vec3 reflected=vec3(1.,.92,.83)*gloss*sheen*(1.+(capsule?.18:.68)*pores);
    vec3 edge=vec3(.29,.42,.56)*side*side+vec3(.09,.13,.16)*rim;
+   if(stomach){
+     // A broad reflection with a narrow core follows the convex wall.
+     // A low, diffuse reflection separates the underside from the
+     // inner bend while the organ turns.
+     float underside=sat(dot(coat,normalize(vec3(.08,-.94,.33))));
+     reflected+=vec3(.155,.086,.079)*pow(underside,12.);
+     float wall=sat(dot(coat,normalize(vec3(.29,.27,.918))));
+     reflected+=vec3(1.,.94,.93)*(.11*pow(wall,20.)+.29*pow(wall,128.));
+   }
    c=diffuse+(reflected+edge)*shadow;
    if(style==3)c*=.87+.13*front;
    if(style==7){
