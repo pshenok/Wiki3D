@@ -94,6 +94,12 @@ for(const [term,id] of [['artery','arteries'],['ovary','ovaries'],['bronchus','b
   assert.equal(matches(term,'human')[0]?.path,'human/'+id,term)
   assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
 }
+for(const [term,id] of [['hands','hands'],['feet','feet'],['bladder','bladder'],['jaw','mandible']]){
+  assert.equal(matches(term,'human')[0]?.path,'human/'+id,term)
+  assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
+}
+assert.deepEqual(matches('my intestines').slice(0,2).map(r=>r.path).sort(),['human/colon','human/small'])
+assert.ok(matches('feet')[0].k!=='human')
 assert.equal(matches('What is my ovary?')[0]?.path,'human/ovaries')
 assert.equal(matches('ovary')[0]?.path,'flower/ovary')
 assert.equal(matches('my ears')[0]?.path,'ear')

@@ -384,9 +384,16 @@ const singlePart=new Map([
   ['arteries','artery'],['ovaries','ovary'],['bronchi','bronchus'],
   ['lungs','lung'],['kidneys','kidney'],['ribs','rib'],['veins','vein']
 ])
-function humanPart(row,query,singular){
-  return ui.lang==='en'&&row.a&&row.k==='human'&&
-    (row.name===query||row.name===singular||singlePart.get(row.name)===query)
+// Short labels on the body can differ from their article headings.
+// Keep ambiguous labels local unless the reader asks about their body.
+const bodyLabels=new Map(Object.entries(ui.short).map(([id,label])=>[id,fold(label)]))
+function humanPart(row,query,singular,bodyContext){
+  if(ui.lang!=='en'||!row.a||row.k!=='human')return false
+  if(row.name===query||row.name===singular||singlePart.get(row.name)===query)return true
+  if(!bodyContext)return false
+  const label=bodyLabels.get(row.a.id)
+  const part=query==='feet'?'foot':singular||query
+  return label===query||label===part||part==='intestine'&&row.name.endsWith(' intestine')
 }
 let index
 function getIndex(){
@@ -415,7 +422,7 @@ export function matches(raw,scope='',kind=''){
     if(query){
       // A bare “ovary” still finds the flower article by exact title.
       // “My ovary” asks for the corresponding human structure.
-      const part=humanPart(row,query,singular)
+      const part=humanPart(row,query,singular,personal||scope==='human')
       if(part&&personal)rank=105
       else if(name===query)rank=100
       else if(part)rank=90
@@ -533,7 +540,7 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
       const lessons=motionMatches(q,shortcuts)
       // Keep a matching article title first as the reader types.
       const term=searchTerm(q)
-      const first=items.length&&(items[0].name.startsWith(term)||humanPart(items[0],term,singularTopic(term)))?1:0
+      const first=items.length&&(items[0].name.startsWith(term)||humanPart(items[0],term,singularTopic(term),local))?1:0
       items.splice(first,0,...lessons)
     }
     if(input)$('#clearSearch').hidden=!input.value
