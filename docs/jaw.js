@@ -47,8 +47,8 @@ export function jawMask({name,vertices,indices}){
 }
 
 // Approximate joint and chin landmarks in each mesh's own coordinates.
-const standard={y:1.578,z:-.007,chinY:1.524,chinZ:.073}
-const female={y:1.586,z:0,chinY:1.526,chinZ:.069}
+const standard={y:1.578,z:-.007,chinY:1.51,chinZ:.06477}
+const female={y:1.586,z:0,chinY:1.51,chinZ:.06126}
 export function jawPose(progress,pivot=standard){
   const opening=(1-Math.cos(progress*2*Math.PI))/2
   const glide=opening*opening
@@ -160,7 +160,10 @@ export const jawMotion={
 
 // Follow the front of the chin with the same rotation and glide as the
 // lower jaw. The midline landmark is rounded from the two source meshes.
-export function chinAt(progress,pivot=standard){
+// Sample the midline below the incisor sockets, on the front surface
+// of each refined mandible. https://www.ncbi.nlm.nih.gov/mesh/D002680
+export function chinAt(progress,sex){
+  const pivot=sex==='female'?female:standard
   const pose=jawPose(progress,pivot)
   const y=pivot.chinY-pivot.y,z=pivot.chinZ-pivot.z
   const c=Math.cos(pose.angle),s=Math.sin(pose.angle)
@@ -231,7 +234,7 @@ export function jointRadius(scale,portraitHeight=Infinity){
 // camera turns toward the front or back of the skull.
 function jawGuide(viewer,sex,setView){
   const pivot=sex==='female'?female:standard
-  const chin=t=>chinAt(t,pivot)
+  const chin=t=>chinAt(t,sex)
   const chinPath=Array.from({length:21},(_,i)=>chin(i/40))
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')
