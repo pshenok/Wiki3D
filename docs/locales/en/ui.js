@@ -34,11 +34,17 @@ export const ui = {
   spineRegion:'Spine region', allRegions:'All',
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   lobeClues:{
-    r:'Which lobe is only in the right lung?',
-    l:'Choose Right. Which lobe appears?',
-    upper:'The heart fits in the left lung’s notch.',
-    middle:'Only the right lung has a middle lobe.',
-    lower:'Switch sides to compare lower lobes.'
+    r:{
+      intro:'Which lobe is only in the right lung?',
+      upper:'Choose Left. Compare the lower edge.',
+      middle:'Only the right lung has a middle lobe.',
+      lower:'Choose Left to compare lower lobes.'
+    },
+    l:{
+      intro:'Choose Right. Which lobe appears?',
+      upper:'The heart fits in the left lung’s notch.',
+      lower:'Choose Right to compare lower lobes.'
+    }
   },
   lungSide:{l:'Left lung',r:'Right lung'}, lobe:'lobe',
   lobeLocation:{l:'lobe of the left lung',r:'lobe of the right lung'},

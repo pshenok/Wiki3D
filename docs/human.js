@@ -723,8 +723,8 @@ function sync(){
    // The highlighted surface is the answer, including on a shared link.
    // Restore the breathing introduction outside the single-lung view.
    const lead=article.querySelector('.lead')
-   const clue=ui.lobeClues[lobe?lobes[lobe][2]:panel.dataset.side]
-   const text=panel.hidden?A.lungs.summary:clue
+   const position=lobe?lobes[lobe][2]:'intro'
+   const text=panel.hidden?A.lungs.summary:ui.lobeClues[panel.dataset.side][position]
    lead.setAttribute('aria-live',panel.hidden?'off':'polite')
    if(lead.textContent!==text)lead.textContent=text
  }
