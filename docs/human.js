@@ -147,7 +147,12 @@ loadingReference.id='referenceLoading'
 loadingReference.setAttribute('role','status')
 loadingReference.textContent='Loading female anatomy…'
 loadingReference.hidden=true
-space.append(loadingReference)
+const anatomyStatus=document.createElement('div')
+anatomyStatus.id='anatomyLoading'
+anatomyStatus.setAttribute('role','status')
+anatomyStatus.textContent='Loading anatomy…'
+anatomyStatus.hidden=true
+space.append(loadingReference,anatomyStatus)
 const picker=document.createElement('div')
 picker.id='bodyReference'
 picker.setAttribute('role','group')
@@ -1502,6 +1507,7 @@ function size(){
  }
  const post=$('#poster')
  post.hidden=!!engine||!!focus||layer!=='all'||full
+ anatomyStatus.hidden=!!engine||!post.hidden||!loadingReference.hidden
  if(demo?.active&&compactLandscape.matches&&demo.motion.fitLandscape){
    const barTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    const fit=demo.motion.fitLandscape(cy,baseScale,barTop,overview.bottom)
@@ -2317,7 +2323,11 @@ pop.addEventListener('close',()=>{if(demo?.playing)request()})
 $('#poster').src=$('#poster').dataset.src
 init()
 document.fonts.ready.then(size)
-renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{console.error(e);notice(ui.error)})
+renderer(model).then(r=>{engine=r;model=r.canvas;sync()}).catch(e=>{
+ console.error(e)
+ anatomyStatus.textContent=ui.error
+ if(anatomyStatus.hidden)notice(ui.error)
+})
 const shortcuts=demonstrations.map(({label,name,articles,keywords})=>({
  label,
  subject:A[articles[0]].name,
