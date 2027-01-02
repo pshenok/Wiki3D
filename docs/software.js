@@ -1,4 +1,4 @@
-import {tissue,grainVolume} from './anatomy-light.js'
+import {tissue,grainVolume,grainStrength} from './anatomy-light.js'
 // Orthographic software fallback for devices where WebGL is unavailable.
 // Project into a reusable buffer, then interpolate premultiplied vertex colours.
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x
@@ -121,7 +121,7 @@ function project(item, view, w, h, dst, depthOnly=false) {
     } else {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
-      const gloss=bone?.2:type===10?.48:type===3?.47:type===2||type===4?.68:1
+      const gloss=bone?.2:type===11?.42:type===10?.48:type===3?.47:type===2||type===4?.68:1
       if(capsule){r*=.87;g*=.89;b*=.83}
       let shine=capsule?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
         :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
@@ -147,6 +147,22 @@ function project(item, view, w, h, dst, depthOnly=false) {
       }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
+      if(type===11){
+        const strip=pow4(sat(.36*nx+.28*ny+.89*nz)),band=pow4(strip)
+        const sheen=(.17*band+.18*pow4(band))*shadow
+        const fold=.70+.30*shadow
+        // Keep shaded loops distinct without losing their warm fill.
+        // Compress bright reds as in the WebGL material so adjacent
+        // bends still show separate highlights.
+        const fill=shadow*fold
+        r=r*.93*fold+sheen+.078*diffuse*fill
+        g=g*.86*fold+.93*sheen+(.03+.104*diffuse)*green*fill
+        b=b*.94*fold+.91*sheen+(.05+.026*diffuse)*fill
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
+      }
       if(type===10){
         const wall=pow4(sat(.29*nx+.27*ny+.918*nz))
         const band=pow4(wall),core=pow4(band)
@@ -479,6 +495,7 @@ function textureSurface(image,depth,view,item,region){
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
   const capsule=type===8||type===9
+  const strength=grainStrength(type)
   const coarse=(capsule?.105:.14)*step(300,700,scale)
   const fine=(type===3?.25:capsule?.048:.11)*step(900,1900,scale)
   // Use the WebGL muscle pattern only when the strands are large enough
@@ -506,7 +523,7 @@ function textureSurface(image,depth,view,item,region){
         const z=chest?c*9:c*18
         variation+=strands*sample(64*(x+.53*Math.sin(b*37))-.5,64*y-.5,64*(z+.43*Math.cos(b*29))-.5)
       }
-      const light=1+variation*(type===1?.64:type===10?.56:1)
+      const light=1+variation*strength
       pixels[i]*=light
       pixels[i+1]*=light
       pixels[i+2]*=light

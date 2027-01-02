@@ -11,6 +11,7 @@ import { ui } from './locale.js'
 import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
+import {bowelStudy,bowelOpacity,bowelLandmark} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion,jawTurnWidth} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -428,7 +429,13 @@ function detailControls(){
  const paired=pairedArticles.has(focus)
  const lungs=focus==='lungs'
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
+ article.querySelector('.bowel-opacity')?.remove()
  const digestive=digestivePairs.get(focus)
+ const bowel=bowelStudy(location.hash,focus)
+ if(bowel){
+   selection='inside'
+   if(bowel.sex){sex=bowel.sex;inBody=true}
+ }
  const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
  const group=document.createElement('div')
@@ -461,6 +468,22 @@ function detailControls(){
    group.ariaLabel=ui.brainView
    options=[['',A.brain.name],['skull',ui.inSkull],['brainstem',ui.brainstem],['cerebellum',A.cerebellum.name]]
  }else if(digestive){
+   group.classList.add('digestive-view')
+   // Scope the shortcuts to the layer buttons so the opacity slider
+   // keeps its native arrow and endpoint keys.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const index=[...group.children].indexOf(e.target)
+     if(index<0)return
+     const count=group.childElementCount
+     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
+     if(!Number.isInteger(next))return
+     e.preventDefault()
+     const button=group.children[next]
+     button.focus()
+     if(button.getAttribute('aria-pressed')!=='true')button.click()
+   }
    group.ariaLabel=digestive.surface==='biliary'?ui.biliaryView:ui.intestineView
    options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
@@ -576,6 +599,8 @@ function detailControls(){
        }
        return
      }
+     // Tapping Alone again should leave a close-up at its current zoom.
+     if(digestive&&value===selection)return
      const samePair=digestive&&selection!==''&&value!==''
      const bothLungs=lungs&&[selection,value].every(side=>!side||side==='withHeart')
      const keepPose=!inBody&&(heart||samePair||bothLungs||focus==='pelvis')
@@ -739,11 +764,102 @@ function detailControls(){
  }else if(heart||regions||digestive||lungs||focus==='pelvis'){
    const note=document.createElement('p')
    note.className='detail-note'
-   note.textContent=lungs?ui.heartNotch:digestive?.surface==='biliary'?ui.biliaryNote:digestive?ui.intestineNote:heart?ui.coronaryNote:ui.vesselNote
+   note.textContent=lungs?ui.heartNotch:digestive?'':heart?ui.coronaryNote:ui.vesselNote
+   if(digestive)note.setAttribute('aria-live','polite')
+   if(digestive?.surface==='intestines'){
+     const panel=document.createElement('div')
+     panel.className='bowel-opacity'
+     panel.innerHTML='<label>Colon opacity<input type="range" min="0" max="100"><span aria-hidden="true"></span></label><button aria-label="Reset colon opacity">Reset</button>'
+     const slider=panel.querySelector('input')
+     const initial=Math.round(digestive.opacity*100)
+     slider.value=bowel?.opacity??initial
+     // Hold the angle for layer comparisons. Keep single key steps sharp
+     // and reserve the software preview for drags and held arrow keys.
+     const holdAngle=()=>{if(autoplay)spin(false)}
+     slider.onpointerdown=holdAngle
+     onSeekLimit(slider,holdAngle)
+     let previousInput=-Infinity
+     const applyOpacity=()=>{
+       holdAngle()
+       updateBowel(panel)
+       request()
+     }
+     slider.oninput=event=>{
+       if(engine&&!engine.gpu&&(slider.matches(':active')||event.timeStamp-previousInput<settleDelay))previewMotion()
+       previousInput=event.timeStamp
+       applyOpacity()
+     }
+     panel.lastElementChild.onclick=()=>{slider.value=initial;applyOpacity()}
+     group.after(panel)
+   }
    if(lungs)note.setAttribute('aria-live',beatRate?'off':'polite')
-   const lastControl=article.querySelector('.lung-speed')??group
+   const lastControl=article.querySelector('.lung-speed,.bowel-opacity')??group
    lastControl.after(note)
  }
+}
+// Use the same key on the mesh, its in-body marker and the caption.
+function bowelColor(key){
+ const pair=digestivePairs.get(key)
+ return '#'+pair.colors[key===pair.inner?0:1]
+}
+function bowelCaption(note,caption){
+ if(note.dataset.caption===caption)return
+ note.dataset.caption=caption
+ note.replaceChildren(...caption.split(/(\{small\}|\{colon\})/).map(token=>{
+   if(token!=='{small}'&&token!=='{colon}')return token
+   const key=token.slice(1,-1)
+   const label=document.createElement('span')
+   label.textContent=ui.short[key].toLowerCase()
+   label.style.color=bowelColor(key)
+   return label
+ }))
+}
+// A narrow split view can put the initial marker behind the zoom
+// buttons even at 1x. Check after layout and when changing layers,
+// keeping the same anatomical point while rotating or dragging.
+let checkBowelAnchor=false
+function placeBowelAnchor(){
+ checkBowelAnchor=false
+ if(!anchor||!inBody||focus!=='colon'||selection!=='inside'||demo?.active)return
+ const target=article.querySelector('.bowel-opacity input').valueAsNumber===0?'small':'colon'
+ const area=space.getBoundingClientRect()
+ const controls=['#bar','#home','.tools'].map(selector=>{
+   const box=$(selector).getBoundingClientRect()
+   return {left:box.left-area.left,right:box.right-area.left,
+           top:box.top-area.top,bottom:box.bottom-area.top}
+ })
+ anchor=bowelLandmark(items,view,scale,cx,W,H,anchor,target,controls)
+}
+function updateBowel(panel){
+ panel.hidden=selection!=='inside'||!!demo?.active
+ const slider=panel.querySelector('input')
+ const value=slider.valueAsNumber
+ const lead=article.querySelector('.lead')
+ // Follow food replaces the comparison. Hide its instructions along
+ // with the slider until the reader returns to the saved view.
+ const note=article.querySelector('.detail-note')
+ const compare=selection==='together'&&!demo?.active
+ note.hidden=panel.hidden&&!compare
+ const summary=!panel.hidden&&value===0?ui.intestineQuestion:
+   compare||!panel.hidden?ui.intestineComparison:A[focus].summary
+ if(lead.textContent!==summary)lead.textContent=summary
+ if(panel.hidden)return
+ slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
+ panel.querySelector('span').textContent=value+'%'
+ const visibilityChanged=bowelOpacity(items,value)
+ bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
+ // At zero the only highlighted loops belong to the small intestine.
+ // Find a new surface point only when the colon disappears or returns.
+ if(inBody&&focus==='colon'&&visibilityChanged){
+   const target=value===0?'small':focus
+   anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
+   checkBowelAnchor=true
+   locator.select(A[target].name,bowelColor(target))
+ }
+ const copy=article.querySelector('.copyLink')
+ const base=studySuffix(focus,selection,inBody&&sex)
+ if(copy)copy.dataset.study=base+(value===Math.round(digestivePairs.get(focus).opacity*100)?'':'-'+value)
+ lastDraw=''
 }
 // Keep a comparison local to this history entry. A fresh organ link
 // should still open independently of the route used to explore it.
@@ -962,6 +1078,13 @@ function sync(){
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
+ if(note&&digestivePairs.get(focus)?.surface==='biliary'){
+   const caption=selection==='together'?ui.biliaryQuestion:ui.biliaryNote
+   if(note.textContent!==caption)note.textContent=caption
+ }
+ if(note&&selection==='together'&&digestivePairs.get(focus)?.surface==='intestines'){
+   bowelCaption(note,ui.intestineNote)
+ }
  if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
  const speed=article.querySelector('.lung-speed')
  if(speed)speed.hidden=!showsHeartbeat()
@@ -996,6 +1119,7 @@ function sync(){
  muscles.hidden=true
  const region=inBody&&structureContext(items,focus,selection)
  if(region){
+   if(digestivePairs.get(focus)?.surface==='intestines')locator.select(A[focus].name,bowelColor(focus))
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
@@ -1058,6 +1182,8 @@ function sync(){
      items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
+ const bowelPanel=article.querySelector('.bowel-opacity')
+ if(bowelPanel)updateBowel(bowelPanel)
  syncLessonKeys()
  size()
 }
@@ -1077,6 +1203,7 @@ function size(){
  clearTimeout(settleTimer)
  settleTimer=0
  lastDraw=''
+ checkBowelAnchor=inBody&&focus==='colon'&&selection==='inside'
  W=space.clientWidth;H=space.clientHeight
  if(breath?.active||focus==='heart'||demo?.active){
    const bounds=space.getBoundingClientRect()
@@ -1181,6 +1308,29 @@ function size(){
        room=Math.min(room,bottom-start)
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
+   }
+   // Keep the stomach outlet and paired organs clear of the zoom rail.
+   const fitDigestive=!inBody&&!demo?.active&&(focus==='stomach'||digestivePairs.has(focus))
+   // Shift only as far as necessary, keeping wider layouts centred.
+   if(compactLandscape.matches&&fitDigestive){
+     const area=space.getBoundingClientRect()
+     const left=$('.tools').getBoundingClientRect().right-area.left+6
+     const top=$('#home').getBoundingClientRect().bottom-area.top+6
+     const bottom=$('#bar').getBoundingClientRect().top-area.top-6
+     const width=Math.min(W*.68,W-left-6)
+     if(width>0&&bottom>top){
+       const fit=Math.min(width/(span+.008),Math.min(room,bottom-top)/(height+.008))
+       room=fit*(height+.008)
+       cx=Math.max(cx,left+fit*(span+.008)/2)
+       cy=clamp(cy,top+room/2,bottom-room/2)
+       plotWidth=Math.ceil(2*cx)
+     }
+   }
+   // Leave space for the duct and the lowest loops above Rotate.
+   if(fitDigestive&&mobile.matches&&!compactLandscape.matches&&H<280){
+     const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-9
+     room=Math.min(room,Math.max(1,bottom-16))
+     cy=Math.min(cy,bottom-room/2)
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
    if(inBody&&selection==='urinary'&&mobile.matches){
@@ -1294,6 +1444,7 @@ function camera(){
  // The canvas extends beyond the viewport when the model is off center.
  const splitAt=seam.hidden ? .5 : .5+(seamX-cx)/plotWidth
  view={rot,center,split:!seam.hidden,splitAt,extent:[2*scale/plotWidth,2*scale/H]}
+ if(checkBowelAnchor)placeBowelAnchor()
  if(motionScene?.marker&&motionScene.point){
    const [x,y]=project(motionScene.point,view,scale,cx,H/2)
    motionScene.marker.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'

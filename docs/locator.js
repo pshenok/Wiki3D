@@ -19,7 +19,8 @@ export function createLocator(space,radiusFor=()=>9){
   const label=el.querySelector('span'),line=el.querySelector('line'),ring=el.querySelector('circle')
   let lastX,lastY
   let width,height,cx,cy,halfWidth,halfHeight,tooTall
-  function select(name){
+  function select(name,color=''){
+    el.style.setProperty('--locator-color',color)
     label.textContent=name
     el.hidden=true
     width=0

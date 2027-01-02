@@ -366,6 +366,7 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
+  const hiddenColon=d=>d.key==='colon'&&d.cutaway&&d.style[2]===0
   function restore(){
     surfaces.clear()
     for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
@@ -373,6 +374,9 @@ export async function renderer(canvas,forceCPU=false) {
     engine=webgl(canvas,gl)
   }
   return {gpu,canvas,restore,draw(items,view,moving){
+    // Keep both organs in the camera bounds and slider state, but skip
+    // subdivision, shading and rasterization of the fully hidden colon.
+    if(items[0]?.key==='small'&&items.some(hiddenColon))items=items.filter(d=>!hiddenColon(d))
     if(gpu&&gl.isContextLost())return
     // Refine only the isolated female brain. Preserve the source folds
     // during rotation and reuse the same surfaces across opacity changes.
@@ -404,6 +408,18 @@ export async function renderer(canvas,forceCPU=false) {
     }
     // A moving surface owns its vertex positions and may have no static
     // counterpart. Retire the close-up before drawing the demonstration.
+    // Only refine the two foreground organs. Reuse the same surfaces
+    // after a drag, and keep software rotation on the light body meshes.
+    if(items[0]?.surfaceKey==='female-intestines'){
+      if(moving)return engine.draw(gpu?items:referenceDetail(items,true),view,true)
+      selectSurface('female-intestines')
+      return engine.draw(items.map(d=>{
+        if(d.surfaceKey!=='female-intestines')return d
+        if(!surfaces.has(d.name))surfaces.set(d.name,subdivide(d))
+        const geo=surfaces.get(d.name)
+        return gpu?{...d,previewGeo:geo}:{...d,...geo}
+      }),view,false)
+    }
     // In body views put the active organ first. Detect the female scene
     // by its motion records even when the selected organ has no preview.
     const largeReference=items.length>10&&items.some(d=>d.motion)
@@ -426,7 +442,10 @@ export async function renderer(canvas,forceCPU=false) {
     // Keep the original pelvic and tubular meshes during software rotation.
     // Thin tubes cover few pixels but need many triangles at full detail.
     const pelvicStudy=key==='pelvis-female'||key==='pelvis-male'
-    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||key==='bronchi'||key==='trachea'||key==='aorta')
+    // The bowel loops already have over 8,000 source triangles each.
+    // Reuse the refined surface as soon as the camera stops.
+    const softwarePreview=!gpu&&(pelvicStudy||key==='uterus'||key==='tubes'||
+      key==='bronchi'||key==='trachea'||key==='aorta'||key==='small'||key==='colon')
     const close=!(moving&&(dense||softwarePreview))&&items.some(rounds)&&items.every(d=>(d.surfaceKey??d.key)===key)
     if(!light&&!close)return engine.draw(items,view,moving)
     if(close)selectSurface(key)
@@ -470,7 +489,12 @@ function nearest(items,o,dir,layer,background) {
     if(layer==='all'&&part.group==='muscles')continue
     let start=-2,end=2
     for(let k=0;k<3;k++){
-      let d=dir[k]||.000001
+      const d=dir[k]
+      // A parallel ray on a box face stays on that face at every depth.
+      if(d===0){
+        if(o[k]<part.min[k]||o[k]>part.max[k])continue outer
+        continue
+      }
       const m=(part.min[k]-o[k])/d, M=(part.max[k]-o[k])/d
       start=Math.max(start,Math.min(m,M));end=Math.min(end,Math.max(m,M))
       if(start>end)continue outer

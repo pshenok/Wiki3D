@@ -328,6 +328,8 @@ export function structureContext(items,key,selection){
   if(comparing(key,selection)){
     const pair=digestivePairs.get(key)
     const frameParts=digestiveLayers(pair,items.filter(d=>d.key===pair.inner),items.filter(d=>d.key===pair.outer),selection)
+    // Only the coarser reference needs extra detail in this comparison.
+    if(pair===bowel)for(const d of frameParts)if(d.referenceGeo)d.surfaceKey='female-intestines'
     const background=items.filter(d=>d.key!==pair.inner&&d.key!==pair.outer)
     return {parts:[...frameParts,...background],frameParts}
   }
@@ -351,6 +353,64 @@ export function structureContext(items,key,selection){
     parts.push({...d,style})
   }
   return {parts,selected}
+}
+
+// Honor custom transparency only for the two intestinal cutaways.
+export function bowelStudy(hash,key){
+  const match=/^#(small|colon)@(body-(male|female)-)?inside-(100|[1-9]?\d)$/.exec(hash)
+  if(match&&match[1]===key)return {sex:match[3],opacity:Number(match[4])}
+}
+
+// When a layer changes at high zoom, find an on-screen landmark
+// without moving the camera. Sample one candidate per screen region
+// so a loop covering the middle does not hide a visible edge of the colon.
+export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[]){
+  if(!anchor)return anchor
+  const {rot:r,center:c}=view
+  const candidates=[]
+  function consider(v,i,preferred=false){
+    const a=v[i]-c[0],b=v[i+1]-c[1],d=v[i+2]-c[2]
+    const u=a*r[0]+b*r[1]+d*r[2],t=a*r[3]+b*r[4]+d*r[5]
+    const x=cx+scale*u,y=h/2-scale*t
+    if(x<14||x>w-14||y<14||y>h-14)return false
+    for(const box of controls){
+      if(x>box.left-12&&x<box.right+12&&y>box.top-12&&y<box.bottom+12)return
+    }
+    if(preferred)return true
+    const slot=target==='small'?0:Math.floor(x*12/w)+12*Math.floor(y*12/h)
+    // Prefer an upper fold so the leader from the caption stays short.
+    const distance=(x-w/2)**2+(y-h*(target==='colon'?.3:.5))**2
+    // A restored colon can sit behind the small intestine. Try the
+    // closest surface in each region, then check which organ is in front.
+    const score=target==='small'?distance:-(a*r[6]+b*r[7]+d*r[8])
+    if(!candidates[slot]||score<candidates[slot].score){
+      candidates[slot]={score,distance,u,t,point:v.subarray(i,i+3)}
+    }
+  }
+  if(consider(anchor,0,true))return anchor
+  for(const {key,vertices} of parts){
+    if(key!==target||!vertices)continue
+    for(let i=0;i<vertices.length;i+=7)consider(vertices,i)
+  }
+  if(target==='small')return candidates[0]?.point??anchor
+  const pair=parts.filter(d=>d.key==='small'||d.key==='colon')
+  // Bound ray tests even when the entire colon is hidden.
+  const nearest=candidates.filter(Boolean).sort((a,b)=>a.distance-b.distance)
+  for(const candidate of nearest.slice(0,32)){
+    if(pick(pair,view,candidate.u,candidate.t,'organs')===target)return candidate.point
+  }
+  return anchor
+}
+
+export function bowelOpacity(parts,value){
+  let visibilityChanged=false
+  for(const part of parts){
+    if(part.key!=='colon'||!part.cutaway)continue
+    if((part.style[2]===0)!==(value===0))visibilityChanged=true
+    part.style[2]=value/100
+    part.style[3]=value===100?0:1
+  }
+  return visibilityChanged
 }
 
 // Draw the smaller organ first so it stays visible through the larger one.

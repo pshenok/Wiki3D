@@ -1,3 +1,5 @@
+import {grainStrength} from './anatomy-light.js'
+
 export const fragment=`
 in vec3 N;
 in vec3 p;
@@ -87,13 +89,14 @@ void main(){
    bool muscle=tissue==2;
    bool vessel=tissue==5||tissue==6;
    bool stomach=tissue==10;
+   bool intestine=tissue==11;
    float broad=texture(grain,p*3.8).r-.5;
    float pores=texture(grain,p*34.).r-.5;
    float detail=texture(grain,p*12.+.32*broad).r-.5;
    float variation=.14*broad+.11*detail+.095*pores;
    // Fine variations belong to the surface and stay put during rotation.
    vec2 micro=vec2(dFdx(pores),dFdy(pores));
-   if(stomach)micro*=.28;
+   if(stomach||intestine)micro*=.28;
    vec3 coat=normalize(n-vec3(micro*(bone?.13:capsule?.07:.24),0.));
    h=sat(dot(coat,normalize(vec3(-.49,.58,.83))));
    h2=sat(dot(coat,normalize(vec3(.8,.4,.5))));
@@ -102,7 +105,7 @@ void main(){
      // Keep the lesson's turquoise and gold distinct from ivory even
      // on thin bones. Retain the same grain, highlights and shadows.
      if(!paintedBone)c=mix(c,vec3(.94,.88,.75),.42);
-     variation*=.64;
+     variation*=${grainStrength(1)};
      gloss=.21;
    }else if(muscle){
      vec3 axis=vec3(p.x*19.,p.y*1.55,p.z*18.);
@@ -112,8 +115,12 @@ void main(){
      float strands=texture(grain,axis+vec3(.53*sin(p.y*37.),0.,.43*cos(p.y*29.))).r-.5;
      variation+=.29*strands;
      gloss=.71;
+   }else if(intestine){
+     variation*=${grainStrength(11)};
+     c*=vec3(.93,.86,.94);
+     gloss=.42;
    }else if(stomach){
-     variation*=.56;
+     variation*=${grainStrength(10)};
      c*=vec3(.95,.84,.87);
      gloss=.48;
    }else if(tissue==3){
@@ -163,6 +170,13 @@ void main(){
      reflected+=vec3(.155,.086,.079)*pow(underside,12.);
      float wall=sat(dot(coat,normalize(vec3(.29,.27,.918))));
      reflected+=vec3(1.,.94,.93)*(.11*pow(wall,20.)+.29*pow(wall,128.));
+   }
+   if(intestine){
+     // A soft strip of light traces each bend. Darken the creases
+     // between overlapping loops without drawing outlines on the mesh.
+     float strip=sat(dot(coat,normalize(vec3(.36,.28,.89))));
+     reflected+=vec3(1.,.93,.91)*(.17*pow(strip,14.)+.18*pow(strip,66.));
+     diffuse*=.70+.30*shadow;
    }
    c=diffuse+(reflected+edge)*shadow;
    if(style==3)c*=.87+.13*front;

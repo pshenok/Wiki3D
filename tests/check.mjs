@@ -1,5 +1,6 @@
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
+import {bowelStudy,bowelOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
@@ -735,6 +736,43 @@ for(const key of ['liver','gallbladder']){
     assert.deepEqual(context.map(d=>d.style),original)
   }
 }
+// At high zoom prefer a visible loop over an offscreen landmark.
+// Keep the preferred point if it fits or the whole organ is offscreen.
+{
+  const view={rot:[1,0,0,0,1,0,0,0,1],center:[0,0,0]}
+  const parts=[{key:'colon',vertices:new Float32Array(7)},
+    {key:'small',vertices:new Float32Array([2,0,0,0,0,0,0,1,0,0,0,0,0,0])}]
+  const outside=[4,0,0],inside=[2,0,0]
+  const locate=(point,scale=50)=>bowelLandmark(parts,view,scale,160,320,194,point,'small')
+  assert.deepEqual([...locate(outside)],[1,0,0])
+  assert.equal(locate(inside),inside)
+  assert.equal(locate(outside,200),outside)
+  const block={left:195,right:230,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,outside,'small',[block])],[2,0,0])
+  // In landscape the zoom buttons can cover the preferred marker even
+  // though it still fits inside the canvas.
+  const tools={left:250,right:285,top:70,bottom:110}
+  assert.deepEqual([...bowelLandmark(parts,view,50,160,320,194,inside,'small',[tools])],[1,0,0])
+  const patch=(key,z)=>({key,min:[-1,-1,z],max:[1,1,z],indices:[0,1,2],
+    vertices:new Float32Array([-1,-1,z,0,0,1,1, 1,-1,z,0,0,1,1, 0,1,z,0,0,1,1])})
+  const cover=z=>{const part=patch('small',z);part.vertices[15]=part.max[1]=1.5;return part}
+  const restored=z=>bowelLandmark([patch('colon',0),cover(z)],view,50,160,320,194,outside,'colon')
+  assert.equal(restored(1),outside)
+  assert.deepEqual([...restored(-1)],[0,1,0])
+  // Two folds share the middle third of the screen. Only the deeper
+  // fold on the right is visible through the gap in the small intestine.
+  function fold(key,x,z,size){
+    const part=patch(key,z)
+    for(let i=0;i<part.vertices.length;i+=7){
+      part.vertices[i]=x+size*part.vertices[i]
+      part.vertices[i+1]*=size
+    }
+    return part
+  }
+  const folds=[fold('colon',-.75,.5,.125),fold('colon',.75,0,.125),fold('small',-.75,1,.25)]
+  const visible=bowelLandmark(folds,view,50,160,320,194,outside,'colon')
+  assert.ok(visible[0]>0&&visible[0]<1)
+}
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -744,6 +782,20 @@ for(const key of ['small','colon']){
   assert.deepEqual(pair.map(d=>d.name),['small_intestine','colon'])
   assert.notEqual(pair[0].style[1],pair[1].style[1])
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
+  // Only crossing zero needs a new in-body landmark.
+  for(const [value,changed] of [[0,true],[61,true],[100,false],[28,false]]){
+    assert.equal(bowelOpacity(cut,value),changed)
+    assert.equal(bowelOpacity(cut,value),false)
+    assert.deepEqual(cut[1].style.slice(2),[value/100,value===100?0:1])
+    assert.deepEqual(cut[0].style,pair[0].style)
+    for(const sex of [undefined,'female','male']){
+      const link='#'+key+studySuffix(key,'inside',sex)+'-'+value
+      assert.deepEqual(bowelStudy(link,key),{sex,opacity:value})
+    }
+  }
+  for(const suffix of ['@inside-101','@inside--1','@inside-01','@together-12','@body-x-inside-41']){
+    assert.equal(bowelStudy('#'+key+suffix,key),undefined)
+  }
   assert.ok([...pair,...cut].every(d=>d.surfaceKey==='intestines'))
   assert.ok(pair.every(d=>!d.cutaway))
   assert.ok(!cut[0].cutaway&&cut[1].cutaway&&cut[1].style[3]===1)
@@ -1409,7 +1461,7 @@ for(const [key,initial] of pairedArticles){
   }
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
-const {tissue,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
+const {tissue,grainStrength,smoothArch,alignArchRims}=await import('../docs/anatomy-light.js')
 const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lungBeatCaption,beatFrame,squeezed,beatPercent,slowBeatMs,flowNote,beatGuide,vesselArrow,vesselLabel,vesselInView,vesselZoomOrigin,vesselStepPan,previousBeatStop,nextBeatStop}=await import('../docs/heartbeat.js')
 {
   // Both views show the same contraction through dropped frames and wraps.
@@ -1715,6 +1767,20 @@ assert.equal(tissue(gastricWall),10)
 assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
 assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 
+// Paired studies and the inactive digestive organs use teaching colors.
+for(const key of ['small','colon']){
+  const wall=sceneParts('organs',key).find(d=>d.key===key)
+  assert.equal(tissue(wall),11)
+  assert.ok(grainStrength(tissue(wall))>0)
+  assert.ok(grainStrength(tissue(wall))<grainStrength(tissue(gastricWall)))
+  assert.equal(tissue({...wall,style:[1,'63758a',1,0]}),0)
+  assert.equal(tissue({...wall,style:[1,wall.style[1],.28,1]}),0)
+  for(const selection of ['inside','together']){
+    const {parts}=detailView([wall],key,selection,false)
+    assert.ok(parts.length>=2&&parts.every(d=>tissue(d)!==11))
+  }
+}
+
 // A ray starting inside the closed tube crosses its surface an odd number
 // of times. Check the full route, including bends hidden in a front view.
 function checkUreter(raw,indices,side){
@@ -1914,8 +1980,13 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     assert.ok(light<full*.4)
     assert.throws(()=>motionGeometry(parts.find(d=>d.motion),new ArrayBuffer(0)))
   }
-  for(const part of parts.filter(d=>referenceFor(d.key)||d.key==='bladder')){
-    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2})[part.key]??0)
+  const comparison=parts.filter(d=>['small_intestine','colon'].includes(d.name))
+    .map(d=>({...d,key:meshes[d.name].key,referenceGeo:{}}))
+  const loops=file==='female'?structureContext(comparison,'colon','inside').frameParts:[]
+  assert.ok(loops.every(d=>d.surfaceKey==='female-intestines'))
+  if(file==='female')assert.equal(loops.length,2)
+  for(const part of [...loops,...parts.filter(d=>referenceFor(d.key)||d.key==='bladder')]){
+    assert.equal(rounds(part)||0,({uterus:1,ovaries:2,prostate:2,tubes:1,bladder:2,small:1,colon:1})[part.key]??0)
     if(!rounds(part))continue
     let mesh=part
     for(let level=0;level<rounds(part);level++){
@@ -2569,8 +2640,9 @@ console.log('Subject and progress filters OK')
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
   const textures=[]
-  for(const key of ['lungs','thigh','chest','kidneys']){
-    const part={...plane,key,group:['lungs','kidneys'].includes(key)?'organs':'muscles'}
+  for(const key of ['lungs','thigh','chest','kidneys','small','colon']){
+    const group=['thigh','chest'].includes(key)?'muscles':'organs'
+    const part={...plane,key,group,styles:{organs:plane.style}}
     view.center[0]=0
     engine.draw([part],view)
     const first=frame
@@ -2670,6 +2742,29 @@ console.log('Subject and progress filters OK')
   assert.ok(underside>6&&underside<gastricLift(.29)/2)
   assert.ok(gastricLift(.29)>45)
   assert.ok(gastricLift(-.29)<0)
+  // The light should pick out exposed bends without brightening the
+  // creases or tinting the muted organs in Follow food.
+  for(const key of ['small','colon'])for(const moving of [true,false]){
+    function foldLight(x,ao,style=plane.style){
+      const vertices=plane.vertices.map((v,i)=>[x,.28,.89,ao][i%7-3]??v)
+      const part={...plane,key,vertices,style,styles:{organs:plane.style}}
+      engine.draw([part],view,moving)
+      const fold=frame
+      engine.draw([{...part,key:'other'}],view,moving)
+      if(style!==plane.style)assert.deepEqual(fold,frame)
+      return fold[1]-frame[1]
+    }
+    assert.ok(foldLight(.36,1)>45)
+    assert.ok(foldLight(-.36,1)<0)
+    assert.ok(foldLight(.36,0)<0)
+    foldLight(.36,1,[1,'63758a',1,0])
+    // The actual organ colors are lighter than the test patch. Even
+    // under the strip light the red channel should retain headroom.
+    const wall=sceneParts('organs',key).find(d=>d.key===key)
+    const vertices=plane.vertices.map((v,i)=>[.36,.28,.89][i%7-3]??v)
+    engine.draw([{...plane,key,vertices,style:wall.style,styles:wall.styles}],view,moving)
+    assert.ok(frame[0]>200&&frame[0]<255)
+  }
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}
