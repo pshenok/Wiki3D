@@ -295,13 +295,19 @@ export function exchangeSite([x,y],{w,h},dock,overlays,lung,[cx,cy],[ox,oy]){
  // oxygen still travels right. Use the gap above oxygen if Guides
  // blocks the lower diagonal and the zoom rail leaves enough room.
  if(!lung&&side*ox<0&&cy<0)candidates.push([-side*35,-32])
+ // On short landscape screens the name can fit under Reset while the
+ // leader passes to its right. Check these two shapes independently.
+ if(!lung&&side>0&&cy<0&&dock&&x>dock.right&&y<dock.bottom+12)candidates.push([-46,32])
  for(const [dx,dy] of candidates){
    // Keep the entire leader away from the 36 px oxygen sweep.
    if(dx*ox+dy*oy>.84*Math.hypot(dx,dy))continue
-   const left=Math.min(x,x+dx-21),right=Math.max(x,x+dx+21)
-   const top=Math.min(y,y+dy-12),bottom=Math.max(y,y+dy+12)
+   const left=x+dx-21,right=x+dx+21,top=y+dy-12,bottom=y+dy+12
    if(left<2||top<2||right>w-2||bottom>h-2)continue
-   const hits=b=>b&&left<b.right&&right>b.left&&top<b.bottom&&bottom>b.top
+   const startX=x+dx*.31,startY=y+dy*.31,endX=x+dx*.54,endY=y+dy*.54
+   const hits=b=>b&&(
+     left<b.right&&right>b.left&&top<b.bottom&&bottom>b.top||
+     Math.min(startX,endX)-2<b.right&&Math.max(startX,endX)+2>b.left&&
+     Math.min(startY,endY)-2<b.bottom&&Math.max(startY,endY)+2>b.top)
    if(!hits(dock)&&!overlays.some(hits))return [dx,dy]
  }
  return null
