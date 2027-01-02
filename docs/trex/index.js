@@ -554,7 +554,7 @@ export function create(){
     views.firstChild.onclick=()=>lookAt(jawViews.side)
     views.lastChild.onclick=()=>lookAt(jawViews.front)
     article.querySelector('.latin').after(views,control,note)
-    const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Choose Side view to trace the tip around the hinge.',
+    const captions=['Open · Find the smaller teeth at the front.','Closing · Try Side view to track the tip.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
     const phases=captions.map(text=>text.split(' · ')[0])
     // Step changes the caption while focus stays on the toolbar. During
