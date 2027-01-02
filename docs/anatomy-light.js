@@ -69,6 +69,7 @@ export function tissue(d){
   if(d.style?.[2]===1&&d.style[1]===d.styles?.organs?.[1]){
     if(d.key==='stomach')return 10
     if(d.key==='small'||d.key==='colon')return 11
+    if(d.key==='pancreas')return 13
   }
   if(d.key==='lungs')return 3
   if(d.key==='brain'||d.key==='cerebellum')return 4

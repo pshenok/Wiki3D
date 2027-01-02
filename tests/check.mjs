@@ -1848,6 +1848,11 @@ assert.equal(tissue(gastricWall),10)
 assert.equal(tissue({...gastricWall,style:[1,'63758a',1,0]}),0)
 assert.equal(tissue({...gastricWall,style:[1,gastricWall.style[1],.51,1]}),0)
 
+const pancreas=sceneParts('organs','pancreas').find(d=>d.key==='pancreas')
+assert.equal(tissue(pancreas),13)
+assert.equal(tissue({...pancreas,style:[1,'63758a',1,0]}),0)
+assert.equal(tissue({...pancreas,style:[1,pancreas.style[1],.35,1]}),0)
+
 // Paired studies and the inactive digestive organs use teaching colors.
 for(const key of ['small','colon']){
   const wall=sceneParts('organs',key).find(d=>d.key===key)
