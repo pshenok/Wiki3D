@@ -432,6 +432,10 @@ export function create(){
         target.click()
       }
       article.querySelector('.latin').after(views,note,choices)
+      const lead=article.querySelector('.lead'),overview=lead.textContent
+      const question='Imagine sliding this foot straight toward a wall. Which claw would touch it first?'
+      const compare='The gold line joins the two side claws. Look for the tip beyond that line.'
+      const answer='The middle claw sticks out past both side claws, so it would touch the wall first.'
       let close,lastGuess
       const draw=(t,shown,playing)=>{
         // Whole model runs the jaw clock. Keep the paused answer and
@@ -439,7 +443,11 @@ export function create(){
         views.hidden=note.hidden=shown!=='legs'
         const focused=orbitCenter()===footView.center
         choices.hidden=views.hidden||!focused
-        if(views.hidden){close=undefined;return}
+        if(views.hidden){
+          if(close)lead.textContent=overview
+          close=undefined
+          return
+        }
         if(close!==focused){
           focusFoot(legs,focused)
           close=focused
@@ -472,6 +480,10 @@ export function create(){
           text=guess===2?'Yes! The middle claw passes the gold line.':
             (guess===1?'Inner':'Outer')+' claw on the line. Which passes it?'
         }
+        // Keep the question steady during playback. Explain a paused
+        // comparison only while the measuring line is actually visible.
+        const hint=!focused?overview:playing||!reach.visible?question:step===2?answer:compare
+        if(lead.textContent!==hint)lead.textContent=hint
         if(reach.visible){
           const elapsed=t-digitStep(t)*interval
           for(const {guide} of pointers)showReach(guide,elapsed,playing)
