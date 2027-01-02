@@ -2151,6 +2151,22 @@ console.log('Subject and progress filters OK')
   engine.draw([shell],view)
   assert.ok(frame[3]>0&&frame[3]<255)
   assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  // Compare bright and recessed folds with each organ's actual palette.
+  // Context shells must stay neutral even when a study retains the organ key.
+  for(const part of [...sceneParts('organs','brain'),...sceneParts('organs','cerebellum')]){
+    function foldPatch(ao,style=part.style,styles=part.styles){
+      const vertices=plane.vertices.map((v,i)=>[-.436,.515,.737,ao][i%7-3]??v)
+      engine.draw([{...plane,vertices,key:part.key,style,styles}],view,true)
+      return frame
+    }
+    const lit=foldPatch(1),shade=foldPatch(.2)
+    assert.ok(lit[0]>210&&lit[0]<255)
+    assert.ok(lit[0]>shade[0]&&lit[1]>shade[1]+80&&lit[2]>shade[2]+80)
+    assert.equal(lit[3],shade[3])
+    for(const style of [[1,'718497',1,0],[1,part.style[1],.25,1]]){
+      assert.deepEqual(foldPatch(1,style),foldPatch(1,style,{}))
+    }
+  }
   // The shell shares the WebGL bone tint without altering coverage
   // or the lesson's explicitly painted landmarks.
   for(const moving of [false,true]){

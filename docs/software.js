@@ -7,6 +7,11 @@ function step(lo, hi, x) {
   return t*t*(3-2*t)
 }
 const pow4 = x => x*x*x*x
+function tone(value){
+  if(value<=.81)return value
+  const excess=value-.81
+  return .81+.19*excess/(.19+excess)
+}
 function project(item, view, w, h, dst, depthOnly=false) {
   const v = item.vertices, m = view.rot, o = view.center
   const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
@@ -21,9 +26,10 @@ function project(item, view, w, h, dst, depthOnly=false) {
   // Match the WebGL ivory mix once per skull layer. Keep the original
   // colors for hover highlights and explicitly painted landmarks.
   const ivory=bone&&item.cutaway&&!item.paintedBone&&(item.key==='skull'||item.key==='mandible')
-  const baseRed=ivory?red+.42*(.94-red):red
-  const baseGreen=ivory?green+.42*(.88-green):green
-  const baseBlue=ivory?blue+.42*(.75-blue):blue
+  const brain=type===4&&kind===1&&opacity===1&&item.style[1]===item.styles?.organs?.[1]
+  const baseRed=brain?red+.34*(.94-red):ivory?red+.42*(.94-red):red
+  const baseGreen=brain?green+.34*(.69-green):ivory?green+.42*(.88-green):green
+  const baseBlue=brain?blue+.34*(.57-blue):ivory?blue+.42*(.75-blue):blue
   for (let i=0; i<v.length; i+=7) {
     const px=v[i], py=v[i+1], pz=v[i+2]
     const x=px*(wide+pulse)-ox, y=py*(tall+pulse)-oy, z=pz*(wide+pulse)-oz
@@ -46,7 +52,20 @@ function project(item, view, w, h, dst, depthOnly=false) {
     const glint=pow4(sat(.781*nx+.39*ny+.488*nz))
     const peak=pow4(spec), gleam=pow4(glint)
     let a=opacity, r=baseRed, g=baseGreen, b=baseBlue
-    if (kind===8) {
+    if(brain){
+      // Match the wrapped light and cooler lower fill of the WebGL
+      // brain material. Use vertex occlusion for the grooves between folds.
+      const wrap=sat((L+.36)/1.36),lower=sat(.912*nx-.355*ny+.203*nz)
+      const bounce=sat(.75-L),shadow=.21+.79*ao*(1.08-.08*ao)
+      const shine=.71*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      const edge=side*side
+      r*=1.04*wrap+.21+.16*lower+.128*bounce
+      g*=.954*wrap+.24+.21*lower+.029*bounce
+      b*=.87*wrap+.31+.27*lower+.017*bounce
+      r=tone(r*(.48+.52*shadow)+(shine+.29*edge+.09*rim)*shadow)
+      g=tone(g*(.125+.875*shadow)+(.92*shine+.42*edge+.13*rim)*shadow)
+      b=tone(b*(.095+.905*shadow)+(.83*shine+.56*edge+.16*rim)*shadow)
+    } else if (kind===8) {
       const face=step(-.02,.055,pz)*(1-step(1.59,1.643,py))
       const shine=peak+.65*gleam, light=sat(.18+L), shadow=.35+.65*ao
       r=(.04+.21*light+.20*shine+.27*rim+.32*side)*shadow
