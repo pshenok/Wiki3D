@@ -644,6 +644,19 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .blood-cell sub{position:relative;top:3px;font-size:9px}
 .blood-cell:has(span:not([hidden])){width:24px;height:24px}
 .blood-cell.oxygenated{background:radial-gradient(#e62a22,#ff8266 62%,#f33424)}
+.bile-marker{position:absolute;top:0;left:0;width:13px;height:13px;pointer-events:none;border-radius:50%;background:#ffca39;border:2px solid white;box-shadow:0 0 0 2px #142435}
+#article:has(.anatomy-motion[data-motion="bile flow"]){container-name:motion-article biliary-article}
+@container motion-article (max-height:300px){
+  #article:has([data-motion="bile flow"]) :is(.eyebrow,.latin){display:none}
+  #article .anatomy-motion[data-motion="bile flow"] p{font-size:13px;line-height:1.25}
+}
+@container motion-article (max-height:235px){
+  #article [data-motion="bile flow"] button{min-height:38px}
+  #article [data-motion="bile flow"] input{height:26px}
+  #article .anatomy-motion[data-motion="bile flow"] p{font-size:13px;line-height:1.14;min-height:3lh}
+  #article [data-motion="bile flow"]{margin:0}
+  #article [data-motion="bile flow"]>div:last-child{margin-top:0}
+}
 .egg-marker svg{position:absolute;inset:0;width:100%;height:100%}
 .egg-marker{position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 0 0 2px #102030,0 0 10px #fff}
 .food-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-linejoin:round;stroke-linecap:round}

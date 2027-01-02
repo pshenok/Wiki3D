@@ -3,6 +3,8 @@ import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import {onSeekLimit} from '../docs/lesson-slider.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
+import {bileMotion,bilePoint} from '../docs/bile.js'
+import {Ray} from '../docs/lib/three.module.min.js'
 import {meshes} from '../docs/model.js'
 import {bend,palmAt,closePalmLabel,wristSweep,wristMotion,wristScene} from '../docs/wrist.js'
 import {knee as kneePivot,kneeAngleX,kneePull,kneePullLabel,kneeMotion,kneeScene} from '../docs/knee-motion.js'
@@ -1327,7 +1329,7 @@ for(let i=1;i<=1000;i++){
   assert.deepEqual(circulation.target(p,1),circulation.mid)
   assert.ok(distance(circulation.target(p,4),p)<.03)
 }
-for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
+for(const {steps} of [bileMotion,circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,ankleMotion,wristMotion,hipMotion,kneeMotion]){
   let progress=0
   for(let i=0;i<=1000;i++){
     const t=i/1000
@@ -2326,4 +2328,36 @@ for(let i=1;i<=1000;i++){
   if(t>=.12&&t<=.28)assert.ok(distance(p,centre(p[1]))<.002)
   assert.deepEqual(digestion.target(p,1),digestion.mid)
   assert.ok(distance(digestion.target(p,4),p)<.025)
+}
+
+// Open at the storage step so the reader sees where the liver's bile waits.
+{
+  const links=lessonLinks([{...bileMotion,articles:['gallbladder']}])
+  const link=links.get('liver')
+  assert.equal(link.step,1)
+  assert.equal(link.total,4)
+  assert.equal(sharedMotion(link.href,'gallbladder',bileMotion).percent,0)
+}
+
+// Count signed crossings because the sac and ducts overlap at their joins.
+// A nonzero winding keeps the marker inside at least one of the three shells.
+export function checkBileMesh(vertices,indices){
+  // The intestine is outside the mesh. The marker stops at the outlet
+  // while the diagram shows how bile disperses fat in the intestine.
+  const end=bileMotion.steps.at(-1).from
+  assert.notDeepEqual(bilePoint(end-.01),bilePoint(1))
+  assert.deepEqual(bilePoint(end),bilePoint(1))
+  assert.deepEqual(bilePoint(.93),bilePoint(1))
+  const ray=new Ray(new Vector3(),new Vector3(.7,.38,.1).normalize())
+  const points=Array.from({length:vertices.length/7},(_,i)=>new Vector3().fromArray(vertices,i*7))
+  const hit=new Vector3()
+  for(let i=0;i<=500;i++){
+    ray.origin.fromArray(bilePoint(i/500*end))
+    let winding=0
+    for(let j=0;j<indices.length;j+=3){
+      const a=points[indices[j]],b=points[indices[j+1]],c=points[indices[j+2]]
+      if(ray.intersectTriangle(a,b,c,false,hit))winding+=ray.intersectTriangle(a,b,c,true,hit)?1:-1
+    }
+    assert.notEqual(winding,0,'Bile marker outside the duct at '+i/5*end+'%')
+  }
 }

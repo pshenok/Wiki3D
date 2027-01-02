@@ -1,3 +1,4 @@
+import {bileMotion,bilePoint} from './bile.js'
 import {spineSideCaption} from './locator.js'
 import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
@@ -57,6 +58,13 @@ const cameraKeys=model.getAttribute('aria-keyshortcuts')
 let lessonStep,lessonBack
 const leftBones=keys=>keys.flatMap(key=>sceneParts('skeleton',key)).filter(d=>d.name.endsWith('_l'))
 const demonstrations=[
+  {...bileMotion,articles:['gallbladder'],scene:()=>{
+    const marker=document.createElement('i')
+    marker.className='bile-marker'
+    marker.setAttribute('aria-hidden','true')
+    $('#viewer').append(marker)
+    return {items:sceneParts('organs','gallbladder'),marker,move:bilePoint}
+  }},
   {...circulation,articles:['aorta'],scene:()=>circulationScene($('#viewer'),sceneParts)},
   {...eggMotion,articles:['tubes','ovaries','uterus'],scene:()=>{
     const marker=document.createElement('i')
