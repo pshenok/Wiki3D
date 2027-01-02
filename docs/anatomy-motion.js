@@ -201,8 +201,13 @@ export function motionControls(article,icon,motion,change,initial=null){
       slow.setAttribute('aria-pressed','false')
     }
     if(run)updateStop()
-    play.innerHTML=icon(run?'Pause':'Play')+(!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume')
-    back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
+    // Dragging the slider changes the pose on every input. Keep the
+    // same button and icon until the available action changes.
+    if(reframe||!play.firstChild){
+      back.hidden=count.hidden=slider.parentElement.hidden=autoPause.parentElement.hidden=note.hidden=!active
+    }
+    const action=!on?motion.label:run?'Pause':progress===1&&held===null?'Replay':'Resume'
+    if(play.textContent!==action)play.innerHTML=icon(run?'Pause':'Play')+action
     paint(announce)
     change(reframe)
   }
