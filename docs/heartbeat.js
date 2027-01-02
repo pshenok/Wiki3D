@@ -219,7 +219,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     const label=[start,side.toLowerCase()+' heart',end.toLowerCase()].join(' to ')+'. Show the '+vessel+'.'
     return '<button class="beat-route" data-side="'+side+'" aria-pressed="false" aria-label="'+label+'"><span>'+start+'</span>'+arrow+'<strong>'+side+' heart</strong>'+arrow+'<span>'+end+'</span></button>'
   }
-  panel.innerHTML='<div class="beat-controls"><button class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button data-lesson-back aria-label="Previous heartbeat step">Back</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once"></button></div>'+
+  panel.innerHTML='<div class="beat-controls"><button data-lesson-play class="beat-play"></button><button class="beat-speed" aria-pressed="false" aria-label="Slow motion">Slow</button><button data-lesson-back aria-label="Previous heartbeat step">Back</button><button class="beat-step" data-lesson-step aria-label="Next heartbeat step">'+icon('Step')+'Step</button><button class="beat-once"></button></div>'+
     route('Body','Right','Lungs')+route('Lungs','Left','Body')+'<div class="beat-note" aria-live="off"></div>'+
     '<div class="beat-scrub" hidden><span aria-hidden="true"></span>'+
     beatSliderMarkup+'</div>'
