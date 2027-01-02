@@ -1,7 +1,7 @@
 import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
-import {bowelStudy,bowelOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
+import {digestiveStudy,digestiveOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
 import {wristScene} from '../docs/wrist.js'
 import {wrist} from '../docs/hinge.js'
 import {kneeScene,knee} from '../docs/knee-motion.js'
@@ -854,6 +854,22 @@ for(const key of ['liver','gallbladder']){
   const visible=bowelLandmark(folds,view,50,160,320,194,outside,'colon')
   assert.ok(visible[0]>0&&visible[0]<1)
 }
+for(const key of ['liver','gallbladder']){
+  const source=sceneParts('organs',key)
+  const layers=detailView(source,key,'inside',false).parts
+  const frame=bounds(key,layers)
+  for(const [value,changed] of [[0,true],[0,false],[46,true],[100,false],[23,false]]){
+    assert.equal(digestiveOpacity(layers,value),changed)
+    assert.deepEqual(layers[1].style.slice(2),[value/100,value===100?0:1])
+    assert.equal(layers[0].style[2],1)
+    assert.deepEqual(bounds(key,layers),frame)
+    for(const sex of [undefined,'female','male']){
+      const link='#'+key+studySuffix(key,'inside',sex)+'-'+value
+      assert.deepEqual(digestiveStudy(link,key),{sex,opacity:value})
+    }
+  }
+  assert.equal(digestiveStudy('#'+key+'@inside-101',key),undefined)
+}
 for(const key of ['small','colon']){
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
@@ -865,17 +881,17 @@ for(const key of ['small','colon']){
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
   // Only crossing zero needs a new in-body landmark.
   for(const [value,changed] of [[0,true],[61,true],[100,false],[28,false]]){
-    assert.equal(bowelOpacity(cut,value),changed)
-    assert.equal(bowelOpacity(cut,value),false)
+    assert.equal(digestiveOpacity(cut,value),changed)
+    assert.equal(digestiveOpacity(cut,value),false)
     assert.deepEqual(cut[1].style.slice(2),[value/100,value===100?0:1])
     assert.deepEqual(cut[0].style,pair[0].style)
     for(const sex of [undefined,'female','male']){
       const link='#'+key+studySuffix(key,'inside',sex)+'-'+value
-      assert.deepEqual(bowelStudy(link,key),{sex,opacity:value})
+      assert.deepEqual(digestiveStudy(link,key),{sex,opacity:value})
     }
   }
   for(const suffix of ['@inside-101','@inside--1','@inside-01','@together-12','@body-x-inside-41']){
-    assert.equal(bowelStudy('#'+key+suffix,key),undefined)
+    assert.equal(digestiveStudy('#'+key+suffix,key),undefined)
   }
   assert.ok([...pair,...cut].every(d=>d.surfaceKey==='intestines'))
   assert.ok(pair.every(d=>!d.cutaway))

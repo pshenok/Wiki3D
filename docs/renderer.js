@@ -366,7 +366,7 @@ export async function renderer(canvas,forceCPU=false) {
   }
   if(data.at(-1).preview)preview=true
   else load(true).then(()=>{preview=true}).catch(()=>{})
-  const hiddenColon=d=>d.key==='colon'&&d.cutaway&&d.style[2]===0
+  const hiddenLayer=d=>d.cutaway&&d.style[2]===0
   function restore(){
     surfaces.clear()
     for(const d of [...prostate,...femaleParts])d.referenceGeo.vao=null
@@ -375,8 +375,8 @@ export async function renderer(canvas,forceCPU=false) {
   }
   return {gpu,canvas,restore,draw(items,view,moving){
     // Keep both organs in the camera bounds and slider state, but skip
-    // subdivision, shading and rasterization of the fully hidden colon.
-    if(items[0]?.key==='small'&&items.some(hiddenColon))items=items.filter(d=>!hiddenColon(d))
+    // subdivision, shading and rasterization of the fully hidden layer.
+    if((items[0]?.key==='small'||items[0]?.key==='gallbladder')&&items.some(hiddenLayer))items=items.filter(d=>!hiddenLayer(d))
     if(gpu&&gl.isContextLost())return
     // Refine only the isolated female brain. Preserve the source folds
     // during rotation and reuse the same surfaces across opacity changes.

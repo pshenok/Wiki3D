@@ -405,9 +405,9 @@ export function structureContext(items,key,selection){
   return {parts,selected}
 }
 
-// Honor custom transparency only for the two intestinal cutaways.
-export function bowelStudy(hash,key){
-  const match=/^#(small|colon)@(body-(male|female)-)?inside-(100|[1-9]?\d)$/.exec(hash)
+// Honor custom transparency only for comparisons with an opacity slider.
+export function digestiveStudy(hash,key){
+  const match=/^#(small|colon|liver|gallbladder)@(body-(male|female)-)?inside-(100|[1-9]?\d)$/.exec(hash)
   if(match&&match[1]===key)return {sex:match[3],opacity:Number(match[4])}
 }
 
@@ -452,10 +452,10 @@ export function bowelLandmark(parts,view,scale,cx,w,h,anchor,target,controls=[])
   return anchor
 }
 
-export function bowelOpacity(parts,value){
+export function digestiveOpacity(parts,value){
   let visibilityChanged=false
   for(const part of parts){
-    if(part.key!=='colon'||!part.cutaway)continue
+    if(!part.cutaway||(part.key!=='colon'&&part.key!=='liver'))continue
     if((part.style[2]===0)!==(value===0))visibilityChanged=true
     part.style[2]=value/100
     part.style[3]=value===100?0:1

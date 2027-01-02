@@ -13,7 +13,7 @@ import { ui } from './locale.js'
 import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
-import {bowelStudy,bowelOpacity,bowelLandmark} from './anatomy-detail.js'
+import {digestiveStudy,digestiveOpacity,bowelLandmark} from './anatomy-detail.js'
 import {swallowScene,swallowMotion} from './swallow.js'
 import {jawScene,jawMotion,jawTurnWidth} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
@@ -434,10 +434,10 @@ function detailControls(){
  const spine=focus==='spine',heart=focus==='heart',skull=focus==='skull'
  article.querySelector('.bowel-opacity')?.remove()
  const digestive=digestivePairs.get(focus)
- const bowel=bowelStudy(location.hash,focus)
- if(bowel){
+ const study=digestiveStudy(location.hash,focus)
+ if(study){
    selection='inside'
-   if(bowel.sex){sex=bowel.sex;inBody=true}
+   if(study.sex){sex=study.sex;inBody=true}
  }
  const airway=focus==='trachea'||focus==='bronchi'
  const regions=vesselRegions[focus]
@@ -810,13 +810,14 @@ function detailControls(){
    note.className='detail-note'
    note.textContent=lungs?ui.heartNotch:digestive?'':heart?ui.coronaryNote:ui.vesselNote
    if(digestive)note.setAttribute('aria-live','polite')
-   if(digestive?.surface==='intestines'){
+   if(digestive?.surface==='intestines'||digestive?.surface==='biliary'){
      const panel=document.createElement('div')
      panel.className='bowel-opacity'
-     panel.innerHTML='<label>Colon opacity<input type="range" min="0" max="100"><span aria-hidden="true"></span></label><button aria-label="Reset colon opacity">Reset</button>'
+     const organ=digestive.outer==='colon'?'Colon':A.liver.name
+     panel.innerHTML='<label>'+organ+' opacity<input type="range" min="0" max="100"><span aria-hidden="true"></span></label><button aria-label="Reset '+organ.toLowerCase()+' opacity">Reset</button>'
      const slider=panel.querySelector('input')
      const initial=Math.round(digestive.opacity*100)
-     slider.value=bowel?.opacity??initial
+     slider.value=study?.opacity??initial
      // Hold the angle for layer comparisons. Keep single key steps sharp
      // and reserve the software preview for drags and held arrow keys.
      const holdAngle=()=>{if(autoplay)spin(false)}
@@ -825,7 +826,7 @@ function detailControls(){
      let previousInput=-Infinity
      const applyOpacity=()=>{
        holdAngle()
-       updateBowel(panel)
+       updateDigestiveLayer(panel)
        request()
      }
      slider.oninput=event=>{
@@ -874,26 +875,36 @@ function placeBowelAnchor(){
  })
  anchor=bowelLandmark(items,view,scale,cx,W,H,anchor,target,controls)
 }
-function updateBowel(panel){
+function updateDigestiveLayer(panel){
  panel.hidden=selection!=='inside'||!!demo?.active
  const slider=panel.querySelector('input')
  const value=slider.valueAsNumber
  const lead=article.querySelector('.lead')
- // Follow food replaces the comparison. Hide its instructions along
+ // A lesson replaces the comparison. Hide its instructions along
  // with the slider until the reader returns to the saved view.
  const note=article.querySelector('.detail-note')
  const compare=selection==='together'&&!demo?.active
  note.hidden=panel.hidden&&!compare
- const summary=!panel.hidden&&value===0?ui.intestineQuestion:
-   compare||!panel.hidden?ui.intestineComparison:A[focus].summary
- if(lead.textContent!==summary)lead.textContent=summary
+ const pair=digestivePairs.get(focus)
+ if(pair.surface==='intestines'){
+   const summary=!panel.hidden&&value===0?ui.intestineQuestion:
+     compare||!panel.hidden?ui.intestineComparison:A[focus].summary
+   if(lead.textContent!==summary)lead.textContent=summary
+ }
  if(panel.hidden)return
  slider.setAttribute('aria-valuetext',value===0?'0%, hidden':value===100?'100%, opaque':value+'%')
  panel.querySelector('span').textContent=value+'%'
- const visibilityChanged=bowelOpacity(items,value)
- bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
- // At zero the only highlighted loops belong to the small intestine.
- // Find a new surface point only when the colon disappears or returns.
+ const visibilityChanged=digestiveOpacity(items,value)
+ if(pair.surface==='biliary'){
+   const caption=value===0?ui.liverHidden:value===100?ui.liverOpaque:ui.biliaryNote
+   if(note.textContent!==caption)note.textContent=caption
+ }else bowelCaption(note,value===0?ui.intestineHidden:value===100?ui.intestineNote:ui.intestineInside)
+ // Move the pointer to the inner organ only when its cover disappears.
+ if(inBody&&focus==='liver'&&visibilityChanged){
+   const target=value===0?'gallbladder':'liver'
+   anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
+   locator.select(A[target].name)
+ }
  if(inBody&&focus==='colon'&&visibilityChanged){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
@@ -1248,8 +1259,8 @@ function sync(){
      items=demo.muscles?motionScene.items:motionScene.bones
    }
  }
- const bowelPanel=article.querySelector('.bowel-opacity')
- if(bowelPanel)updateBowel(bowelPanel)
+ const layerPanel=article.querySelector('.bowel-opacity')
+ if(layerPanel)updateDigestiveLayer(layerPanel)
  syncLessonKeys()
  size()
  if(spinePin){
