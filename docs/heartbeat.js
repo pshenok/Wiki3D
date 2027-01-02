@@ -14,17 +14,18 @@ export function beatPercent(phase){
   return phase<squeezed?Math.max(1,Math.min(stop-1,percent)):
     Math.max(stop+1,Math.min(99,percent))
 }
+function beatMotion(out){return out?'Squeezing':'Filling'}
 export function beatAction(phase){
   if(phase===0||phase===1)return 'Filled'
   if(phase===squeezed)return 'Squeezed'
-  return phase<squeezed?'Squeezing':'Filling'
+  return beatMotion(phase<squeezed)
 }
 // During slow playback describe the movement ahead, without flashing a
 // one-frame stop label. Pausing names the exact pose shown in the lungs.
 export function lungBeatCaption(phase,rate){
   if(phase===null||rate===1)return null
   const out=rate?phase%1<squeezed:beatFrame(phase).out
-  const action=rate?(out?'Squeezing':'Filling'):beatAction(phase)
+  const action=rate?beatMotion(out):beatAction(phase)
   if(action==='Squeezed')return {action,note:'The heart is smaller. Both ventricles just pushed blood out.'}
   if(action==='Filled')return {action,note:'The heart is larger. Both ventricles have filled with blood.'}
   return {action,note:flowNote('',out,false)}
@@ -34,9 +35,8 @@ export const beatSliderMarkup=
     '<input type="range" min="0" max="100" step="1" value="0" aria-label="One heartbeat" list="beatStops">'+
     '<datalist id="beatStops"><option value="0"></option><option value="'+beatPercent(squeezed)+'"></option><option value="100"></option></datalist>'
 
-export function syncBeatSlider(slider,phase){
+export function syncBeatSlider(slider,phase,action=beatAction(phase)){
   const percent=beatPercent(phase)
-  const action=beatAction(phase)
   const description=action+', '+percent+'% of one beat'
   if(slider.valueAsNumber!==percent)slider.valueAsNumber=percent
   if(slider.getAttribute('aria-valuetext')!==description)slider.setAttribute('aria-valuetext',description)
@@ -50,8 +50,10 @@ export function singleBeatStart(phase,rate){
 }
 export function updateSingleBeat(button,phase,rate){
   const resume=singleBeatStart(phase,rate)>0
-  button.textContent=resume?'Finish beat':'One beat'
-  button.ariaLabel=resume?'Finish beat in slow motion':'One beat in slow motion'
+  const action=resume?'Finish beat':'One beat'
+  if(button.textContent===action&&button.ariaLabel===action+' in slow motion')return
+  button.textContent=action
+  button.ariaLabel=action+' in slow motion'
   button.title=resume?'Continue from this position and stop when filled':'Watch one slow heartbeat and stop'
 }
 // The two filled endpoints show the same pose. Wrap past the duplicate
@@ -67,7 +69,13 @@ export function advanceBeat(phase,ms,slow,once,rate=1){
   const next=phase+Math.max(0,Math.min(160,ms))*rate/(slow?slowBeatMs:850)
   return once?Math.min(1,next):next%1
 }
-export function beatFrame(phase){
+export function beatFrame(phase,playing=false){
+  // A stop ends one movement and starts the next in the same pose.
+  // On resume, start the dot and caption on the outgoing movement.
+  if(playing){
+    if(phase===0||phase===1)return flowFrame(true,0)
+    if(phase===squeezed)return flowFrame(false,0)
+  }
   const out=phase>0&&phase<=squeezed
   const t=out?phase/squeezed:(phase===0?1:(phase-squeezed)/(1-squeezed))
   const travel=(1-Math.cos(Math.PI*t))/2
@@ -152,12 +160,15 @@ export function vesselZoomOrigin(side,project,rot,w,h){
 
 // When Step changes the example vessel, compensate for magnification
 // so zooming back out restores the original view of the heart.
-export function vesselStepPan(from,to,project,rot,zoom){
+export function vesselStepPan(from,to,project,rot,zoom,origin,offset=[0,0]){
   if(zoom<=1||from===to)return [0,0]
-  const a=vesselArrow(from,flowFrame(true,.5),true,project,rot)
+  // A first step after zooming the whole heart starts at its centre.
+  const a=from?vesselArrow(from,flowFrame(true,.5),true,project,rot)?.centre:origin
   const b=vesselArrow(to,flowFrame(true,.5),true,project,rot)
   if(!a||!b)return [0,0]
-  return a.centre.map((v,i)=>(v-b.centre[i])*(1-1/zoom))
+  // Playback can stop on a different vessel after the reader has panned.
+  // Remove the remaining offset at 1× when starting from the whole view.
+  return a.map((v,i)=>(v-b.centre[i])*(1-1/zoom)-(from?0:offset[i]/zoom))
 }
 
 // Keep the text still while the arrow travels. Leave room for the camera
@@ -167,8 +178,12 @@ export function vesselLabel(side,[x,y],[cx,cy],{w,h,scale,mobile,split,toolEdge=
   const ty=Math.max(right?78:56,cy)
   // Landscape phones put the zoom controls on the left. Route the
   // vein label above the model, clear of both the controls and Overview.
+  if(split&&w<250){
+    if(w<165||x<54||x>w-16||y<56||y>h-60)return null
+    return {tx:w-(right?12:60),ty:21,compact:true}
+  }
   if(split&&right){
-    if(w<218||x<54||x>w-112||y<50||y>h-60)return null
+    if(x<54||x>w-112||y<50||y>h-60)return null
     return {tx:w-12,ty:21,above:true}
   }
   const gutter=mobile?10:Math.max(72,toolEdge+6)
@@ -196,7 +211,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   marker.className='beat-arrow'
   marker.hidden=true
   marker.setAttribute('aria-hidden','true')
-  marker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19"/></svg>'
+  // A crisp rim keeps the white tip visible over bright vessel highlights.
+  const arrowPath='M3 12H21M14 5L21 12L14 19'
+  marker.innerHTML=`<svg viewBox="0 0 24 24"><path d="${arrowPath}" stroke="#07121f" stroke-width="5.5"/><path d="${arrowPath}"/></svg>`
   const label=document.createElementNS('http://www.w3.org/2000/svg','svg')
   label.classList.add('beat-label')
   label.setAttribute('aria-hidden','true')
@@ -235,6 +252,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   function markStudy(){studying=true}
   panel.addEventListener('click',markStudy)
   slider.addEventListener('input',markStudy)
+  let revealNote=false
   for(const route of routes)route.onclick=()=>{
     const out=beatFrame(phase).out
     const from=beatGuide(selected,out,studying&&!playing,false)
@@ -243,6 +261,7 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     if(selected)locate(to,from,true)
     else if(to&&to!==from)locate(to,from)
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.side===selected))
+    revealNote=!!selected
     redraw()
   }
   function describe(side,out,fast){
@@ -250,15 +269,25 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       ?'One beat complete. Both ventricles have filled again.'
       :flowNote(side,out,fast)
     if(note.textContent!==text)note.textContent=text
+    // Measure the new caption after it wraps. Reveal it only on a
+    // deliberate path selection, never on each phase of a beat.
+    if(revealNote){
+      revealNote=false
+      note.scrollIntoView({block:'nearest'})
+    }
   }
   function update(){
     previous=undefined
     updateSingleBeat(single,phase,playing?1:0)
     single.classList.toggle('active',once&&phase<1)
-    scrub.hidden=playing&&!slow
-    note.setAttribute('aria-live',playing&&slow?'off':'polite')
-    play.innerHTML=playing?icon('Pause')+'Pause':icon('Play')+(once&&phase===1?'Loop':'Play')
-    speed.setAttribute('aria-pressed',String(slow))
+    // Seeking moves the model on every input. Keep the buttons and
+    // live region stable until a playback state actually changes.
+    const hide=playing&&!slow,live=playing&&slow?'off':'polite'
+    if(scrub.hidden!==hide)scrub.hidden=hide
+    if(note.getAttribute('aria-live')!==live)note.setAttribute('aria-live',live)
+    const action=playing?'Pause':once&&phase===1?'Loop':'Play'
+    if(play.textContent!==action)play.innerHTML=icon(playing?'Pause':'Play')+action
+    if(speed.getAttribute('aria-pressed')!==String(slow))speed.setAttribute('aria-pressed',String(slow))
     redraw()
   }
   function start(paused,from=0){
@@ -272,15 +301,16 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   single.onclick=()=>start(false,singleBeatStart(phase,playing?1:0))
   play.onclick=()=>{
     if(phase===1)once=false
-    playing=!playing
+    if(playing)return seek(phase)
+    playing=true
     update()
   }
   speed.onclick=()=>{slow=!slow;update()}
   // Seeking pauses the current lesson. Only playing past its end
   // switches a single beat to a loop.
   function seek(next){
-    if(!selected&&studying&&!playing){
-      const from=beatGuide('',beatFrame(phase).out,true,false)
+    if(!selected){
+      const from=beatGuide('',beatFrame(phase).out,studying&&!playing,false)
       const to=beatGuide('',beatFrame(next).out,true,false)
       if(from!==to)locate(to,from)
     }
@@ -291,7 +321,12 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
   back.onclick=()=>seek(previousBeatStop(phase))
   step.onclick=()=>seek(nextBeatStop(phase))
   function pause(){
-    if(playing){playing=false;update()}
+    if(!playing)return
+    // Pointer down precedes the slider input. Align the current vessel
+    // before a drag can cross into the other half of the beat.
+    if(studying&&!panel.hidden)return seek(phase)
+    playing=false
+    update()
   }
   slider.onpointerdown=pause
   onSeekLimit(slider,slider.onpointerdown)
@@ -325,19 +360,19 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
     tick(time,running,project,rot,viewport){
       if(running&&previous!==undefined){
         phase=advanceBeat(phase,time-previous,slow,once)
-        if(once&&phase===1)pause()
+        // Finish on the same vessel as Step, even if playback started
+        // with the aorta filling the entire view.
+        if(once&&phase===1)seek(phase)
       }
       previous=running&&playing?time:undefined
-      const frame=beatFrame(phase)
+      const frame=beatFrame(phase,playing)
       const {out,travel,pulse}=frame
       if(!scrub.hidden){
-        const action=syncBeatSlider(slider,phase)
+        const action=syncBeatSlider(slider,phase,playing?beatMotion(out):beatAction(phase))
         if(scrub.firstElementChild.textContent!==action)scrub.firstElementChild.textContent=action
       }
       const fast=playing&&!slow
-      // Phase zero is also the last filled pose. Avoid flashing the vein
-      // on the initial frame when a slow contraction is about to start.
-      const side=beatGuide(selected,out,studying&&!(playing&&phase===0),fast)
+      const side=beatGuide(selected,out,studying,fast)
       const point=vesselArrow(side,frame,fast,project,rot)
       const tag=point&&vesselLabel(side,point.centre,project([.024,1.365,.03]),viewport)
       marker.hidden=!point||(!selected&&!tag)
@@ -351,7 +386,9 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
         artery.setAttribute('display',right?'none':'inline')
         const text=right?vein:artery
         text.setAttribute('transform',`translate(${tx} ${ty})`)
-        const path=tag.above
+        const path=tag.compact
+          ?`M${tx+(right?-38:20)} ${right?42:32}L${x} ${y-point.size*.5}`
+          :tag.above
           ?`M${tx-76} ${ty+4}L${Math.max(123,x+point.size)} 49L${x+point.size*.4} ${y-point.size*.4}`
           :`M${tx-sign*5} ${ty}L${x+sign*point.size*.5} ${y}`
         leader.setAttribute('d',path)
@@ -386,4 +423,24 @@ export function heartbeat(article,icon,quiet,redraw,viewer,locate){
       return pulse
     }
   }
+}
+
+// Allow for the arch and the wide back of the heart throughout a turn.
+// In landscape the zoom rail is on the left. In portrait only the upper
+// vessels can reach Overview, so keep the apex above Rotate.
+export function heartPhoneFrame(w,cy,scale,[sx,sy,sz],bottom,homeRight,homeBottom,rail){
+  const span=Math.max(sx,sz)+.008,height=sy+.008
+  let cx=w/2
+  if(rail){
+    if(w<=rail+12||bottom<=homeBottom+12)return {cx,cy,scale}
+    scale=Math.min(scale,(w-rail-12)/(span*1.06),(bottom-homeBottom-12)/height)
+    cx=Math.max(cx,rail+6+span*scale*.53)
+    cy=Math.max(cy,homeBottom+6+height*scale/2)
+  }else{
+    scale=Math.min(scale,(bottom-20)/height)
+    cy=Math.min(cy,bottom-7-scale*height/2)
+    const overlap=homeBottom+6-(cy-scale*height/2)
+    if(overlap>0)cx+=Math.max(0,Math.min(24,overlap*2,homeRight+6+span*scale/2-cx))
+  }
+  return {cx,cy,scale}
 }

@@ -208,8 +208,23 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .beat-label{position:absolute;inset:0;width:100%;height:100%;font-size:14px;font-weight:600}
 .beat-label text{paint-order:stroke;stroke:#07121f;stroke-width:3px;stroke-linejoin:round}
 .beat-label>*{filter:drop-shadow(0 1px 2px #07121f)}
-.beat-arrow{position:absolute;top:0;left:0;width:24px;height:24px;filter:drop-shadow(0 1px 2px #07121f)}
+.beat-arrow{position:absolute;top:0;left:0;width:24px;height:24px}
 .beat-arrow svg{display:block;fill:none;stroke:white;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* Let the artery view take its own row when the heart panel is narrow. */
+.anatomy-detail:has([data-detail="isolated"]){flex-wrap:wrap}
+/* Leave space beside Overview for the coronary artery label. */
+@media(max-width:477px) and (orientation:landscape){
+  .reading:has([data-detail="isolated"]) #home{font-size:12px;padding-inline:6px}
+  .reading:has([data-detail="isolated"]) #home .icon{display:none}
+}
+/* Fit two rows of playback controls above the selected path and its caption. */
+@container heart-article (max-width:224px) and (max-height:260px){
+  .heartbeat .beat-controls button,.heartbeat .beat-route{min-height:40px}
+}
+@container heart-article (max-width:176px){
+  .anatomy-detail button{font-size:13px}
+  .anatomy-detail [data-detail="trace"]{flex-grow:1.9}
+}
 .heartbeat{margin-top:16px;font-size:14px}
 .beat-controls{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .beat-controls button{min-height:44px;border-radius:12px;background:#193044;font-size:14px;gap:5px;padding:0 12px;flex:auto}
@@ -258,6 +273,49 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
   .beat-controls{margin-bottom:3px}
   .beat-controls button{padding-inline:8px}
   .beat-note{margin-top:2px;min-height:2.7em;line-height:1.35}
+}
+/* Keep the gold branch key visible with the coronary layer buttons. */
+@container heart-article (max-height:230px){
+  #article .eyebrow:has(~ .heartbeat[hidden]){display:none}
+  .heartbeat[hidden] + .anatomy-detail{margin-block:5px}
+  #article .heartbeat[hidden] + .anatomy-detail + .detail-note{font-size:15px;line-height:1.3;margin-top:0}
+}
+/* Keep the scrubber in the title row and clear of the sticky toolbar. */
+@media (orientation:portrait){
+  @container heart-article (max-height:395px){
+    #article .eyebrow:has(~ .heartbeat:not([hidden])){display:none}
+    #article h2[tabindex]:has(~ .heartbeat:not([hidden])){line-height:40px}
+    .beat-scrub{bottom:calc(100% + 2px)}
+    .beat-scrub input{outline-offset:0}
+  }
+  @container heart-article (max-height:225px){
+    #article .article-controls:has(~ .heartbeat:not([hidden])){padding-block:0}
+    .beat-scrub{bottom:calc(100% + 4px)}
+    .beat-scrub input{height:40px}
+    .beat-controls button{min-height:40px}
+    .beat-route{min-height:36px;outline-offset:-2px}
+    .beat-note{font-size:14px;line-height:1.25;min-height:2.5em}
+    .heartbeat:not([hidden]) + .anatomy-detail{margin-top:3px;padding:1px}
+  }
+}
+/* Keep both flow paths and the Step explanation above the fold. */
+@media (orientation:portrait){
+  @container heart-article (min-width:275px) and (max-height:200px){
+    .heartbeat:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:12px;margin-inline:-10px}
+    .beat-controls,.beat-note{grid-column:1/-1;margin-inline:10px}
+    .beat-controls{margin-bottom:1px}
+    .beat-note{margin-top:2px;font-size:14px;line-height:1.2;min-height:2.4em}
+    #article .latin:has(+ .heartbeat:not([hidden]) .beat-scrub:not([hidden])){display:none}
+    .beat-scrub{right:10px;width:calc(100% - 92px)}
+    .beat-route+.beat-route{position:relative}
+    .beat-route+.beat-route::before{content:"";position:absolute;left:-6px;height:75%;border-left:1px solid #476076}
+    .beat-route{font-size:12px;grid-template-columns:20px 1fr 1fr 20px;grid-template-rows:22px 10px;gap:0;align-content:center}
+    .beat-route span:first-child{grid-area:1/1/2/3;justify-self:start}
+    .beat-route strong{grid-area:1/2/2/4;justify-self:center;padding:2px}
+    .beat-route span:last-child{grid-area:1/3/2/5;justify-self:end}
+    .beat-route i:first-of-type{grid-area:2/2;margin-right:5px}
+    .beat-route i:last-of-type{grid-area:2/3;margin-left:5px}
+  }
 }
 /* Leave enough space for the flow arrows and both circuit names when
    the article shares a landscape phone screen with the model. */
@@ -355,9 +413,12 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .egg-guide text{paint-order:stroke;stroke:#07121f;stroke-width:3px;stroke-linejoin:round}
 .egg-trail{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 1px #07121f)}
 .blood-route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.blood-route .chamber text{font:700 13px Arial,sans-serif;fill:#ffe0a0;paint-order:stroke;stroke:#091830;stroke-width:3px}
 .carbon-exchange text{font:700 14px Arial,sans-serif;fill:#94f7ee;paint-order:stroke;stroke:#091830;stroke-width:3px}
 .blood-cell{position:absolute;top:0;left:0;pointer-events:none;width:17px;height:17px;border:2px solid white;border-radius:50%;background:radial-gradient(#62102d,#b72b4d 64%,#690822);box-shadow:0 0 0 2px #091830}
-.blood-cell span{position:absolute;inset:50% auto auto 50%;margin:-10px 0 0 -10px;width:20px;height:20px;text-align:center;font:700 13px/20px Arial,sans-serif;color:white;text-shadow:0 0 2px #420515,0 1px 2px #420515}
+.blood-cell span{position:absolute;inset:50% auto auto 50%;margin:-10px 0 0 -10px;width:20px;height:20px;text-align:center;font:700 13px/20px Arial,sans-serif;color:white;text-shadow:-1px 0 #091830,1px 0 #091830,0 -1px #091830,0 1px #091830}
+.blood-cell span:not([hidden]){display:flex;justify-content:center;align-items:center;margin-top:-11px}
+.blood-cell sub{position:relative;top:3px;font-size:9px}
 .blood-cell:has(span:not([hidden])){width:24px;height:24px}
 .blood-cell.oxygenated{background:radial-gradient(#e62a22,#ff8266 62%,#f33424)}
 .egg-marker svg{position:absolute;inset:0;width:100%;height:100%}
@@ -715,6 +776,58 @@ dialog::backdrop{background:#020710b8;backdrop-filter:blur(8px)}
   .anatomy-motion>div:first-child button:is(:first-child,:last-child) .icon{display:none}
   .anatomy-motion>div:last-child button[aria-pressed]{flex:1;white-space:normal;padding-inline:1px}
   .anatomy-motion>div:last-child button:first-child{flex:1.6}
+}
+/* Leave the cell and its oxygen label visible as they cross the shoulder. */
+@media(max-width:375px) and (orientation:portrait),
+      (max-width:860px) and (max-height:440px) and (orientation:landscape){
+  .reading:has(.blood-cell) #home .icon{display:none}
+  .reading:has(.blood-cell) #home{left:6px;padding-inline:8px}
+}
+/* Keep the pacing controls still as the blood cell changes chambers.
+   Let longer captions grow when the reader enlarges the text. */
+#article .anatomy-motion[data-motion=circulation] p{min-height:3lh}
+#article:has([data-motion=circulation]){container-name:motion-article circulation-article}
+/* On the shortest screens share the sticky toolbar with the Aorta
+   heading so all four pacing controls fit below the explanation. */
+@container circulation-article ((max-height:225px) and (min-width:230px)) or ((199px <= width < 230px) and (max-height:260px)){
+  #article .eyebrow,#article .latin{display:none}
+  #article .cat{width:40px}
+  #article .cat .icon{display:block}
+  #article .cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #article h2[tabindex]{display:block;position:sticky;top:0;z-index:3;width:fit-content;margin:-40px 0 0 38px;line-height:40px}
+  .anatomy-motion input{height:32px}
+}
+/* Keep the pause options and exit within reach on short portrait phones. */
+@container circulation-article (min-width:260px) and (max-height:178px){
+  .anatomy-motion{margin-block:0}
+  .anatomy-motion button{min-height:clamp(36px,50cqh - 39px,44px)}
+  .anatomy-motion input{height:28px}
+  #article .anatomy-motion p{font-size:13px;line-height:1.24}
+}
+/* On a split phone screen keep the step count beside the heading
+   so the cell and its explanation can be read together. */
+@media(orientation:landscape) and (max-width:360px) and (max-height:340px){
+  #article:has([data-motion=circulation]){padding-inline:7px}
+  #article:has([data-motion=circulation]) .article-controls{margin-inline:-7px;gap:0}
+  #article:has([data-motion=circulation]) .cat{padding-inline:6px}
+}
+@container circulation-article (width < 199px) and (max-height:280px){
+  #article .eyebrow,#article .latin{display:none}
+  #article h2[tabindex]{display:block;margin:0 42px 0 0;font-size:20px}
+  #article .anatomy-motion[data-motion=circulation] p{min-height:5lh}
+  .anatomy-motion{position:relative}
+  .anatomy-motion>div:first-child span{position:absolute;right:0;bottom:100%;line-height:24px}
+  .anatomy-motion input{height:32px}
+}
+@container circulation-article (width < 160px) and (max-height:280px){
+  #article .anatomy-motion[data-motion=circulation] p{min-height:6lh}
+  .anatomy-motion>div:first-child:has([data-lesson-back]:not([hidden])) button:first-child{font-size:0;gap:0}
+  .anatomy-motion>div:first-child:has([data-lesson-back]:not([hidden])) button:first-child .icon{display:block}
+}
+/* The lung caption wraps to four lines in narrow landscape panels. */
+@container circulation-article (199px <= width < 230px) and (max-height:260px){
+  #article h2[tabindex]{margin-left:32px;font-size:18px}
+  #article .anatomy-motion[data-motion=circulation] p{min-height:4lh}
 }
 /* Keep the joint close-up clear of the controls in narrow viewers. */
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){

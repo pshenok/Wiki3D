@@ -81,15 +81,19 @@ export function stepTarget(steps,progress,direction){
 // can read the caption while the corresponding movement is still visible.
 export function advanceMotion(steps,progress,ms,stop=1,speed=1){
   ms*=speed
-  let index=stepIndex(steps,progress)
   while(ms>0&&progress<stop){
-    const end=steps[index+1]?.from??1
-    const rate=Math.min(1/6000,(end-steps[index].from)/3000)
+    const index=stepIndex(steps,progress)
+    const {from,at,approachMs}=steps[index]
+    const next=steps[index+1]?.from??1
+    // Slow a short movement into a reading stop. Resume normal timing
+    // beyond it, even when a single frame crosses the stop.
+    const approaching=approachMs&&progress<at
+    const end=approaching?at:next
+    const rate=Math.min(1/6000,(next-from)/3000,approaching?(at-from)/approachMs:Infinity)
     const remaining=(end-progress)/rate
     if(ms<remaining)return Math.min(stop,progress+ms*rate)
     progress=Math.min(stop,end)
     ms-=remaining
-    index++
   }
   return progress
 }

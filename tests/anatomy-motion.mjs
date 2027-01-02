@@ -1,4 +1,4 @@
-import {circulation,bloodPoint,oxygenated,oxygenOffset,carbonExchange,flowArrows} from '../docs/circulation.js'
+import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodRoute,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import {onSeekLimit} from '../docs/lesson-slider.js'
 import assert from 'node:assert/strict'
@@ -613,8 +613,8 @@ assert.deepEqual(flowArrows([[0,0],[100,0]],[74,0]),[])
 assert.deepEqual(flowArrows([[0,0],[20,0]],[0,0]),[])
 assert.deepEqual(flowArrows([[0,0],[37,0],[24,0]],[0,0]),[])
 // The hand stays above Guides even when the arm tilts toward the viewer.
-for(const [w,h,bar] of [[320,267,211],[390,350,294],[296,272,232]]){
-  const scale=circulation.scale(w,h,true),cy=h*.437
+for(const [w,h,bar] of [[320,234,178],[320,267,211],[390,350,294],[296,272,232]]){
+  const scale=circulation.scale(w,h,true,bar),cy=h*.437
   const hand=bloodPoint(1)
   for(const yaw of [0,1.3,Math.PI/2,Math.PI,-1.3])for(const pitch of [-.7,0,.33,.66,1]){
     const rot=transform(yaw,pitch)
@@ -623,32 +623,144 @@ for(const [w,h,bar] of [[320,267,211],[390,350,294],[296,272,232]]){
       const center=target(hand)
       const [,y]=project(hand,{rot,center},scale*zoom,w/2,cy)
       assert.ok(y<=bar-18+1e-6)
-      if(zoom===1)assert.deepEqual(center,target(bloodPoint(.4)))
+      if(zoom===1){
+        assert.deepEqual(center,target(bloodPoint(.4)))
+        // Both labels must fit at once when turning the upright body.
+        if(!pitch)assert.ok(project(bloodPoint(.4),{rot,center},scale,w/2,cy)[1]>=54-1e-6)
+      }
     }
   }
 }
+// In compact landscape, the zoom stack is on the left of the route.
+for(const w of [220,250,296]){
+  const scale=circulation.scale(w,272,true,232,45)
+  for(const yaw of [0,-.2,-.5,Math.PI]){
+    const rot=transform(yaw,.6)
+    const [x]=project(bloodPoint(1),{rot,center:circulation.mid},scale,w/2,119)
+    assert.ok(x>=45+18)
+  }
+}
+assert.equal(circulation.scale(296,272,true,232,45),circulation.scale(296,272,true,232))
 // The same cell leaves and returns to the hand. Oxygen changes at
 // the lung and tissue stops, independently of the direction of seeking.
 assert.deepEqual([.37,.38,.39,.40,.55,.98,.99,1].map(t=>oxygenOffset(t)===null?null:Math.round(oxygenOffset(t))),
   [null,36,18,0,0,0,18,36])
+// The oxygen trail points into the cell at the lung and away at the hand.
+assert.deepEqual(oxygenArrow(.4),[36,15])
+assert.deepEqual(oxygenArrow(1).map(Math.round),[15,24])
+for(let i=0;i<=1000;i++){
+  const t=i/1000,arrow=oxygenArrow(t)
+  if(!arrow)continue
+  const [from,tip]=arrow
+  assert.equal(tip<from,carbonExchange(t).outward)
+  assert.ok(Math.abs(tip-from)>=6&&Math.min(from,tip)>=15)
+  assert.ok(Math.abs(tip-oxygenOffset(t))>=12-1e-8)
+}
 // CO₂ moves out of blood at the lung and into blood at the hand.
 // Rewinding either stop must restore the same phase.
-for(const [start,end,outward] of [[.38,.44,true],[.98,1,false]]){
+for(const [start,end,outward] of [[.38,.40,true],[.98,1,false]]){
   const mid=(start+end)/2
   const paused=carbonExchange(mid)
   assert.equal(paused.outward,outward)
   assert.ok(Math.abs(paused.phase-.5)<1e-10)
   assert.equal(carbonExchange(start).phase,0)
   assert.equal(carbonExchange(end).phase,1)
+  for(let tick=0;tick<=20;tick++){
+    const t=start+(end-start)*tick/20
+    const phase=carbonExchange(t).phase
+    assert.ok(Math.abs(oxygenOffset(t)-36*(outward?1-phase:phase))<1e-8)
+  }
   assert.deepEqual(carbonExchange(mid),paused)
   assert.deepEqual(bloodPoint(start),bloodPoint(end))
 }
+{
+  const landscape={w:250,h:272}
+  const rail={left:6,right:45,top:84,bottom:198}
+  const overlays=[{left:6,right:115,top:6,bottom:43},{left:15,right:235,top:232,bottom:268}]
+  for(const point of [[60,24],[125,249],[40,130]])
+    assert.equal(cellVisible(point,landscape,rail,overlays),false)
+  for(const point of [[130,24],[125,225],[240,249]])
+    assert.equal(cellVisible(point,landscape,rail,overlays),true)
+  for(const point of [[-8,192],[40,192],[251,120],[150,-1],[150,273]])
+    assert.equal(cellVisible(point,landscape,rail),false)
+  for(const point of [[64,192],[40,205],[145,72]])
+    assert.equal(cellVisible(point,landscape,rail),true)
+  // At 360px wide, a lung panned beside Overview needs a rightward
+  // oxygen path. Beside Guides there is only clearance above the cell.
+  const narrow={w:187,h:272}
+  const buttons=[overlays[0],{left:39,right:148,top:231,bottom:267}]
+  assert.deepEqual(oxygenDirection([131,25],narrow,rail,buttons),[1,0])
+  assert.deepEqual(oxygenDirection([23,249],narrow,rail,buttons),[0,-1])
+  assert.deepEqual(oxygenDirection([161,249],narrow,rail,buttons),[0,-1])
+  assert.deepEqual(oxygenDirection([131,62],narrow,rail,buttons),[-1,0])
+  for(const point of [[16,202],[26,212]]){
+    const bounds={...narrow,controlTop:231}
+    assert.deepEqual(oxygenDirection(point,bounds,rail,buttons),[0,1])
+    assert.deepEqual(carbonLabelOffset(point,bounds,rail,buttons),[56,6])
+  }
+  assert.deepEqual(oxygenDirection([35,212],narrow,rail,buttons),[1,0])
+  const layout={w:390,mobile:true,overview:{right:121,bottom:48}}
+  const dock={left:341,right:380,top:12,bottom:126}
+  assert.deepEqual(oxygenDirection([306,34],layout,dock),[-1,0])
+  assert.deepEqual(oxygenDirection([306,148],layout,dock),[1,0])
+  assert.deepEqual(oxygenDirection([220,34],layout,dock),[1,0])
+  const short={...layout,w:320,h:175,controlTop:119}
+  const guides=[{left:103,right:217,top:119,bottom:163}]
+  for(const x of [57,65,78,95]){
+    const point=[x,147]
+    const [dx,dy]=carbonLabelOffset(point,short,dock,guides)
+    assert.ok(x+dx>=21&&dx<=-30&&dy<=-35)
+    assert.deepEqual(oxygenDirection(point,short,dock,guides),[-1,0])
+  }
+  assert.deepEqual(carbonLabelOffset([78,101],short,dock,guides),[46,-35])
+  const zoom={left:271,right:311,top:12,bottom:126}
+  for(const x of [223,233,247,258]){
+    const [dx,dy]=carbonLabelOffset([x,147],short,zoom,guides)
+    assert.ok(x+dx>=guides[0].right&&x+dx+21<=zoom.left)
+    assert.ok(147+dy+14<guides[0].top)
+    assert.deepEqual(oxygenDirection([x,147],short,zoom,guides),[1,0])
+  }
+  const taller={...short,h:234,controlTop:178}
+  const lowerBar=[{...guides[0],top:178,bottom:222}]
+  assert.deepEqual(carbonLabelOffset([223,206],taller,zoom,lowerBar),[46,-35])
+  const phone={...layout,h:361}
+  const bars=[{left:12,right:120,top:12,bottom:48},{left:138,right:252,top:305,bottom:349}]
+  for(const y of [0,3,11,350,358,361]){
+    const x=y<12?199:66
+    const [dx,dy]=oxygenDirection([x,y],phone,dock,bars)
+    assert.equal(dx,0)
+    assert.ok(y+dy*36>=12&&y+dy*36<=phone.h-12)
+  }
+  assert.deepEqual(oxygenDirection([66,3],phone,dock,bars),[1,0])
+  assert.deepEqual(oxygenDirection([199,358],phone,dock,bars),[1,0])
+  const desktop={w:804,h:724},tools={left:40,right:90,top:254,bottom:469}
+  const [dx,dy]=oxygenDirection([5,276],desktop,tools)
+  assert.ok(5+36*dx>=11&&5+36*dx<tools.left-11)
+  assert.equal(dy,1)
+  assert.deepEqual(oxygenDirection([90,276],desktop,tools),[1,0])
+  assert.deepEqual(oxygenDirection([120,276],desktop,tools),[1,0])
+  for(const x of [5,20,35]){
+    const [cx,cy]=carbonLabelOffset([x,320],desktop,tools)
+    assert.equal(x+cx,tools.left/2)
+    assert.equal(cy,-52)
+  }
+  assert.deepEqual(carbonLabelOffset([55,488],desktop,tools),[46,35])
+  assert.deepEqual(carbonLabelOffset([360,145],{...layout,h:360},dock),[-46,35])
+  assert.deepEqual(carbonLabelOffset([18,217],{...landscape,controlTop:231},rail),[46,-35])
+  assert.deepEqual(carbonLabelOffset([5,180],desktop,tools),[46,-35])
+  assert.deepEqual(carbonLabelOffset([45,66],layout),[46,35])
+  assert.deepEqual(carbonLabelOffset([45,100],layout),[46,-35])
+  assert.deepEqual(carbonLabelOffset([180,66],layout),[46,-35])
+  assert.deepEqual(carbonLabelOffset([320,66],layout),[-46,-35])
+}
 for(const t of [0,.2,.379,.441,.55,.7,.979])assert.equal(carbonExchange(t),null)
 assert.deepEqual(bloodPoint(0),bloodPoint(1))
+assert.equal(circulation.scale(390,362,true),.98*362)
+assert.equal(circulation.scale(860,740,false),1.16*740)
 {
   const links=lessonLinks([{...circulation,articles:['aorta']},{...digestion,articles:['small','colon']}])
   assert.equal(links.size,6)
-  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:3,arteries:5,esophagus:2,stomach:3})){
+  for(const [article,step] of Object.entries({veins:1,heart:2,lungs:4,arteries:7,esophagus:2,stomach:3})){
     const food=['esophagus','stomach'].includes(article)
     const motion=food?digestion:circulation
     const link=links.get(article)
@@ -658,10 +770,313 @@ assert.deepEqual(bloodPoint(0),bloodPoint(1))
     assert.equal(position.percent/100,motion.steps[step-1].at)
   }
 }
-assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,true,true,true,false])
+assert.deepEqual(circulation.steps.map(s=>oxygenated(s.at)),[false,false,false,true,true,true,true,false])
+const chambers=circulation.steps.filter(s=>s.chamber)
+assert.deepEqual(chambers.map(s=>[s.at,s.chamber]),[
+  [.20,'Right atrium'],[.24,'Right ventricle'],[.55,'Left atrium'],[.60,'Left ventricle']
+])
+// Both atria contract first, then both ventricles on each pass.
+// Check forward and reverse seeks in both front and mirrored views.
+for(const [start,end,exit] of [[.20,.24,.27],[.55,.60,.62]]){
+  for(const column of [0,1]){
+    const x=column?8:-8
+    for(const f of [0,.25,.5,.75,1,.5,0]){
+      const cell=chamberCell(start+(end-start)*f,column+(f>.5?2:0))
+      assert.equal(cell.x,x)
+      const expected=f===.5?.5:f<.5?0:1
+      assert.ok(Math.abs(cell.lower-expected)<1e-9)
+      assert.ok(Math.abs(cell.y-(-8+16*f*f*(3-2*f)))<1e-9)
+      assert.equal(cell.opacity,1)
+      assert.equal(cell.opening,f===0||f===1?0:1)
+    }
+    // Project the dot center onto a moving leaflet. The other leaflet
+    // mirrors this one. Include both strokes, even between slider ticks.
+    let lastY=-Infinity
+    for(let i=0;i<=200;i++){
+      const {y,radius,opening}=chamberCell(start+(end-start)*i/200,column)
+      const {gap,drop}=valveTip(opening)
+      const u=Math.max(0,Math.min(1,(4*(4-gap)+y*drop)/16))
+      const distance=Math.hypot(4+u*(gap-4),y-u*drop)
+      assert.ok(y>lastY&&radius>=2.39)
+      assert.ok(distance>radius+.5+1) // white cell rim and dark leaflet outline
+      lastY=y
+    }
+    // The atrium narrows before the cell reaches the valve. Check the
+    // curved roof and inner wall throughout that squeeze, in both views.
+    for(let i=0;i<=100;i++){
+      const t=start+(end-start)*i/200
+      const {x,y,radius}=chamberCell(t,column)
+      const height=chamberPulse(t)[0],width=1-.55*(1-height)
+      const clearance=radius+.5+.75*width
+      assert.ok(Math.abs(x)-2*width>clearance)
+      for(let j=0;j<=50;j++){
+        const u=j/50,v=1-u
+        const px=(15*v*v+34*u*v+2*u*u)*width
+        const py=-(2*v*v+36*u*v+13*u*u)*height
+        assert.ok(Math.hypot(px-Math.abs(x),py-y)>clearance)
+      }
+    }
+    // Follow the chamber wall through the squeeze. Include both the
+    // white rim of the dot and the outline of the curved outer wall.
+    for(let i=0;i<=50;i++){
+      const t=end+(exit-end)*i/50
+      const {x,y,radius}=chamberCell(t,column+2)
+      const height=chamberPulse(t)[1],width=1-.55*(1-height)
+      assert.equal(Math.sign(x),column?1:-1)
+      assert.ok(y-radius-.5*height>2*height)
+      for(let j=0;j<=50;j++){
+        const u=j/50,v=1-u
+        const px=(15*v*v+29*u*v+2*u*u)*width
+        const py=(2*v*v+29*u*v+15*u*u)*height
+        assert.ok(Math.hypot(px-Math.abs(x),py-y)>radius+.5*height+.75*width)
+      }
+    }
+    assert.ok(Math.abs(chamberCell((end+exit)/2,column+2).opacity-.5)<1e-9)
+    assert.equal(chamberCell(exit,column+2).opacity,0)
+  }
+}
+for(const t of [.53,.54,.55,.54,.53]){
+  assert.ok(Math.abs(chamberCell(t,1).opacity-(t-.53)/.02)<1e-9)
+}
+let previousGap=-1
+for(let i=0;i<=20;i++){
+  const {gap,drop}=valveTip(i/20)
+  assert.ok(gap>previousGap&&drop>=0&&drop<=4)
+  assert.ok(Math.abs(Math.hypot(4-gap,drop)-4)<1e-9)
+  previousGap=gap
+}
+assert.ok(Math.abs(previousGap-4)<1e-9)
+for(const t of [0,.2,.24,.32,.4,.55,.6,.64,1])assert.deepEqual(chamberPulse(t),[1,1])
+for(const t of [.22,.575])assert.deepEqual(chamberPulse(t),[.65,1])
+for(const t of [.28,.62,.28])assert.deepEqual(chamberPulse(t),[1,.65])
+// Keep the source palette intact while zooming, rewinding or hiding Guides.
+{
+  const items=[{key:'lungs'},{name:'arteries_thorax'},{name:'veins_thorax'},{group:'skin'},
+    {key:'heart'},{name:'coronary_arteries'},{name:'aorta'}]
+  const original=Object.freeze([1,'ed9a91',.43,2])
+  for(const d of items)d.style=original
+  const focus=chamberFocus(items)
+  for(const {at} of chambers){
+    assert.equal(focus(at,true,1),false)
+    assert.equal(focus(at,true,2),true)
+    const partial=items.map(d=>d.style[2])
+    assert.equal(focus(at,true,5),true)
+    assert.equal(focus(at,true,5),false)
+    for(const [i,d] of items.entries()){
+      if(i>=4)assert.equal(d.style,original)
+      else{
+        assert.ok(0<d.style[2]&&d.style[2]<partial[i]&&partial[i]<original[2])
+        assert.deepEqual([d.style[0],d.style[1],d.style[3]],[1,'ed9a91',2])
+      }
+    }
+    for(const args of [[.4,true,5],[.7,true,5],[at,false,5],[at,true,1]]){
+      focus(at,true,5)
+      assert.equal(focus(...args),true)
+      assert.ok(items.every(d=>d.style===original))
+    }
+  }
+}
+for(const [w,h,mobile,compactLandscape] of [[320,267,true,false],[295,272,true,true],[800,730,false,false]]){
+  for(const yaw of [0,Math.PI]){
+    const rot=transform(yaw,0),layout={w,h,mobile,compactLandscape,rot}
+    const xy=t=>project(bloodPoint(t),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
+    for(const step of chambers){
+      const other=chambers.find(s=>s.at===step.partner)
+      assert.equal(other.partner,step.at)
+      const position=s=>chamberLabel(s,xy(s.at),layout,xy(s.at),xy(s.partner))
+      assert.deepEqual(position(step),position(other))
+      const key=s=>chamberKey(s,position(s),layout,xy(s.at))
+      assert.equal(key(step).x,key(other).x)
+      assert.equal(key(step).y,key(other).y)
+    }
+    for(const step of circulation.steps){
+      const point=project(bloodPoint(step.at),{rot,center:circulation.mid},circulation.scale(w,h,mobile),w/2,h/2)
+      const label=chamberLabel(step,point,layout)
+      if(!step.chamber){assert.equal(label,null);continue}
+      const icon=chamberKey(step,label,layout,point)
+      assert.equal(icon.active,(yaw===0?[0,2,1,3]:[1,3,0,2])[chambers.indexOf(step)])
+      const dock={top:icon.y-20,bottom:icon.y+20,left:icon.x-20,right:icon.x+20}
+      assert.notEqual(chamberKey(step,label,{...layout,dock},point)?.y,icon.y)
+      const radius=18*icon.scale
+      assert.equal(radius,36)
+      assert.ok(icon.y+radius<=h&&icon.x>=radius&&icon.x<=w-radius)
+      assert.ok(Math.abs(Math.abs(icon.y-label.ty)-18-radius)<1e-9)
+      assert.equal(chamberKey(step,label,{...layout,controlTop:60,overview:{bottom:42}},point),null)
+      const {side,tx,ty}=label
+      assert.ok((tx-point[0])*side>=23)
+      assert.ok(tx+61*side>=0&&tx+61*side<=w)
+      assert.ok(ty>=70&&ty<h-60)
+      assert.equal(chamberLabel(step,[-1,0],layout),null)
+    }
+  }
+}
+// At the outer edges shrink the key before the valve tips get clipped.
+for(const side of [-1,1]){
+  const layout={w:390,h:360,rot:transform(0,0)}
+  for(const [inset,radius] of [[39,36],[38,28],[30,24],[26,18]]){
+    const x=side===1?layout.w-inset:inset
+    const label={tx:x-side*26,ty:100,side}
+    const key=chamberKey(chambers[0],label,layout,[195,100])
+    assert.equal(key.scale*18,radius)
+  }
+}
+// A 360px landscape split leaves only 187px for the entire route.
+for(const yaw of [0,Math.PI]){
+  const rot=transform(yaw,0)
+  const layout={w:187,h:272,rot,mobile:true,compactLandscape:true,controlTop:231,overview:{bottom:43}}
+  const xy=t=>project(bloodPoint(t),{rot,center:circulation.mid},112,93.5,136)
+  for(const step of chambers){
+    const point=xy(step.at),partner=xy(step.partner)
+    const label=chamberLabel(step,point,layout,point,partner)
+    assert.ok(label&&(label.ty>=point[1]+34||label.tx>=point[0]+23)&&label.tx+61<=177)
+    assert.deepEqual(label,chamberLabel(step,partner,layout,partner,point))
+    const key=chamberKey(step,label,layout,point)
+    assert.ok(key&&key.y+18*key.scale<=layout.controlTop)
+  }
+}
+// On a 360 × 320 phone the camera follows the cell at five zoom clicks.
+// Keep the diagram in place as the cell crosses either valve.
+{
+  const layout={w:187,h:272,rot:transform(0,0),mobile:true,compactLandscape:true,controlTop:231,overview:{bottom:43}}
+  const scale=circulation.scale(187,272,true,231,45),zoom=1.27**5
+  for(const [start,end] of [[20,25],[55,61]]){
+    let position
+    for(let i=start;i<=end;i++){
+      const t=i/100,step=circulation.steps.findLast(s=>s.from<=t)
+      const center=circulation.target(bloodPoint(t),zoom,layout.rot,(231-272*.437-18)/scale)
+      const xy=time=>project(bloodPoint(time),{rot:layout.rot,center},scale*zoom,93.5,272*.437)
+      const label=chamberLabel(step,xy(step.at),layout,xy(t),xy(step.partner))
+      assert.ok(label&&label.ty-xy(t)[1]>=34)
+      const key=chamberKey(step,label,layout,xy(t))
+      assert.ok(key&&key.y+key.scale*18<=231)
+      position??=[key.x,key.y,key.scale]
+      assert.deepEqual([key.x,key.y,key.scale],position)
+    }
+  }
+}
+// At 320 × 480 keep the chamber key visible between Overview and Guides
+// while following the cell at maximum zoom.
+{
+  const layout={w:320,h:194,mobile:true,rot:transform(0,0),overview:{bottom:48},controlTop:138}
+  for(const step of chambers){
+    for(const y of [75,81,88,100]){
+      const point=[160,y]
+      const label=chamberLabel(step,point,layout)
+      const key=chamberKey(step,label,layout,point)
+      assert.equal(key.scale,24/18)
+      assert.ok(key.y+24<=layout.controlTop&&key.y-24>=layout.overview.bottom+4)
+      assert.ok(key.y-label.ty>=42)
+      const short={...layout,controlTop:126}
+      const tight=chamberKey(step,chamberLabel(step,point,short),short,point)
+      assert.equal(tight.scale,1)
+      assert.ok(tight.y+18<=short.controlTop)
+    }
+  }
+}
+// When a short phone gains height, a smaller key may fit above Guides.
+// Keep the larger diagram beside the bar for the entire valve crossing.
+for(const yaw of [0,Math.PI])for(const h of [175,184,194]){
+  const bar={left:102.9375,right:217.0625},dock={left:271,right:311,top:12,bottom:126}
+  const layout={w:320,h,mobile:true,rot:transform(yaw,0),controlTop:h-56,overview:{bottom:48},bar,dock}
+  for(const pair of [chambers.slice(0,2),chambers.slice(2)]){
+    let previous
+    for(const step of pair){
+      const point=[160,54]
+      const label=chamberLabel(step,point,layout)
+      const key=chamberKey(step,label,layout,point)
+      const radius=18*key.scale
+      // The side without the zoom rail has room for the full-size key.
+      assert.equal(radius,label.side<0?36:24)
+      assert.ok(key.y+radius<=layout.controlTop||key.x+radius<bar.left||key.x-radius>bar.right)
+      assert.ok(key.x+radius<dock.left&&key.y+radius<layout.h)
+      assert.ok(key.y-radius>=label.ty+18)
+      previous??=[key.x,key.y]
+      assert.deepEqual([key.x,key.y],previous)
+      const blocked=chamberKey(step,label,{...layout,bar:{left:0,right:320}},point)
+      if(h===175)assert.equal(blocked,null)
+      else assert.ok(blocked.y+18*blocked.scale<=layout.controlTop)
+    }
+  }
+}
+// At 765 × 580 the right ventricle passes behind Guides on the way
+// to the lung. Its caption must clear both the bar and the zoom buttons.
+{
+  const layout={w:396,h:518,rot:transform(0,0),controlTop:443,toolEdge:68,overview:{bottom:74}}
+  const step=circulation.steps.find(s=>s.chamber==='Right ventricle')
+  for(const anchor of [[70,490],[145,420],[200,25]]){
+    const {tx,ty,side}=chamberLabel(step,anchor,layout,[201,222])
+    assert.ok(ty+20<layout.controlTop&&ty-18>layout.overview.bottom)
+    assert.ok(Math.min(tx,tx+61*side)>layout.toolEdge)
+  }
+}
+// Follow the departing cell at maximum zoom from tilted views.
+for(const pitch of [-.99,0,.99])for(const yaw of [0,1.2,2.4,3.6,4.8]){
+  const rot=transform(yaw,pitch)
+  const layout={w:320,h:267,mobile:true,compactLandscape:false,rot}
+  for(const percent of [22,24,29,32,35,37,53,57,60,63]){
+    const t=percent/100,step=circulation.steps.findLast(s=>s.from<=t)
+    const center=circulation.target(bloodPoint(t),6)
+    const xy=at=>project(bloodPoint(at),{rot,center},6*circulation.scale(320,267,true),160,133.5)
+    const cell=xy(t),anchor=xy(step.at),label=chamberLabel(step,anchor,layout,cell,xy(step.partner))
+    if(anchor[1]>layout.h){
+      assert.equal(label,null)
+      continue
+    }
+    assert.ok(label)
+    const along=(cell[0]-label.tx)*label.side
+    assert.ok(along < -17||along>78||Math.abs(cell[1]-label.ty)>=33.99)
+  }
+}
 assert.ok(bloodPoint(.2)[0]<0&&bloodPoint(.55)[0]>0)
 assert.deepEqual(bloodPoint(.38),bloodPoint(.44))
+for(const t of [.4,.41,.44])assert.deepEqual(carbonExchange(t),{outward:true,phase:1})
+// Allow time to see oxygen enter before the cell brightens at the lung.
+for(const speed of [1,.5]){
+  const advance=(start,ms,stop=1)=>advanceMotion(circulation.steps,start,ms/speed,stop,speed)
+  // Keep the cell moving at the same pace across the caption change
+  // until it reaches the ventricle. The following leg can then speed up.
+  for(const [entry,change,arrival,ms] of [[.20,.23,.24,1000],[.55,.58,.60,1200]]){
+    const half=(arrival-change)/2
+    assert.ok(Math.abs(advance(change-half,ms)-(change+half))<1e-10)
+    assert.ok(Math.abs(advance(entry,ms*(arrival-entry)/(arrival-change))-arrival)<1e-10)
+    assert.equal(advance(change,ms+100,arrival),arrival)
+    assert.ok(Math.abs(advance(change,ms+100)-advance(arrival,100))<1e-10)
+  }
+  const halfway=advance(.38,750)
+  assert.ok(Math.abs(oxygenOffset(halfway)-18)<1e-8)
+  assert.equal(oxygenated(halfway),false)
+  assert.equal(advance(.38,1600,.4),.4)
+  assert.ok(Math.abs(advance(.38,1600)-advance(.4,100))<1e-10)
+  assert.ok(Math.abs(advance(halfway,850)-advance(.38,1600))<1e-10)
+}
+// The white trail resets at every change of vessel. Its interior
+// points should reuse the projected bends, even after seeking backward.
+for(const [from,to] of [[0,.2],[.2,.4],[.4,.55],[.55,.7],[.7,1]]){
+  for(let j=99;j>=0;j--){
+    const t=from+(to-from)*j/100
+    let calls=0
+    const {leg,point,tail}=bloodRoute(t,p=>{calls++;return p.slice()})
+    assert.equal(calls,leg.length+2)
+    assert.deepEqual(leg[0],bloodPoint(from))
+    assert.deepEqual(leg.at(-1),bloodPoint(to))
+    assert.deepEqual(tail[0],bloodPoint(Math.max(from,t-.055)))
+    assert.deepEqual(point,bloodPoint(t))
+    assert.equal(tail.at(-1),point)
+    assert.ok(tail.slice(1,-1).every(p=>leg.includes(p)))
+  }
+}
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
+// The camera should not snap at the shoulder or pulmonary bends. Keep
+// each key reading stop fixed even as the connecting segments turn.
+for(const t of [.14,.16,.18,.29,.33,.49,.65,.74,.78]){
+  const p=bloodPoint(t),a=bloodPoint(t-.0001),b=bloodPoint(t+.0001)
+  const dot=p.reduce((n,v,k)=>n+(v-a[k])*(b[k]-v),0)
+  assert.ok(dot/(distance(a,p)*distance(b,p))>Math.cos(Math.PI/12),String(t))
+}
+for(const [t,p] of [[.20,[-.018,1.32,.024]],[.24,[.005,1.285,.053]],
+  [.55,[.035,1.321,.005]],[.60,[.047,1.275,.046]],[.70,[.004,1.391,.014]]]){
+  assert.ok(distance(bloodPoint(t),p)<1e-12)
+}
 for(let i=1;i<=1000;i++){
   const p=bloodPoint(i/1000)
   assert.ok(distance(p,bloodPoint((i-1)/1000))<.005)
@@ -675,7 +1090,9 @@ for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,
     assert.equal(stepIndex(steps,motionPercent(t)/100),stepIndex(steps,t))
   }
   const visible=steps.map(()=>0)
-  for(let frame=0;frame<200&&progress<1;frame++){
+  // The two ventricular approaches add 800 ms and 200 ms respectively.
+  const frames=Math.max(200,steps.length*32)+(steps===circulation.steps?10:0)
+  for(let frame=0;frame<frames&&progress<1;frame++){
     visible[stepIndex(steps,progress)]+=100
     const next=advanceMotion(steps,progress,100)
     const half=advanceMotion(steps,progress,100,1,.5)

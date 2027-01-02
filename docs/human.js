@@ -6,7 +6,7 @@ import {urinaryFlow} from './urinary-flow.js'
 import {sharedUrinaryBody,urinaryBodySuffix,urineZoomStep} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
-import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
+import {heartbeat as heartControls,vesselInView,heartPhoneFrame} from './heartbeat.js'
 import { ui } from './locale.js'
 import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport} from './anatomy-detail.js'
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
@@ -25,7 +25,8 @@ import { A } from './sections.js'
 import {femaleBladder,frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
-const locator=createLocator(space)
+// Keep the ring off neighboring coronary branches at phone scale.
+const locator=createLocator(space,()=>focus==='heart'&&selection?clamp(scale*.007,5,9):9)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={
@@ -104,6 +105,9 @@ muscles.onclick=()=>{
  lastDraw=''
  request()
 }
+function sizeGuide(){
+ motionScene?.guide?.resize?.(space.getBoundingClientRect(),$('.tools').getBoundingClientRect(),{controlTop,toolEdge})
+}
 guides.onclick=()=>{
  if(!motionScene)return
  const show=!motionScene.guide
@@ -111,6 +115,7 @@ guides.onclick=()=>{
  motionScene.guide=show?demo.motion.guide($('#viewer')):null
  setPressed(guides,show)
  demo.showGuides(show)
+ sizeGuide()
  request()
 }
 const demoPreference=matchMedia('(prefers-reduced-motion: reduce)')
@@ -295,8 +300,8 @@ let beatRate=quiet?0:1,pausedByUser=false,resumeRate=1,singleBeatPending=false
 function showBeatCaption(speed,phase){
  const slider=speed.querySelector('input')
  slider.hidden=beatRate===1
- if(!slider.hidden)syncBeatSlider(slider,phase??0)
  const caption=lungBeatCaption(phase,beatRate)
+ if(!slider.hidden)syncBeatSlider(slider,phase??0,caption?.action)
  const label=speed.querySelector('span')
  const action=caption?.action??ui.heartbeat
  if(label.textContent===action)return
@@ -466,6 +471,22 @@ function detailControls(){
    options=[['',ui.wholeSkull],['jaws',ui.jaws],['teeth',ui.teeth]]
  }else if(heart){
    group.ariaLabel=ui.heartView
+   // Compare coronary layers without changing the viewing angle.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('button')
+     if(!button)return
+     let target
+     if(e.key==='ArrowLeft')target=button.previousElementSibling??group.lastElementChild
+     else if(e.key==='ArrowRight')target=button.nextElementSibling??group.firstElementChild
+     else if(e.key==='Home')target=group.firstElementChild
+     else if(e.key==='End')target=group.lastElementChild
+     else return
+     e.preventDefault()
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
    options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
  }else if(spine){
    group.ariaLabel=ui.spineRegion
@@ -568,6 +589,7 @@ function detailControls(){
      // A reader who rotated the organ can keep inspecting that same side.
      const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
        cam.pitch===(selection?digestive.pitch:0)
+     const beatPanelChanges=heart&&!!value!==!!selection
      selection=value
      inBody=false
      // Fit the new extent without losing the viewing angle.
@@ -577,6 +599,12 @@ function detailControls(){
        if(preset)cam.pitch=selection?digestive.pitch:0
      }else if(!keepPose)reset()
      sync()
+     // The beat controls appear above the selected layer. Keep the
+     // focused row in view and restore the title when the controls fold.
+     if(beatPanelChanges){
+       const bottom=group.getBoundingClientRect().bottom-article.getBoundingClientRect().bottom
+       article.scrollTop=Math.max(0,article.scrollTop+bottom+6)
+     }
    }
    group.append(button)
  }
@@ -955,6 +983,12 @@ function sync(){
    if(copy)copy.dataset.study='@'+sex+(selection?'-'+selection:'')
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
+ if(focus==='heart'){
+   const lead=article.querySelector('.lead')
+   const summary=ui.coronarySummary[selection]??A.heart.summary
+   lead.setAttribute('aria-live','polite')
+   if(lead.textContent!==summary)lead.textContent=summary
+ }
  motionScene?.guide?.remove()
  motionScene?.marker?.remove()
  motionScene=null
@@ -995,6 +1029,7 @@ function sync(){
    }
    const {mid,size}=bounds(focus,target)
    const vessels=Object.hasOwn(vesselRegions,focus)
+   if(copy&&(vessels||focus==='heart'))copy.dataset.study=studySuffix(focus,selection,sex)
    // Keep the head marker clear of the caption on short screens.
    if(vessels&&selection==='head')frame.mid[1]+=.25
    // Point to the lower jaw itself or the front row of teeth.
@@ -1163,7 +1198,41 @@ function size(){
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
  }
- if(demo?.active)baseScale=demo.motion.scale(W,H,mobile.matches)
+ // Use one frame for the heart wall and both coronary views.
+ if(focus==='heart'&&!inBody&&mobile.matches&&controlTop>20){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const rail=splitHeart.matches?$('.tools').getBoundingClientRect().right-area.left:0
+   const fit=heartPhoneFrame(W,cy,baseScale,frame.size,controlTop,
+     home.right-area.left,home.bottom-area.top,rail)
+   cx=fit.cx
+   cy=fit.cy
+   baseScale=fit.scale
+   plotWidth=Math.ceil(2*cx)
+ }
+ // On narrow split screens Overview covers the arch. In portrait
+ // the arch fits beside Overview but the lower end can slip behind Rotate.
+ if(focus==='aorta'&&!inBody&&!demo?.active&&mobile.matches){
+   const area=space.getBoundingClientRect(),home=$('#home').getBoundingClientRect()
+   const top=home.right-area.left+baseScale*frame.size[0]/2>cx?home.bottom-area.top+6:6
+   const bottom=$('#bar').getBoundingClientRect().top-area.top-6
+   if(bottom>top){
+     const height=frame.size[1]+.008
+     baseScale=Math.min(baseScale,(bottom-top)/height)
+     cy=clamp(cy,top+height*baseScale/2,bottom-height*baseScale/2)
+   }
+ }
+ // Keep a 27 cm window between the toolbars at 1× on short phones.
+ // Use the same framing for the heart wall and coronary branches.
+ if(inBody&&focus==='heart'&&mobile.matches){
+   const clear=$('#bar').getBoundingClientRect().top-$('#home').getBoundingClientRect().bottom
+   if(clear>0)baseScale=Math.min(baseScale,clear/.27)
+ }
+ if(demo?.active){
+   const leftTools=compactLandscape.matches
+     ?$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left:0
+   sizeGuide()
+   baseScale=demo.motion.scale(W,H,mobile.matches,controlTop,leftTools)
+ }
  if(!seam.hidden){
    const origin=space.getBoundingClientRect().left
    const left=mobile.matches?0:$('#modes').getBoundingClientRect().right-origin
@@ -1291,7 +1360,7 @@ function draw(t){
  if(motionScene){
    const running=!document.hidden&&!pop.open
    const progress=demo.tick(t,running)
-   if(motionScene.updateFocus?.(progress,demo.guided))lastDraw=''
+   if(motionScene.updateFocus?.(progress,demo.guided,cam.zoom))lastDraw=''
    // Rotating a paused model changes the projection, not the vertices.
    if(progress!==motionScene.progress){
      const previousPoint=motionScene.point
@@ -1503,9 +1572,12 @@ function spin(on){
  request()
 }
 function zoomAtMarker(factor){
- if(Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
-   const vessel=!inBody&&items.find(d=>d.surfaceKey==='veins')
-   const target=inBody&&selection?anchor:vessel&&bounds(focus,[vessel]).mid
+ const coronary=inBody&&focus==='heart'&&selection
+ if(coronary||Object.hasOwn(vesselRegions,focus)||inBody&&(focus==='spine'||focus==='skull'||focus==='brain')){
+   // The ring marks a single branch. Magnify the whole network around
+   // its midpoint so the lower branches stay above the controls.
+   const vessel=coronary?items.find(d=>d.name==='coronary_arteries'):!inBody&&items.find(d=>d.surfaceKey==='veins')
+   const target=vessel?bounds(focus,[vessel]).mid:inBody&&selection&&anchor
    if(target){
      camera()
      const point=project(target,view,scale,cx,H/2)
@@ -1808,15 +1880,19 @@ function vesselViewport(){
 }
 function locateVessel(side,from,pinned=false){
  camera()
- if(from){
-   const [dx,dy]=heart.stepPan(from,side,p=>project(p,view,scale,cx,H/2),view.rot,cam.zoom)
+ if(from||!pinned){
+   const screen=p=>project(p,view,scale,cx,H/2)
+   if(!from&&vesselInView(side,screen,view.rot,vesselViewport()))return
+   const [dx,dy]=heart.stepPan(from,side,screen,view.rot,cam.zoom,[cx,cy],[cam.dx,cam.dy])
    cam.dx+=dx
    cam.dy+=dy
    limit()
    // Stepping preserves the chosen angle. A pinned route also needs
    // room for its label, so check the view again after the pan.
-   if(!pinned)return
+   // A single beat can finish inside the draw loop. Apply the pan
+   // before projecting the final arrow and rendering that frame.
    camera()
+   if(!pinned)return
  }
  if(!vesselInView(side,p=>project(p,view,scale,cx,H/2),view.rot,vesselViewport()))reset()
  else if(autoplay)spin(false)

@@ -25,6 +25,8 @@ function project(item, view, w, h, dst, depthOnly=false) {
   const lobeFill=type===3&&!item.cutaway&&opacity>=.9&&item.name?.startsWith('lobe')
     ? .12-.075*red : 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
+  const myocardium=type===7&&kind===1&&opacity===1&&!item.cutaway&&
+    (item.style[1]===item.styles?.heart?.[1]||item.style[1]===item.styles?.organs?.[1])
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
   // Match the WebGL ivory mix once per skull layer. Keep the original
   // colors for hover highlights and explicitly painted landmarks.
@@ -93,6 +95,23 @@ function project(item, view, w, h, dst, depthOnly=false) {
       g=g*(.68*light+.28*rim)+shine
       b=b*(.87*light+.28*rim)+shine
       a*=(.075+.33*rim+.13*sat(L)+.11*face)*(.55+.45*ao)
+    } else if (myocardium) {
+      // Match the heart shader's wrapped light. Preserve the gold
+      // coronary branches by keeping the underlying reds below clipping.
+      const wrap=sat((L+.36)/1.36),lower=sat(.912*nx-.355*ny+.203*nz)
+      const bounce=sat(.75-L),shadow=.21+.79*ao*(1.08-.08*ao)
+      const shine=.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam
+      const edge=side*side
+      r*=.88*(1.04*wrap+.21+.16*lower+.128*bounce)
+      g*=.76*(.954*wrap+.24+.21*lower+.029*bounce)
+      b*=.83*(.87*wrap+.31+.27*lower+.017*bounce)
+      r=r*(.48+.52*shadow)+(shine+.29*edge+.09*rim)*shadow
+      g=g*(.125+.875*shadow)+(.92*shine+.42*edge+.13*rim)*shadow
+      b=b*(.095+.905*shadow)+(.83*shine+.56*edge+.16*rim)*shadow
+      if(r>.81){
+        const excess=r-.81
+        r=.81+.19*excess/(.19+excess)
+      }
     } else if (kind===3) {
       const d=.76+.24*step(-.08,.09,depth)
       const light=.46+.66*sat(L*.57+.45), shine=.13*spec*spec+.31*peak*peak*peak

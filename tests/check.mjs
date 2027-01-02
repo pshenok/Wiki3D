@@ -1272,6 +1272,21 @@ assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
 assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
 for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
   '#feet@body-male-right-extra','#hands@body-male-both'])assert.equal(sharedBody(hash,'feet'),undefined)
+for(const sex of ['male','female']){
+  for(const [key,modes] of [['heart',['trace','isolated']],['arteries',Object.keys(vesselRegions.arteries)],['veins',Object.keys(vesselRegions.veins)]]){
+    for(const selection of modes){
+      const slug=selection==='isolated'?'coronary':selection
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+slug)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-beat',key),undefined)
+    }
+  }
+}
+assert.equal(sharedBody('#heart@body-male-isolated','heart'),undefined)
+assert.equal(sharedBody('#veins@body-female-head','veins'),undefined)
+assert.equal(sharedBody('#arteries@body-female-coronary','arteries'),undefined)
 assert.equal(sharedBody('#heart@body-male-left','heart'),undefined)
 assert.equal(sharedBody('#ovaries@body-male-right','ovaries'),undefined)
 assert.equal(pairedArticles.get('patella'),'l')
@@ -1362,21 +1377,35 @@ for(const [key,initial] of pairedArticles){
   assert.equal(trace.parts.length,original.length)
   assert.ok(trace.parts.slice(1).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5&&d.style[3]>0))
   assert.deepEqual(original.map(d=>d.style),styles)
-  const body=sceneParts('organs','heart',true)
-  assert.equal(detailView(body,'heart','trace',true).parts,body)
-  const before=body.map(d=>d.style.slice())
-  assert.equal(structureContext(body,'heart',''),null)
-  for(const mode of ['trace','isolated']){
-    const {parts,selected}=structureContext(body,'heart',mode)
-    assert.equal(selected[0],parts[0])
-    assert.equal(parts[0].name,'coronary_arteries')
-    assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
-    assert.deepEqual(parts[0].style,isolated.parts[0].style)
-    assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
-      mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
-    assert.deepEqual(parts.filter(d=>!d.cutaway&&d!==selected[0]),
-      body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries'))
-    assert.deepEqual(body.map(d=>d.style),before)
+  for(const sex of ['male','female']){
+    const body=sceneParts('organs','heart',true,sex)
+    assert.equal(detailView(body,'heart','trace',true).parts,body)
+    const before=body.map(d=>d.style.slice())
+    assert.equal(structureContext(body,'heart',''),null)
+    for(const mode of ['trace','isolated']){
+      const {parts,selected}=structureContext(body,'heart',mode)
+      assert.equal(selected[0],parts[0])
+      assert.equal(parts[0].name,'coronary_arteries')
+      if(sex==='male')assert.deepEqual(bounds('heart',selected),bounds('heart',isolated.parts))
+      const sourceArtery=body.find(d=>d.name==='coronary_arteries')
+      assert.equal(selected[0].vertices,sourceArtery.vertices)
+      assert.equal(selected[0].indices,sourceArtery.indices)
+      assert.deepEqual(parts[0].style,isolated.parts[0].style)
+      assert.deepEqual(parts.filter(d=>d.key==='heart').map(d=>d.style),
+        mode==='trace'?[trace.parts.find(d=>d.key==='heart').style]:[])
+      const background=body.filter(d=>d.key!=='heart'&&d.name!=='coronary_arteries')
+      const shown=parts.filter(d=>!d.cutaway&&d!==selected[0])
+      assert.equal(shown.length,background.length)
+      shown.forEach((d,i)=>{
+        const source=background[i]
+        if(d.group==='skeleton'||d.group==='skin')return assert.equal(d,source)
+        assert.deepEqual({...d,style:source.style},source)
+        assert.deepEqual(d.style.slice(0,2),source.style.slice(0,2))
+        assert.equal(d.style[3],source.style[3])
+        assert.ok(d.style[2]>0&&d.style[2]<=source.style[2]*(d.key==='lungs'?.25:.5))
+      })
+      assert.deepEqual(body.map(d=>d.style),before)
+    }
   }
   assert.equal(detailView(original,'heart','',false).parts,original)
 }
@@ -1412,6 +1441,9 @@ const {singleBeatStart,updateSingleBeat,syncBeatSlider,advanceBeat,beatAction,lu
     updateSingleBeat(single,phase,rate)
     assert.equal(single.textContent,action)
     assert.equal(single.ariaLabel,action+' in slow motion')
+    // A drag between two interior positions leaves the action unchanged.
+    const stable=Object.freeze({...single})
+    updateSingleBeat(stable,action==='Finish beat'?.61:0,rate)
   }
   for(const rate of [1,.25,'once'])assert.equal(singleBeatStart(.58,rate),0)
   for(const endpoint of [0,1,null])assert.equal(singleBeatStart(endpoint,0),0)
@@ -1498,6 +1530,10 @@ for(const phase of [0,.2,squeezed,.7,1]){
     assert.equal(action,lungBeatCaption(phase,0).action)
     assert.equal(slider.valueAsNumber,percent)
     assert.equal(slider.text,action+', '+percent+'% of one beat')
+    // Resuming at a stop changes the action before the percentage moves.
+    const moving=lungBeatCaption(phase,.25).action
+    syncBeatSlider(slider,phase,moving)
+    assert.equal(slider.text,moving+', '+percent+'% of one beat')
     assert.equal(clock(5000,0),phase)
   }
 }
@@ -1506,6 +1542,13 @@ assert.deepEqual([0,.22,.39,.4,.41,.87,1].map(nextBeatStop),[.4,.4,.4,1,1,1,.4])
 for(let percent=0;percent<=100;percent++){
   const phase=percent/100
   assert.notEqual(beatFrame(phase).pulse,beatFrame(nextBeatStop(phase)).pulse)
+}
+for(const stop of [0,squeezed,1]){
+  const still=beatFrame(stop),resumed=beatFrame(stop,true)
+  assert.equal(resumed.pulse,still.pulse)
+  assert.equal(resumed.travel,0)
+  assert.equal(resumed.out,!still.out)
+  assert.equal(resumed.out,beatFrame(advanceBeat(stop,16,true,false)).out)
 }
 const fullBeat=beatFrame(0),emptyBeat=beatFrame(squeezed)
 assert.equal(fullBeat.out,false)
@@ -1524,6 +1567,20 @@ for(const [start,end] of [[0,squeezed],[squeezed,1]]){
 }
 const front=[1,0,0,0,1,0,0,0,1]
 const face=([x,y])=>[x*1000,-y*1000]
+// The upper vessels sweep past Overview as the heart turns. The apex
+// must stay above the controls in both phone orientations.
+{
+  const {heartPhoneFrame}=await import('../docs/heartbeat.js')
+  const size=[.152,.16,.12]
+  for(const [w,h] of [[167,272],[250,272],[250,362]]){
+    const {cx,cy,scale}=heartPhoneFrame(w,h*.437,Math.min(w*.68/.16,h*.59/.168),size,h-56,114,43,45)
+    assert.ok(cx-.53*.16*scale>=51-1e-6&&cx+.53*.16*scale<=w-6+1e-6)
+    assert.ok(cy-.084*scale>=49-1e-6&&cy+.084*scale<h-56)
+  }
+  const {cx,cy,scale}=heartPhoneFrame(320,76,620,size,119,121,48,0)
+  assert.ok(cx-.08*scale>=127-1e-6&&cy+.084*scale<=112+1e-6)
+  assert.equal(heartPhoneFrame(390,175,1200,size,345,121,48,0).cx,195)
+}
 // Labels stay still as the flow arrow moves, clear of the camera buttons.
 const beatPhone={w:320,h:267,mobile:true,scale:1000}
 // At high magnification the vena cava caption used to sit behind Zoom.
@@ -1542,6 +1599,16 @@ for(const [side,x] of [['Right',119],['Left',146]]){
   assert.equal(vesselLabel(side,[x,210],[160,210],beatPhone),null)
 }
 assert.equal(vesselLabel('Right',[86,70],vesselAnchor,beatPhone),null)
+for(const w of [167,187,217,218,249]){
+  const view={...beatPhone,w,split:true}
+  for(const side of ['Right','Left']){
+    const tag=vesselLabel(side,[76,92],vesselAnchor,view)
+    assert.ok(tag.compact&&tag.ty<30)
+    assert.ok(side==='Right'?tag.tx-72>72:tag.tx>72&&tag.tx+50<w)
+    assert.equal(vesselLabel(side,[42,92],vesselAnchor,view),null)
+    assert.equal(vesselLabel(side,[76,40],vesselAnchor,view),null)
+  }
+}
 for(const w of [250,295,333,395]){
   const split={...beatPhone,w,split:true}
   const anchor=[w/2,70]
@@ -1563,6 +1630,20 @@ for(const side of ['Right','Left']){
   assert.deepEqual(vesselZoomOrigin(side,face,front,320,267),[])
   assert.deepEqual(vesselZoomOrigin(side,centered,[...front.slice(0,8),-1],320,267),[])
   const zoomed=p=>centered(p).map((x,i)=>origin[i]+5*(x-origin[i]))
+  // Zoom before the first Step. Its pan should match zooming directly
+  // around the first highlighted vessel, on either side of the heart.
+  const pivot=[160,130]
+  const whole=p=>centered(p).map((v,i)=>pivot[i]+5*(v-pivot[i]))
+  const firstPan=vesselStepPan('',side,whole,front,5,pivot)
+  const first=p=>whole(p).map((v,i)=>v+firstPan[i])
+  const firstOrigin=vesselZoomOrigin(side,first,front,320,267)
+  assert.equal(firstOrigin.length,2)
+  origin.forEach((v,i)=>assert.ok(Math.abs(firstOrigin[i]-v)<1e-8))
+  // A pause during playback may find the previous vessel far off screen.
+  const offset=[164,230]
+  const panned=p=>whole(p).map((v,i)=>v+offset[i])
+  const pausePan=vesselStepPan('',side,panned,front,5,pivot,offset)
+  pausePan.forEach((v,i)=>assert.ok(Math.abs(v+offset[i]-firstPan[i])<1e-8))
   for(const phase of [0,.2,.4,.7,1]){
     const [x,y]=vesselArrow(side,beatFrame(phase),false,zoomed,front).centre
     assert.ok(x>0&&x<320&&y>0&&y<267)
@@ -2449,6 +2530,24 @@ console.log('Subject and progress filters OK')
   assert.equal(frame[27],82)
   engine.draw([artery,{...shell,cutaway:false}],view)
   assert.equal(frame[27],82)
+  // Keep detail in the brightest part of the heart through a beat.
+  // The blue trace overlay must bypass the warm muscle material.
+  const wall=heartParts.find(d=>d.name==='heart')
+  for(const pulse of [0,-.025,-.057]){
+    const vertices=lobe.vertices.map((v,i)=>[-.436,.515,.737][i%7-3]??v)
+    const patch={key:wall.key,styles:wall.styles,pulse,vertices,indices:lobe.indices}
+    for(const style of [wall.styles.organs,wall.styles.heart]){
+      engine.draw([{...patch,style}],{...view,beating:!!pulse})
+      assert.equal(frame[31],255)
+      assert.ok(frame[28]>210&&frame[28]<250)
+      assert.ok(frame[28]>frame[29]+40)
+    }
+    const overlay={...patch,style:[1,'719bb8',.32,1],cutaway:true}
+    engine.draw([overlay],view)
+    const muted=frame.slice()
+    engine.draw([{...overlay,styles:undefined}],view)
+    assert.deepEqual(frame,muted)
+  }
   engine.draw([],view)
   assert.ok(frame.every(v=>v===0))
 }

@@ -120,6 +120,9 @@ const studyViews={
 }
 for(const [key,regions] of Object.entries(vesselRegions))studyViews[key]=namedViews(...Object.keys(regions))
 for(const key of eggPathOrgans)studyViews[key]=namedViews('together')
+// Coronary views and regional vessel studies use the same names in
+// close-ups and body views, including the public name for isolated arteries.
+const vascularStudy=key=>key==='heart'||Object.hasOwn(vesselRegions,key)
 const bowel={inner:'small',outer:'colon',surface:'intestines',colors:['ffba75','59cdd0'],opacity:.28}
 // Look up at the underside so the solid liver does not hide the gallbladder.
 const biliary={pitch:-.88,inner:'gallbladder',outer:'liver',surface:'biliary',colors:['68e3a4','ab3734'],opacity:.23}
@@ -159,6 +162,10 @@ export function sharedBody(hash,key){
   if(!pairedArticles.has(key)){
     if(comparing(key,word)||headLandmark(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
+    if(vascularStudy(key)){
+      const selection=Object.keys(studyViews[key]).find(id=>studyViews[key][id]===word)
+      if(selection)return {sex,selection}
+    }
     if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
     return
   }
@@ -168,6 +175,7 @@ export function sharedBody(hash,key){
 export function studySuffix(key,selection,body){
   if(body&&airwayStudy(key,selection))return '@body-'+body+'-'+selection
   if(body){
+    if(vascularStudy(key)&&Object.hasOwn(studyViews[key],selection))return '@body-'+body+'-'+studyViews[key][selection]
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
     if(comparing(key,selection)||headLandmark(key,selection))return prefix+'-'+selection
@@ -333,7 +341,15 @@ export function structureContext(items,key,selection){
   const selected=[{...artery,style:artery.styles.heart??[1,'f27c5f',1,0]}]
   const heart=items.filter(d=>d.key==='heart')
   const {parts}=detailView([...selected,...heart],key,selection,false)
-  parts.push(...items.filter(d=>d!==artery&&d.key!=='heart'))
+  // Keep ribs and skin as landmarks. Fade nearby soft tissue behind
+  // the gold branches, especially where lung surfaces and lobes overlap.
+  for(const d of items){
+    if(d===artery||d.key==='heart')continue
+    if(d.group==='skeleton'||d.group==='skin'){parts.push(d);continue}
+    const style=d.style.slice()
+    style[2]*=d.key==='lungs'?.25:.4
+    parts.push({...d,style})
+  }
   return {parts,selected}
 }
 
