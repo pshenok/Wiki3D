@@ -85,7 +85,7 @@ void main(){
    a*= (.075+.33*rim+.13*sat(L)+face*.11)*(.55+.45*occ);
  }else{
    bool bone=tissue==1;
-   bool capsule=tissue==8||tissue==9;
+   bool capsule=tissue==8||tissue==9||tissue==14;
    bool muscle=tissue==2;
    bool vessel=tissue==5||tissue==6;
    bool stomach=tissue==10;
@@ -159,6 +159,13 @@ void main(){
    if(tissue==9){
      float softbox=sat(dot(coat,normalize(vec3(-.41,.22,.885))));
      sheen+=.18*pow(softbox,20.)+.29*pow(softbox,112.);
+   }
+   // Broad, cool light across the splenic capsule keeps the inward
+   // folds distinct from the smooth outer face as the model turns.
+   if(tissue==14){
+     diffuse*=vec3(.89,.94,1.53);
+     float band=sat(dot(coat,normalize(vec3(.35,.15,.925))));
+     sheen+=.13*pow(band,16.)+.22*pow(band,80.);
    }
    vec3 reflected=vec3(1.,.92,.83)*gloss*sheen*(1.+(capsule?.18:.68)*pores);
    vec3 edge=vec3(.29,.42,.56)*side*side+vec3(.09,.13,.16)*rim;
