@@ -357,8 +357,7 @@ function searchTerm(raw){
   const title=phrase.replace(/^(how|why) do /,'$1 ')
   if(journeyTitles.has(title))return title
   const question=phrase.match(/^how (?:does|do) (.+) work$/)||phrase.match(/^(?:what is|what are|whats) (.+)$/)
-  if(!question)return phrase
-  const subject=question[1].replace(/^(?:a|an|the) /,'')
+  const subject=question?question[1].replace(/^(?:a|an|the) /,''):phrase
   const part=subject.replace(/^(?:my|our|your) /,'')
   if(part!==subject){
     // “My eyes” refers to the human eye even when an animal has an exact “Eyes” label.
@@ -379,6 +378,16 @@ function singularTopic(query){
   if(/(ch|sh|ss|x|o)es$/.test(query))return query.slice(0,-2)
   return query.slice(0,-1)
 }
+// Human articles often name a pair or a group. Match a single member
+// without stemming Latin endings such as pancreas or humerus.
+const singlePart=new Map([
+  ['arteries','artery'],['ovaries','ovary'],['bronchi','bronchus'],
+  ['lungs','lung'],['kidneys','kidney'],['ribs','rib'],['veins','vein']
+])
+function humanPart(row,query,singular){
+  return ui.lang==='en'&&row.a&&row.k==='human'&&
+    (row.name===query||row.name===singular||singlePart.get(row.name)===query)
+}
 let index
 function getIndex(){
   if(index)return index
@@ -395,6 +404,7 @@ function getIndex(){
 export function matches(raw,scope='',kind=''){
   const query=searchTerm(raw)
   const singular=singularTopic(query)
+  const personal=ui.lang==='en'&&/\b(?:my|our|your) /.test(fold(raw))
   const words=query.split(/\s+/).filter(Boolean)
   const buckets=new Map()
   for(const row of getIndex()){
@@ -403,7 +413,12 @@ export function matches(raw,scope='',kind=''){
     if(kind==='topics'&&a||kind==='articles'&&!a)continue
     let rank=0
     if(query){
-      if(name===query)rank=100
+      // A bare “ovary” still finds the flower article by exact title.
+      // “My ovary” asks for the corresponding human structure.
+      const part=humanPart(row,query,singular)
+      if(part&&personal)rank=105
+      else if(name===query)rank=100
+      else if(part)rank=90
       else if(!a&&k===query)rank=95
       else if(!a&&singular&&(name===singular||k===singular))rank=92
       else if(name.startsWith(query))rank=85
@@ -517,7 +532,8 @@ export function searchDialog(type='search',visit,shortcuts=[],initialQuery=''){
     if(bar){
       const lessons=motionMatches(q,shortcuts)
       // Keep a matching article title first as the reader types.
-      const first=items[0]?.name.startsWith(fold(q))?1:0
+      const term=searchTerm(q)
+      const first=items.length&&(items[0].name.startsWith(term)||humanPart(items[0],term,singularTopic(term)))?1:0
       items.splice(first,0,...lessons)
     }
     if(input)$('#clearSearch').hidden=!input.value

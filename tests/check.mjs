@@ -89,6 +89,16 @@ for(const [term,target] of [['teeth','tooth'],['leaves','leaf'],['What are octop
   assert.equal(matches(term,'','topics')[0]?.path,target,term)
 }
 assert.equal(matches('teeth','','articles')[0]?.path,'zipper/teeth')
+for(const [term,id] of [['artery','arteries'],['ovary','ovaries'],['bronchus','bronchi'],
+  ['lung','lungs'],['kidney','kidneys'],['rib','ribs'],['vein','veins'],['hearts','heart'],['skulls','skull']]){
+  assert.equal(matches(term,'human')[0]?.path,'human/'+id,term)
+  assert.equal(matches('my '+term)[0]?.path,'human/'+id,term)
+}
+assert.equal(matches('What is my ovary?')[0]?.path,'human/ovaries')
+assert.equal(matches('ovary')[0]?.path,'flower/ovary')
+assert.equal(matches('my ears')[0]?.path,'ear')
+assert.equal(matches('my heart')[0]?.path,'human/heart')
+assert.equal(matches('kidney')[0]?.path,'kidney')
 for(const [term,target] of [
   ['How does my heart work?', 'human/heart'],['How do our lungs work?', 'human/lungs'],
   ['How do my eyes work?', 'eye'],['How do your ears work?', 'ear'],
