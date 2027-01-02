@@ -1,4 +1,4 @@
-import {centre,squeezeAtHeight,wave} from './swallow.js'
+import {centre,squeezeAtHeight,squeezeOffset,wave} from './swallow.js'
 
 // https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works
 // Model metres. Show the order of organs, not transit times or every bowel loop.
@@ -524,7 +524,7 @@ export function swallowInset(progress){
   const y=20*t-10
   const wall=[]
   for(let row=-18;row<=18;row++)wall.push([4*wave((y-row)/320,0),row])
-  return {y,wall,opacity:Math.min(1,t*10,(1-t)*10)}
+  return {y,wall,pinchY:y-squeezeOffset*320,opacity:Math.min(1,t*10,(1-t)*10)}
 }
 function foodGuide(viewer){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -560,6 +560,7 @@ function foodGuide(viewer){
   callout.append(lens)
   const tube=document.createElementNS(svg.namespaceURI,'g')
   tube.innerHTML='<path fill="#311e2a"/><path stroke="#ffac96" stroke-width="3"/>'+
+    '<path d="M-10.5 -3.5L-5 0L-10.5 3.5ZM10.5 -3.5L5 0L10.5 3.5Z" fill="#67f4ef" stroke="#0b2036" stroke-width="1"/>'+
     '<ellipse rx="5" ry="5" fill="#ffb337" stroke="white" stroke-width="1.5"/>'
   callout.append(tube)
   const transfer=document.createElementNS(svg.namespaceURI,'g')
@@ -573,7 +574,7 @@ function foodGuide(viewer){
   squeeze.setAttribute('fill','#67f4ef')
   squeeze.innerHTML='<path d="M0 0L8 -6V-2H16V2H8V6Z"/>'.repeat(2)
   svg.insertBefore(squeeze,callout)
-  let last,width,previousMix=null
+  let last,width,previousMix=null,tubeProgress,tubeSection
   return {remove(){svg.remove();churn.remove()},draw(project,scale,layout){
     const {progress}=layout
     const mix=stomachMix(progress,scale)??colonMix(progress)
@@ -687,16 +688,25 @@ function foodGuide(viewer){
     callout.setAttribute('display',pos?'inline':'none')
     if(!pos)return
     chew(progress,pos,width,layout)
-    const section=detail&&detail.center[1]+20*detail.scale+10<=pos.ty&&swallowInset(progress)
-    tube.setAttribute('display',section?'inline':'none')
-    if(section){
-      const {wall,y,opacity}=section
+    const fits=detail&&detail.center[1]+20*detail.scale+10<=pos.ty
+    // Rotating the body moves the inset without changing its cross section.
+    if(fits&&tubeProgress!==progress){
+      tubeProgress=progress
+      tubeSection=swallowInset(progress)
+      if(tubeSection){
+        const {wall,y,pinchY,opacity}=tubeSection
+        tube.children[2].setAttribute('transform','translate(0 '+pinchY+')')
+        tube.children[2].setAttribute('opacity',Math.max(0,Math.min(1,(pinchY+16)/3)))
+        tube.setAttribute('opacity',opacity)
+        const right='M'+wall.join('L'),left=wall.reverse().map(([u,v])=>[-u,v]).join('L')
+        tube.firstChild.setAttribute('d',right+'L'+left+'Z')
+        tube.children[1].setAttribute('d',right+'M'+left)
+        tube.lastChild.setAttribute('cy',y)
+      }
+    }
+    tube.setAttribute('display',fits&&tubeSection?'inline':'none')
+    if(fits&&tubeSection){
       tube.setAttribute('transform','translate('+detail.center+') scale('+detail.scale+')')
-      tube.setAttribute('opacity',opacity)
-      const right='M'+wall.join('L'),left=wall.reverse().map(([u,v])=>[-u,v]).join('L')
-      tube.firstChild.setAttribute('d',right+'L'+left+'Z')
-      tube.children[1].setAttribute('d',right+'M'+left)
-      tube.lastChild.setAttribute('cy',y)
     }
     // Reuse the same flecks and pigment as the marker. During absorption
     // keep the lens beside the loops, away from the departing drops.

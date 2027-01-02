@@ -27,7 +27,7 @@ export function centre(y){
     +span*t*u*(u*tangents[i-1][k]-t*tangents[i][k])
   return [axis(0),y,axis(2)]
 }
-const squeezeOffset=.029
+export const squeezeOffset=.029
 export function wave(y,food,gradient){
   // The tube opens around the bite and narrows just behind it.
   const offset=y-food

@@ -1151,9 +1151,10 @@ for(const w of [167,177,187]){
 // The wall widens around the bite and contracts just behind it.
 for(const t of [.12,.28])assert.equal(swallowInset(t),null)
 for(const t of [.14,.18,.22,.26,.18]){
-  const {wall,y,opacity}=swallowInset(t)
+  const {wall,y,pinchY,opacity}=swallowInset(t)
   const radius=row=>wall[Math.round(row)+18][0]
-  assert.ok(radius(y)>8&&radius(y-.029*320)<2)
+  assert.ok(pinchY<y-8)
+  assert.ok(radius(y)>8&&radius(pinchY)<2)
   assert.ok(Math.abs(y)+6<18)
   assert.equal(opacity,1)
 }
