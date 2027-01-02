@@ -554,7 +554,7 @@ export function create(){
     views.firstChild.onclick=()=>lookAt(jawViews.side)
     views.lastChild.onclick=()=>lookAt(jawViews.front)
     article.querySelector('.latin').after(views,control,note)
-    const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Watch the tip travel farther than the hinge.',
+    const captions=['Open · Look for the smaller teeth across the front of the snout.','Closing · Choose Side view to trace the tip around the hinge.',
       'Narrow gap · The teeth stay apart in this model.','Opening · The lower jaw drops.']
     const phases=captions.map(text=>text.split(' · ')[0])
     // Step changes the caption while focus stays on the toolbar. During
@@ -577,8 +577,18 @@ export function create(){
       const value=phases[phase]+', '+percent+'% toward the narrow gap'
       if(slider.getAttribute('aria-valuetext')!==value)slider.setAttribute('aria-valuetext',value)
     }
+    // Match the actual angle, including after a free turn or Reset.
+    // Zooming and panning alone keep the current view and its guide.
+    let currentView
     draw.camera=(yaw,pitch)=>{
-      travel.visible=Math.cos(yaw)>.99999&&abs(pitch)<.004
+      const aligned=view=>Math.cos(yaw-view.yaw)>.99999&&abs(pitch-view.pitch)<.004
+      const current=aligned(jawViews.side)?'side':aligned(jawViews.front)?'front':''
+      if(currentView!==current){
+        views.firstChild.setAttribute('aria-current',String(current==='side'))
+        views.lastChild.setAttribute('aria-current',String(current==='front'))
+        currentView=current
+      }
+      travel.visible=current==='side'
       const phase=status(time)
       const text=travel.visible
         ?phases[phase]+' · The ring marks the hinge. The dot tracks the tip.'
