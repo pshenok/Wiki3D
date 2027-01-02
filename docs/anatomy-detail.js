@@ -56,6 +56,54 @@ export function lobeCenter({mid,lobe},zoom){
 
 export const spineRegions={cervical:'55c9ca',thoracic:'edb265',lumbar:'b397e5'}
 
+// Measure the widest turn once per close-up. A fixed envelope prevents
+// the camera from sliding sideways as the vertebrae rotate.
+export function spineTurnRadius(parts,mid){
+  let max=0
+  for(const {vertices:v} of parts){
+    for(let i=0;i<v.length;i+=7){
+      const dx=v[i]-mid[0],dz=v[i+2]-mid[2]
+      max=Math.max(max,dx*dx+dz*dz)
+    }
+  }
+  return Math.sqrt(max)
+}
+
+export function fitSpineTurn(width,rail,radius,scale){
+  const room=width-rail-12
+  if(room<=0||!radius)return {cx:width/2,scale}
+  scale=Math.min(scale,room/(2*radius))
+  return {cx:Math.max(width/2,rail+6+radius*scale),scale}
+}
+
+// In body, the translucent ribs and skin should not intercept a tap.
+// On a phone a vertebra may be only a few pixels wide. Prefer a direct
+// hit, then try nearby points without guessing between two regions.
+export function spineAt(items,view,x,y,scale,touch){
+  const bones=items.filter(d=>d.key==='spine')
+  const sample=(dx,dy)=>pick(bones,view,(x+dx)/scale,(y+dy)/scale,'parts').slice(6)
+  const exact=sample(0,0)
+  if(exact||!touch)return exact
+  for(const r of [4,9]){
+    const d=Math.floor(r*Math.SQRT1_2)
+    const hits=new Set([
+      sample(r,0),sample(-r,0),sample(0,r),sample(0,-r),
+      sample(d,d),sample(-d,d),sample(d,-d),sample(-d,-d)
+    ])
+    hits.delete('')
+    if(hits.size)return hits.size===1?[...hits][0]:''
+  }
+  return ''
+}
+
+// Keep older region-only bookmarks valid alongside reference-specific views.
+export function sharedSpineCloseup(hash){
+  const match=/^#spine@(male|female)(?:-([a-z]+))?$/.exec(hash)
+  if(!match)return
+  const [,sex,selection='']=match
+  if(!selection||Object.hasOwn(spineRegions,selection))return {sex,selection}
+}
+
 // Study selected branches without cutting vessels at a screen boundary.
 // Keep the cross-region pulmonary and carotid meshes in All.
 export const vesselRegions={
@@ -159,6 +207,7 @@ export function sharedBody(hash,key){
   if(extra.length||!['male','female'].includes(sex))return
   if(airwayStudy(key,word))return {sex,selection:word}
   if((referenceFor(key)??sex)!==sex)return
+  if(key==='spine'&&Object.hasOwn(spineRegions,word))return {sex,selection:word}
   if(!pairedArticles.has(key)){
     if(comparing(key,word)||headLandmark(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
@@ -177,6 +226,7 @@ export function studySuffix(key,selection,body){
   if(body){
     if(vascularStudy(key)&&Object.hasOwn(studyViews[key],selection))return '@body-'+body+'-'+studyViews[key][selection]
     const prefix='@body-'+body
+    if(key==='spine'&&Object.hasOwn(spineRegions,selection))return prefix+'-'+selection
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
     if(comparing(key,selection)||headLandmark(key,selection))return prefix+'-'+selection
     if(!pairedArticles.has(key))return prefix

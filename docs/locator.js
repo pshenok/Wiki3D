@@ -5,6 +5,13 @@ export function locatePart(point,section,target,camera){
   return point.project(camera)
 }
 
+// Short portrait views have room for a caption under Overview.
+// Leave the full centre column free for the cervical vertebrae.
+export function spineSideCaption(w,h){
+  if(w<300||w>760||h<165||h>240)return null
+  return {x:w*.21,y:h*.46,width:Math.min(132,w*.36)}
+}
+
 // Keep the caption still as the part moves. Only the leader and ring track it.
 export function createLocator(space,radiusFor=()=>9){
   let radius=9
@@ -17,11 +24,15 @@ export function createLocator(space,radiusFor=()=>9){
   const stage=space.parentElement
   stage.append(el)
   const label=el.querySelector('span'),line=el.querySelector('line'),ring=el.querySelector('circle')
+  let fullName,shortName
   let lastX,lastY
   let width,height,cx,cy,halfWidth,halfHeight,tooTall
   function select(name,color=''){
     el.style.setProperty('--locator-color',color)
     label.textContent=name
+    fullName=name
+    shortName=''
+    label.style.overflowWrap=''
     el.hidden=true
     width=0
   }
@@ -53,13 +64,25 @@ export function createLocator(space,radiusFor=()=>9){
       cx=Math.max(w/2,(left+right)/2)
       if(vertical&&w/2-left>=125)cx=w/2
       cy=home.top-box.top+home.height/2
+      const side=shortName?spineSideCaption(w,h):null
+      if(side){cx=side.x;cy=side.y}
       label.style.left=cx+'px'
       label.style.top=cy+'px'
-      label.style.maxWidth=Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))+'px'
+      const available=side?.width??Math.max(0,Math.min(250,2*(cx-left),2*(right-cx)))
       label.hidden=false
+      // Use the matching plain-language region name when the longest
+      // word would split beside Overview. Recheck on orientation changes.
+      if(shortName){
+        label.textContent=fullName
+        label.style.maxWidth='none'
+        label.style.width='min-content'
+        if(label.offsetWidth>available)label.textContent=shortName
+        label.style.width=''
+      }
+      label.style.maxWidth=available+'px'
       halfWidth=label.offsetWidth/2
       halfHeight=label.offsetHeight/2
-      tooTall=halfHeight>home.top-parent.top+home.height/2-2
+      tooTall=halfHeight>home.top-parent.top+home.height/2-2||!!shortName&&label.scrollWidth>label.clientWidth
     }
     // A vertical leader can pass between paired structures. Keep its start
     // inside the caption as the target rotates away from the centre.
@@ -81,5 +104,10 @@ export function createLocator(space,radiusFor=()=>9){
   function zoomOrigin(left=0,top=0){
     return el.hidden?[]:[lastX-left,lastY-top]
   }
-  return {select,pointAt,zoomOrigin}
+  function selectRegion(name,compact,color){
+    select(name,color)
+    shortName=compact
+    label.style.overflowWrap='normal'
+  }
+  return {select,selectRegion,pointAt,zoomOrigin}
 }

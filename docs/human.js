@@ -1,3 +1,5 @@
+import {spineSideCaption} from './locator.js'
+import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from './anatomy-detail.js'
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
@@ -296,6 +298,7 @@ function setLayer(id){
 }
 let urinaryBarTop
 let selection='',frame,flow,flowBookmark
+let spinePin
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false,resumeRate=1,singleBeatPending=false
 function showBeatCaption(speed,phase){
@@ -512,7 +515,48 @@ function detailControls(){
    }
    options=[['',ui.wholeHeart],['trace',ui.traceHeart],['isolated',ui.coronaryArteries]]
  }else if(spine){
+   spinePin=null
+   const closeup=sharedSpineCloseup(location.hash)
+   if(closeup){
+     sex=closeup.sex
+     selection=closeup.selection
+   }
+   const reference=document.createElement('select')
+   reference.id='spineReference'
+   reference.ariaLabel=picker.ariaLabel
+   for(const button of picker.children)reference.add(new Option(button.textContent,button.dataset.reference))
+   reference.onchange=()=>{
+     // Pin the same landmark even if the second mesh arrives asynchronously.
+     if(inBody&&selection&&cam.zoom>1&&anchor){
+       camera()
+       spinePin={selection,point:project(anchor,view,scale,cx,H/2)}
+     }
+     picker.children[reference.selectedIndex].click()
+   }
+   article.querySelector('.eyebrow').before(reference)
    group.ariaLabel=ui.spineRegion
+   // Follow the column from neck to lower back while keeping Tab available.
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('[data-detail]')
+     if(!button)return
+     const prev=button.previousElementSibling,next=button.nextElementSibling
+     const targets={ArrowUp:prev,ArrowLeft:prev,ArrowDown:next,ArrowRight:next,
+       Home:group.firstElementChild,End:group.lastElementChild}
+     if(!Object.hasOwn(targets,e.key))return
+     e.preventDefault()
+     const target=targets[e.key]
+     if(!target)return
+     target.focus({preventScroll:true})
+     target.click()
+     // A scrolled article can hide the next row under its sticky toolbar.
+     const row=target.getBoundingClientRect()
+     const panel=article.getBoundingClientRect()
+     const toolbar=article.querySelector('.article-controls').getBoundingClientRect()
+     const top=Math.max(panel.top,toolbar.bottom)+8,bottom=panel.bottom-8
+     if(row.top<top)article.scrollTop+=row.top-top
+     else if(row.bottom>bottom)article.scrollTop+=row.bottom-bottom
+   }
    options=[['',ui.allRegions],...Object.keys(spineRegions).map(key=>[key,...ui.spineParts[key]])]
  }else if(eggPath){
    group.ariaLabel='View the uterus, ovaries and fallopian tubes'
@@ -546,12 +590,12 @@ function detailControls(){
        sync()
        return
      }
-     if(inBody&&(regions||spine||skull||focus==='brain')){
+     if(spine||inBody&&(regions||skull||focus==='brain')){
        spin(false)
        if(selection===value)return
-       // Reapply magnification from the fitted view so the next landmark
-       // stays in sight even when switching from head to feet.
-       const zoom=cam.zoom
+       // Keep the viewing angle. Fit each isolated spine region to its
+       // own bounds, and restore magnification around in-body landmarks.
+       const zoom=inBody?cam.zoom:1
        selection=value
        cam.dx=cam.dy=0
        cam.zoom=Math.min(1,zoom)
@@ -884,6 +928,12 @@ function restoreComparison(){
    article.querySelector('.cat').before(back)
  }
 }
+// A tap on the column follows the same path as a region button.
+function tapSpine([x,y],touch){
+ if(!engine||!view||!loadingReference.hidden||(!inBody&&selection))return
+ const region=spineAt(items,view,x-cx,H/2-y,scale,touch)
+ if(Object.hasOwn(spineRegions,region))article.querySelector('[data-detail="'+region+'"]')?.click()
+}
 function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
@@ -968,7 +1018,7 @@ function sync(){
  const headStudy=headArticles.has(focus)&&!demo?.active
  const body=(!focus||inBody||headStudy||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
  const displayLayer=!seam.hidden?'muscles':layer
- items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
+ items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,focus==='spine'?sex:body)
  const pair=side?pairedContext(items,focus,side):null
  const hint=body==='female'&&focus==='bladder'?femaleBladder:locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
@@ -985,7 +1035,8 @@ function sync(){
    }else if(panel.nextElementSibling!==details)details.before(panel)
  }
  if(details)details.hidden=!!(breath?.active||demo?.active)
- const visible=pair??(breath?.active||inBody&&body==='female'
+ // The spine palette only restyles the active reference's own vertebrae.
+ const visible=pair??(breath?.active||inBody&&body==='female'&&focus!=='spine'
    ?{parts:items,selection:''}:detailView(items,focus,selection,inBody))
  if(comparingPelvis()){
    visible.selection=selection
@@ -1117,12 +1168,26 @@ function sync(){
  motionScene=null
  guides.hidden=true
  muscles.hidden=true
+ if(focus==='spine'){
+   article.querySelector('#spineReference').value=sex
+   if(inBody&&!selection)locator.selectRegion(A.spine.name,A.spine.name)
+   const lead=article.querySelector('.lead')
+   const summary=ui.spineSummary[selection]??A.spine.summary
+   lead.setAttribute('aria-live','polite')
+   if(lead.textContent!==summary)lead.textContent=summary
+ }
+ if(focus==='spine'&&!inBody){
+   // Fit the same vertebrae that were visible in the body.
+   frame=bounds(focus,items)
+   if(copy)copy.dataset.study='@'+sex+(selection?'-'+selection:'')
+ }
  const region=inBody&&structureContext(items,focus,selection)
  if(region){
    if(digestivePairs.get(focus)?.surface==='intestines')locator.select(A[focus].name,bowelColor(focus))
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
+   if(copy&&focus==='spine')copy.dataset.study=studySuffix(focus,selection,sex)
    if(region.frameParts)frame=bounds(focus,region.frameParts)
    if(copy&&selection==='urinary')copy.dataset.study=urinaryBodySuffix(sex,flowBookmark)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
@@ -1168,7 +1233,8 @@ function sync(){
    const label=region.cava?ui.cavaLabel[selection]:vessels?ui.vesselParts[selection]+' · '+A[focus].name:
      focus==='heart'?ui.coronaryArteries:focus==='spine'?ui.spineParts[selection][1]+' spine':
      selection==='cerebellum'?A.cerebellum.name:ui[selection]
-   locator.select(label)
+   if(focus==='spine')locator.selectRegion(label,ui.spineParts[selection][0],'#'+spineRegions[selection])
+   else locator.select(label)
  }
  if(demo?.active){
    $('#context').hidden=true
@@ -1186,6 +1252,15 @@ function sync(){
  if(bowelPanel)updateBowel(bowelPanel)
  syncLessonKeys()
  size()
+ if(spinePin){
+   if(focus!=='spine'||!inBody||selection!==spinePin.selection||cam.zoom<=1)spinePin=null
+   else if(anchor&&loadingReference.hidden){
+     camera()
+     const [x,y]=project(anchor,view,scale,cx,H/2)
+     pan(spinePin.point[0]-x,spinePin.point[1]-y)
+     spinePin=null
+   }
+ }
 }
 function syncLessonKeys(){
  // The heart between the lungs has its own step control. Prefer it
@@ -1341,6 +1416,31 @@ function size(){
      if(end-start>=2*half)cy=clamp(cy,start+half,end-half)
    }
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
+   if(focus==='spine'&&mobile.matches){
+     // Fit all three regions together. Leave the cervical marker below
+     // its label and the lumbar vertebrae above the rotation controls.
+     const top=space.getBoundingClientRect().top
+     // In portrait the isolated spine fits beside Overview. Use the
+     // extra height there, especially for individual vertebrae.
+     const side=inBody&&spineSideCaption(W,H)
+     const start=side?10:inBody||W<300?$('#home').getBoundingClientRect().bottom-top+5:6
+     // Chrome can redirect taps just above the bar to the In body switch.
+     // Leave room for a fingertip beyond the lowest lumbar vertebra.
+     const end=$('#bar').getBoundingClientRect().top-top-(inBody?12:7)
+     if(end>start){
+       baseScale=Math.min(baseScale,(end-start)/sy)
+       if(!inBody&&selection&&compactLandscape.matches){
+         frame.turnRadius??=spineTurnRadius(items,frame.mid)
+         const rail=$('.tools').getBoundingClientRect().right-space.getBoundingClientRect().left
+         const fit=fitSpineTurn(W,rail,frame.turnRadius,baseScale)
+         baseScale=fit.scale
+         cx=fit.cx
+         plotWidth=Math.ceil(2*cx)
+       }
+       const half=baseScale*sy/2
+       cy=clamp(cy,start+half,end-half)
+     }
+   }
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
    cy=H*.449
@@ -2012,6 +2112,7 @@ function release(e){
       const key=hit(local(e))
       if(key&&comparingPelvis())openPelvicOrgan(key)
       else if(key)openPart(key)
+      else if(focus==='spine')tapSpine(local(e),e.pointerType==='touch')
     }
  }
 }

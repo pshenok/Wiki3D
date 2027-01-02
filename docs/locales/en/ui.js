@@ -50,6 +50,11 @@ export const ui = {
   jawQuestion:'Which row of teeth moves when you open your mouth? Choose Move jaw to check.',
   teethSummary:'Find the wide molars at the back. They crush and grind food.',
   spineRegion:'Spine region', allRegions:'All',
+  spineSummary:{
+    cervical:'Seven vertebrae in your neck help you nod and turn your head.',
+    thoracic:'Your ribs attach to these twelve vertebrae. Rotate the model to see how the spine curves here.',
+    lumbar:'Five vertebrae in your lower back help support your weight when you carry a backpack.'
+  },
   spineParts:{cervical:['Neck','Cervical'],thoracic:['Chest','Thoracic'],lumbar:['Low back','Lumbar']},
   lobeClues:{
     r:{

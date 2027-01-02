@@ -1,3 +1,4 @@
+import {sharedSpineCloseup,spineAt,spineTurnRadius,fitSpineTurn} from '../docs/anatomy-detail.js'
 import {elbowScene,elbow} from '../docs/elbow.js'
 import {ankleScene,ankle} from '../docs/ankle.js'
 import {bowelStudy,bowelOpacity,bowelLandmark} from '../docs/anatomy-detail.js'
@@ -531,6 +532,34 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.deepEqual(whole.parts.map(d=>d.name),source.map(d=>d.name))
   assert.equal(new Set(whole.parts.map(d=>d.style[1])).size,3)
   assert.ok(!whole.parts.some(rounds))
+  for(const sex of ['female','male']){
+    assert.deepEqual(sharedSpineCloseup('#spine@'+sex),{sex,selection:''})
+    const closeup=sceneParts('skeleton','spine',false,sex)
+    const body=sceneParts('skeleton','spine',true,sex)
+    const all=detailView(body,'spine','',true).parts
+    const painted=all.filter(d=>d.paintedBone)
+    assert.equal(painted.length,3)
+    for(const region of Object.keys(spineRegions)){
+      const link='#spine'+studySuffix('spine',region,sex)
+      assert.equal(link,'#spine@body-'+sex+'-'+region)
+      assert.deepEqual(sharedBody(link,'spine'),{sex,selection:region})
+      const bone=painted.find(d=>d.name==='spine_'+region)
+      assert.equal(bone.style[1],spineRegions[region])
+      assert.equal(bone.vertices,body.find(d=>d.name===bone.name).vertices)
+      assert.equal(!!bone.referenceGeo,sex==='female')
+      assert.deepEqual(sharedSpineCloseup('#spine@'+sex+'-'+region),{sex,selection:region})
+      const [isolated]=detailView(closeup,'spine',region,false).parts
+      assert.equal(isolated.vertices,bone.vertices)
+      assert.equal(isolated.indices,bone.indices)
+      assert.equal(rounds(isolated),1)
+    }
+    assert.ok(body.every(d=>!d.paintedBone))
+  }
+  for(const hash of ['#spine@female-legs','#spine@male-lumbar-extra','#spine@body-female','#spine@cervical']){
+    assert.equal(sharedSpineCloseup(hash),undefined)
+  }
+  assert.equal(sharedBody('#spine@body-female-legs','spine'),undefined)
+  assert.equal(sharedBody('#spine@body-male-lumbar-extra','spine'),undefined)
   const overview=detailView(context,'spine','',true).parts
   assert.deepEqual(overview.filter(d=>d.paintedBone).map(d=>d.style),whole.parts.map(d=>d.style))
   assert.ok(overview.every((d,i)=>d.key==='spine'?!d.surfaceKey:d===context[i]))
@@ -1829,12 +1858,27 @@ function faceNormal({vertices:v,indices:f},i){
   const u=v[c]-v[a],t=v[c+1]-v[a+1],w=v[c+2]-v[a+2]
   return [y*w-z*t,z*u-x*w,x*t-y*u]
 }
+// Aim through a triangle on each decoded region from either side.
+async function checkSpinePicking(parts){
+  const {pick,transform}=await import('../docs/renderer.js')
+  const bones=parts.filter(d=>d.name.startsWith('spine_')).map(d=>({...d,key:'spine'}))
+  assert.equal(bones.length,3)
+  for(const {vertices,indices,name} of bones){
+    const center=[0,1,2].map(k=>indices.slice(0,3).reduce((sum,i)=>sum+vertices[7*i+k],0)/3)
+    for(const yaw of [-.85,Math.PI-.85]){
+      const view={rot:transform(yaw,0),center}
+      assert.equal(pick(bones,view,0,0,'parts'),name)
+      assert.equal(pick(bones,view,0,0,'skeleton'),'spine')
+    }
+  }
+}
 await MeshoptDecoder.ready
 for(const [file,records] of [['prostate',male],['female',female]]){
   const bytes=await fs.readFile(new URL('../docs/'+file+'.bin',import.meta.url))
   if(file==='prostate')assert.deepEqual(Buffer.from(prostateBytes),bytes)
   const parts=Object.entries(records).map(([name,d])=>({...d,name}))
   decodeParts(parts,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length))
+  if(file==='female')await checkSpinePicking(parts)
   let offset=0
   for(const {name,bytes:[start,v,i,n,m],vertices,indices,min,max} of parts){
     assert.equal(start,offset)
@@ -2154,6 +2198,27 @@ const {frontPoints,frontLabels,rearLabels,markerInsets}=await import('../docs/an
     assert.equal(pick(parts,view,0,.06,'pelvic'),'bladder')
     assert.equal(pick(parts,view,0,.12,'pelvic'),'')
   }
+  const radius=spineTurnRadius([{vertices:[1,0,2,0,0,0,0,4,8,6,0,0,0,0]}],[1,0,2])
+  assert.equal(radius,5)
+  assert.deepEqual(fitSpineTurn(167,45,radius,11),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(167,45,radius,14),{cx:106,scale:11})
+  assert.deepEqual(fitSpineTurn(250,45,radius,11),{cx:125,scale:11})
+  const neck={...triangle('spine',0,.003),name:'spine_cervical'}
+  const thoracic={...triangle('spine',0,.003),name:'spine_thoracic'}
+  for(let i=0;i<thoracic.vertices.length;i+=7)thoracic.vertices[i]+=.008
+  thoracic.min[0]+=.008
+  thoracic.max[0]+=.008
+  const column=[triangle('ribs',.1,.2),neck,thoracic]
+  assert.equal(spineAt(column,view,0,0,1000,false),'cervical')
+  assert.equal(spineAt(column,view,-9,0,1000,false),'')
+  assert.equal(spineAt(column,view,-9,0,1000,true),'cervical')
+  assert.equal(spineAt(column,view,4,0,1000,true),'')
+  assert.equal(spineAt(column,view,8,0,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,-6,-6,1000,false),'')
+  assert.equal(spineAt(column,view,-6,-6,1000,true),'cervical')
+  assert.equal(spineAt(column,view,14,-6,1000,true),'thoracic')
+  assert.equal(spineAt(column,view,4,-9,1000,true),'')
+  assert.equal(spineAt(column,view,30,0,1000,true),'')
   const ribs=triangle('ribs',.15,.2),heart=triangle('heart',.04,.1)
   // The split follows the screen, even when the body is off center.
   const chest={...triangle('ribs',.2,.2),key:'chest',group:'muscles'}
@@ -2202,6 +2267,10 @@ for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   // The default paired view should reveal the sac even with an opaque liver.
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
+  const spine=Object.keys(spineRegions).map(region=>({name:'spine_'+region,...meshes['spine_'+region]}))
+  decodeParts(spine,buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
+  if(field==='lite')for(const part of spine)Object.assign(part,part.preview)
+  await checkSpinePicking(spine)
   const pair=['liver','gallbladder'].map(name=>({...meshes[name],name}))
   decodeParts([...pair,gastricWall],buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.length),field==='lite')
   if(field==='lite')for(const part of pair)Object.assign(part,part.preview)
