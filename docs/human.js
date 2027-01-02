@@ -932,7 +932,8 @@ function renderFrame(t,autoplay){
  clearTimeout(breathTimer)
  if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
  if(engine&&items.every(d=>d.vertices)){
-   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
+   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2),
+     [scale,cx,H,...view.center,...view.rot].join(','))
    const wholeHeart=showsHeartbeat()
    let running=wholeHeart&&(heart?heart.playing:!!beatRate)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)

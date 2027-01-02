@@ -127,6 +127,23 @@ export function urineTrail(side,progress){
   return [...metres[side].slice(0,stop),urinePoint(side,progress)]
 }
 
+// For a fixed camera only the tip moves. Append each bend once, then
+// rebuild the prefix if the camera moves or we scrub behind a bend.
+export function projectedUrineTrail(side){
+  const lengths=distances[side],points=metres[side]
+  let previousCamera,count=0,prefix='M'
+  return (progress,project,camera,tip)=>{
+    const distance=lengths.at(-1)*progress
+    if(camera!==previousCamera||lengths[count-1]>=distance){
+      previousCamera=camera
+      count=0
+      prefix='M'
+    }
+    while(lengths[count]<distance)prefix+=project(points[count++])+'L'
+    return prefix+tip
+  }
+}
+
 // Sample both sides of the marker to follow the bend even after rotation.
 // Use a dot at the endpoints or when looking straight down the tube.
 export function urineDirection(side,progress,project){
@@ -342,6 +359,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
   const trail=guide.cloneNode(false)
   trail.classList.add('urine-trail')
   trail.innerHTML='<path fill="none" stroke="#ffe47c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'.repeat(paths.length)
+  const traces=paths.map((_,i)=>projectedUrineTrail(i))
   const squeezes=paths.map(()=>{
     const mark=document.createElementNS(guide.namespaceURI,'path')
     mark.setAttribute('d','M-9 -4L-3 0L-9 4ZM9 -4L3 0L9 4Z')
@@ -448,7 +466,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
     },
     remove(){hint(summary);guide.remove();trail.remove();box.remove();dots.forEach(dot=>dot.remove())},
     pause(){if(playing){playing=false;controls()}},
-    draw(time,running,project){
+    draw(time,running,project,camera){
       if(playing&&running&&last!==undefined)elapsed=Math.min(8000,elapsed+Math.min(180,time-last))
       if(playing&&elapsed===8000){playing=false;controls()}
       last=playing&&running?time:undefined
@@ -495,8 +513,7 @@ export function urinaryFlow(group,viewer,ui,icon,request,viewport,pan,fit,syncLe
         if(!active)return
         const [x,y]=centers[i]
         if(progress>0){
-          const points=urineTrail(i,progress).map(point=>project(point).slice(0,2))
-          trail.children[i].setAttribute('d','M'+points.join('L'))
+          trail.children[i].setAttribute('d',traces[i](progress,project,camera,centers[i]))
         }
         const pinch=urineSqueeze(i,progress,project,view.scale)
         const mark=squeezes[i]

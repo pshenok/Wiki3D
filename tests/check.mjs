@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomStep,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
+import {projectedUrineTrail,urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomStep,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -830,6 +830,19 @@ for(const [i,side] of ['l','r'].entries()){
       if(prev&&next)assert.ok(Math.hypot(prev.x-next.x,prev.y-next.y)<.5)
       assert.ok(Math.abs((prev?.opacity??0)-(next?.opacity??0))<.08)
       prev=next
+    }
+  }
+  const trace=projectedUrineTrail(i)
+  let projections=0
+  const countPoint=p=>{projections++;return front(p)}
+  for(let j=1;j<=100;j++){
+    const t=j/100
+    assert.equal(trace(t,countPoint,'front',front(urinePoint(i,t))),'M'+urineTrail(i,t).map(front).join('L'))
+  }
+  assert.equal(projections,urineTrail(i,1).length-1)
+  for(const view of [front,([x,y,z])=>[z*600+5,20-y*600],front]){
+    for(const t of [1,.94,.93,.02,.4,1]){
+      assert.equal(trace(t,view,view,view(urinePoint(i,t))),'M'+urineTrail(i,t).map(view).join('L'))
     }
   }
   assert.equal(urineDirection(i,0,front),null)
