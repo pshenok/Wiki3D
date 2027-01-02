@@ -453,7 +453,7 @@ console.log(n+' camera and label samples across four aspect ratios OK')
 // The T. rex mandible carries the lower crowns while both edges of
 // each mouth fold stay attached through the swing and after a reset.
 {
-  const {create,biteTime,jawViews}=await import('../docs/trex/index.js')
+  const {create,biteTime,bitePercent,jawViews}=await import('../docs/trex/index.js')
   const rex=create()
   const head=rex.targets.jaws,jaw=head.getObjectByName('mandible')
   const folds=head.children.filter(m=>m.name==='jaw fold')
@@ -475,11 +475,32 @@ console.log(n+' camera and label samples across four aspect ratios OK')
       assert.ok(Math.abs(a.z)<.04+.06*i)
     }
   }
+  // Scrubbing back opens the jaw at the same gap. Step must then
+  // finish opening instead of snapping the teeth back together.
+  for(let percent=1;percent<100;percent++){
+    const closing=biteTime(percent,rex.interval)
+    const opening=biteTime(percent,rex.interval,true)
+    rex.update(closing,'jaws')
+    const angle=jaw.rotation.z
+    rex.update(opening,'jaws')
+    assert.ok(Math.abs(jaw.rotation.z-angle)<1e-10)
+    assert.equal(rex.status(opening),3)
+    assert.equal(rex.status(rex.nextStep(opening,'jaws')),0)
+    assert.equal(rex.status(rex.nextStep(closing,'jaws')),2)
+  }
+  // Even just before and after a hold, the slider can still reach the
+  // exact endpoint with Home or End. Check both directions of travel.
+  for(const [t,percent] of [[.92,1],[2.68,99],[4.52,99],[6.28,1]]){
+    rex.update(t,'jaws')
+    assert.equal(bitePercent(jaw.rotation.z,rex.status(t)),percent)
+  }
   // Frame both rows throughout the bite, including on a square canvas.
   const {center,span}=rex.view('jaws')
   const origin=new T.Vector3().fromArray(center)
   for(let percent=0;percent<=100;percent++){
-    rex.update(biteTime(percent,rex.interval),'jaws')
+    const t=biteTime(percent,rex.interval)
+    rex.update(t,'jaws')
+    assert.equal(bitePercent(jaw.rotation.z,rex.status(t)),percent)
     rex.root.updateMatrixWorld(true)
     for(const {yaw,pitch,zoom} of Object.values(jawViews)){
       for(const row of crowns){
