@@ -1299,7 +1299,7 @@ function size(){
  lastDraw=''
  checkBowelAnchor=inBody&&focus==='colon'&&selection==='inside'
  W=space.clientWidth;H=space.clientHeight
- if(breath?.active||focus==='heart'||demo?.active){
+ if(full||breath?.active||focus==='heart'||demo?.active){
    const bounds=space.getBoundingClientRect()
    controlTop=$('#bar').getBoundingClientRect().top-bounds.top
    toolEdge=mobile.matches?0:$('.tools').getBoundingClientRect().right-bounds.left
@@ -1461,8 +1461,12 @@ function size(){
      }
    }
  }else if(full){
-   baseScale=Math.min(H*.803/1.72,W*.75/.665)
-   cy=H*.449
+   // The bottom toolbar can cover the feet on short screens. Keep the
+   // crown at the same height while fitting both layers above the bar.
+   const top=H*.0475
+   const height=Math.min(H*.803,Math.max(1,controlTop-8-top))
+   baseScale=Math.min(height/1.72,W*.75/.665)
+   cy=top+height/2
  }else {
    baseScale=mobile.matches?Math.min(H*1.025,W*1.60):Math.min(H*1.015,W*.91)
    cy=H*.493
