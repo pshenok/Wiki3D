@@ -1666,11 +1666,11 @@ header #bodyReference{margin:0 auto;flex:none}
   #rail:has(#bodyReference) #layers{margin-top:4px}
 }
 /* Cover the previous model while keeping the reference picker usable. */
-#anatomyLoading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:0 18%;text-align:center;color:var(--cyan);font-size:15px;pointer-events:none}
-#space:has(#anatomyLoading:not([hidden])) #labels{visibility:hidden}
-#anatomyLoading:has(button:not([hidden])){background:#08121ee6}
-#anatomyLoading button{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;background:var(--cyan);color:#0a1421;font-weight:700}
-#referenceLoading{position:absolute;inset:0;display:grid;place-items:center;background:#08121ee6;color:var(--cyan);font-size:15px}
+.anatomy-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:0 18%;text-align:center;color:var(--cyan);font-size:15px;pointer-events:none}
+#space:has(.anatomy-loading:not([hidden])) #labels{visibility:hidden}
+.anatomy-loading:has(button:not([hidden])){background:#08121ee6}
+.anatomy-loading button{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;background:var(--cyan);color:#0a1421;font-weight:700}
+#referenceLoading{background:#08121ee6}
 .pelvic-return{min-height:44px;gap:2px;padding:0 8px;font-size:14px;color:var(--cyan)}
 .pelvic-return+.cat span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #article .pelvic-key{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px}
