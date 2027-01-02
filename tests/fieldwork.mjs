@@ -474,6 +474,9 @@ for(const [round,t] of gateQuestions.entries()){
       }
       const level=gateElevation(time)
       close(level.y,32-24*travel)
+      assert.equal(level.direction,percent===100?null:round===0?'up':'down')
+      if(level.direction==='up')assert.ok(level.y+13<40)
+      if(level.direction==='down')assert.ok(level.y-18>=2-1e-9)
       if(percent===100)assert.equal(level.gap,null)
       else{
         assert.equal(level.gap.x,round===0?9:55)

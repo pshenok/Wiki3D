@@ -178,7 +178,10 @@ export function gateElevation(time,choice){
   const triedGate=choice==='Upper'||choice==='Lower'
   const gap=match==='Neither'||(triedGate&&choice!==match)
     ?{x:upper?9:55,canal:upper?8:32}:null
-  return {y,match,gap}
+  // At the same height the boat can be rising or falling. The arrow
+  // follows the hull until the water meets the destination canal.
+  const direction=phase===1?'up':phase===3?'down':null
+  return {y,match,gap,direction}
 }
 // Slider travel measures time. Report the eased motion of the model and
 // reserve the endpoint messages for a true level match or open gate.
@@ -243,6 +246,7 @@ function gateChallenge(panel,controls,caption,refresh){
         <rect class="pool" x="19" width="26" fill="#198fb6"/>
         <path d="M18 4V40M46 4V40" stroke="#ffd166" stroke-width="3"/>
         <g class="lock-boat" stroke="#102b40" stroke-linejoin="round">
+          <path class="lift-arrow" fill="#ffdd61" d="M32 4L37 9H34V13H30V9H27Z"/>
           <path d="M27 -3V-7H34V-3Z" fill="#ffe3ac"/>
           <path d="M24 -4H40L36 1H25Z" fill="#ff714e"/>
         </g>
@@ -267,6 +271,7 @@ function gateChallenge(panel,controls,caption,refresh){
   const elevation=scrub.querySelector('.lock-height')
   const pool=elevation.querySelector('.pool')
   const boat=elevation.querySelector('.lock-boat')
+  const lift=boat.querySelector('.lift-arrow')
   const line=elevation.querySelector('.chamber-level')
   const gap=elevation.querySelector('.level-gap')
   const match=elevation.querySelector('.match')
@@ -291,6 +296,9 @@ function gateChallenge(panel,controls,caption,refresh){
     pool.setAttribute('height',40-level.y)
     // Keep the waterline continuous across the hull at a level match.
     boat.setAttribute('transform','translate(0 '+level.y+')')
+    lift.toggleAttribute('hidden',!level.direction)
+    if(level.direction==='down')lift.setAttribute('transform','translate(0 -5) scale(1 -1)')
+    else lift.removeAttribute('transform')
     line.setAttribute('y1',level.y)
     line.setAttribute('y2',level.y)
     match.toggleAttribute('hidden',level.match==='Neither')
