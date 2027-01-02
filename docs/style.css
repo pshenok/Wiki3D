@@ -801,6 +801,22 @@ header #bodyReference{margin:0 auto;flex:none}
   .reading #article:has([data-detail=jaws]){padding-inline:8px}
   #article .anatomy-detail:has([data-detail=jaws]) button{font-size:13px;outline-offset:1px}
 }
+/* Keep the reference switch below playback in reach for both Skull and
+   Mandible. Hold the title in the same place before and during a bite. */
+@media (orientation:portrait){
+  @container motion-article (min-width:275px) and (260px < height <= 390px){
+    #article .eyebrow:has(~ .anatomy-motion ~ #bodyReference){display:none}
+    #article h2[tabindex]:has(~ .anatomy-motion ~ #bodyReference){display:inline-block;font-size:22px;margin:2px 7px 2px 0}
+    #article .latin:has(~ .anatomy-motion ~ #bodyReference){display:inline;font-size:14px}
+    .jaw-lesson .anatomy-motion{margin-bottom:4px}
+    .jaw-lesson #article #bodyReference{margin-top:4px}
+  }
+  @container motion-article (min-width:275px) and (195px < height <= 260px){
+    .jaw-lesson .anatomy-motion button{min-height:40px}
+    .jaw-lesson .anatomy-motion input{height:30px}
+    .jaw-lesson #article #bodyReference{padding:1px}
+  }
+}
 /* Hold the playback buttons still as the jaw captions wrap. */
 @container motion-article (max-width:200px){
   .jaw-lesson #article .anatomy-motion p{min-height:3lh}
@@ -818,7 +834,7 @@ header #bodyReference{margin:0 auto;flex:none}
 /* Fit both skull references below the jaw controls on short phones.
    Keep the title visible when switching models with touch or keyboard. */
 @container motion-article (max-height:260px){
-  #article .eyebrow:has(~ .anatomy-detail [data-detail=jaws]){display:none}
+  #article .eyebrow:has(~ .anatomy-motion ~ #bodyReference){display:none}
   #article .anatomy-detail:has([data-detail=jaws]){margin-block:4px}
   #article .anatomy-detail:has([data-detail=jaws]) + #bodyReference{margin-top:4px}
 }
