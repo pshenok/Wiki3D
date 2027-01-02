@@ -1,6 +1,6 @@
 # Wiki3D catalog
 
-623 models · 2158 articles · 2033 cross-topic connections · 70 journeys
+623 models · 2159 articles · 2033 cross-topic connections · 70 journeys
 
 Use this index to find the source for a scene or edit an article. To explore the models, [start the app](README.md#run-locally) and search for a title.
 
@@ -266,7 +266,7 @@ Each row follows one question across the atlas. See the [itineraries](docs/journ
 | <img width="84" alt="" src="docs/covers/glacier.webp"> | [Valley glacier](docs/glacier/index.js) | Glaciology | [4](docs/locales/en/glacier.js) |
 | <img width="84" alt="" src="docs/covers/volcano.webp"> | [Volcano](docs/volcano/index.js) | Geology | [5](docs/locales/en/volcano.js) |
 | <img width="84" alt="" src="docs/covers/cones.webp"> | [Volcano shapes](docs/cones/index.js) | Volcanology | [3](docs/locales/en/cones.js) |
-| <img width="84" alt="" src="docs/covers/watercycle.webp"> | [Water cycle](docs/watercycle/index.js) | Hydrology | [4](docs/locales/en/watercycle.js) |
+| <img width="84" alt="" src="docs/covers/watercycle.webp"> | [Water cycle](docs/watercycle/index.js) | Hydrology | [5](docs/locales/en/watercycle.js) |
 | <img width="84" alt="" src="docs/covers/falls.webp"> | [Waterfall retreat](docs/falls/index.js) | River erosion | [3](docs/locales/en/falls.js) |
 
 ## Engineering
