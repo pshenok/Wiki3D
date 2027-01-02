@@ -125,6 +125,9 @@ function openPart(key,push=true,state={}){
     '<div class="eyebrow">'+a.system+'</div><h2 tabindex="-1">'+a.name+'</h2><div class="latin">'+(a.latin||a.subtitle)+'</div>'+
     details+linkGroup(ui.more,a.links.filter(k=>database[k].group!==section),true)+linkGroup(ui.related,a.links.filter(k=>database[k].group===section))+
     '<div class="src">'+ui.source+' <a href="'+a.url+'" target="_blank" rel="noopener noreferrer">'+a.source+icon('ExternalLink')+'</a></div>'
+  // Keep the insertion point for study controls even when the Latin
+  // name would repeat the heading visually and for screen readers.
+  if(a.latin===a.name)article.querySelector('.latin').hidden=true
   mountJourney(article,a.path)
   label('.copyLink',ui.discover.copy)
   const copyButton=$('.copyLink')
