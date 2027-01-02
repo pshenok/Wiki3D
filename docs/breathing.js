@@ -201,7 +201,7 @@ export function breathingControls(article,icon,initialBranches,change){
    once=true
    playing=!paused
    setActive(true)
-   play.focus({preventScroll:true})
+   if(document.activeElement!==bar)play.focus({preventScroll:true})
  }
  single.onclick=()=>playOnce()
  play.onclick=()=>{
