@@ -536,6 +536,7 @@ export function create(){
       row.innerHTML='<button aria-pressed="false">Count arms</button><span role="status" aria-live="polite"></span><div hidden role="group" aria-label="Choose an arm and pause"></div>'
       article.querySelector('.latin').after(row)
       const [toggle,number,choices]=row.children
+      const armName=document.createElement('span')
       const buttons=swivel.map((_,index)=>{
         const button=document.createElement('button')
         button.textContent=String(index+1)
@@ -578,12 +579,20 @@ export function create(){
         draw.locatorText=counting?'Arm '+(current+1):''
         const complete=seen.size===buttons.length
         const progress=complete?'All 8 seen!':'Seen '+seen.size+' of '+buttons.length
-        if(!counting||number.textContent!==progress)number.textContent=counting?progress:''
+        // The numbered ring is visual only. Step must also identify a
+        // revisited arm when the visible count stays the same.
+        if(counting){
+          armName.textContent=draw.locatorText+'. '
+          number.replaceChildren(armName,progress)
+        }else number.replaceChildren()
         draw.locatorNumber=counting?current+1:null
         buttons.forEach((button,i)=>{
-          button.setAttribute('aria-pressed',String(i===current))
-          button.toggleAttribute('data-seen',seen.has(i))
-          button.setAttribute('aria-label','Arm '+(i+1)+(seen.has(i)?', seen':''))
+          const pressed=String(i===current)
+          if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed)
+          const visited=seen.has(i)
+          if(button.hasAttribute('data-seen')===visited)return
+          button.toggleAttribute('data-seen',visited)
+          button.setAttribute('aria-label','Arm '+(i+1)+(visited?', seen':''))
         })
       }
       draw.holdFrame=t=>counting&&previous===armIndex(t)
