@@ -11,6 +11,8 @@ export const ui = {
   intestineView:'Compare intestines', alone:'Alone', together:'Both', seeThrough:'See through',
   biliaryView:'Compare liver and gallbladder',
   biliaryQuestion:'Where is the gallbladder? Rotate the model, then choose “See through” to check.',
+  liverHidden:'The liver is hidden. Trace the narrow duct from the green gallbladder.',
+  liverOpaque:'Can you find the gallbladder? Fade the liver to check.',
   biliaryNote:'The liver makes bile. The green gallbladder beneath it stores bile until you eat.',
   intestineQuestion:'Imagine uncoiling these loops. Which intestine would be longer?',
   intestineComparison:'Compare the two tubes. The small intestine is narrower and much longer than the large intestine.',
