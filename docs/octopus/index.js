@@ -149,6 +149,24 @@ export function armKey(index,key){
   if(key==='End')return 7
 }
 
+// Refill and squeeze form a cycle, as do the four sucker stages.
+function bindChoices(choices,buttons,move){
+  const count=buttons.length
+  choices.setAttribute('aria-keyshortcuts',move?'ArrowLeft ArrowRight ArrowUp ArrowDown Home End':'ArrowLeft ArrowRight Home End')
+  choices.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+    const index=buttons.indexOf(e.target)
+    if(index<0)return
+    const next=move?move(index,e.key):{
+      ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1
+    }[e.key]
+    if(!buttons[next])return
+    e.preventDefault()
+    buttons[next].focus()
+    buttons[next].click()
+  }
+}
+
 // Preserve the mottling and restore the exact original colors on exit.
 function armHighlight(limb){
   const geometry=limb.geometry,skin=geometry.attributes.color
@@ -551,17 +569,7 @@ export function create(){
         choices.append(button)
         return button
       })
-      choices.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home End')
-      choices.onkeydown=e=>{
-        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
-        const index=buttons.indexOf(e.target)
-        if(index<0)return
-        const next=armKey(index,e.key)
-        if(next===undefined)return
-        e.preventDefault()
-        buttons[next].focus()
-        buttons[next].click()
-      }
+      bindChoices(choices,buttons,armKey)
       // Count distinct highlights, including taps made out of order.
       const seen=new Set()
       let previous=-1
@@ -617,6 +625,8 @@ export function create(){
       ?gripDiagram(article,index=>choose(index*interval))
       :jetDiagram(article,out=>choose(out?0:interval))
     const figure=article.querySelector('.grip')
+    const stages=figure.querySelector('.grip-stages')
+    bindChoices(stages,Array.from(stages.children))
     const caption=figure.querySelector('figcaption span')
     if(id==='mantle'){
       texture=.35
