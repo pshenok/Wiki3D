@@ -122,6 +122,15 @@ export function swallowScene(tube,stomach){
 export const swallowMotion={
   guide:swallowGuide,name:'swallowing',label:'Swallow',mid:[.021,1.295,.012],yaw:-.32,
   scale:(w,h,mobile)=>Math.min(w/.23,h*(mobile?1.72:1.86)),
+  // Keep the first bite below Overview and the stomach above Guides.
+  // Use the same framing for every step so the tube stays still.
+  fitSwallow(cy,scale,top,bottom){
+    if(bottom<=top)return {cy,scale}
+    const above=biteHeight(0)+biteRadius-this.mid[1]
+    const below=this.mid[1]-1.119 // lower edge of the stomach mesh
+    scale=Math.min(scale,(bottom-top)/(above+below))
+    return {cy:Math.max(top+above*scale,Math.min(cy,bottom-below*scale)),scale}
+  },
   // Follow the bite more closely at higher magnification. Keep the
   // opening view unchanged and some visible travel along the tube.
   target(point,zoom){
@@ -169,6 +178,49 @@ export function ringProfile(opening){
   const rim=23*opening
   const lining=19+6*opening
   return {rim,lining,depth:lining-rim}
+}
+
+// Leave space between the bite and the inset for the squeeze arrows.
+// The narrowest landscape layout gives the model only half the screen.
+export function ringInsetSize(w,h,mobile,rightInset){
+  const normal=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
+  return rightInset?Math.min(normal,Math.max(.62,(w/2-29)/88)):normal
+}
+
+// On short portrait screens the guide buttons sit beside the caption.
+export function ringInsetPosition(w,h,mobile,rightInset,x){
+  const size=ringInsetSize(w,h,mobile,rightInset)
+  const gutter=mobile?0:w*.0335+56
+  const compact=mobile&&!rightInset&&w>=300&&h>=165&&h<190
+  const preferred=compact?Math.min(52,w*.155):Math.max(w*.21,gutter+47*size)
+  const cx=rightInset?w-47*size:Math.min(preferred,x-78*size)
+  const cy=compact?91:h*(rightInset?.35:.47)
+  const fits=(h>=190||compact)&&(rightInset?cx-x>72*size:cx>gutter+45*size)
+  return {size,gutter,cx,cy,fits}
+}
+
+// The cross section still explains the action when its 3D location
+// passes behind the toolbar. Fade only the pointer as it approaches.
+export function ringPointerOpacity(x,y,radius,controls){
+  let opacity=1
+  for(const {left,right,top,bottom} of controls){
+    const gap=Math.max(left-x,x-right,top-y,y-bottom)-radius
+    opacity=Math.min(opacity,Math.max(0,(gap-1)/8))
+  }
+  return opacity
+}
+
+// After a pan, keep both arrows together and move the caption to
+// whichever side has room. The controls stay fixed over the model.
+export function squeezeLayout(left,right,y,start,end,controls){
+  for(const box of controls){
+    if(y<box.top-12||y>box.bottom+12)continue
+    if(box.right<=left)start=Math.max(start,box.right+2)
+    else if(box.left>=right)end=Math.min(end,box.left-2)
+    else return null
+  }
+  if(left<=start||right>=end)return null
+  return right+76<end?'right':left>start+76?'left':'arrows'
 }
 
 export function swallowGuide(viewer){
@@ -220,43 +272,61 @@ export function swallowGuide(viewer){
   const [,line,target,inset,squeeze]=svg.children
   const [arrows,label]=squeeze.children
   const [,,fibres,lining,folds,hole,food]=inset.children
-  let lastOpening
+  let lastOpening,lastSize,width,height,controls
   viewer.append(svg)
   return {
     remove:()=>svg.remove(),
     draw(project,scale,{progress,w,h,mobile}){
       const [x,y]=project(entrance)
-      const size=Math.min(1.55,Math.max(.86,Math.min(w,h)/(mobile?380:450)))
       // Landscape phones put zoom controls on the left. Keep the ring
       // above the stomach on the opposite side, with its caption visible.
       const rightInset=split.matches
-      const gutter=mobile?0:w*.0335+56
-      const cx=rightInset?w-47*size:Math.min(Math.max(w*.21,gutter+47*size),x-78*size)
-      const cy=h*(rightInset?.35:.47)
+      const {size,gutter,cx,cy,fits}=ringInsetPosition(w,h,mobile,rightInset,x)
       const radius=Math.max(10,.019*scale)
-      const fits=rightInset?cx-x>72*size&&x>48+radius:cx>gutter+45*size
-      const visible=fits&&x<w-radius&&y>radius&&y<h-radius&&h>205&&radius<.12*w
-      for(const el of [line,target,inset])el.style.display=visible?'':'none'
+      const visible=fits&&(!rightInset||x>48+radius)&&x<w-radius&&y>radius&&y<h-radius&&radius<.12*w
+      inset.style.display=visible?'':'none'
+      if(width!==w||height!==h){
+        width=w
+        height=h
+        const area=viewer.getBoundingClientRect()
+        controls=['#bar','#home','.tools'].map(selector=>{
+          const box=document.querySelector(selector).getBoundingClientRect()
+          return {left:box.left-area.left,right:box.right-area.left,
+            top:box.top-area.top,bottom:box.bottom-area.top}
+        })
+      }
+      const pointer=visible?ringPointerOpacity(x,y,radius,controls):0
+      for(const el of [line,target]){
+        el.style.display=pointer?'':'none'
+        el.style.opacity=pointer
+      }
       const {point,opacity}=squeezeAt(progress)
       const [sx,sy]=project(point)
       const gap=Math.max(8,scale*.008+3)
       const left=sx-gap-18,right=sx+gap+18
-      const clear=!visible||left>cx+43*size||right<cx-43*size||sy<cy-47*size||sy>cy+68*size
-      const show=opacity>0&&clear&&left>gutter&&right<w-8&&sy>16&&sy<h-16
+      const besideRing=visible&&sy>=cy-43*size-12&&sy<=cy+64*size+12
+      const start=besideRing&&!rightInset?cx+43*size:gutter
+      const end=besideRing&&rightInset?cx-43*size:w-8
+      const show=opacity>0&&sy>16&&sy<h-16&&
+        squeezeLayout(left,right,sy,start,end,controls)
       squeeze.style.display=show?'':'none'
       if(show){
         squeeze.setAttribute('opacity',opacity)
         squeeze.setAttribute('transform',`translate(${sx} ${sy})`)
         arrows.firstElementChild.setAttribute('transform',`translate(${-gap} 0)`)
         arrows.lastElementChild.setAttribute('transform',`translate(${gap} 0)`)
-        const limit=rightInset&&visible?cx-43*size:w-(mobile&&sy<132?58:0)
-        const start=visible&&!rightInset?cx+43*size:gutter
-        const onLeft=right+76>=limit&&left>start+76&&(!mobile||sy>64)
+        const onLeft=show==='left'
         label.setAttribute('text-anchor',onLeft?'end':'start')
         label.setAttribute('x',onLeft?-gap-23:gap+23)
-        label.style.display=onLeft||right+76<limit?'':'none'
+        label.style.display=show==='arrows'?'none':''
       }
       if(!visible)return
+      if(size!==lastSize){
+        lastSize=size
+        const caption=inset.lastElementChild
+        caption.textContent=size<.86?'Ring':'Muscle ring'
+        caption.setAttribute('font-size',Math.max(14,12/size))
+      }
       const angle=Math.atan2(y-cy,x-cx)
       const {opening,slice}=ringSection(progress)
       line.setAttribute('d',`M${cx} ${cy}L${x-radius*Math.cos(angle)} ${y-radius*Math.sin(angle)}`)
