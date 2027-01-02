@@ -174,6 +174,13 @@ function openPart(key,push=true,state={}){
     // Keyboard and assistive activation return focus to the link instead.
     const lessonOffset=event.detail===0?null:lesson.offsetTop-article.scrollTop
     history.replaceState({...history.state,returnLesson:lesson.href,lessonOffset},'',hash)
+    // A step hosted by this same article replaces its comparison controls.
+    // Give End the same way back to the saved layers as browser Back.
+    if(lesson.hash.startsWith('#'+key+'@')){
+      event.preventDefault()
+      history.pushState({localLesson:lesson.hash},'',lesson.href)
+      openPart(key,false)
+    }
   }
   article.scrollTop=0
   // Keyboard users returning to the comparison can continue with the next organ.

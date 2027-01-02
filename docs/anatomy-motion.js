@@ -334,7 +334,16 @@ export function motionControls(article,icon,motion,change,initial=null){
   }
   back.onclick=()=>jump(-1)
   step.onclick=()=>jump(1)
-  exit.onclick=()=>{progress=0;set(false,false);play.focus()}
+  exit.onclick=()=>{
+    // A shared URL opened on its own has no originating article to restore.
+    if(initial&&history.state?.localLesson===location.hash&&history.length>1){
+      history.back()
+      return
+    }
+    progress=0
+    set(false,false)
+    play.focus()
+  }
   set(active,false)
   return {
     // Rotating away from a guide changes the explanation only. Keep
