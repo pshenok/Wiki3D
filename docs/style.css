@@ -789,17 +789,15 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 @container grip-article (max-width:240px) and (max-height:280px){
   #article .latin:has(+ .grip){display:none}
   .grip{font-size:14px}
-  .grip-stages+span{min-height:4.05em}
-  .grip-stages:has(button:nth-child(4))+span{min-height:2.7em}
 }
-/* Keep the rim and contact surface in view after a stage is chosen.
-   The landscape header and toolbar use 92px above the four buttons. */
-@media (orientation:landscape) and (max-height:320px){
+/* Keep the contact surface and water jet in view after a stage choice.
+   Reserve space for both toolbars, the buttons and a two-line caption. */
+@media (orientation:landscape) and (max-width:760px) and (max-height:320px){
   @container grip-article (min-width:175px) and (max-width:196px){
     .grip-stages:has(button:nth-child(4)){display:flex;gap:2px}
     .grip-stages:has(button:nth-child(4)) button{font-size:12px;letter-spacing:-.2px}
   }
-  .grip:has(button:nth-child(4)) svg{max-height:clamp(48px,100dvh - 185px,94px)}
+  .grip svg{max-height:clamp(48px,100dvh - 185px,94px)}
 }
 @container grip-article (max-width:155px){
   .grip-stages+span{min-height:5.4em}
