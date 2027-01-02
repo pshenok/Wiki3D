@@ -1777,6 +1777,14 @@ export function checkSwallowMesh(vertices,indices){
   assert.deepEqual(chewing(.02),paused)
 }
 {
+  const answers=digestion.steps.filter(step=>step.choice)
+  assert.deepEqual(answers.map(step=>[step.choice,step.key]),[['Small','small'],['Large','colon']])
+  for(const step of answers){
+    assert.ok(step.feedback)
+    assert.ok(absorption(step,step.at).some(particle=>particle.opacity>.9))
+  }
+}
+{
   const stage=digestion.steps[3]
   const paused=absorption(stage,stage.at)
   assert.equal(paused.length,2)

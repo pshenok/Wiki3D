@@ -15,11 +15,13 @@ const stages=[
       [.026,1.151,.061],[.049,1.166,.05],[.059,1.147,.067],[.02,1.14,.069],[-.015,1.144,.055]]},
   {organ:'Small intestine',key:'small',from:.43,at:.51,text:'Gold dots show nutrients passing through the wall of the small intestine.',
     plain:'The small intestine digests food and absorbs most nutrients.',
+    choice:'Small',feedback:'Yes! Most nutrients pass through the wall of the small intestine into your body.',
     points:[[-.015,1.144,.055],[-.036,1.119,.024],[-.032,1.076,.021],[.036,1.063,.03],
       [.068,1.042,.044],[.022,1.018,.061],[-.045,1.043,.049],[-.055,1.012,.044],
       [.044,.982,.054],[.039,.945,.049],[-.036,.974,.043],[-.076,.971,.02]]},
   {organ:'Large intestine',key:'colon',from:.65,at:.74,text:'Blue drops show water absorbed by the large intestine. Waste gets firmer.',
     plain:'The large intestine absorbs more water. The remaining waste becomes firmer.',
+    choice:'Large',feedback:'The large intestine takes water out of waste. Try the small intestine.',
     points:[[-.076,.971,.02],[-.091,.99,.015],[-.094,1.079,.014],[-.08,1.104,.028],
       [-.04,1.092,.064],[0,1.083,.076],[.045,1.096,.062],[.08,1.117,.022],
       [.093,1.081,.014],[.088,.952,.012],[.067,.93,.008],[.03,.919,-.023],[0,.916,-.043]]},
@@ -114,6 +116,7 @@ export const digestion={
     return Math.min(0,railClearance+20+reach-cx)
   },
   target:(p,z)=>!p||z<=1?mid:p.map((v,i)=>v+(mid[i]-v)/(z*z)),
+  question:'Which intestine absorbs most nutrients?',
   steps:stages,guide:foodGuide
 }
 // Keep the active organ's own surface and color. Mute neighboring organs
