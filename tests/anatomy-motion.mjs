@@ -25,6 +25,7 @@ assert.equal(kneeAngleX(160,80,-1,3000,narrowKnee),null)
 assert.equal(Math.round(kneeAngleX(160,80,1,1300,narrowKnee)),57)
 assert.equal(kneeAngleX(160,80,1,1300,{...narrowKnee,compactLandscape:true}),82)
 assert.equal(kneeAngleX(160,220,1,500,narrowKnee),null)
+for(const side of [1,-1])assert.equal(kneeAngleX(150,83,side,315,{w:300,h:166,mobile:true}),150-side*56)
 const kneecap=landscapeLabel(110,80,110,-1,61,250,272)
 assert.ok(kneecap.tx>=69&&kneecap.ty>=60&&kneecap.ty<80)
 assert.deepEqual(landscapeLabel(110,65,105,-1,34,250,272),{tx:86,ty:105})
@@ -1468,11 +1469,86 @@ for(const [scene,pivot,tip,rotation] of [[leg,ankle,toe,tilt],[movingHand,wrist,
 }
 
 
+const {compactKneecap,flex:kneeFlex,kneeGuideRatio}=await import('../docs/knee-motion.js')
+// Keep the kneecap landmark clear of the landscape zoom stack for
+// the complete glide without following it back and forth on playback.
+assert.equal(kneeMotion.target(null,1,true),kneeMotion.mid)
+assert.equal(kneeMotion.target(null,6,false),kneeMotion.mid)
+for(const width of [167,203,295]){
+  for(const zoom of [1,2,3,4,5,6]){
+    const scale=kneeMotion.scale(width,272)*zoom
+    const view={rot:transform(kneeMotion.yaw,0),center:kneeMotion.target(null,zoom,true)}
+    for(const p of tipArc(kneePivot,[.082,.46,.012],kneeFlex(.5)*.45)){
+      const [x,y]=project(p,view,scale,width/2,272*.437)
+      assert.ok(x>52&&x<width-8&&y>50&&y<216)
+    }
+  }
+}
+// A zoomed sweep must stop before the toolbar on either side.
+for(const side of [-1,1]){
+  const tools=side<0?{left:341,right:380}:{left:10,right:49}
+  const ratio=kneeGuideRatio(195,140,390,305,side,2200,tools)
+  const edge=195-side*.158*2200*ratio
+  assert.ok(Math.abs(edge-(side<0?332:58))<1e-6)
+}
+// Keep the knee arrow in view at every stop, in either profile.
+for(const [width,height] of [[167,272],[320,234],[390,361],[804,724]]){
+  for(const side of [-1,1]){
+    const x=width*.48,y=height*.4,barTop=height-56
+    const scale=kneeMotion.scale(width,height)
+    assert.equal(kneeGuideRatio(x,y,width,barTop,side,scale),1)
+    const zoomed=scale*3
+    const ratio=kneeGuideRatio(x,y,width,barTop,side,zoomed)
+    assert.ok(ratio>0&&ratio<1)
+    const view={rot:transform(-side*kneeMotion.yaw,0),center:kneePivot}
+    const tip=[kneePivot[0],kneePivot[1]-.14,kneePivot[2]]
+    for(let step=1;step<100;step++){
+      const angle=kneeFlex(step/100)
+      const sign=step<50?1:-1
+      for(const point of tipArc(kneePivot,tip,angle-sign*.56,-sign*.35,.018)){
+        const [a,b]=project(point,view,zoomed*ratio,x,y)
+        assert.ok(a>8&&a<width-8&&b>8&&b<barTop-8)
+      }
+    }
+  }
+}
+// The landscape toolbar is on the left. Keep the muscle name above it
+// or clear of its right edge, and yield to the kneecap in tight views.
+{
+  const split={w:250,h:272,mobile:true,split:true}
+  const cap=compactKneecap(108,110,272)
+  assert.ok(cap.tx-51>=50&&cap.ty<272-64)
+  assert.ok(kneePullLabel(102,62,110,-1,470,{...split,capY:cap.ty}))
+  assert.equal(compactKneecap(102,110,272),null)
+  assert.equal(compactKneecap(130,110,272),null)
+  assert.equal(compactKneecap(108,185,272),null)
+  const right=kneePullLabel(145,62,110,1,470,split)
+  assert.ok(right&&145+right.dx+76<=split.w-8)
+  const left=kneePullLabel(109,62,110,-1,470,split)
+  assert.ok(left&&109+left.dx-76>=8)
+  assert.equal(kneePullLabel(109,62,110,-1,470,{...split,capY:73}),null)
+  assert.equal(kneePullLabel(109,78,120,-1,470,split),null)
+  assert.equal(kneePullLabel(145,62,110,1,470,{...split,split:false}),null)
+}
 // The same knee angle needs a different cue on the way back.
 assert.deepEqual(kneeMotion.steps.map(({at})=>kneePull(at)?.name),
   [undefined,'Hamstrings',undefined,'Quadriceps',undefined])
 for(const [t,key] of [[.25,'hamstrings_l'],[.75,'quadriceps_l']]){
   const {anchor}=kneePull(t)
+  // On short phones the two profiles share the space below Overview.
+  for(const h of [165,166,184,192,193,212,227,234])for(const side of [1,-1]){
+    const w=h<193?300:320
+    const scale=kneeMotion.scale(w,h)
+    const view={rot:transform(side*kneeMotion.yaw,0),center:kneeMotion.mid}
+    const [x,y]=project(anchor,view,scale,w/2,h*.437)
+    const [,joint]=project(kneePivot,view,scale,w/2,h*.437)
+    const dir=t===.25?side:-side
+    const tag=kneePullLabel(x,y,joint,dir,scale,{w,h,mobile:true})
+    assert.ok(tag&&dir*tag.dx>=(h<193?6:12))
+    const edge=x+tag.dx+dir*(tag.font===12?71:76)
+    assert.ok(edge>=8&&edge<=w-54)
+    assert.ok(y+tag.dy>=60&&y+tag.dy<joint-(h<193?6:18))
+  }
   assert.ok(anchor.every((v,i)=>v>=meshes[key].min[i]&&v<=meshes[key].max[i]))
   assert.ok(anchor[1]>=.58)
   for(const [w,h] of [[320,234],[360,249],[320,267],[390,361]]){
