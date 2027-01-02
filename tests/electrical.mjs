@@ -41,7 +41,7 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
 
 // Each switch detent connects one pickup or two neighbors.
 {
-  const {create}=await import('../docs/electricguitar/index.js')
+  const {create,selectorTime}=await import('../docs/electricguitar/index.js')
   const guitar=create(),{pickups,strings,bridge,controls}=guitar.targets
   const rims=pickups.getObjectsByProperty('name','active')
   const windings=pickups.getObjectsByProperty('name','winding')
@@ -130,6 +130,20 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     assert.ok(windings.every(o=>!o.visible))
   }
   assert.equal(angles.size,5)
+  assert.equal(guitar.statusArticle,'controls')
+  let instant=selectorTime(0)
+  for(const position of [0,1,2,3,4,3,2,1,0]){
+    guitar.update(instant,'controls')
+    assert.equal(guitar.status(instant),position)
+    for(const [i,dot] of markers.entries()){
+      assert.equal(dot.visible,Math.abs(2*i-position)<=1)
+      if(dot.visible){
+        const end=branches[i].children[0]
+        assert.ok(dot.position.distanceTo(end.position)<end.geometry.parameters.height/2)
+      }
+    }
+    instant=guitar.nextStep(instant,'controls')
+  }
   for(const id of ['','bridge','strings','pickups']){
     guitar.update(guitar.interval,id)
     assert.ok([...branches,...path,...markers].every(o=>!o.visible))
@@ -195,7 +209,7 @@ console.log('Induction, charging, rectification, bridge balance, junction and tw
     }
     guitar.update(0,'pickups')
     assert.ok(open.visible&&!stopped.visible)
-    assert.equal(guitar.nextStep(t,'controls'),undefined)
+    assert.equal(guitar.nextStep(t,'pickups'),undefined)
   }
   guitar.update(2,'controls')
   near(guitar.interval,2)
