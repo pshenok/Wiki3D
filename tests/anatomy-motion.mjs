@@ -1,4 +1,4 @@
-import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
+import {circulation,cellVisible,chamberFocus,chamberLabel,chamberKey,chamberPulse,chamberCell,valveTip,bloodRoute,bloodPoint,oxygenated,oxygenOffset,oxygenArrow,oxygenDirection,carbonExchange,carbonLabelOffset,flowArrows} from '../docs/circulation.js'
 import {Triangle,Vector3} from '../docs/lib/three.module.min.js'
 import assert from 'node:assert/strict'
 import {project,transform} from '../docs/renderer.js'
@@ -898,6 +898,22 @@ for(const speed of [1,.5]){
   assert.equal(advance(.38,1600,.4),.4)
   assert.ok(Math.abs(advance(.38,1600)-advance(.4,100))<1e-10)
   assert.ok(Math.abs(advance(halfway,850)-advance(.38,1600))<1e-10)
+}
+// The white trail resets at every change of vessel. Its interior
+// points should reuse the projected bends, even after seeking backward.
+for(const [from,to] of [[0,.2],[.2,.4],[.4,.55],[.55,.7],[.7,1]]){
+  for(let j=99;j>=0;j--){
+    const t=from+(to-from)*j/100
+    let calls=0
+    const {leg,point,tail}=bloodRoute(t,p=>{calls++;return p.slice()})
+    assert.equal(calls,leg.length+2)
+    assert.deepEqual(leg[0],bloodPoint(from))
+    assert.deepEqual(leg.at(-1),bloodPoint(to))
+    assert.deepEqual(tail[0],bloodPoint(Math.max(from,t-.055)))
+    assert.deepEqual(point,bloodPoint(t))
+    assert.equal(tail.at(-1),point)
+    assert.ok(tail.slice(1,-1).every(p=>leg.includes(p)))
+  }
 }
 assert.deepEqual(bloodPoint(.98),bloodPoint(1))
 // The camera should not snap at the shoulder or pulmonary bends. Keep

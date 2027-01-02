@@ -29,8 +29,13 @@ const path=landmarks.flatMap(([time,p],i)=>{
  })
 })
 export function bloodPoint(t){
- const i=path.findIndex(([end])=>end>=t)
- if(i<=0)return hand
+ let i=0,hi=path.length
+ while(i<hi){
+   const mid=(i+hi)>>1
+   if(path[mid][0]<t)i=mid+1
+   else hi=mid
+ }
+ if(i===0||i===path.length)return hand
  if(path[i][0]===t)return path[i][1]
  const [start,a]=path[i-1],[end,b]=path[i]
  return a.map((v,k)=>v+(b[k]-v)*(t-start)/(end-start))
@@ -515,6 +520,27 @@ function chamberGuide(svg){
  }
 }
 
+// Only show the current leg. At phone scale the two arm vessels
+// would otherwise overlap. Share projected bends with the white trail.
+const stops=[0,.2,.4,.55,.7,1]
+const legs=stops.slice(1).map((to,i)=>{
+ const from=stops[i]
+ return {from,samples:path.filter(([t])=>t>=from&&t<=to)}
+})
+export function bloodRoute(progress,xy){
+ const {from,samples}=legs.findLast(leg=>progress>=leg.from)
+ const start=Math.max(from,progress-.055)
+ const point=xy(bloodPoint(progress))
+ const tail=[xy(bloodPoint(start))]
+ const leg=samples.map(([t,p])=>{
+   const bend=xy(p)
+   if(t>start&&t<progress)tail.push(bend)
+   return bend
+ })
+ tail.push(point)
+ return {leg,point,tail}
+}
+
 function routeGuide(viewer){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('aria-hidden','true')
@@ -546,12 +572,8 @@ function routeGuide(viewer){
  },remove(){svg.remove();oxygen.remove()},draw(project,scale,layout){
    const {progress}=layout
    const xy=p=>project(p).slice(0,2)
-   // Only show the current leg of the journey. At phone scale the two
-   // arm vessels would otherwise overlap and hide the direction.
-   const [from,to]=progress<.2?[0,.2]:progress<.4?[.2,.4]:progress<.55?[.4,.55]:progress<.7?[.55,.7]:[.7,1]
-   const leg=path.filter(([t])=>t>=from&&t<=to).map(([,p])=>xy(p))
+   const {leg,point,tail}=bloodRoute(progress,xy)
    const line='M'+leg.join('L')
-   const point=xy(bloodPoint(progress))
    const arrows=flowArrows(leg,point)
    const visible=cellVisible(point,layout,dock,overlays)
    const bounds={...layout,...controls,dock,bar:overlays[1]}
@@ -574,8 +596,6 @@ function routeGuide(viewer){
    heads.setAttribute('d',arrows.map(triangle=>'M'+triangle.join('L')+'Z').join(''))
    outline.setAttribute('d',line)
    route.setAttribute('d',line)
-   const start=Math.max(from,progress-.055)
-   const points=[bloodPoint(start),...path.filter(([t])=>t>start&&t<progress).map(([,p])=>p),bloodPoint(progress)]
-   trail.setAttribute('d','M'+points.map(xy).join('L'))
+   trail.setAttribute('d','M'+tail.join('L'))
  }}
 }
