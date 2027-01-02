@@ -188,6 +188,23 @@ console.log(n+' camera and label samples across four aspect ratios OK')
     }
     assert.fail('Expected clear space beside arm '+(index+1))
   })
+  // Whole model uses the arm camera during counting. Check that the
+  // moving mantle never covers a curled tip at the sampled poses.
+  {
+    const {pitch,yaw}=octopus.view('arms')
+    const toward=new T.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,yaw)
+    for(const t of [0,.5,1.23,3.42,6.195,9.42,13.04]){
+      octopus.update(t,'',1,'arms')
+      octopus.root.updateMatrixWorld(true)
+      limbs.forEach((limb,index)=>{
+        const mesh=limb.children[0],n=mesh.geometry.parameters.radialSegments
+        const start=mesh.geometry.attributes.position.count-n-1
+        const p=point(mesh,start).lerp(point(mesh,start+n/2),.5).applyMatrix4(mesh.matrixWorld)
+        const ray=new T.Raycaster(p.addScaledVector(toward,10),toward.clone().negate())
+        assert.equal(octopus.pickArm(ray,.01),index,'Arm '+(index+1)+' at '+t)
+      })
+    }
+  }
   // Aim through the mantle at an arm. Only the isolated arms view
   // should accept this tap. A straight overhead tap works in both.
   for(const id of ['arms','']){

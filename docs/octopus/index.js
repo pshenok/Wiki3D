@@ -448,16 +448,17 @@ export function create(){
     }
     flow.forEach((m,i)=>{
       const u=(t*.75+i/4)%1
-      m.visible=article!=='eyes'&&!water.visible&&jet>.01
+      // A frozen jet can look like another highlighted arm from above.
+      m.visible=!selected&&article!=='eyes'&&!water.visible&&jet>.01
       m.position.copy(outlet).addScaledVector(dir,.05+.93*u)
       const width=(.049-.02*u)*jet
       m.scale.set(width,width,width*1.85)
     })
     root.rotation.y=id==='eyes'?0:.078*sin(.641*t)
   }
-  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.19],eyes:[...eyes.userData.anchor,.82,.68,.025],
+  const frames={mantle:[0,1.34,0,4.25,1.48,.04],arms:[0,-.64,0,7.48,.205,1.47],eyes:[...eyes.userData.anchor,.82,.68,.025],
     suckers:[.46,-1.27,1.76,3.58,.21,-1.32],siphon:[1.16,.31,1.104,1.91,1.76,-.24]}
-  // A front view hides the far arms behind the head during counting.
+  // Look nearly straight down in both views so the mantle clears the far tips.
   const view=(id,aspect=1)=>camera((!id&&counting?frames.arms:frames[id])||[0,.27,0,7.58/Math.min(1.14,Math.max(1,aspect)),.22,.254])
   update()
   // The light comparison has its own clock, including in Whole model.
