@@ -1269,9 +1269,8 @@ function syncLessonKeys(){
  lessonStep=candidates.find(button=>!button.closest('[hidden]'))
  const back=lessonStep?.parentElement.querySelector('[data-lesson-back]')
  lessonBack=back&&!back.hidden?back:null
- // Only bind timelines that stay visible during playback. The heartbeat
- // scrubber disappears at normal speed and would lose keyboard focus.
- lessonSlider=lessonStep?.closest('.anatomy-motion,.breathing,.urine-flow')?.querySelector('input[type=range]')
+ const timeline=lessonStep?.closest('.anatomy-motion,.breathing,.urine-flow,.heartbeat,.lung-speed')
+ lessonSlider=timeline?.querySelector('input[type=range]')
  const keys=lessonStep?'Shift+Space .'+(lessonBack?' ,':''):''
  const hint=ui.lessonPlayKey+' '+ui.stepKey+(lessonBack?' '+ui.backKey:'')
  model.setAttribute('aria-keyshortcuts',keys?cameraKeys+' '+keys:cameraKeys)
@@ -2292,6 +2291,9 @@ function keyboard(e){
    const play=controls.querySelector('[data-lesson-play]')??
      controls.querySelector('[data-rate="'+nextRate+'"]')
    play?.click()
+   // Normal-speed heartbeat playback hides its slider. Keep the next
+   // pause or step key working without scrolling away from the lesson.
+   if(e.target===lessonSlider&&lessonSlider.closest('[hidden]'))model.focus({preventScroll:true})
    return
  }
  const step=e.key==='.'?lessonStep:e.key===','?lessonBack:null
