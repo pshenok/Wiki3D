@@ -498,6 +498,17 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     for(const part of parts)assert.deepEqual(located.parts.find(d=>d.name===part.name).style,part.style)
     assert.equal(located.parts.length,context.length)
     assert.deepEqual(context.map(d=>d.style),styles)
+    for(const sex of ['male','female']){
+      const source=sceneParts('skeleton','skull',true,sex)
+      const study=structureContext(source,'skull',name)
+      const painted=study.parts.filter(d=>d.paintedBone)
+      assert.deepEqual(painted.map(d=>d.name).sort(),['mandible','skull','teeth'])
+      for(const d of painted){
+        const selected=parts.find(p=>p.name===d.name)
+        assert.equal(d.style[1],selected?.style[1]??'738595')
+      }
+      assert.ok(!source.some(d=>d.paintedBone))
+    }
     const body=detailView(context,'skull',name,true)
     assert.equal(body.parts,context)
     assert.equal(body.selection,'')
@@ -566,6 +577,7 @@ for(const part of skullParts)for(let i=0;i<3;i++){
     assert.deepEqual(parts[0].style,whole.find(d=>d.name===name).style)
     assert.ok(bounds('brain',parts).size[1]<bounds('brain').size[1])
   }
+  const {skullLayer,skullTarget,sharedSkull}=await import('../docs/anatomy-detail.js')
   const skull=detailView(source,'brain','skull',false).parts
   assert.deepEqual(skull.slice(0,3),whole)
   assert.ok(skull.every(d=>(d.surfaceKey??d.key)==='brain'))
@@ -585,6 +597,95 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.ok(enclosed.slice(3,6).every(d=>d.cutaway&&d.style[2]>0&&d.style[2]<.5))
   assert.ok(!enclosed.some(d=>d.name==='head'||d.surfaceKey))
   assert.ok(enclosed.some(d=>d.name==='spine_cervical'))
+  const femaleContext=sceneParts('organs','brain',true,'female')
+  for(const scene of [context,femaleContext]){
+    const study=detailView(scene,'brain','',true).parts
+    const cerebella=study.filter(d=>d.name==='cerebellum')
+    assert.equal(cerebella.length,1)
+    assert.equal(cerebella[0],scene.find(d=>d.name==='cerebellum'))
+    assert.equal(!!cerebella[0].referenceGeo,scene===femaleContext)
+    assert.deepEqual(cerebella[0].style.slice(2),[1,0])
+    assert.equal(structureContext(study,'brain','brainstem').parts.find(d=>d.name==='cerebellum').style[2],.24)
+    assert.equal(structureContext(study,'brain','cerebellum').selected[0].referenceGeo,cerebella[0].referenceGeo)
+  }
+  const femaleHead=structureContext(femaleContext,'brain','skull').parts
+  const {sharedHeadCloseup}=await import('../docs/anatomy-detail.js')
+  const sharedBrainCloseup=hash=>sharedHeadCloseup(hash,'brain')
+  for(const key of ['skull','mandible','cerebellum']){
+    const items=sceneParts(key==='cerebellum'?'organs':'skeleton',key,false,'female')
+    for(const selection of key==='skull'?['','jaws','teeth']:['']){
+      for(const sex of ['male','female']){
+        const hash='#'+key+'@'+sex+(selection?'-'+selection:'')
+        assert.deepEqual(sharedHeadCloseup(hash,key),{sex,selection})
+      }
+      const study=detailView(items,key,selection,false)
+      assert.ok(study.parts.length&&study.parts.every(d=>d.referenceGeo))
+      assert.deepEqual(bounds(key,study.parts),bounds(key,items.filter(d=>study.parts.some(p=>p.name===d.name))))
+    }
+    for(const suffix of ['-','-brainstem','-skull-45','-teeth-1','-body-male']){
+      assert.equal(sharedHeadCloseup('#'+key+'@female'+suffix,key),undefined)
+    }
+  }
+  assert.equal(sharedHeadCloseup('#mandible@female-teeth','mandible'),undefined)
+  assert.equal(sharedHeadCloseup('#brain@female-body-male-skull-45','brain'),undefined)
+  assert.equal(sharedHeadCloseup('#skull@female','brain'),undefined)
+  assert.equal(sharedHeadCloseup('#heart@female','heart'),undefined)
+  const femaleBrain=sceneParts('organs','brain',false,'female')
+  for(const selection of ['','brainstem','cerebellum','skull']){
+    for(const sex of ['male','female']){
+      const hash='#brain@'+sex+(selection?'-'+selection:'')
+      assert.deepEqual(sharedBrainCloseup(hash),{sex,selection})
+    }
+    const {parts}=detailView(femaleBrain,'brain',selection,false)
+    assert.equal(parts.length,selection==='skull'?6:selection?1:3)
+    for(const d of parts){
+      assert.ok(d.referenceGeo)
+      assert.equal(d.referenceGeo,femaleContext.find(part=>part.name===d.name).referenceGeo)
+    }
+  }
+  for(const sex of ['male','female'])for(const opacity of [0,1,24,99,100]){
+    assert.deepEqual(sharedBrainCloseup('#brain@'+sex+'-skull-'+opacity),{sex,selection:'skull',opacity})
+  }
+  for(const suffix of ['-teeth','-','-skull-01','-skull-101','-brainstem-24','-skull-']){
+    assert.equal(sharedBrainCloseup('#brain@female'+suffix),undefined)
+  }
+  const femaleOverlay=detailView(femaleBrain,'brain','skull',false).parts
+  assert.deepEqual(femaleOverlay.filter(rounds).map(d=>d.name).sort(),['brain','brainstem','cerebellum'])
+  const {studyJaw}=await import('../docs/jaw.js')
+  for(const study of [skull,enclosed,femaleHead,femaleOverlay]){
+    const original=study.map(d=>d.style.slice())
+    for(const percent of [0,1,24,36,83,99,100,99,0,100]){
+      const layer=skullLayer(study,percent)
+      const jaw=study===skull||study===femaleOverlay?layer.find(d=>d.name==='mandible'):undefined
+      assert.equal(studyJaw(layer),jaw)
+      const target=skullTarget(layer)
+      assert.equal(target,percent===100?'skull':'brain')
+      assert.ok(layer.some(d=>d.key===target&&d.style[2]===1))
+      assert.equal(layer.some(d=>d.key==='brain'),percent<100)
+      assert.equal(layer.filter(d=>d.cutaway).length,percent===0?0:3)
+      if(percent===0)assert.deepEqual(layer,study.filter(d=>!d.cutaway))
+      layer.forEach(d=>{
+        const source=study.find(part=>part.name===d.name)
+        if(!d.cutaway)return assert.equal(d,source)
+        const biased=(study===femaleHead||study===femaleOverlay)&&d.name==='skull'&&percent>0&&percent<100
+        assert.equal(d.frontShell,percent<100)
+        assert.equal(d.depthBias,biased?.006:0)
+        assert.equal(d.style[2],percent/100)
+        assert.equal(d.style[3],percent===100?0:1)
+        assert.equal(d.vertices,source.vertices)
+      })
+      assert.deepEqual(study.map(d=>d.style),original)
+    }
+  }
+  for(const sex of [undefined,'male','female']){
+    const prefix=sex?'body-'+sex+'-':''
+    for(const opacity of [0,1,36,100]){
+      assert.deepEqual(sharedSkull('#brain@'+prefix+'skull-'+opacity),{sex,selection:'skull',opacity})
+    }
+  }
+  for(const hash of ['#skull@skull-50','#brain@skull-101','#brain@skull-01','#brain@skull--1','#brain@skull-3x']){
+    assert.equal(sharedSkull(hash),undefined)
+  }
   assert.deepEqual(body.parts.map(d=>d.style),original)
   for(const name of ['brainstem','cerebellum']){
     const {selected,parts}=structureContext(body.parts,'brain',name)
@@ -1146,10 +1247,22 @@ for(const sex of ['male','female']){
     assert.deepEqual(sharedBody(link,key),{sex,selection:''})
     assert.equal(sharedStudy(link,key),undefined)
   }
+  for(const [key,choices] of [['brain',['brainstem','cerebellum']],['skull',['jaws','teeth']]]){
+    for(const selection of choices){
+      const link='#'+key+studySuffix(key,selection,sex)
+      assert.equal(link,'#'+key+'@body-'+sex+'-'+selection)
+      assert.deepEqual(sharedBody(link,key),{sex,selection})
+      assert.equal(sharedStudy(link,key),undefined)
+      assert.equal(sharedBody(link+'-45',key),undefined)
+    }
+  }
   const organs='#pelvis'+studySuffix('pelvis',sex,sex)
   assert.equal(organs,'#pelvis@body-'+sex+'-organs')
   assert.deepEqual(sharedBody(organs,'pelvis'),{sex,selection:sex})
 }
+assert.equal(sharedBody('#brain@body-female-teeth','brain'),undefined)
+assert.equal(sharedBody('#skull@body-male-brainstem','skull'),undefined)
+assert.equal(sharedBody('#brain@body-female-skull','brain'),undefined)
 assert.equal(sharedBody('#brain@body-female-organs','brain'),undefined)
 assert.equal(sharedBody('#pelvis@body-male-','pelvis'),undefined)
 for(const hash of ['#feet@left','#feet@25','#feet@body-female','#feet@body-other-left',
@@ -1587,6 +1700,79 @@ for(const [file,records] of [['prostate',male],['female',female]]){
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)
     }
+    // Check every child triangle before smoothing the female brain folds.
+    const {femaleBrainSurface}=await import('../docs/anatomy-surface.js')
+    for(const name of ['brain','brainstem','cerebellum']){
+      const mesh={...parts.find(d=>d.name===name),key:'brain',referenceGeo:{}}
+      const smooth=femaleBrainSurface(mesh)
+      assert.equal(smooth.name,name)
+      assert.deepEqual(smooth.vertices.subarray(0,mesh.vertices.length),mesh.vertices)
+      assert.ok(smooth.vertices.every(Number.isFinite))
+      if(name==='cerebellum'){
+        assert.ok(smooth.indices.length>mesh.indices.length*3)
+        assert.ok(smooth.indices.length<mesh.indices.length*4)
+      }
+      let offset=0
+      for(let j=0;j<mesh.indices.length;j+=3){
+        const parent=faceNormal(mesh,j)
+        const [a,b,c]=mesh.indices.subarray(j,j+3)
+        const cut=(u,v)=>splitEdge(name==='cerebellum'?'female-cerebellum':name,mesh.vertices,u,v)
+        const children=1+cut(a,b)+cut(b,c)+cut(c,a)
+        for(let i=0;i<children;i++,offset+=3){
+          const child=faceNormal(smooth,offset)
+          const dot=parent.reduce((sum,x,k)=>sum+x*child[k],0)
+          assert.ok(dot>0||parent.every(x=>x===0),name+' reversed or collapsed face')
+        }
+      }
+      assert.equal(offset,smooth.indices.length)
+    }
+    // In the female reference both dental arches share one mesh.
+    // Move the lower arch rigidly with the chin, leaving the upper fixed.
+    const {jawScene,jawMask,jawSurface}=await import('../docs/jaw.js')
+    const head=parts.filter(d=>['mandible','teeth','skull'].includes(d.name)).map(d=>({...d,referenceGeo:{}}))
+    const scene=jawScene(head)
+    const teeth=head.find(d=>d.name==='teeth'),mask=jawMask(teeth)
+    const jaw=scene.items.find(d=>d.name==='mandible')
+    const bone=head.find(d=>d.name==='mandible')
+    const isolated=jawSurface(bone),moving=jawMask(bone)
+    assert.ok(moving.includes(0)&&moving.includes(1))
+    assert.equal(isolated.indices.length,bone.indices.filter(i=>moving[i]).length*16)
+    assert.ok(isolated.indices.every(i=>i>=moving.length||moving[i]))
+    assert.deepEqual(isolated.vertices,jaw.rest)
+    assert.deepEqual(isolated.indices,jaw.indices)
+    const [row,upper]=scene.items.filter(d=>d.name==='teeth')
+    assert.deepEqual(row.indices,teeth.indices.filter(i=>mask[i]))
+    assert.deepEqual(upper.indices,teeth.indices.filter(i=>!mask[i]))
+    assert.equal(upper.vertices,teeth.vertices)
+    assert.equal(upper.vertices,upper.rest)
+    assert.equal(upper.style,teeth.style)
+    assert.equal(row.paintedBone,true)
+    assert.equal(scene.items.find(d=>d.name==='skull'),head.find(d=>d.name==='skull'))
+    const count=mask.reduce((n,x)=>n+x,0)
+    assert.ok(count>2000&&mask.length-count>2000)
+    for(let i=0;i<teeth.indices.length;i+=3){
+      const [a,b,c]=teeth.indices.subarray(i,i+3)
+      assert.equal(mask[a],mask[b])
+      assert.equal(mask[b],mask[c])
+    }
+    const {checkChinMotion}=await import('./anatomy-motion.mjs')
+    checkChinMotion(scene,jaw,'female')
+    let chin=0
+    for(let i=7;i<jaw.rest.length;i+=7)if(jaw.rest[i+2]>jaw.rest[chin+2])chin=i
+    const distance=(a,b,i)=>Math.hypot(a[chin+1]-b[i+1],a[chin+2]-b[i+2])
+    for(const t of [.25,.5,.75]){
+      scene.move(t)
+      assert.ok(jaw.vertices[chin+1]<jaw.rest[chin+1])
+      for(let j=0;j<mask.length;j++){
+        const i=j*7
+        if(mask[j]){
+          assert.ok(row.vertices[i+1]<row.rest[i+1])
+          assert.ok(Math.abs(distance(jaw.rest,row.rest,i)-distance(jaw.vertices,row.vertices,i))<1e-6)
+        }else assert.equal(row.vertices[i+1],row.rest[i+1])
+      }
+    }
+    scene.move(1)
+    for(const part of [jaw,row])assert.deepEqual(part.vertices,part.rest)
     // Regressions in the upstream fit crossed the midline at the sternum
     // and left one clavicle and the corresponding ribs visibly displaced.
     for(const name of ['chest_muscles','clavicle','ribs','deltoid','humerus','hand']){
@@ -2234,6 +2420,20 @@ console.log('Subject and progress filters OK')
   engine.draw(cutaway,view)
   assert.equal(frame[27],163)
   assert.ok(frame[24]>frame[26])
+  // A translucent layer can cover a slight intersection without
+  // painting over a surface farther in front or shifting its footprint.
+  const behind=gap=>({...lobe,vertices:lobe.vertices.map((v,i)=>i%7===2?-gap:v)})
+  for(const moving of [false,true]){
+    const draw=layer=>{
+      engine.draw([branch,layer],view,moving)
+      return frame.slice()
+    }
+    const above=draw(lobe)
+    const below=draw(behind(.002))
+    assert.deepEqual(draw({...behind(.002),depthBias:.004}),above)
+    assert.deepEqual(draw({...behind(.006),depthBias:.004}),below)
+    if(!moving)assert.notDeepEqual(above,below)
+  }
   // Use the real cutaway styles with a synthetic subpixel vessel.
   const trace=detailView(sceneParts('organs','heart'),'heart','trace',false).parts
   const artery={...trace[0],indices:strip.indices,vertices:strip.vertices}
@@ -2336,6 +2536,73 @@ console.log('Subject and progress filters OK')
   engine.draw([shell],view)
   assert.ok(frame[3]>0&&frame[3]<255)
   assert.equal(new Set(frame.filter((_,i)=>i%4===0)).size,1)
+  // Compare bright and recessed folds with each organ's actual palette.
+  // Context shells must stay neutral even when a study retains the organ key.
+  for(const part of [...sceneParts('organs','brain'),...sceneParts('organs','cerebellum')]){
+    function foldPatch(ao,style=part.style,styles=part.styles){
+      const vertices=plane.vertices.map((v,i)=>[-.436,.515,.737,ao][i%7-3]??v)
+      engine.draw([{...plane,vertices,key:part.key,style,styles}],view,true)
+      return frame
+    }
+    const lit=foldPatch(1),shade=foldPatch(.2)
+    assert.ok(lit[0]>210&&lit[0]<255)
+    assert.ok(lit[0]>shade[0]&&lit[1]>shade[1]+80&&lit[2]>shade[2]+80)
+    assert.equal(lit[3],shade[3])
+    for(const style of [[1,'718497',1,0],[1,part.style[1],.25,1]]){
+      assert.deepEqual(foldPatch(1,style),foldPatch(1,style,{}))
+    }
+  }
+  // The shell shares the WebGL bone tint without altering coverage
+  // or the lesson's explicitly painted landmarks.
+  for(const moving of [false,true]){
+    engine.draw([shell],view,moving)
+    const ivory=frame
+    engine.draw([{...shell,paintedBone:true}],view,moving)
+    assert.ok(ivory[0]>frame[0]&&ivory[2]<frame[2])
+    assert.equal(ivory[3],frame[3])
+    engine.draw([{...shell,key:'mandible'}],view,moving)
+    assert.deepEqual(frame,ivory)
+  }
+  // Exercise the actual depth comparison at the female skull overlap.
+  // A shallow intersection should look like a shell just in front of
+  // the brain. A deeper one must remain hidden, even during rotation.
+  const {skullLayer}=await import('../docs/anatomy-detail.js')
+  const headView={...view,extent:[1,2]}
+  function drawShell(z,referenceGeo,moving){
+    const skull={...shell,name:'skull',referenceGeo,
+      vertices:plane.vertices.map((v,i)=>i%7===2?z:v)}
+    engine.draw(skullLayer([brain,skull],36),headView,moving)
+    return frame
+  }
+  for(const moving of [false,true]){
+    engine.draw([brain],headView,moving)
+    const bare=frame
+    const front=drawShell(.001,null,moving)
+    assert.notDeepEqual(front,bare)
+    // Both folds are in front of the same brain pixel. Only the nearest
+    // should tint it, independent of the order of the triangles.
+    const near=plane.vertices.map((v,i)=>i%7===2?.001:v)
+    const far=plane.vertices.map((v,i)=>i%7===2?.0005:v)
+    for(const indices of [[0,1,2,3,4,5],[3,4,5,0,1,2]]){
+      const folded={...shell,name:'skull',indices,vertices:[...near,...far]}
+      engine.draw(skullLayer([brain,folded],36),headView,moving)
+      assert.deepEqual(frame,front)
+    }
+    // A tooth or jaw behind the cranium cannot tint the same pixel twice.
+    const skull={...shell,name:'skull',vertices:near}
+    const teeth={...shell,name:'teeth',vertices:far}
+    const jaw={...shell,key:'mandible',name:'mandible',vertices:far}
+    for(const bones of [[jaw,skull,teeth],[skull,teeth,jaw],[teeth,jaw,skull]]){
+      engine.draw(skullLayer([brain,...bones],36),headView,moving)
+      assert.deepEqual(frame,front)
+    }
+    assert.deepEqual(drawShell(-.003,null,moving),bare)
+    assert.deepEqual(drawShell(-.003,{},moving),front)
+    // The forehead still shows a small patch of exposed tissue with
+    // a 5 mm allowance. Check both sides of the 6 mm cutaway limit.
+    assert.deepEqual(drawShell(-.005,{},moving),front)
+    assert.deepEqual(drawShell(-.007,{},moving),bare)
+  }
   const airway={...plane,key:'trachea'}
   engine.draw([airway],view)
   const alone=frame

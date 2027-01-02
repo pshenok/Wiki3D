@@ -1,6 +1,7 @@
 import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
+import {onSeekLimit} from './lesson-slider.js'
 import {urinaryFlow} from './urinary-flow.js'
 import {sharedUrinaryBody,urinaryBodySuffix,urineZoomStep} from './urinary-flow.js'
 import {createLocator} from './locator.js'
@@ -11,12 +12,12 @@ import {digestivePairs,lobes,matchingLobe,pickLobe,highlightLobe,lobeCenter,lung
 import {studySuffix,sharedStudy,sharedBody,eggPathOrgans,eggPathParts,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from './anatomy-detail.js'
 import {digestion,digestiveScene} from './digestion.js'
 import {swallowScene,swallowMotion} from './swallow.js'
-import {jawScene,jawMotion} from './jaw.js'
+import {jawScene,jawMotion,jawTurnWidth} from './jaw.js'
 import {elbowScene,elbowMotion,elbowGuide} from './elbow.js'
 import {kneeMotion,kneeScene} from './knee-motion.js'
 import {hipMotion,hipScene} from './hip.js'
 import {ankleMotion,ankleScene} from './ankle.js'
-import {structureContext,regionZoomOrigin} from './anatomy-detail.js'
+import {skullLayer,skullTarget,headArticles,sharedHeadCloseup,sharedSkull,structureContext,regionZoomOrigin} from './anatomy-detail.js'
 import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,singleBeatStart,updateSingleBeat,beatSliderMarkup,syncBeatSlider} from './heartbeat.js'
 import {wristMotion,wristScene} from './wrist.js'
 import {lessonLinks,motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
@@ -28,6 +29,8 @@ const locator=createLocator(space)
 let anchor
 // Article close-ups can favour a different side from overview labels.
 const locatorHints={
+ // Keep the ring on the forehead at the opening angle, even on small screens.
+ skull:[.012,1.665,.085],
  // The bladder mesh extends down the outlet. Mark the rounded sac.
  bladder:[0,.895,-.01],
  scapula:[-.1,1.356,-.09],bronchi:[.004,1.355,-.02],diaphragm:[-.059,1.243,.048],
@@ -59,7 +62,10 @@ const demonstrations=[
     const items=eggPathParts().filter(d=>!d.name.endsWith('_r'))
     return {items,marker,move:eggPoint}
   }},
-  {...jawMotion,articles:['mandible','skull'],scene:()=>jawScene(sceneParts('skeleton','skull'))},
+  {...jawMotion,articles:['mandible','skull'],guide:viewer=>jawMotion.guide(viewer,sex,view=>demo.setGuideView(view)),
+    target:(point,zoom)=>jawMotion.target(point,zoom,sex,
+      mobile.matches&&!compactLandscape.matches?H:undefined,cy,baseScale),
+    scene:()=>jawScene(sceneParts('skeleton','skull',false,sex))},
   {...digestion,articles:['small','colon'],scene:()=>digestiveScene($('#viewer'),sceneParts)},
   {...swallowMotion,articles:['esophagus','stomach'],scene:()=>swallowScene(
     sceneParts('organs','esophagus')[0],sceneParts('organs','stomach')[0])},
@@ -141,15 +147,48 @@ picker.ariaLabel='Adult anatomy reference'
 picker.innerHTML='<button data-reference="male">Male</button><button data-reference="female">Female</button>'
 // The layer rail has no heading on short landscape phones.
 const compactLandscape=matchMedia('(max-width:760px) and (orientation:landscape) and (max-height:510px)')
+const shortBrain=matchMedia('(max-width:760px) and (max-height:660px) and (orientation:portrait)')
 function placePicker(){
   const active=document.activeElement
-  if(compactLandscape.matches)$('header .brand').after(picker)
-  else $('.heading').append(picker)
+  // Reuse the same control so switching references preserves the
+  // current landmark, overlay opacity and camera angle.
+  if(headArticles.has(focus)){
+    const compact=focus==='brain'&&shortBrain.matches
+    const controls=compact?article.querySelector('.latin'):
+      article.querySelector('.skull-opacity')??article.querySelector('.anatomy-detail')??
+      article.querySelector('.anatomy-motion')??article.querySelector('.latin')
+    if(controls.nextElementSibling===picker)return
+    controls.after(picker)
+  }else if(compactLandscape.matches){
+    if($('header').contains(picker))return
+    $('header .brand').after(picker)
+  }else{
+    if($('.heading').contains(picker))return
+    $('.heading').append(picker)
+  }
   if(picker.contains(active))active.focus({preventScroll:true})
 }
 compactLandscape.addEventListener('change',placePicker)
+shortBrain.addEventListener('change',placePicker)
 placePicker()
+// Use the same tissue for camera alignment at every opacity. The ring
+// moves onto bone at 100%, but using that point to align the next head
+// would accumulate a pan each time a comparison spans both layers.
+let headPin,brainAnchor
 for(const button of picker.children)button.onclick=()=>{
+  // Freeze the jaw at the same point in its glide for comparison,
+  // even when the other mesh still needs to load.
+  if(demo?.active&&demo.motion.name==='jaw'){
+    if(sex===button.dataset.reference)return
+    demo.pause()
+  }
+  // Keep the selected landmark under the same pixel when the head
+  // proportions change. The next reference may still be downloading.
+  if(inBody&&headArticles.has(focus)&&(selection||focus==='brain')&&
+     anchor&&cam.zoom>1&&sex!==button.dataset.reference){
+    camera()
+    headPin={cam,selection,point:project(brainAnchor??anchor,view,scale,cx,H/2)}
+  }
   sex=button.dataset.reference
   spin(false)
   highlight('')
@@ -370,8 +409,10 @@ function detailControls(){
  article.querySelector('.lung-speed')?.remove()
  article.querySelector('.anatomy-detail')?.remove()
  article.querySelector('.detail-note')?.remove()
- const context=sharedBody(location.hash,focus)
- if(context){sex=context.sex;inBody=true}
+ const overlay=focus==='brain'?sharedSkull(location.hash):null
+ const isolated=sharedHeadCloseup(location.hash,focus)
+ const context=isolated??overlay??sharedBody(location.hash,focus)
+ if(context?.sex){sex=context.sex;inBody=!isolated}
  selection=context?.selection??sharedStudy(location.hash,focus)??pairedArticles.get(focus)??''
  if(focus==='pelvis'&&selection)sex=selection
  const eggPath=eggPathOrgans.includes(focus)
@@ -448,7 +489,11 @@ function detailControls(){
      button.append(note)
    }
    button.onclick=()=>{
-     if(inBody&&focus==='brain'&&[selection,value].every(part=>!part||part==='skull')){
+     const brainOverlay=focus==='brain'&&[selection,value].every(part=>!part||part==='skull')
+     // A second tap on an isolated brain part must preserve its close-up.
+     if(selection===value&&(brainOverlay||!inBody&&(skull||focus==='brain')))return
+     if(inBody&&brainOverlay){
+       spin(false)
        selection=value
        sync()
        return
@@ -512,7 +557,9 @@ function detailControls(){
      // Compare sides from the same angle. Lung lobes and the urinary tract
      // have dedicated viewing angles that reveal otherwise hidden details.
      const compareSides=paired&&!lungs&&selection!=='urinary'&&value!=='urinary'
-     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides)
+     // The skull adds the jaw below the brain. Refit the larger bounds
+     // without losing the side the reader rotated into view.
+     const keepAngle=!inBody&&(airway||digestive||eggPath||compareSides||brainOverlay||turnedSkull())
      // Apply the comparison angle only from the untouched article angle.
      // A reader who rotated the organ can keep inspecting that same side.
      const preset=digestive?.pitch!==undefined&&cam.yaw===angles(focus)&&
@@ -533,6 +580,53 @@ function detailControls(){
  // it so a second tap at the same position advances the lesson.
  const controls=article.querySelector('.anatomy-motion')??article.querySelector('.latin')
  controls.after(group)
+ if(focus==='brain'||skull){
+   // Follow the reading order in both the one-row and two-row layouts.
+   // Keep Tab available for the opacity slider and reference switch.
+   group.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
+   group.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+     const button=e.target.closest('[data-detail]')
+     if(!button)return
+     const first=group.firstElementChild,last=group.lastElementChild
+     const targets={ArrowLeft:button.previousElementSibling??last,
+       ArrowRight:button.nextElementSibling??first,Home:first,End:last}
+     if(!Object.hasOwn(targets,e.key))return
+     e.preventDefault()
+     const target=targets[e.key]
+     target.focus()
+     if(target.getAttribute('aria-pressed')!=='true')target.click()
+   }
+ }
+ if(focus==='brain'){
+   const panel=document.createElement('div')
+   panel.className='skull-opacity'
+   panel.innerHTML='<label>Skull opacity <input type="range" min="0" max="100" step="1"><span aria-hidden="true"></span></label><button aria-label="Reset skull opacity">Reset</button>'
+   const slider=panel.querySelector('input')
+   if(context?.opacity!==undefined)slider.dataset.opacity=context.opacity
+   // Hold the same angle while comparing layers, including on Reset.
+   const applyOpacity=()=>{
+     if(autoplay)spin(false)
+     updateSkull(panel)
+     request()
+   }
+   // A single keyboard step should keep the fine brain surface and
+   // shadows. Use the lighter preview only while dragging or repeating.
+   let previousInput=-Infinity
+   slider.onpointerdown=()=>{if(autoplay)spin(false)}
+   onSeekLimit(slider,slider.onpointerdown)
+   slider.oninput=event=>{
+     slider.dataset.opacity=slider.value
+     if(slider.matches(':active')||event.timeStamp-previousInput<settleDelay)previewMotion()
+     previousInput=event.timeStamp
+     applyOpacity()
+   }
+   panel.querySelector('button').onclick=()=>{
+     delete slider.dataset.opacity
+     applyOpacity()
+   }
+   group.after(panel)
+ }
  if(lungs){
    const speed=document.createElement('div')
    speed.className='lung-speed'
@@ -644,6 +738,45 @@ function restoreComparison(){
 function comparingPelvis(){
  return focus==='pelvis'&&!!selection&&!demo?.active
 }
+let skullSource
+function updateSkull(panel){
+ panel.hidden=focus!=='brain'||selection!=='skull'
+ if(panel.hidden)return
+ const slider=panel.querySelector('input')
+ const value=Number(slider.dataset.opacity??(inBody?36:24))
+ slider.value=value
+ const description=value===100?', brain hidden':value===0?', skull hidden':', brain inside skull'
+ slider.setAttribute('aria-valuetext',value+'%'+description)
+ panel.querySelector('span').textContent=value+'%'
+ // The range already announces the visible layers on every step.
+ const lead=article.querySelector('.lead')
+ const text=value===0?ui.skullHiddenSummary:value===100?ui.skullSolidSummary:ui.skullOverlaySummary
+ if(lead.textContent!==text){
+   lead.setAttribute('aria-live','off')
+   lead.textContent=text
+ }
+ const previousTarget=skullTarget(items)
+ const initial=items===skullSource
+ items=skullLayer(skullSource,value)
+ const target=skullTarget(items)
+ // Recompute the landmark only when crossing the solid endpoint.
+ if(inBody&&target!==previousTarget){
+   // At full opacity mark the bone closest to the brain landmark.
+   // The standalone skull's forehead can be off screen at 6× zoom.
+   anchor=target==='skull'?surfacePoint(items,target,brainAnchor):brainAnchor
+ }
+ // The ring marks the brain beneath a translucent shell. Keep its
+ // position fixed and only relabel it when the visible layers change.
+ const label=value>0&&value<100?'Brain inside':A[target].name
+ if(inBody&&(initial||panel.dataset.landmark!==label)){
+   panel.dataset.landmark=label
+   locator.select(label)
+ }
+ const copy=article.querySelector('.copyLink')
+ const prefix=(inBody?'@body-':'@')+sex+'-skull'
+ if(copy)copy.dataset.study=prefix+(inBody||slider.dataset.opacity!==undefined?'-'+value:'')
+ lastDraw=''
+}
 function sync(){
  if(lobes[hov])highlight('')
  if(focus==='pelvis'){
@@ -653,7 +786,10 @@ function sync(){
    if(hipControls)hipControls.hidden=comparingPelvis()
  }
  for(const button of picker.children)setPressed(button,button.dataset.reference===sex)
- picker.hidden=compare.hidden=!!focus
+ placePicker()
+ const compareHead=headArticles.has(focus)&&(!demo?.active||demo.motion.name==='jaw')
+ picker.hidden=!!focus&&!compareHead
+ compare.hidden=!!focus
  split.hidden=!!focus||(layer!=='muscles'&&layer!=='skeleton')
  setPressed(split,comparingLayers)
  seam.hidden=!!focus||!comparingLayers
@@ -662,6 +798,9 @@ function sync(){
  heart?.setContext(!showsHeartbeat())
  stage.classList.toggle('reading',!!focus)
  stage.classList.toggle('fitted',full)
+ // Hiding the SVG guides must not move the zoom buttons over the jaw.
+ stage.classList.toggle('jaw-lesson',!!demo?.active&&demo.motion.name==='jaw')
+ stage.classList.toggle('head-study',!inBody&&headArticles.has(focus))
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
  $('#context').hidden=!focus||!!breath?.active
@@ -677,7 +816,8 @@ function sync(){
  airways.hidden=!breath?.active
  setPressed(airways,!!breath?.branches)
  // Standalone shared lessons retain their authored coordinates.
- const body=(!focus||inBody||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
+ const headStudy=headArticles.has(focus)&&!demo?.active
+ const body=(!focus||inBody||headStudy||focus==='pelvis'&&!demo?.active||referenceFor(focus))?sex:'male'
  const displayLayer=!seam.hidden?'muscles':layer
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
  const pair=side?pairedContext(items,focus,side):null
@@ -803,6 +943,11 @@ function sync(){
    frame={mid:bounds('bladder',items.filter(d=>d.key==='bladder')).mid,size:[.16,.15,.16]}
  }else if(focus==='pelvis'||inBody&&sex==='female'){
    frame=bounds(focus,items.filter(d=>d.key===focus))
+ }else if(headStudy&&!inBody){
+   if(sex==='female')frame=bounds(focus,items)
+   // Plain article links inherit the viewer's reference. A copied
+   // close-up must restore the sender's choice in an existing tab.
+   if(copy)copy.dataset.study='@'+sex+(selection?'-'+selection:'')
  }
  for(const b of $$('.anatomy-detail button'))setPressed(b,b.dataset.detail===visible.selection)
  motionScene?.guide?.remove()
@@ -819,7 +964,25 @@ function sync(){
    if(copy&&selection==='urinary')copy.dataset.study=urinaryBodySuffix(sex,flowBookmark)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
+ skullSource=focus==='brain'&&selection==='skull'?items:null
+ brainAnchor=skullSource&&inBody?anchor:null
+ const opacity=article.querySelector('.skull-opacity')
+ if(opacity)updateSkull(opacity)
+ if(opacity?.hidden||focus==='skull'){
+   // Keep the introduction in sync with the selected structure, including
+   // shared links. Changing the reference alone should not repeat it.
+   const lead=article.querySelector('.lead')
+   const part=demo?.active?'':selection
+   const text=part==='brainstem'?ui.brainstemSummary:
+     part==='cerebellum'?A.cerebellum.summary:
+     part==='jaws'?ui.jawQuestion:
+     part==='teeth'?ui.teethSummary:A[focus].summary
+   lead.setAttribute('aria-live',demo?.active?'off':'polite')
+   if(lead.textContent!==text)lead.textContent=text
+ }
  if(region?.selected){
+   // The in-body highlight is applied after the isolated article view.
+   if(copy&&(focus==='brain'||focus==='skull'))copy.dataset.study=studySuffix(focus,selection,sex)
    const target=region.cava?[region.cava]:region.selected
    if(region.cava){
      note.textContent=ui.venaCava[selection]
@@ -897,7 +1060,6 @@ function size(){
    lungWidth=fit.width
  }
  cy=H/2
- plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  if(focus){
    const {size}=frame
    const [sx,sy,sz]=size
@@ -905,7 +1067,47 @@ function size(){
    const span=Math.max(sx,sz)
    const height=focus==='feet'&&!inBody?sz:sy
    cy=H*(mobile.matches?.437:.46)
+   if(mobile.matches&&demo?.active&&demo.motion.fitChin){
+     const top=space.getBoundingClientRect().top
+     const barTop=$('#bar').getBoundingClientRect().top-top
+     const tools=compactLandscape.matches&&$('.tools').getBoundingClientRect()
+     const toolsBottom=tools?Math.max($('#home').getBoundingClientRect().bottom,tools.width>tools.height?tools.bottom:0)-top:0
+     cy=demo.motion.fitChin(cy,W,H,barTop,toolsBottom)
+   }
    let room=H*(mobile.matches?.59:.655)
+   // Fit the profile between the horizontal zoom tools and Rotate.
+   if(compactLandscape.matches&&!demo?.active&&stage.classList.contains('head-study')){
+     const top=space.getBoundingClientRect().top
+     const start=$('.tools').getBoundingClientRect().bottom-top+5
+     const end=$('#bar').getBoundingClientRect().top-top-5
+     if(end>start){
+       room=Math.min(room,end-start)
+       cy=clamp(cy,start+room/2,end-room/2)
+     }
+   }else if(mobile.matches&&!demo?.active&&stage.classList.contains('head-study')){
+     const box=space.getBoundingClientRect()
+     const bar=$('#bar').getBoundingClientRect()
+     if(bar.right<box.left+cx){
+       const right=$('.tools').getBoundingClientRect().left
+       const jaw=focus==='mandible'||focus==='skull'&&selection
+       const left=jaw?Math.max(bar.right,$('#home').getBoundingClientRect().right):bar.right
+       cx=(left+right)/2-box.left
+       cy=H/2
+       // Use the same scale through a full turn, including rear views.
+       if(jaw)frame.turnWidth??=jawTurnWidth(items,frame.mid)
+       const width=right-left-(jaw?10:16)
+       const extent=jaw?Math.max(span+.008,frame.turnWidth):span+.008
+       room=Math.min(H*(jaw?.80:.86),width*(height+.008)/extent)
+     }else{
+       cy=Math.min(cy,bar.top-box.top-room/2-6)
+       // On short phones, clear Rotate below the brainstem and leave
+       // space for Overview beside the forehead without shrinking the brain.
+       if(focus==='brain'&&(!selection||selection==='skull')&&cy-room/2<$('#home').getBoundingClientRect().bottom-box.top){
+         const right=$('.tools').getBoundingClientRect().left-box.left
+         cx+=clamp(right-cx-room/2-8,0,20)
+       }
+     }
+   }
    const urinary=selection==='urinary'&&!inBody
    if(selection==='urinary')urinaryBarTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    if(urinary)room=H*(mobile.matches?.67:.76)
@@ -984,12 +1186,22 @@ function size(){
  }
  Object.assign(post.style,{height:baseScale+'px',left:cx+'px',top:cy+'px'})
  const dpr=engine?.gpu?clamp(devicePixelRatio,1.35,2.5):clamp(devicePixelRatio,1.2,1.75)
+ plotWidth=Math.ceil(2*Math.max(W-cx,cx))
  const ratio=Math.min(dpr,Math.sqrt((engine?.gpu?4000000:1600000)/(plotWidth*H)))
  const cw=Math.round(plotWidth*ratio),ch=Math.round(H*ratio)
  if(model.width!==cw)model.width=cw
  if(model.height!==ch)model.height=ch
  Object.assign(model.style,{left:(cx-plotWidth/2)+'px',width:plotWidth+'px',height:H+'px'})
  tagCache.clear()
+ if(headPin&&loadingReference.hidden){
+   if(headPin.cam===cam&&inBody&&selection===headPin.selection&&anchor&&cam.zoom>1){
+     camera()
+     const [x,y]=project(brainAnchor??anchor,view,scale,cx,H/2)
+     cam.dx+=headPin.point[0]-x
+     cam.dy+=headPin.point[1]-y
+   }
+   headPin=null
+ }
  limit();request()
 }
 function motionTarget(zoom,rot){
@@ -1017,13 +1229,14 @@ function camera(){
 function request(){if(!raf)raf=requestAnimationFrame(draw)}
 // Wheel and key repeats have no pointerup event. Use the same preview as
 // dragging, then request a final frame at the exact settled camera pose.
+const settleDelay=135
 let settleTimer=0
 function previewMotion(){
  clearTimeout(settleTimer)
  settleTimer=setTimeout(()=>{
    settleTimer=0
    request()
- },135)
+ },settleDelay)
 }
 let slowFrames=0, pendingCPU=false
 function replaceEngine(next){
@@ -1366,6 +1579,14 @@ function limit(){
 function angles(k){
  return {back:Math.PI+.33,cerebellum:Math.PI-.34,calf:Math.PI-.33,scapula:Math.PI-.33,kidneys:Math.PI-.15,pancreas:.34,spine:-.85,ribs:-.53,skull:-.5,aorta:.58,esophagus:-.46,heart:-.41,lungs:-.26}[k]??-.27
 }
+// The default dental view tilts up to expose the teeth. Once a reader
+// rotates the skull, compare the jaw and teeth from that same direction.
+function skullPitch(){
+ return selection&&!inBody ? .18 : 0
+}
+function turnedSkull(){
+ return focus==='skull'&&(cam.yaw!==angles(focus)||cam.pitch!==skullPitch())
+}
 function articlePose(){
  // The breathing lesson starts in the default pose with both lungs visible.
  // Restore the individual lung angle only when leaving the lesson.
@@ -1379,7 +1600,7 @@ function articlePose(){
  if(focus==='brain'&&(!inBody||selection==='brainstem'||selection==='cerebellum')){
    cam.yaw=selection==='cerebellum'?angles('cerebellum'):-1.13
  }
- if(focus==='skull'&&selection&&!inBody)cam.pitch=.18
+ if(focus==='skull')cam.pitch=skullPitch()
  if(focus==='feet'&&!inBody){cam.pitch=1.05;cam.yaw=-.18}
 }
 function reset(){
@@ -1397,7 +1618,17 @@ $('#reset').onclick=reset
 $('#fit').onclick=()=>{full=!full;cam={...pose(),yaw:cam.yaw};spin(false);sync()}
 $('#tags').onclick=()=>{showNames=!showNames;setPressed($('#tags'),showNames);labels.hidden=!showNames;highlight('');request()}
 $('#spin').onclick=()=>spin(!autoplay)
-$('#context').onclick=()=>{inBody=!inBody;reset();sync()}
+$('#context').onclick=()=>{
+ const holdAngle=turnedSkull()||focus==='brain'&&selection==='skull'
+ inBody=!inBody
+ if(holdAngle){
+   // Refit the head without turning the skull
+   // from a profile into a front view. Reset still restores the preset.
+   spin(false)
+   cam={...pose(),yaw:cam.yaw,pitch:cam.pitch}
+ }else reset()
+ sync()
+}
 const points=new Map()
 let lobeTimer,previewingLobe=false
 let tapLabel,dragged=false,initial=null,moveTime=-Infinity,moveRAF=0,hoverPoint
@@ -1616,6 +1847,9 @@ function select(key){
  }else{
    let saved
    const motion=motions.get(key)
+   const jawLink=motion?.name==='jaw'&&/^#(?:skull|mandible)@\d+-female(?:-|$)/.test(location.hash)
+   const initial=motion&&sharedMotion(jawLink?location.hash.replace('-female',''):location.hash,key,motion)
+   if(initial&&motion.name==='jaw')sex=jawLink?'female':'male'
    function enterMotion(){
      saved={cam,inBody}
      cam={...pose(),yaw:motion.yaw};inBody=false
@@ -1628,7 +1862,7 @@ function select(key){
        cam=saved.cam;inBody=saved.inBody
      }
      spin(false);sync()
-   },sharedMotion(location.hash,key,motion)):null
+   },initial):null
    if(!focus)returnState={cam:{...cam},layer,full}
    sex=referenceFor(key)??sex
    focus=key;cam=pose();layer=articleLayer(key)
@@ -1721,7 +1955,11 @@ for(const {article:key,label,terms} of organLessons){
  }})
 }
 return {select, keyboard, pan, size, shortcuts, get motionPosition(){
- if(demo?.active)return demo.position
+ if(demo?.active){
+   const position=demo.position
+   if(demo.motion.name==='jaw'&&sex==='female')position.suffix='-female'+position.suffix
+   return position
+ }
  if(breath?.active)return breath.position
  if(focus==='lungs'&&showsHeartbeat())return {percent:beatPercent(phaseAt()),suffix:inBody?'-beat-'+sex:'-beat'}
  if(heart&&showsHeartbeat())return heart.position

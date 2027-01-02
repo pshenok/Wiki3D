@@ -230,28 +230,134 @@ assert.ok(distance(wristTrail(.25)[0],wristTrail(.75)[0])>.3)
 assert.deepEqual(arm.items[1].vertices,lower.vertices)
 assert.deepEqual(arm.items[2].vertices,hand.vertices)
 
-const {jawMotion,jawScene,jawMask,jawPose,chinAt,jointDetail,glideArrow}=await import('../docs/jaw.js')
+const {jawTurnWidth,jawMotion,jawInset,jointRadius,guideOpacity,chinTrackOpacity,jawScene,jawSurface,jawMask,jawPose,chinAt,chinOpacity,jointDetail,glideArrow}=await import('../docs/jaw.js')
 assert.deepEqual([0,.25,.5,.75,1].map(p=>stepTarget(jawMotion.steps,p,1)),[.25,.5,.75,1,0])
+const {guideCaption}=await import('../docs/anatomy-motion.js')
+for(const step of [jawMotion.steps[0],jawMotion.steps[2]]){
+  assert.match(guideCaption(step,true,true,'turn'),/sideways/)
+  assert.equal(guideCaption(step,false,true,'turn'),step.plain)
+  assert.equal(guideCaption(step,true,true,'cropped'),step.plain)
+  assert.equal(guideCaption(step,true,true,'profile'),step.text)
+}
+// A detailed dental mesh can use the same low 16 bits for vertices
+// in opposite arches. Only the triangle with a lower root should move.
+{
+  const high=65536
+  const vertices=new Float32Array((high+3)*7)
+  const indices=new Uint32Array([0,1,2,high,high+1,high+2])
+  for(let i=1;i<vertices.length;i+=7)vertices[i]=1.54
+  vertices[(high+1)*7+1]=1.51
+  const mask=jawMask({name:'teeth',vertices,indices})
+  assert.deepEqual(Array.from(indices,i=>mask[i]),[0,0,0,1,1,1])
+}
+// The rear corner sweeps a wider arc than the front teeth. Ignore
+// the unused vertex even when it lies outside the visible arch.
+const arch=[1,1,3,0,0,0,0,4,3,6,0,0,0,0,12,0,0,0,0,0,0]
+assert.equal(jawTurnWidth([{vertices:arch,indices:[0,1]}],[1,0,2]),10)
+assert.equal(jawTurnWidth([{vertices:arch,indices:[0]}],[1,0,2]),2)
 // A point on the joint axis translates without swinging around it.
 const restPose=jawPose(0),widePose=jawPose(.5)
 assert.deepEqual(jawPose(1),restPose)
 // Both the fixed and sliding rings must clear the mobile guide bar
 // and zoom controls when examining the joint from either side.
 assert.equal(jawMotion.target(null,1),jawMotion.mid)
-for(const [w,h] of [[320,267],[390,361]]){
-  for(const zoom of [1,2,4,6]){
-    const center=jawMotion.target(null,zoom)
-    const scale=jawMotion.scale(w,h,true)*zoom
-    const radius=Math.max(9,.012*scale)+2
-    for(const sign of [1,-1]){
-      const rot=transform(sign*jawMotion.yaw,0)
-      for(const pose of [restPose,widePose]){
-        const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
-        assert.ok(x-radius>0&&x+radius<w-50)
-        assert.ok(y-radius>50&&y+radius<h-56)
+for(const sex of ['male','female']){
+  const pivot=sex==='female'?{y:1.586,z:0}:undefined
+  const poses=[jawPose(0,pivot),jawPose(.5,pivot)]
+  // The horizontal tools and Guides leave only 73 px at 320 × 440.
+  for(const h of [175,176,194,218,233]){
+    const cy=jawMotion.fitChin(.437*h,320,h,h-57)
+    const scale=jawMotion.scale(320,h,true)
+    for(const zoom of [1,2,3,4,5,6]){
+      const center=jawMotion.target(null,zoom,sex,h,cy,scale)
+      const radius=jointRadius(scale*zoom,h)+2
+      for(const pose of poses){
+        const y=cy+(center[1]-pose.y)*scale*zoom
+        assert.ok(y-radius>45&&y+radius<h-57)
       }
     }
   }
+  for(const [w,h] of [[320,234],[320,267],[390,361]]){
+    for(const zoom of [1,2,4,6]){
+      const center=jawMotion.target(null,zoom,sex)
+      if(zoom===1)assert.equal(center,jawMotion.mid)
+      if(zoom===6)assert.ok(Math.abs(center[1]-(poses[0].y+poses[1].y)/2)<.001)
+      const scale=jawMotion.scale(w,h,true)*zoom
+      const radius=Math.max(9,.012*scale)+2
+      for(const sign of [1,-1]){
+        const rot=transform(sign*jawMotion.yaw,0)
+        for(const pose of poses){
+          const [x,y]=project([sign*.045,pose.y,pose.z],{rot,center},scale,w/2,h*.437)
+          assert.ok(x-radius>0&&x+radius<w-50)
+          assert.ok(y-radius>50&&y+radius<h-56)
+        }
+      }
+    }
+  }
+}
+// Panning any edge over the joint must not leave a floating diagram.
+for(const [x,y] of [[-1,100],[320,100],[160,0],[160,195]]){
+  assert.equal(guideOpacity(x,y,320,194,0,12),0)
+}
+for(const x of [6,314]){
+  assert.equal(guideOpacity(x,100,320,194,0,12),.5)
+  assert.equal(guideOpacity(x,100,320,194,6,12),0)
+}
+assert.equal(guideOpacity(160,100,320,194,0,12),1)
+// Pan the chin past either side while the offset arrow is still in view.
+for(const sign of [1,-1]){
+  const edge=sign>0?0:250
+  const track=margin=>chinTrackOpacity(edge+sign*margin,215,sign*80,250,272)
+  assert.equal(track(-13),0)
+  assert.equal(track(4),.5)
+  assert.equal(track(12),1)
+  assert.equal(track(170),0)
+}
+// On short phones both profiles need space for the joint and its caption.
+for(const w of [320,360,390])for(const h of [218,220,234,250,275,299]){
+  const scale=jawMotion.scale(w,h,true)
+  for(const sign of [-1,1]){
+    const {factor,dx,dy}=jawInset(w,h,scale,sign)
+    assert.ok(factor>=.7&&dy-46*factor>130)
+    assert.ok(Math.abs(dx-w/2)-46*factor>60)
+    assert.ok(Math.min(dx,w-dx)>34&&dy+63*factor<h-6)
+  }
+}
+// At 320–478px across, reserve the whole bottom strip for Guides.
+for(const w of [166,167,177,187,208,229,248])for(const sign of [-1,1]){
+  const {factor,dx,dy,aboveBar}=jawInset(w,272,jawMotion.scale(w,272,true),sign,true)
+  assert.ok(aboveBar&&factor>=.6)
+  assert.ok(sign*(dx-w/2)>46*factor)
+  assert.ok(Math.min(dx,w-dx)>46*factor)
+  assert.ok(dy+63*factor+5<231)
+}
+// The narrow landscape viewer shares its lower edge with Guides.
+for(const w of [249,250,295,319])for(const sign of [-1,1]){
+  const {factor,dx,dy}=jawInset(w,272,jawMotion.scale(w,272,true),sign,true)
+  assert.ok(factor>=.7&&dy+63*factor<266)
+  assert.ok(Math.abs(dx-w/2)-46*factor>54)
+  assert.ok(Math.min(dx,w-dx)>46*factor)
+}
+// The horizontal tools leave both lower corners available at 300 × 440 and taller.
+for(const w of [300,310,319,320])
+for(const h of [175,176,180,190,194,205,217])for(const sign of [-1,1]){
+  const {factor,dx,dy}=jawInset(w,h,jawMotion.scale(w,h,true),sign)
+  assert.ok(factor>=.7&&dy-46*factor>50&&dy+63*factor<h-6)
+  assert.ok(Math.abs(dx-w/2)-46*factor>60)
+}
+assert.ok(jawInset(320,174,450,1).factor<.7)
+// Landscape zoom controls sit over the crown at the default camera angle.
+for(const w of [249,250,295,319]){
+  const scale=jawMotion.scale(w,272,true)
+  const cy=jawMotion.fitChin(.437*272,w,272,230,45)
+  assert.ok(cy-.123*scale>=50)
+  assert.ok(cy+.118*scale<=225)
+}
+// On a 320 × 480 phone the open chin used to touch the Guides bar.
+for(const h of [194,203,235,267,361]){
+  const y=jawMotion.fitChin(.437*h,320,h,h-57)
+  if(h>=235)assert.equal(y,.437*h)
+  assert.ok(y-.12*jawMotion.scale(320,h,true)>0)
 }
 // At the same jaw position the glide cue reverses on closing.
 for(const t of [0,.5,1])assert.ok(glideArrow(t).opacity<1e-10)
@@ -275,6 +381,15 @@ for(let i=0;i<=100;i++){
 }
 assert.ok(widePose.z>restPose.z&&widePose.y<restPose.y)
 assert.deepEqual(chinAt(0),chinAt(1))
+// A rear three-quarter view must not mark the near jaw as the chin.
+for(const sign of [-1,1]){
+  const opacity=yaw=>chinOpacity(transform(sign*yaw,0)[8])
+  assert.equal(opacity(0),1)
+  assert.equal(opacity(Math.PI/2),1)
+  assert.ok(opacity(1.75)>0&&opacity(1.75)<1)
+  assert.equal(opacity(2),0)
+  assert.equal(opacity(Math.PI),0)
+}
 assert.ok(chinAt(.5)[1]<chinAt(0)[1])
 const joints=jawScene([{
   name:'mandible',indices:new Uint16Array(),
@@ -578,6 +693,28 @@ for(const {steps} of [circulation,eggMotion,jawMotion,elbowMotion,swallowMotion,
   }
 }
 
+// The foremost point can be at the tooth sockets. Keep the marker
+// below them and within 0.1 mm of the moving bone in both references.
+function checkChin({vertices,indices},t,sex){
+  const point=new Vector3(...chinAt(t,sex)),face=new Triangle(),hit=new Vector3()
+  if(t===0)assert.ok(point.y<1.515&&point.z>.055)
+  for(let i=0;i<indices.length;i+=3){
+    face.a.fromArray(vertices,indices[i]*7)
+    face.b.fromArray(vertices,indices[i+1]*7)
+    face.c.fromArray(vertices,indices[i+2]*7)
+    if(face.closestPointToPoint(point,hit).distanceTo(point)<.0001)return
+  }
+  assert.fail('Chin marker missed the '+sex+' mandible at '+t)
+}
+
+export function checkChinMotion(scene,jaw,sex){
+  for(let frame=0;frame<=40;frame++){
+    const t=frame/40
+    scene.move(t)
+    checkChin(jaw,t,sex)
+  }
+}
+
 export function checkJawMesh(name,raw,indices){
   const n=raw.byteLength/12,m=indices.byteLength/2
   const source=new DataView(raw.buffer),vertices=new Float32Array(n*7)
@@ -587,6 +724,15 @@ export function checkJawMesh(name,raw,indices){
   }
   const original=vertices.slice(),part={name,vertices,indices:new Uint16Array(indices.buffer)}
   const mask=jawMask(part),scene=jawScene([part]),moved=scene.items[0].vertices
+  if(name==='teeth'){
+    const [lower,upper]=scene.items
+    assert.deepEqual(lower.indices,part.indices.filter(i=>mask[i]))
+    assert.deepEqual(upper.indices,part.indices.filter(i=>!mask[i]))
+    assert.equal(upper.vertices,upper.rest)
+    assert.equal(upper.vertices,part.vertices)
+    assert.equal(lower.paintedBone,true)
+    assert.notEqual(lower.style,part.style)
+  }
   const rest=moved.slice()
   assert.deepEqual(scene.items[0].rest,rest)
   assert.notEqual(scene.items[0].rest,moved)
@@ -594,17 +740,17 @@ export function checkJawMesh(name,raw,indices){
   assert.ok(mask.includes(0)&&mask.includes(1))
   if(name==='mandible'){
     const faces=scene.items[0].indices
+    scene.move(.5)
+    const y=jawMotion.fitChin(.437*194,320,194,137)
+    const scale=jawMotion.scale(320,194,true)
+    assert.ok(faces.every(i=>y+(jawMotion.mid[1]-moved[7*i+1])*scale<=132))
+    const isolated=jawSurface(part)
+    assert.deepEqual(isolated.indices,faces)
+    assert.deepEqual(isolated.vertices,rest)
     assert.equal(faces.length,part.indices.filter(i=>mask[i]).length*16)
     assert.ok(faces.every(i=>i>=n||mask[i]))
     assert.ok(rest.length>original.length)
-    let tip=0
-    for(let k=7;k<vertices.length;k+=7)if(vertices[k+2]>vertices[tip+2])tip=k
-    for(let frame=0;frame<=40;frame++){
-      const t=frame/40
-      scene.move(t)
-      const [,y,z]=chinAt(t)
-      assert.ok(Math.hypot(y-moved[tip+1],z-moved[tip+2])<.001)
-    }
+    checkChinMotion(scene,scene.items[0],'male')
   }
   scene.move(.5)
   for(let k=0;k<n;k++){

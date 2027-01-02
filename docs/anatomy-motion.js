@@ -116,6 +116,7 @@ export function motionCaption(step,guided,muscles){
 }
 
 export function motionControls(article,icon,motion,change,initial=null){
+  let guideView
   const box=document.createElement('section')
   box.className='anatomy-motion'
   box.innerHTML='<div><button></button>'+
@@ -183,7 +184,7 @@ export function motionControls(article,icon,motion,change,initial=null){
     const position=(index+1)+'/'+motion.steps.length
     if(count.textContent!==position)count.textContent=position
     const step=motion.steps[index]
-    const text=motionCaption(step,guided,muscles)
+    const text=guideCaption(step,guided,muscles,guideView)
     let measurement=''
     if(angle){
       const degrees=motion.measure(progress),pose=motion.pose?.(progress)
@@ -241,6 +242,9 @@ export function motionControls(article,icon,motion,change,initial=null){
   exit.onclick=()=>{progress=0;set(false,false);play.focus()}
   set(active,false)
   return {
+    // Rotating away from a guide changes the explanation only. Keep
+    // the Guides switch and the shared link tied to the user's choice.
+    setGuideView(view){if(guideView!==view){guideView=view;paint()}},
     motion,
     pause(){if(playing)set(true,false)},
     start(paused){set(true,!paused);play.focus({preventScroll:true})},
@@ -263,4 +267,9 @@ export function motionControls(article,icon,motion,change,initial=null){
     },
     get playing(){return playing}
   }
+}
+
+export function guideCaption(step,guided,muscles,guideView){
+  if(guided&&guideView==='turn'&&step.turn)return step.turn
+  return motionCaption(step,guided&&guideView!=='cropped',muscles)
 }

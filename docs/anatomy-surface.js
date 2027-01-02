@@ -35,7 +35,9 @@ export function rounds(part,view){
 // Lengths are in model metres. Both faces sharing an edge use the same cut.
 const minLength={uterus:.002,heart:.004,liver:.004,pancreas:.001,brainstem:.002}
 export function splitEdge(name,v,a,b){
-  const min=minLength[name]
+  // A nearly collinear triangle in the female cerebellum has three
+  // submillimetre edges. Keep them intact on both adjoining faces.
+  const min=name==='female-cerebellum'?.001:minLength[name]
   if(!min)return true
   a*=7;b*=7
   return Math.hypot(v[a]-v[b],v[a+1]-v[b+1],v[a+2]-v[b+2])>min
@@ -120,4 +122,12 @@ export function subdivide({vertices:v,indices:ids,key,name=key},limit=.0005){
     else emit([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca])
   }
   return {key,name,vertices:out.slice(0,next*7),indices:write===indices.length?indices:indices.slice(0,write)}
+}
+
+// The two cerebellum meshes require different edge thresholds.
+export function femaleBrainSurface(part){
+  if(part.name!=='cerebellum')return subdivide(part)
+  const result=subdivide({...part,name:'female-cerebellum'})
+  result.name=part.name
+  return result
 }

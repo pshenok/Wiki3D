@@ -7,10 +7,16 @@ function step(lo, hi, x) {
   return t*t*(3-2*t)
 }
 const pow4 = x => x*x*x*x
-function project(item, view, w, h, dst) {
+function tone(value){
+  if(value<=.81)return value
+  const excess=value-.81
+  return .81+.19*excess/(.19+excess)
+}
+function project(item, view, w, h, dst, depthOnly=false) {
   const v = item.vertices, m = view.rot, o = view.center
   const sx = w*.5*view.extent[0], sy = -h*.5*view.extent[1]
   const type=tissue(item),bone=type===1
+  const depthBias=type===5?.0009:item.depthBias??0
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
   const capsule=type===8||type===9
@@ -20,13 +26,21 @@ function project(item, view, w, h, dst) {
     ? .12-.075*red : 0
   const stretch=item.stretch, wide=stretch?.[0]??1, tall=stretch?.[1]??1
   const ox = o[0]+pulse*.024, oy = o[1]+pulse*1.306-(stretch?.[2]??0), oz = o[2]+pulse*.03
+  // Match the WebGL ivory mix once per skull layer. Keep the original
+  // colors for hover highlights and explicitly painted landmarks.
+  const ivory=bone&&item.cutaway&&!item.paintedBone&&(item.key==='skull'||item.key==='mandible')
+  const brain=type===4&&kind===1&&opacity===1&&item.style[1]===item.styles?.organs?.[1]
+  const baseRed=brain?red+.34*(.94-red):ivory?red+.42*(.94-red):red
+  const baseGreen=brain?green+.34*(.69-green):ivory?green+.42*(.88-green):green
+  const baseBlue=brain?blue+.34*(.57-blue):ivory?blue+.42*(.75-blue):blue
   for (let i=0; i<v.length; i+=7) {
     const px=v[i], py=v[i+1], pz=v[i+2]
     const x=px*(wide+pulse)-ox, y=py*(tall+pulse)-oy, z=pz*(wide+pulse)-oz
     const depth=x*m[6]+y*m[7]+z*m[8]
     dst[i]   = (w-1)*.5 + (x*m[0]+y*m[1]+z*m[2])*sx
     dst[i+1] = (h-1)*.5 + (x*m[3]+y*m[4]+z*m[5])*sy
-    dst[i+2] = depth+(type===5?.0009:0)
+    dst[i+2] = depth+depthBias
+    if(depthOnly)continue
     let u=v[i+3], t=v[i+4], s=v[i+5]
     const ao=v[i+6]
     if(stretch&&tall!==1){
@@ -40,8 +54,21 @@ function project(item, view, w, h, dst) {
     const spec=pow4(sat(-.436*nx+.515*ny+.737*nz))
     const glint=pow4(sat(.781*nx+.39*ny+.488*nz))
     const peak=pow4(spec), gleam=pow4(glint)
-    let a=opacity, r=red, g=green, b=blue
-    if (kind===8) {
+    let a=opacity, r=baseRed, g=baseGreen, b=baseBlue
+    if(brain){
+      // Match the wrapped light and cooler lower fill of the WebGL
+      // brain material. Use vertex occlusion for the grooves between folds.
+      const wrap=sat((L+.36)/1.36),lower=sat(.912*nx-.355*ny+.203*nz)
+      const bounce=sat(.75-L),shadow=.21+.79*ao*(1.08-.08*ao)
+      const shine=.71*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      const edge=side*side
+      r*=1.04*wrap+.21+.16*lower+.128*bounce
+      g*=.954*wrap+.24+.21*lower+.029*bounce
+      b*=.87*wrap+.31+.27*lower+.017*bounce
+      r=tone(r*(.48+.52*shadow)+(shine+.29*edge+.09*rim)*shadow)
+      g=tone(g*(.125+.875*shadow)+(.92*shine+.42*edge+.13*rim)*shadow)
+      b=tone(b*(.095+.905*shadow)+(.83*shine+.56*edge+.16*rim)*shadow)
+    } else if (kind===8) {
       const face=step(-.02,.055,pz)*(1-step(1.59,1.643,py))
       const shine=peak+.65*gleam, light=sat(.18+L), shadow=.35+.65*ao
       r=(.04+.21*light+.20*shine+.27*rim+.32*side)*shadow
@@ -146,7 +173,7 @@ function project(item, view, w, h, dst) {
   }
 }
 
-function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top,clipLeft=0) {
+function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top,clipLeft=0,shell=null) {
   for (let i=0; i<idx.length; i+=3) {
     const ia=idx[i]*7, ib=idx[i+1]*7, ic=idx[i+2]*7
     const ax=v[ia]-left, ay=v[ia+1]-top, bx=v[ib]-left, by=v[ib+1]-top
@@ -167,6 +194,11 @@ function triangles(idx,v,writeDepth,zbuf,pixels,w,h,left,top,clipLeft=0) {
         const z=az+b*bz+c*cz
         if (z<=zbuf[k]) continue
         if (writeDepth) zbuf[k]=z
+        if (!pixels) continue
+        if (shell) {
+          if (Math.fround(z)!==shell[k]) continue
+          shell[k]=-Infinity
+        }
         const a=1-b-c, p=k*4
         const alpha=a*v[ia+6]+b*v[ib+6]+c*v[ic+6], behind=1-alpha/255
         pixels[p]  =a*v[ia+3]+b*v[ib+3]+c*v[ic+3]+behind*pixels[p]
@@ -255,14 +287,14 @@ function canRefine(d){
 export function software(canvas) {
   const cache=new WeakMap()
   const ctx=canvas.getContext('2d',{alpha:true})
-  let image, depth, samples, projected=new Float32Array(0)
+  let image, depth, shell, samples, projected=new Float32Array(0)
   return {
     draw(items,view,moving=false) {
       const {width,height}=canvas
       if (!width || !height) return
       if (!image || image.width!==width || image.height!==height) {
         image=ctx.createImageData(width,height)
-        samples=depth=null
+        samples=shell=depth=null
       }
       // Paused contractions and held breaths keep their deformed geometry.
       // Blend each cutaway sample before resolving fine arteries and airways.
@@ -295,16 +327,35 @@ export function software(canvas) {
       pixels.fill(0,0,area*4)
       depth.fill(-Infinity,0,area)
       const factor=refine?2:1
+      function shade(){
+        const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
+        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth,refine)
+      }
+      let shellReady=false
       for (const item of parts) {
+        if(item.frontShell&&!shellReady){
+          // Preserve the brain depth for shading. Share one scratch
+          // buffer across all three bones, regardless of mesh order.
+          if(!moving)shade()
+          if(!shell||shell.length<area||shell.length>3*capacity)shell=new Float32Array(capacity)
+          shell.fill(-Infinity,0,area)
+          for(const part of parts){
+            if(!part.frontShell)continue
+            if(projected.length<part.vertices.length)projected=new Float32Array(part.vertices.length)
+            project(part,view,width*factor,height*factor,projected,true)
+            triangles(part.indices,projected,true,shell,null,w,h,left,top)
+          }
+          shellReady=true
+        }
         if (projected.length<item.vertices.length) projected=new Float32Array(item.vertices.length)
         project(item,view,width*factor,height*factor,projected)
         // The split is in canvas coordinates, even for cropped 2x samples.
         const clipLeft=view.split&&item.group==='muscles'?Math.max(0,Math.floor(width*(view.splitAt??.5))*factor-left):0
-        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top,clipLeft)
+        triangles(item.indices,projected,item.style[3]===0,depth,pixels,w,h,left,top,clipLeft,item.frontShell?shell:null)
       }
-      if(!moving){
-        const smooth=items.every(d=>d.surfaceKey==='heart')||items.every(d=>tissue(d)===1)
-        shadeCreases(depth,pixels,w,h,width*factor*view.extent[0]*.5,smooth,refine)
+      if(!shellReady){
+        shell=null
+        if(!moving)shade()
       }
       // Canvas ImageData expects straight alpha.
       if(refine){

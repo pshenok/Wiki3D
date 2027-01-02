@@ -144,6 +144,9 @@ for(const [key,initial] of pairedArticles){
   delete choices[initial]
   studyViews[key]=choices
 }
+// The skull overlay has its own opacity suffix. Named landmarks use
+// the same identifiers in the close-up and the body reference.
+const headLandmark=(key,part)=>(key==='skull'||key==='brain'&&part!=='skull')&&Object.hasOwn(studyViews[key],part)
 // In body keeps the reference. Paired articles also need the side,
 // and the pelvis can show either the skeleton or an organ comparison.
 export function sharedBody(hash,key){
@@ -154,7 +157,7 @@ export function sharedBody(hash,key){
   if(airwayStudy(key,word))return {sex,selection:word}
   if((referenceFor(key)??sex)!==sex)return
   if(!pairedArticles.has(key)){
-    if(comparing(key,word))return {sex,selection:word}
+    if(comparing(key,word)||headLandmark(key,word))return {sex,selection:word}
     if(word===undefined)return {sex,selection:''}
     if(key==='pelvis'&&word==='organs')return {sex,selection:sex}
     return
@@ -167,7 +170,7 @@ export function studySuffix(key,selection,body){
   if(body){
     const prefix='@body-'+body
     if(key==='pelvis'&&selection===body)return prefix+'-organs'
-    if(comparing(key,selection))return prefix+'-'+selection
+    if(comparing(key,selection)||headLandmark(key,selection))return prefix+'-'+selection
     if(!pairedArticles.has(key))return prefix
     if(Object.hasOwn(sides,selection))return prefix+'-'+sides[selection]
   }
@@ -197,19 +200,17 @@ export function detailView(items,key,selection,inBody){
     return {selection,parts}
   }
   if(key==='brain'){
-    const [cerebellum]=sceneParts('organs','cerebellum')
-    if(inBody){
-      const parts=items.filter(d=>d.key!=='cerebellum')
-      parts.unshift(cerebellum)
-      return {selection:'',parts}
-    }
+    if(inBody)return {selection:'',parts:items}
+    // Keep all six meshes in the same reference coordinate system.
+    const sex=items[0]?.referenceGeo?'female':'male'
+    const [cerebellum]=sceneParts('organs','cerebellum',false,sex)
     if(selection==='cerebellum')return {selection,parts:[cerebellum]}
     if(selection==='brainstem')return {selection,parts:items.filter(d=>d.name==='brainstem')}
     // Group the three original meshes as one article for close-up rendering.
     const parts=[...items,{...cerebellum,key:'brain'}]
     if(selection==='skull'){
       // Keep the same smooth brain when the translucent bones are added.
-      for(const bone of sceneParts('skeleton','skull')){
+      for(const bone of sceneParts('skeleton','skull',false,sex)){
         parts.push({...bone,surfaceKey:'brain',cutaway:true,style:[1,'94c6e0',.24,1]})
       }
       return {selection,parts}
@@ -418,6 +419,49 @@ function vesselContext(items,key,selection){
   return {parts:[...selected,...background],selected,cava}
 }
 
+// Keep the current framing at both ends of the slider. At full opacity
+// the bones must write depth so rear surfaces cannot cover nearer ones.
+export function skullLayer(parts,percent){
+  // At zero opacity skip the skull, jaw and teeth entirely. The slider
+  // rebuilds each frame from the original parts when they reappear.
+  const bone=d=>d.cutaway&&(d.key==='skull'||d.key==='mandible')
+  if(percent===0)return parts.filter(d=>!bone(d))
+  // The reference surfaces intersect in places. At the solid endpoint
+  // show the skull alone so brain tissue never pokes through the bone.
+  // In the female reference the forehead and temples cross the brain
+  // surface slightly. Give only the translucent cranium a small depth
+  // allowance in model metres. Keep the jaw and both endpoints exact.
+  const bias=percent<100?.006:0
+  const visible=percent===100?parts.filter(d=>d.key!=='brain'&&d.key!=='cerebellum'):parts
+  return visible.map(d=>bone(d)
+    ?{...d,style:[1,'94c6e0',percent/100,percent===100?0:1],
+      frontShell:percent<100,
+      depthBias:d.name==='skull'&&d.referenceGeo?bias:0}
+    :d)
+}
+// At full opacity the brain is absent from the rendered layer.
+export function skullTarget(parts){
+  return parts.some(d=>d.key==='brain')?'brain':'skull'
+}
+export const headArticles=new Set(['brain','skull','mandible','cerebellum'])
+export function sharedHeadCloseup(hash,key){
+  if(!headArticles.has(key))return
+  const prefix='#'+key+'@'
+  if(!hash.startsWith(prefix))return
+  const match=/^(male|female)(?:-(.+))?$/.exec(hash.slice(prefix.length))
+  if(!match)return
+  const [,sex,selection='']=match
+  if(!selection||headLandmark(key,selection))return {sex,selection}
+  if(key!=='brain')return
+  if(selection==='skull')return {sex,selection}
+  const overlay=sharedSkull('#brain@'+selection)
+  if(overlay&&!overlay.sex)return {...overlay,sex}
+}
+export function sharedSkull(hash){
+  const match=/^#brain@(?:body-(male|female)-)?skull-(100|[1-9]?\d)$/.exec(hash)
+  if(match)return {sex:match[1],selection:'skull',opacity:Number(match[2])}
+}
+
 // Draw the selected structure first so the surrounding brain can
 // remain visible as a translucent reference from any viewing angle.
 function brainContext(items,selection){
@@ -460,7 +504,9 @@ function boneContext(items,key,selection){
     if(!bones.includes(d))return d
     const style=d.style.slice()
     style[1]=colours.get(d.name)??'738595'
-    return {...d,style,paintedBone:key==='spine'&&colours.has(d.name)}
+    // Preserve the cool backdrop as well as the selected jaw or teeth.
+    // Mixing ivory into all three flattens the contrast on small screens.
+    return {...d,style,paintedBone:key==='skull'||colours.has(d.name)}
   })
   return {parts,selected:detail.parts}
 }
