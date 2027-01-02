@@ -1667,7 +1667,7 @@ header #bodyReference{margin:0 auto;flex:none}
 }
 /* Cover the previous model while keeping the reference picker usable. */
 .anatomy-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:0 18%;text-align:center;color:var(--cyan);font-size:15px;pointer-events:none}
-#space:has(.anatomy-loading:not([hidden])) #labels{visibility:hidden}
+#space:has(.anatomy-loading:not([hidden])) :is(#labels,#layerSeam){visibility:hidden}
 .anatomy-loading:has(button:not([hidden])){background:#08121ee6}
 .anatomy-loading button{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;background:var(--cyan);color:#0a1421;font-weight:700}
 #referenceLoading{background:#08121ee6}
