@@ -999,6 +999,7 @@ function sync(){
  stage.classList.toggle('fitted',full)
  // Hiding the SVG guides must not move the zoom buttons over the jaw.
  stage.classList.toggle('jaw-lesson',!!demo?.active&&demo.motion.name==='jaw')
+ stage.classList.toggle('spleen-study',!inBody&&focus==='spleen')
  stage.classList.toggle('head-study',!inBody&&headArticles.has(focus))
  $('#home').hidden=!focus
  $('#tags').hidden=!!focus
@@ -1384,10 +1385,10 @@ function size(){
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
    }
-   // Keep the stomach outlet and paired organs clear of the zoom rail.
-   const fitDigestive=!inBody&&!demo?.active&&(focus==='stomach'||digestivePairs.has(focus))
+   // Keep the stomach outlet and the broad side of the rotating spleen clear of the zoom rail.
+   const fitAbdominal=!inBody&&!demo?.active&&(focus==='stomach'||focus==='spleen'||digestivePairs.has(focus))
    // Shift only as far as necessary, keeping wider layouts centred.
-   if(compactLandscape.matches&&fitDigestive){
+   if(compactLandscape.matches&&fitAbdominal){
      const area=space.getBoundingClientRect()
      const left=$('.tools').getBoundingClientRect().right-area.left+6
      const top=$('#home').getBoundingClientRect().bottom-area.top+6
@@ -1402,10 +1403,16 @@ function size(){
      }
    }
    // Leave space for the duct and the lowest loops above Rotate.
-   if(fitDigestive&&mobile.matches&&!compactLandscape.matches&&H<280){
+   if(fitAbdominal&&mobile.matches&&!compactLandscape.matches&&H<280){
      const bottom=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top-9
      room=Math.min(room,Math.max(1,bottom-16))
      cy=Math.min(cy,bottom-room/2)
+     // In portrait, turn the broad face beside Overview, away from the toolbar.
+     if(focus==='spleen'){
+       const right=$('.tools').getBoundingClientRect().left-space.getBoundingClientRect().left
+       const half=room*span/(height+.008)/2
+       cx+=clamp(right-cx-half-8,0,18)
+     }
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
    if(inBody&&selection==='urinary'&&mobile.matches){
