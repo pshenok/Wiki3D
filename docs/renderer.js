@@ -437,7 +437,7 @@ export async function renderer(canvas,forceCPU=false) {
     // Refine the heart between the lungs only when the heartbeat and camera are still.
     if((moving||view.beating)&&items.some(d=>d.cutaway&&d.key==='lungs'))return engine.draw(items,view,moving)
     const key=items[0]?.surfaceKey??items[0]?.key
-    if(moving&&['intestines','biliary','airways','urinary','spine'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
+    if(moving&&['intestines','biliary','pancreatic','airways','urinary','spine'].includes(items[0]?.surfaceKey))return engine.draw(items,view,moving)
     if(moving&&key==='ribs'&&items.every(d=>d.key==='ribs'))return engine.draw(items,view,moving)
     const dense=key==='brain'||key==='lungs'||key==='liver'
     // Keep the original pelvic and tubular meshes during software rotation.

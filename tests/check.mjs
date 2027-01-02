@@ -790,14 +790,15 @@ for(const part of skullParts)for(let i=0;i<3;i++){
   assert.equal(body.parts.find(d=>d.name==='cerebellum').style[2],1)
   assert.equal(source.length,2)
 }
-for(const key of ['liver','gallbladder']){
+for(const [outer,inner,surface] of [['liver','gallbladder','biliary'],['stomach','pancreas','pancreatic']])for(const key of [outer,inner]){
+  for(const view of ['together','inside'])assert.equal(sharedStudy('#'+key+studySuffix(key,view),key),view)
   const source=sceneParts('organs',key)
   const pair=detailView(source,key,'together',false).parts
   const cut=detailView(source,key,'inside',false).parts
-  assert.deepEqual(pair.map(d=>d.key),['gallbladder','liver'])
+  assert.deepEqual(pair.map(d=>d.key),[inner,outer])
   assert.deepEqual(pair.map(d=>d.style[2]),[1,1])
   assert.deepEqual(bounds(key,pair),bounds(key,cut))
-  assert.ok([...pair,...cut].every(d=>d.surfaceKey==='biliary'))
+  assert.ok([...pair,...cut].every(d=>d.surfaceKey===surface))
   assert.ok(cut[1].cutaway&&cut[1].style[2]>0&&cut[1].style[2]<.5)
   assert.deepEqual(cut[0].style,pair[0].style)
   for(const sex of ['male','female']){

@@ -219,11 +219,11 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 .lung-speed button{padding:0 6px;min-width:44px;min-height:40px;border-radius:10px;font-size:14px;color:#edf6ff}
 .lung-speed button[aria-pressed=true]{background:#164459;color:#a1f3ff;font-weight:600}
 @media(max-height:610px) and (orientation:portrait){
-  .reading:has(.digestive-view) #home{left:6px;padding-inline:8px}
-  .reading:has(.digestive-view) #home .icon{display:none}
+  .reading:has(.digestive-view:where(:not([hidden]))) #home{left:6px;padding-inline:8px}
+  .reading:has(.digestive-view:where(:not([hidden]))) #home .icon{display:none}
 }
-/* Keep the bile explanation beside the model when comparing both organs. */
-#article:has(.digestive-view + .detail-note){container:biliary-article / size}
+/* Keep the digestive explanation beside the model when comparing both organs. */
+#article:has(.digestive-view:not([hidden]) + .detail-note){container:biliary-article / size}
 @container biliary-article (max-height:260px){
   #article .article-controls{padding-block:2px;margin-bottom:0}
   #article .eyebrow{display:none}
@@ -271,9 +271,9 @@ h1{font-size:clamp(43px,min(4.15vw,7.1vh),84px);font-weight:540;line-height:1.05
 }
 /* Fit all three layer choices beside the model in narrow split views. */
 @media(max-width:460px) and (orientation:landscape){
-  .reading #article:has(.digestive-view){padding-inline:6px}
-  #article:has(.digestive-view) .article-controls{margin-inline:-6px;gap:0}
-  #article:has(.digestive-view) .cat{padding-inline:6px}
+  .reading #article:has(.digestive-view:where(:not([hidden]))){padding-inline:6px}
+  #article:has(.digestive-view:where(:not([hidden]))) .article-controls{margin-inline:-6px;gap:0}
+  #article:has(.digestive-view:where(:not([hidden]))) .cat{padding-inline:6px}
 }
 /* Leave two full words beside Overview when the intestine label
    switches between the small and large intestine. */

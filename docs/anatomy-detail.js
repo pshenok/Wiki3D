@@ -174,8 +174,9 @@ const vascularStudy=key=>key==='heart'||Object.hasOwn(vesselRegions,key)
 const bowel={inner:'small',outer:'colon',surface:'intestines',colors:['ffba75','59cdd0'],opacity:.28}
 // Look up at the underside so the solid liver does not hide the gallbladder.
 const biliary={pitch:-.88,inner:'gallbladder',outer:'liver',surface:'biliary',colors:['68e3a4','ab3734'],opacity:.23}
+const pancreatic={inner:'pancreas',outer:'stomach',surface:'pancreatic',colors:['f8b559','db6376'],opacity:.22}
 export const digestivePairs=new Map()
-for(const pair of [bowel,biliary])for(const key of [pair.inner,pair.outer]){
+for(const pair of [bowel,biliary,pancreatic])for(const key of [pair.inner,pair.outer]){
   digestivePairs.set(key,pair)
   studyViews[key]=namedViews('together','inside')
 }

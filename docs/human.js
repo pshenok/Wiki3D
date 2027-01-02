@@ -487,7 +487,7 @@ function detailControls(){
      button.focus()
      if(button.getAttribute('aria-pressed')!=='true')button.click()
    }
-   group.ariaLabel=digestive.surface==='biliary'?ui.biliaryView:ui.intestineView
+   group.ariaLabel=digestive.surface==='intestines'?ui.intestineView:ui[digestive.surface+'View']
    options=[['',ui.alone],['together',ui.together],['inside',ui.seeThrough]]
  }else if(airway){
    group.ariaLabel=ui.airwayView
@@ -842,7 +842,7 @@ function detailControls(){
  }
 }
 // Use the same key on the mesh, its in-body marker and the caption.
-function bowelColor(key){
+function digestiveColor(key){
  const pair=digestivePairs.get(key)
  return '#'+pair.colors[key===pair.inner?0:1]
 }
@@ -854,7 +854,7 @@ function bowelCaption(note,caption){
    const key=token.slice(1,-1)
    const label=document.createElement('span')
    label.textContent=ui.short[key].toLowerCase()
-   label.style.color=bowelColor(key)
+   label.style.color=digestiveColor(key)
    return label
  }))
 }
@@ -898,7 +898,7 @@ function updateBowel(panel){
    const target=value===0?'small':focus
    anchor=surfacePoint(items,target,locatorHints[target]||spots[target])
    checkBowelAnchor=true
-   locator.select(A[target].name,bowelColor(target))
+   locator.select(A[target].name,digestiveColor(target))
  }
  const copy=article.querySelector('.copyLink')
  const base=studySuffix(focus,selection,inBody&&sex)
@@ -1129,11 +1129,13 @@ function sync(){
    note.append(text)
  }
  if(note)note.hidden=focus==='lungs'?visible.selection!=='withHeart':!visible.selection
- if(note&&digestivePairs.get(focus)?.surface==='biliary'){
-   const caption=selection==='together'?ui.biliaryQuestion:ui.biliaryNote
+ const surface=digestivePairs.get(focus)?.surface
+ if(note&&(surface==='biliary'||surface==='pancreatic')){
+   if(demo?.active)note.hidden=true
+   const caption=ui[surface+(selection==='together'?'Question':'Note')]
    if(note.textContent!==caption)note.textContent=caption
  }
- if(note&&selection==='together'&&digestivePairs.get(focus)?.surface==='intestines'){
+ if(note&&selection==='together'&&surface==='intestines'){
    bowelCaption(note,ui.intestineNote)
  }
  if(note&&focus==='veins')note.textContent=ui.venaCava[visible.selection]??ui.vesselNote
@@ -1183,7 +1185,7 @@ function sync(){
  }
  const region=inBody&&structureContext(items,focus,selection)
  if(region){
-   if(digestivePairs.get(focus)?.surface==='intestines')locator.select(A[focus].name,bowelColor(focus))
+   if(surface==='intestines'||surface==='pancreatic')locator.select(A[focus].name,digestiveColor(focus))
    // Preserve the full article framing while marking the selected region.
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
