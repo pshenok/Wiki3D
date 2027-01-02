@@ -16,7 +16,7 @@ import {Ray,Vector3} from '../docs/lib/three.module.min.js'
 import {MeshoptDecoder} from '../docs/lib/meshopt.js'
 import {matchingLobe,pickLobe,highlightLobe,lobeCenter,lungViewport,studySuffix,sharedStudy,sharedBody,pelvicOrgans,pairedContext,pairedArticles,detailView,spineRegions,vesselRegions,heartbeat} from '../docs/anatomy-detail.js'
 import {urineFrame,urinePoint,urineTime} from '../docs/urinary-flow.js'
-import {urineStep,urinePercent,urineDirection,urineLabel,urineTrail,urineZoomOrigin,urinePan,urineStartFits} from '../docs/urinary-flow.js'
+import {projectedUrineTrail,urineArrowScale,ureterInset,ureterWave,urineStep,urinePercent,urineDirection,urineSqueeze,urineLabel,urineTrail,urineZoomLimit,urineZoomStep,urineZoomOrigin,urinePan,urineStartFits,sharedUrinaryBody,urinaryBodySuffix} from '../docs/urinary-flow.js'
 import {organLessons,sharedLesson} from '../docs/anatomy-motion.js'
 import {matches,motionMatches} from '../docs/library.js'
 import {featured} from '../docs/topics.js'
@@ -663,6 +663,25 @@ for(const key of ['small','colon']){
 // Keep the current organ name away from the zoom controls on either side.
 {
   const {transform,project}=await import('../docs/renderer.js')
+  // A 360px landscape split leaves 187px for the urinary tract.
+  // Drop the kidney name below the organ and clear the moving arrows.
+  for(const yaw of [0,Math.PI]){
+    const rot=transform(yaw,0),view={w:187,h:272,scale:450,rot,left:false}
+    const screen=p=>project(p,{rot,center:[0,.98,0]},450,93.5,136)
+    const kidney=urineLabel(0,screen,view)
+    assert.ok(kidney.tx>=kidney.x&&kidney.tx+59<=187&&kidney.ty>kidney.y+35)
+    const tube=urineLabel(1,screen,view)
+    assert.ok(tube.tx>=tube.x+16&&tube.tx+59<=187)
+    assert.equal(urineLabel(0,()=>[126,196],view),null)
+    // A 321px split still needs the ureter tag to anchor its animated cutaway.
+    for(const w of [167,177,184]){
+      const narrow=p=>project(p,{rot,center:[0,.98,0]},450,w/2,136)
+      const [organ,duct,sac]=[0,1,2].map(stage=>urineLabel(stage,narrow,{...view,w}))
+      assert.ok(organ.ty>organ.y+35&&organ.tx+48<=w)
+      assert.ok(duct.tx>=duct.x+16&&duct.tx+48<=w)
+      assert.ok(sac.tx>=sac.x+18&&sac.tx+55<=w)
+    }
+  }
   for(const [w,h,scale,left] of [[320,268,470,true],[250,272,450,false],[780,700,1350,false]]){
     for(const yaw of [Math.PI-.15,0]){
       const rot=transform(yaw,0)
@@ -682,6 +701,8 @@ for(const key of ['small','colon']){
       assert.ok(!urineStartFits(magnified,view))
       assert.ok(!urineStartFits(()=>[100,50],{...view,mobile:true}))
       assert.ok(!urineStartFits(()=>[w-35,80],{...view,mobile:true}))
+      assert.ok(urineStartFits(()=>[w-35,80],{...view,mobile:true,topTools:true}))
+      assert.ok(!urineStartFits(()=>[w-35,42],{...view,mobile:true,topTools:true}))
       assert.ok(!urineStartFits(p=>[p[0]>0?5:w/2,h/2],view))
       const shift=urinePan(0,1,close,3)
       const reverse=urinePan(1,0,close,3)
@@ -738,6 +759,21 @@ for(const key of ['small','colon']){
           return b<=tag.y&&tag.y<=y&&Math.abs(tag.x-a-(x-a)*(tag.y-b)/(y-b))<1e-6
         })))
       }
+      if(w===250){
+        // Pan each organ under the horizontal toolbar. The ureter leader
+        // must follow the tube down to the new label row.
+        for(const stage of [0,1,2]){
+          const original=urineLabel(stage,screen,view)
+          const shifted=p=>{
+            const [x,y]=screen(p)
+            return [x,y-original.y+42]
+          }
+          const tag=urineLabel(stage,shifted,{...view,topTools:true})
+          assert.equal(tag.ty,68)
+          if(stage===1)assert.equal(tag.y,tag.ty)
+          assert.equal(urineLabel(stage,shifted,view).ty,42)
+        }
+      }
       const tags=[0,1,2].map(stage=>urineLabel(stage,screen,view))
       assert.ok(tags[0].y<tags[1].y&&tags[1].y<tags[2].y)
       for(const {x,tx,ty} of tags){
@@ -749,6 +785,28 @@ for(const key of ['small','colon']){
     }
   }
 }
+// Keep both arrowheads inside the clear part of a landscape viewer.
+for(const [width,topTools] of [[167,false],[187,false],[239,true],[320,true]]){
+  const scale=460
+  const zoom=urineZoomLimit(width,scale,topTools)
+  assert.ok(zoom>1&&zoom<=6)
+  for(const factor of [1.2,1.27]){
+    let z=1,steps=0
+    while(z<zoom&&steps<12){
+      z=urineZoomStep(z,factor,zoom)
+      steps++
+    }
+    assert.equal(z,zoom)
+    for(let i=0;i<steps;i++)z=urineZoomStep(z,1/factor,zoom)
+    assert.ok(Math.abs(z-1)<1e-10)
+    assert.equal(urineZoomStep(1,1/factor,zoom),1/factor)
+  }
+  for(let i=0;i<=100;i++){
+    const gap=Math.abs(urinePoint(0,i/100)[0]-urinePoint(1,i/100)[0])
+    assert.ok(gap*scale*zoom+32<=width-(topTools?0:52))
+  }
+}
+assert.equal(urineZoomLimit(320,460,true),6)
 // Both paths start at kidney height and finish at the bladder.
 assert.deepEqual([0,2999,3000,5500,7999,8000].map(t=>urineFrame(t).stage),[0,0,1,1,1,2])
 assert.equal(urineFrame(5500).progress,.5)
@@ -764,11 +822,102 @@ for(let percent=0;percent<=100;percent++){
   assert.equal(frame.progress,percent/100)
   assert.equal(frame.stage,percent===0?0:percent===100?2:1)
 }
+// Scale only for projected separation, including mirrored and tilted views.
+assert.equal(urineArrowScale([0,0],[21,0]),1)
+assert.equal(urineArrowScale([0,0],[0,0]),.65)
+assert.equal(urineArrowScale([12,9],[0,0]),.75)
+assert.equal(urineArrowScale([0,0],[12,9]),.75)
+// Even a short split view can show both contraction arrows. The cutaway
+// grows below a stationary label as more space becomes available.
+for(const [w,h,tx,ty,left,mobile] of [
+  [167,272,119,140,false,true],[320,234,106,88,true,true],
+  [390,361,135,150,true,true],[804,724,510,300,false,false]
+]){
+  const layout={w,h,mobile,zoom:1},tag={tx,ty}
+  const {x,y,scale}=ureterInset(tag,left,layout)
+  assert.ok(x-16*scale>=2&&x+16*scale<=w-2)
+  assert.ok(Math.abs(y-33*scale-ty-16)<1e-8)
+  assert.ok(y+33*scale<=h-(left?58:mobile?44:8)+1e-8)
+  assert.ok(scale>=1)
+  assert.equal(ureterInset(tag,left,{...layout,zoom:2}),null)
+  assert.equal(ureterInset({tx,ty:h-40},left,layout),null)
+}
+// The wide landscape layout puts Rotate and In body below the cutaway.
+for(const barTop of [226,245]){
+  const tag={tx:264,ty:125}
+  const {y,scale}=ureterInset(tag,false,{w:410,h:272,mobile:false,zoom:1,barTop})
+  assert.ok(scale>=1&&y+33*scale<=barTop-6)
+}
+// Keep the wave visible to the left of the label on short phones.
+for(const h of [175,193]){
+  const layout={w:320,h,mobile:true,zoom:1}
+  const tag={tx:107,ty:68}
+  const {x,y,scale}=ureterInset(tag,true,layout)
+  assert.ok(x-16*scale>=4&&x+16*scale<=tag.tx-56)
+  assert.ok(y-33*scale>=55&&y+33*scale<=h-58)
+  const narrow=ureterInset({...tag,tx:80},true,layout)
+  if(h===175)assert.equal(narrow,null)
+  else assert.equal(narrow.x,52)
+  assert.equal(ureterInset(tag,true,{...layout,h:150}),null)
+  assert.equal(ureterInset(tag,true,{...layout,zoom:2}),null)
+}
+// The cutaway stays open around the drop and narrows behind it.
+const pausedWave=ureterWave(.5)
+for(let percent=0;percent<=100;percent++){
+  const {wall,y,pinch,opacity}=ureterWave(percent/100)
+  assert.ok(y>pinch&&y+7<32&&pinch-4>-32)
+  assert.ok(opacity>=0&&opacity<=1)
+  const narrow=wall.reduce((a,b)=>a[0]<b[0]?a:b)
+  assert.ok(Math.abs(narrow[1]-pinch)<=2&&narrow[0]>0&&narrow[0]<3)
+  for(const [width,v] of wall)if(Math.abs(v-y)<=7)assert.ok(width>6)
+}
+assert.deepEqual(ureterWave(.5),pausedWave)
+assert.equal(ureterWave(0).opacity,0)
+assert.equal(ureterWave(1).opacity,0)
 for(const [i,side] of ['l','r'].entries()){
   const tube=meshes['ureter_'+side],kidney=meshes['kidney_'+side]
   assert.ok(urinePoint(i,0)[1]>=kidney.min[1])
   assert.ok(urinePoint(i,1)[1]<=meshes.bladder.max[1])
   const front=([x,y])=>[x*1000,-y*1000]
+  for(const t of [0,.01,1])assert.equal(urineSqueeze(i,t,front,1000),null)
+  assert.equal(urineSqueeze(i,.5,([x,y])=>[0,-y*1000],1000),null)
+  for(const scale of [340,1000,3000]){
+    const xy=([x,y])=>[x*scale,-y*scale]
+    const pinch=urineSqueeze(i,.5,xy,scale)
+    const [x,y]=xy(urinePoint(i,.5))
+    assert.ok(pinch.y<y&&Math.cos(pinch.angle)>0)
+    assert.ok(Math.hypot(x-pinch.x,y-pinch.y)>15)
+    assert.ok(pinch.opacity>.7&&pinch.opacity<=1)
+  }
+  // Crossing the foreshortening threshold should never jump a pixel
+  // or flash the chevrons on a slow scrub through a bend.
+  for(const scale of [274,340,1200]){
+    const xy=([x,y,z])=>[(-x*Math.cos(.15)+z*Math.sin(.15))*scale,-y*scale]
+    const mark=urineSqueeze(i,.5,xy,scale)
+    assert.ok(mark.opacity>.7)
+    if(scale===274)assert.ok(mark.size>=.7&&mark.size<.8)
+    if(scale===1200)assert.equal(mark.size,1)
+    let prev
+    for(let tick=0;tick<=1000;tick++){
+      const next=urineSqueeze(i,tick/1000,xy,scale)
+      if(prev&&next)assert.ok(Math.hypot(prev.x-next.x,prev.y-next.y)<.5)
+      assert.ok(Math.abs((prev?.opacity??0)-(next?.opacity??0))<.08)
+      prev=next
+    }
+  }
+  const trace=projectedUrineTrail(i)
+  let projections=0
+  const countPoint=p=>{projections++;return front(p)}
+  for(let j=1;j<=100;j++){
+    const t=j/100
+    assert.equal(trace(t,countPoint,'front',front(urinePoint(i,t))),'M'+urineTrail(i,t).map(front).join('L'))
+  }
+  assert.equal(projections,urineTrail(i,1).length-1)
+  for(const view of [front,([x,y,z])=>[z*600+5,20-y*600],front]){
+    for(const t of [1,.94,.93,.02,.4,1]){
+      assert.equal(trace(t,view,view,view(urinePoint(i,t))),'M'+urineTrail(i,t).map(view).join('L'))
+    }
+  }
   assert.equal(urineDirection(i,0,front),null)
   assert.equal(urineDirection(i,1,front),null)
   assert.equal(urineDirection(i,.5,()=>[20,20]),null)
@@ -795,6 +944,20 @@ for(const [i,side] of ['l','r'].entries()){
   }
 }
 for(const key of ['kidneys','bladder']){
+  for(const sex of ['female','male']){
+    const prefix='#'+key+'@body-'+sex+'-urinary'
+    assert.deepEqual(sharedUrinaryBody(prefix,key),{sex,bookmark:null})
+    assert.equal('#'+key+urinaryBodySuffix(sex,null),prefix)
+    for(let percent=0;percent<=100;percent++){
+      const bookmark={time:urineTime(percent)}
+      const link='#'+key+urinaryBodySuffix(sex,bookmark)
+      assert.equal(link,prefix+'-'+percent)
+      assert.deepEqual(sharedUrinaryBody(link,key),{sex,bookmark})
+      assert.equal(sharedUrinaryBody(link,key==='kidneys'?'bladder':'kidneys'),undefined)
+      assert.equal(sharedLesson(link,key),null)
+    }
+    for(const suffix of ['-101','-00','-1-flow','-','-slow'])assert.equal(sharedUrinaryBody(prefix+suffix,key),undefined)
+  }
   const source=sceneParts('organs',key)
   const context=sceneParts('organs',key,true)
   const {parts,selection}=detailView(source,key,'urinary',false)
@@ -812,18 +975,22 @@ for(const key of ['kidneys','bladder']){
     assert.notEqual(tube.style[1],kidney.style[1])
   }
   assert.equal(detailView(context,key,'urinary',true).parts,context)
-  const original=context.map(d=>d.style.slice())
-  const body=structureContext(context,key,'urinary')
-  assert.deepEqual(bounds(key,body.frameParts),frame)
-  assert.equal(body.parts.length,context.length)
-  assert.deepEqual(body.parts.slice(0,5),body.frameParts)
-  for(const part of parts){
-    const match=body.frameParts.find(d=>d.name===part.name)
-    assert.deepEqual(match.style,part.style)
-    assert.equal(match.min,context.find(d=>d.name===part.name).min)
-    assert.ok(!match.surfaceKey)
+  for(const sex of ['male','female']){
+    const context=sceneParts('organs',key,true,sex)
+    const original=context.map(d=>d.style.slice())
+    const body=structureContext(context,key,'urinary')
+    if(sex==='male')assert.deepEqual(bounds(key,body.frameParts),frame)
+    assert.equal(body.frameParts.length,5)
+    assert.deepEqual(body.parts.slice(5),context.filter(d=>d.group==='skeleton'||d.group==='skin'))
+    assert.deepEqual(body.parts.slice(0,5),body.frameParts)
+    for(const part of parts){
+      const match=body.frameParts.find(d=>d.name===part.name)
+      assert.deepEqual(match.style,part.style)
+      assert.equal(match.min,context.find(d=>d.name===part.name).min)
+      assert.ok(!match.surfaceKey)
+    }
+    assert.deepEqual(context.map(d=>d.style),original)
   }
-  assert.deepEqual(context.map(d=>d.style),original)
 }
 {
   const source=sceneParts('organs','lungs')
@@ -1341,6 +1508,8 @@ const heartParts=sceneParts('organs','heart')
 assert.ok(heartParts.some(d=>d.name==='coronary_arteries'&&tissue(d)===5))
 assert.ok(heartParts.some(d=>d.name==='heart'&&tissue(d)===7))
 assert.notEqual(tissue(meshes.liver),tissue(meshes.gallbladder))
+assert.equal(tissue(meshes.kidney_l),tissue(meshes.kidney_r))
+for(const name of ['bladder','liver'])assert.notEqual(tissue(meshes.kidney_l),tissue(meshes[name]))
 assert.notEqual(tissue(meshes.skull),tissue(meshes.brain))
 
 // A ray starting inside the closed tube crosses its surface an odd number
@@ -1410,6 +1579,10 @@ for(const [file,records] of [['prostate',male],['female',female]]){
   }
   assert.equal(offset,bytes.length)
   if(file==='female'){
+    const {femaleBladder}=await import('../docs/anatomy-labels.js')
+    const bladder=parts.find(d=>d.name==='bladder')
+    const point=surfacePoint([{...bladder,key:'bladder'}],'bladder',femaleBladder)
+    assert.ok(Math.abs(point[0])<.01&&point[1]>bladder.max[1]-.025)
     // Keep all source triangles around the eye sockets, jaw and teeth.
     for(const [name,count] of Object.entries({skull:79314,mandible:7476,teeth:28716})){
       assert.equal(records[name].bytes[4],count)
@@ -1672,8 +1845,13 @@ const movingBones=new Map([
   ['foot_l',[[ankleScene,ankle]]],
   ['patella_l',[[kneeScene,knee]]]
 ])
+const urinary=detailView(sceneParts('organs','kidneys'),'kidneys','urinary',false)
+const renalParts=urinary.parts.filter(part=>part.key==='kidneys')
+assert.equal(renalParts.length,2)
 for(const [filename,field] of [['model','bytes'],['lite','lite']]){
   const buffer=await fs.readFile(new URL('../docs/'+filename+'.bin',import.meta.url))
+  const file=buffer.byteOffset?buffer.buffer.slice(buffer.byteOffset):buffer.buffer
+  decodeParts(renalParts,file,field==='lite')
   // The default paired view should reveal the sac even with an opaque liver.
   const {pick,transform}=await import('../docs/renderer.js')
   const {digestivePairs}=await import('../docs/anatomy-detail.js')
@@ -2083,8 +2261,8 @@ console.log('Subject and progress filters OK')
   const plane={key:'lungs',style:[1,'874740',1,0],indices:[0,1,2],
     vertices:[-.1,-.1,0,0,0,1,1, .1,-.1,0,0,0,1,1, 0,.1,0,0,0,1,1]}
   const textures=[]
-  for(const key of ['lungs','thigh','chest']){
-    const part={...plane,key,group:key==='lungs'?'organs':'muscles'}
+  for(const key of ['lungs','thigh','chest','kidneys']){
+    const part={...plane,key,group:['lungs','kidneys'].includes(key)?'organs':'muscles'}
     view.center[0]=0
     engine.draw([part],view)
     const first=frame
@@ -2096,6 +2274,54 @@ console.log('Subject and progress filters OK')
       assert.deepEqual(frame.slice(i,i+124),first.slice(i+4,i+128))
   }
   assert.notDeepEqual(textures[1],textures[2])
+  // Check both actual kidneys from the front and back. The renal
+  // reflection should brighten a local patch without changing coverage
+  // or lifting the whole surface relative to the base capsule material.
+  for(const part of renalParts){
+    const center=bounds('kidneys',[part]).mid
+    for(const dir of [1,-1])for(const moving of [true,false]){
+      const kidney=moving?{...part,...part.preview}:part
+      const camera={center,extent:[7,14],rot:[dir,0,0,0,1,0,0,0,dir]}
+      engine.draw([{...kidney,key:'liver'}],camera,moving)
+      const base=frame
+      // Isolate the directional glint from the fill applied to the organ palette.
+      engine.draw([{...kidney,styles:undefined}],camera,moving)
+      const unfilled=frame
+      let glints=0,shade=0
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],base[i+3])
+        if(frame[i+3]!==255)continue
+        const lift=frame[i+1]-base[i+1]
+        if(lift>10)glints++
+        if(lift===0)shade++
+      }
+      assert.ok(glints>0&&shade>0,part.name+' should retain both a highlight and shade at direction '+dir+' with moving='+moving)
+      engine.draw([kidney],camera,moving)
+      let filled=0,peak=0,low=255
+      for(let i=0;i<frame.length;i+=4){
+        assert.equal(frame[i+3],unfilled[i+3])
+        if(frame[i+3]!==255)continue
+        if(frame[i+2]>unfilled[i+2]+4)filled++
+        const lift=frame[i+1]-base[i+1]
+        peak=Math.max(peak,lift)
+        low=Math.min(low,lift)
+      }
+      assert.ok(peak-low>10,part.name+' should retain the local glint after fill')
+      assert.ok(filled>0,part.name+' should keep the cool fill on its capsule')
+    }
+  }
+  // The renal highlight follows the surface normal. Compare identical
+  // patches facing the second light and facing away from it.
+  view.center[0]=0
+  function renalLift(x){
+    const vertices=plane.vertices.map((v,i)=>[x,.22,.885][i%7-3]??v)
+    engine.draw([{...plane,vertices,key:'liver'}],view)
+    const base=frame[1]
+    engine.draw([{...plane,vertices,key:'kidneys'}],view)
+    return frame[1]-base
+  }
+  assert.ok(renalLift(-.41)>40)
+  assert.equal(renalLift(.41),0)
   // A translucent shell behind an opaque surface cannot affect its grain.
   const shell={...plane,key:'skull',group:'skeleton',cutaway:true,style:[1,'94c6e0',.24,1],
     vertices:plane.vertices.map((v,i)=>i%7===2?-.01:v)}

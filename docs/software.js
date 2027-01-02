@@ -13,7 +13,8 @@ function project(item, view, w, h, dst) {
   const type=tissue(item),bone=type===1
   const kind = item.style[0], col = parseInt(item.style[1],16), opacity = item.style[2]
   const red = (col>>>16)/255, green = ((col>>8)&255)/255, blue = (col&255)/255
-  const liver=type===8
+  const capsule=type===8||type===9
+  const renalSurface=type===9&&opacity===1&&item.style[1]===item.styles?.organs?.[1]
   const hover = item.hover || 0, pulse = item.pulse || 0
   const lobeFill=type===3&&!item.cutaway&&opacity>=.9&&item.name?.startsWith('lobe')
     ? .12-.075*red : 0
@@ -75,13 +76,29 @@ function project(item, view, w, h, dst) {
       const diffuse=sat(.57*L+.45), lower=sat(.912*nx-.355*ny+.203*nz)
       const light=.135+.89*diffuse+.11*lower+.14*rim
       const gloss=bone?.2:type===3?.47:type===2||type===4?.68:1
-      if(liver){r*=.87;g*=.89;b*=.83}
-      const shine=liver?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
+      if(capsule){r*=.87;g*=.89;b*=.83}
+      let shine=capsule?.82*(.22*spec*spec*spec+.21*pow4(peak)*peak+.15*gleam*glint*glint)
         :gloss*(.155*peak+.33*pow4(peak)*peak*peak+.12*gleam*gleam*gleam)
+      if(type===9){
+        const softbox=pow4(sat(-.41*nx+.22*ny+.885*nz))
+        const high=pow4(softbox),broad=high*softbox
+        shine+=.82*(.18*broad+.29*pow4(broad)*high*high)
+      }
       const shadow=ao*(1.12-.12*ao), edge=side*side, back=sat(-L)
       r=(r*light+.060*diffuse+.070*back+shine+.21*edge+.12*rim)*(.37+.63*shadow)
       g=(g*light+.033*diffuse+.025*back+.79*shine+.28*edge+.13*rim)*(.19+.81*shadow)
       b=(b*light+.014*diffuse+.008*back+.67*shine+.40*edge+.16*rim)*(.25+.75*shadow)
+      // Bring back the cool fill around the renal notch and the pale
+      // reflection on the capsule. Keep the muted study colors intact.
+      if(renalSurface){
+        r+=.04*diffuse*shadow
+        g+=(.018+.026*diffuse+.13*shine)*shadow
+        b+=(.042+.16*shine)*shadow
+        if(r>.81){
+          const excess=r-.81
+          r=.81+.19*excess/(.19+excess)
+        }
+      }
       if(type===5){r=light;g=light*.62;b=light*.33}
       if(type===4){g*=1.1;b*=1.08}
       if (kind===7) {
@@ -375,12 +392,13 @@ function textureSurface(image,depth,view,item,region){
   const m=view.rot,o=view.center,stride=2*(right-left)
   // Convert normalized shader frequencies to the 64-voxel texture grid.
   const low=3.8*64,mid=12*64,high=34*64
-  const coarse=(type===8?.105:.14)*step(300,700,scale)
-  const fine=(type===3?.25:type===8?.048:.11)*step(900,1900,scale)
+  const capsule=type===8||type===9
+  const coarse=(capsule?.105:.14)*step(300,700,scale)
+  const fine=(type===3?.25:capsule?.048:.11)*step(900,1900,scale)
   // Use the WebGL muscle pattern only when the strands are large enough
   // to resolve. Choose the direction per article to avoid a visible seam.
   const strands=type===2?.29*step(1150,2700,scale):0
-  const pores=(type===3?.295:type===8?.035:.095)*step(2400,4900,scale)
+  const pores=(type===3?.295:capsule?.035:.095)*step(2400,4900,scale)
   for(let y=top;y<bottom;y++){
     const v=(y-(h-1)*.5)*sy
     for(let x=left,i=(y*w+left)*4,j=(y-top)*stride*2;x<right;x++,i+=4,j+=2){

@@ -351,7 +351,11 @@ function digestiveLayers({colors,opacity},inner,outer,selection){
 function urinaryContext(items){
   const frameParts=[],background=[]
   for(const d of items){
-    if(!['kidneys','ureter','bladder'].includes(d.key)){background.push(d);continue}
+    if(!['kidneys','ureter','bladder'].includes(d.key)){
+      // Keep the pelvis and body outline without obscuring the thin ureters.
+      if(d.group==='skeleton'||d.group==='skin')background.push(d)
+      continue
+    }
     const colour=d.key==='ureter'?'ffdb73':d.style[1]
     frameParts.push({...d,style:[1,colour,1,0]})
   }

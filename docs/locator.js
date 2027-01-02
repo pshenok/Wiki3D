@@ -23,7 +23,7 @@ export function createLocator(space){
     el.hidden=true
     width=0
   }
-  function pointAt(x,y,w,h){
+  function pointAt(x,y,w,h,vertical=false){
     el.hidden=!(x>=0&&x<=w&&y>=0&&y<=h)
     if(el.hidden)return
     if(x===lastX&&y===lastY&&w===width&&h===height)return
@@ -44,6 +44,7 @@ export function createLocator(space){
       const left=home.right-box.left+6
       const right=(tools.left>home.right?Math.min(box.right,tools.left):box.right)-box.left-6
       cx=Math.max(w/2,(left+right)/2)
+      if(vertical&&w/2-left>=125)cx=w/2
       cy=home.top-box.top+home.height/2
       label.style.left=cx+'px'
       label.style.top=cy+'px'
@@ -53,11 +54,15 @@ export function createLocator(space){
       halfHeight=label.offsetHeight/2
       tooTall=halfHeight>home.top-parent.top+home.height/2-2
     }
-    const dx=cx-x,dy=cy-y,d=Math.hypot(dx,dy)
+    // A vertical leader can pass between paired structures. Keep its start
+    // inside the caption as the target rotates away from the centre.
+    const reach=vertical?Math.max(0,halfWidth-12):0
+    const startX=Math.max(cx-reach,Math.min(cx+reach,x))
+    const dx=startX-x,dy=cy-y,d=Math.hypot(dx,dy)
     // Never cover the selected point, even when it passes under the caption.
-    label.hidden=tooTall||Math.abs(dy)<halfHeight+14&&Math.abs(dx)<halfWidth+14
+    label.hidden=tooTall||Math.abs(dy)<halfHeight+14&&Math.abs(cx-x)<halfWidth+14
     line.style.display=label.hidden?'none':''
-    line.setAttribute('x1',cx)
+    line.setAttribute('x1',startX)
     line.setAttribute('y1',cy)
     line.setAttribute('x2',x+9*dx/(d||1))
     line.setAttribute('y2',y+9*dy/(d||1))

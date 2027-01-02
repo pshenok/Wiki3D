@@ -2,6 +2,7 @@ import {circulation,circulationScene} from './circulation.js'
 import {eggMotion,eggPoint} from './egg-path.js'
 import {airflowMarker,breathingControls,breathingScene,breathingParts,expansion,breathTransform} from './breathing.js'
 import {urinaryFlow} from './urinary-flow.js'
+import {sharedUrinaryBody,urinaryBodySuffix,urineZoomStep} from './urinary-flow.js'
 import {createLocator} from './locator.js'
 import {referenceFor,loadFemale,renderer,sceneParts,project,transform,pick,articleLayer,bounds,surfacePoint} from './renderer.js'
 import {heartbeat as heartControls,vesselInView} from './heartbeat.js'
@@ -20,7 +21,7 @@ import {beatPercent,beatFrame,lungBeatCaption,previousBeatStop,nextBeatStop,sing
 import {wristMotion,wristScene} from './wrist.js'
 import {lessonLinks,motionControls,sharedMotion,sharedLesson,organLessons} from './anatomy-motion.js'
 import { A } from './sections.js'
-import {frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
+import {femaleBladder,frontPoints as spots,frontLabels,rearLabels,markerInsets} from './anatomy-labels.js'
 export function mount({$, $$, openPart, icon, notice, setPressed}) {
 const stage=$('#stage'),space=$('#space'),labels=$('#labels'),article=$('#article'),pop=$('#dialog')
 const locator=createLocator(space)
@@ -248,6 +249,7 @@ function setLayer(id){
  spin(false);highlight('')
  sync()
 }
+let urinaryBarTop
 let selection='',frame,flow,flowBookmark
 const phaseAt=heartbeat()
 let beatRate=quiet?0:1,pausedByUser=false
@@ -391,6 +393,13 @@ function detailControls(){
    group.ariaLabel=ui.vesselRegion
    options=[['',ui.allRegions],...Object.keys(regions).map(key=>[key,ui.vesselParts[key]])]
  }else if(focus==='kidneys'||focus==='bladder'){
+   const urinary=sharedUrinaryBody(location.hash,focus)
+   if(urinary){
+     sex=urinary.sex
+     inBody=true
+     selection='urinary'
+     flowBookmark=urinary.bookmark
+   }
    group.ariaLabel=ui.urinaryView
    if(focus==='kidneys'){
      group.classList.add('paired-context')
@@ -672,7 +681,7 @@ function sync(){
  const displayLayer=!seam.hidden?'muscles':layer
  items=breath?.active?breathingScene(sceneParts,breath.branches):sceneParts(displayLayer,focus,inBody,body)
  const pair=side?pairedContext(items,focus,side):null
- const hint=locatorHints[focus]||spots[focus]
+ const hint=body==='female'&&focus==='bladder'?femaleBladder:locatorHints[focus]||spots[focus]
  const preferred=side&&hint?[Math.abs(hint[0])*(side==='l'?1:-1),hint[1],hint[2]]:hint
  anchor=locate&&surfacePoint(pair?.selected??items,focus,preferred)
  makeTags()
@@ -696,7 +705,7 @@ function sync(){
  items=visible.parts
  if(visible.selection==='urinary'){
    flow??=urinaryFlow(article.querySelector('.anatomy-detail'),$('#viewer'),ui,icon,request,
-     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom}),
+     ()=>({w:W,h:H,scale,rot:view.rot,mobile:mobile.matches,zoom:cam.zoom,barTop:urinaryBarTop,topTools:compactLandscape.matches&&innerWidth>=460}),
      (dx,dy)=>{
        cam.dx+=dx
        cam.dy+=dy
@@ -807,6 +816,7 @@ function sync(){
    for(const button of details.querySelectorAll('[data-detail]'))setPressed(button,button.dataset.detail===selection)
    items=region.parts
    if(region.frameParts)frame=bounds(focus,region.frameParts)
+   if(copy&&selection==='urinary')copy.dataset.study=urinaryBodySuffix(sex,flowBookmark)
    if(note&&(digestivePairs.has(focus)||focus==='heart'||selection==='withHeart'))note.hidden=false
  }
  if(region?.selected){
@@ -897,6 +907,7 @@ function size(){
    cy=H*(mobile.matches?.437:.46)
    let room=H*(mobile.matches?.59:.655)
    const urinary=selection==='urinary'&&!inBody
+   if(selection==='urinary')urinaryBarTop=$('#bar').getBoundingClientRect().top-space.getBoundingClientRect().top
    if(urinary)room=H*(mobile.matches?.67:.76)
    if(fitLungs)room=Math.min(room,lungWidth*(height+.008)/(span+.008))
    // On short portrait screens the lower lobes can slip behind Rotate.
@@ -922,14 +933,21 @@ function size(){
    if(mobile.matches&&!inBody&&(urinary||focus==='kidneys'||fitLungs)){
      const top=space.getBoundingClientRect().top
      const bottom=$('#bar').getBoundingClientRect().top-top-6
-     // The tall combined view fits beside Overview. The pair can overlap it.
-     const start=urinary?6:$('#home').getBoundingClientRect().bottom-top+6
+     // In landscape the trace must clear the top row of camera controls.
+     const start=urinary&&!compactLandscape.matches?6:$('#home').getBoundingClientRect().bottom-top+6
      if(bottom>start){
        room=Math.min(room,bottom-start)
        cy=clamp(cy,start+room/2,bottom-room/2)
      }
    }
    baseScale=Math.min((W*(mobile.matches?.68:.71))/(span+.008),room/(height+.008))
+   if(inBody&&selection==='urinary'&&mobile.matches){
+     const top=space.getBoundingClientRect().top
+     const start=$('#home').getBoundingClientRect().bottom-top+6
+     const end=$('#bar').getBoundingClientRect().top-top-6
+     const half=height*baseScale*.86/2
+     if(end-start>=2*half)cy=clamp(cy,start+half,end-half)
+   }
    if(inBody)baseScale=Math.min(baseScale*.86,H/Math.max(.46,sy*1.45),W/.42)
  }else if(full){
    baseScale=Math.min(H*.803/1.72,W*.75/.665)
@@ -1083,7 +1101,8 @@ function draw(t){
 // pressed while a keyboard user examines a label or opens a dialog.
 function renderFrame(t,autoplay){
  camera()
- if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H)
+ // Route the bladder pointer between the two ureters.
+ if(anchor)locator.pointAt(...project(anchor,view,scale,cx,H/2),W,H,focus==='bladder'&&selection==='urinary')
  const breathing=engine&&breath?.playing&&!document.hidden&&!pop.open
  const before=breath?.phase
  breath?.tick(t,breathing)
@@ -1091,7 +1110,8 @@ function renderFrame(t,autoplay){
  clearTimeout(breathTimer)
  if(breathing&&!autoplay)breathTimer=setTimeout(request,26)
  if(engine&&items.every(d=>d.vertices)){
-   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2))
+   flow?.draw(t,!document.hidden&&!pop.open,p=>project(p,view,scale,cx,H/2),
+     [scale,cx,H,...view.center,...view.rot].join(','))
    const wholeHeart=showsHeartbeat()
    let running=wholeHeart&&(heart?heart.playing:!!beatRate)&&!document.hidden&&!pop.open
    const phase=phaseAt(t,!heart&&running?beatRate:0)
@@ -1131,7 +1151,7 @@ function renderFrame(t,autoplay){
    if(running&&!autoplay)beatTimer=setTimeout(()=>{if(showsHeartbeat())request()},26)
  }
  placeTags()
- $('#zin').disabled=cam.zoom>=5.999
+ $('#zin').disabled=cam.zoom>=(flow?.zoomLimit()??6)-.001
  $('#zout').disabled=cam.zoom<=.501
 }
 let rear=false,rows
@@ -1154,7 +1174,7 @@ function makeTags(){
    rows=[...half(bones,-1),...half(tissue,1)]
  }else if(sex==='female'&&femaleReady){
    rows=rows.map(([key,side,bend,landmark])=>[key,side,bend,
-     surfacePoint(items,key,landmark||spots[key])])
+     surfacePoint(items,key,key==='bladder'?femaleBladder:landmark||spots[key])])
  }
  for(const [key,side] of rows){
    const el=document.createElement('button')
@@ -1277,7 +1297,8 @@ function zoomAtMarker(factor){
  }
  if(flow){
    camera()
-   return zoomBy(factor,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),clamp(cam.zoom*factor,.5,6)))
+   const next=urineZoomStep(cam.zoom,factor,flow.zoomLimit())
+   return zoomBy(next/cam.zoom,...flow.zoomOrigin(p=>project(p,view,scale,cx,H/2),next))
  }
  if(breath?.active){
    camera()
